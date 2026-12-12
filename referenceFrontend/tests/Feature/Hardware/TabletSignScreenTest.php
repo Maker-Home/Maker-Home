@@ -8,7 +8,7 @@ use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Hardware\Tablet\ShowTablet;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletAgreements;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Hardware\HardwareKeys;
 use App\Support\Hardware\TabletAnswers;
@@ -112,7 +112,7 @@ final class TabletSignScreenTest extends TestCase
         $this->api->answer('POST', self::MAKE, 201, self::made());
 
         $this->call('POST', '/hardware/tablet/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTablet::ANSWERED, 'http://localhost/hardware/tablet'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/hardware/sign/'.A::id('request'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/hardware/sign/'.A::id('request'));
 
         $call = $this->api->callsTo('POST', self::MAKE)[0];
         $this->assertSame(['credential' => self::CODE], $call['body']);

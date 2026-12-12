@@ -10,7 +10,7 @@ use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
 use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyOperationAuthorization;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
@@ -37,10 +37,10 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
@@ -89,7 +89,7 @@ final readonly class SignatureRequests
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
-     * @param  RoleHoldings  $holdings  Whether its maker checks people in to every class by a role.
+     * @param  RoleGrantReader  $holdings  Whether its maker checks people in to every class by a role.
      * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
      * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
      * @param  AgreementDocuments  $book  The agreements and their versions.
@@ -101,7 +101,7 @@ final readonly class SignatureRequests
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
      * @param  Minors  $minors  Whether the person is under 18, so a parent or guardian signs too, and whether any age is on record.
-     * @param  ScopeSubjects  $subjects  The request a link's token was issued for.
+     * @param  ScopeSubjectResolver  $subjects  The request a link's token was issued for.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
      * @param  Authorizer  $permissions  Whether a key that made a request still may let a person sign.
@@ -111,7 +111,7 @@ final readonly class SignatureRequests
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SuspensionRepository $suspensions,
         private RegistrationChecks $checks,
         private AgreementDocuments $book,
@@ -123,7 +123,7 @@ final readonly class SignatureRequests
         private CursorPager $pager,
         private LoggerInterface $log,
         private Minors $minors,
-        private ScopeSubjects $subjects,
+        private ScopeSubjectResolver $subjects,
         private AgreementSignatures $signatures,
         private SentToPersonColumn $columns,
         private Authorizer $permissions,
@@ -267,7 +267,7 @@ final readonly class SignatureRequests
             return StandardRefusals::notFound();
         }
         if ($event->canceled_at !== null) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
             return self::submittedRefusal();
@@ -648,7 +648,7 @@ final readonly class SignatureRequests
      *
      * @param  Event  $event  The event.
      * @param  PageRequest  $page  The page.
-     * @return Page<SignatureRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Event $event, PageRequest $page): Page|Refusal
     {
@@ -666,7 +666,7 @@ final readonly class SignatureRequests
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page.
-     * @return Page<SignatureRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageOfPerson(Person $person, PageRequest $page): Page|Refusal
     {

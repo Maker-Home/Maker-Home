@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Clients;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -53,7 +53,7 @@ final readonly class ShowClient
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  The token in use, which names this site's own client, and whether the person may change apps.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The path of this site's return address, and the list of apps.
@@ -62,7 +62,7 @@ final readonly class ShowClient
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,

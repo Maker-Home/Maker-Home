@@ -9,7 +9,7 @@ use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Public\Events\ChargeOutcome;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
 use App\Http\Controllers\Public\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Portal\AgreementTick;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
@@ -151,7 +151,7 @@ final class EventPagePressesTest extends PortalTestCase
         ]);
 
         $this->call('POST', '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->scriptEvent(null);
         $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
 

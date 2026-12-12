@@ -71,7 +71,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         $makersAddress = $this->app->make(PersonRepository::class)->getEmail($this->makerOf($made))?->value;
         $this->assertIsString($makersAddress);
 
-        $this->add($membership, $this->person(18, $makersAddress), KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->add($membership, $this->person(18, $makersAddress), KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.email', 'Give the person\'s own email address, not yours.');
         $this->assertSame(0, $this->stored(MembershipInvitation::class)->where('membership_id', $membership->id)->count(), 'Nobody is invited.');
         $this->add($membership, $this->person(18, $this->address()), KeysAlone::headers($made))->assertStatus(200);

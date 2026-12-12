@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
@@ -63,7 +63,7 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         $laterStart = $first->ends_at->addMinute()->toDateTimeImmutable();
         $event = $this->stored(Event::class)->whereKey($at['event']->id)->firstOrFail();
         $area = EventFixture::area($this->ground->area());
-        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(EventBook::class)->schedule($event, new EventSchedule($area->meetings([
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(EventRepository::class)->schedule($event, new EventSchedule($area->meetings([
             new MeetingInput($first->public_id, $first->starts_at->toDateTimeImmutable(), $first->ends_at->toDateTimeImmutable()),
             new MeetingInput(null, $laterStart, $laterStart->modify('+2 hours')),
         ]), $area->place(), 'A second meeting.'), true)));

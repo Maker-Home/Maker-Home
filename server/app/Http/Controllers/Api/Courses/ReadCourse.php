@@ -8,11 +8,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Courses\ReadCourseRequest;
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
-use App\Services\Courses\CourseAnswers;
-use App\Services\Courses\CourseListSight;
+use App\Services\Courses\CourseListVisibility;
+use App\Services\Courses\CourseResources;
 use App\Services\Includes\IncludeReader;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 
@@ -32,14 +32,14 @@ use App\Support\Refusal;
 final readonly class ReadCourse
 {
     /**
-     * @param  CourseAnswers  $answers  The answer.
+     * @param  CourseResources  $answers  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
-     * @param  CourseListSight  $sight  Whether the caller reads the course.
+     * @param  CourseListVisibility  $sight  Whether the caller reads the course.
      */
     public function __construct(
-        private CourseAnswers $answers,
+        private CourseResources $answers,
         private IncludeReader $includes,
-        private CourseListSight $sight,
+        private CourseListVisibility $sight,
     ) {}
 
     /**
@@ -57,7 +57,7 @@ final readonly class ReadCourse
         $reads = $this->sight->readsCourse($caller, $courseId);
         if ($reads instanceof Refusal) {
             if ($reads->code === RefusalCode::NotFound) {
-                AnswerWithheld::mark($request);
+                ResponseWithheld::mark($request);
             }
 
             return $reads;

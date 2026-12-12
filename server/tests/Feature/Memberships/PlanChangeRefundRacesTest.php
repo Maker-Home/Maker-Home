@@ -96,7 +96,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
 
         $orders = $this->stored(RefundOrder::class)->where('payment_id', $term['payment']->id)->pluck('public_id')->all();
         $this->assertCount(1, $orders, 'One refund order.');
-        $expected = [RefusalCode::Malformed->value, $orders[0]];
+        $expected = [RefusalCode::InvalidArgument->value, $orders[0]];
         sort($answers);
         sort($expected);
         $this->assertSame($expected, $answers, 'The second finds the plan changed already, and the refund it was shown gone.');
@@ -133,7 +133,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         ]);
 
         // The change refused finds the refund held, too large, or no longer the refund it was shown.
-        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::Malformed->value], true);
+        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::InvalidArgument->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them orders money back: {$change}, {$ordinary}.");
         $held = (int) $this->stored(RefundOrder::class)->where('payment_id', $term['payment']->id)->whereIn('state', RefundHolds::underWay())->sum('amount');
         $this->assertLessThanOrEqual(2500, $held, 'Never more than the payment took.');
@@ -460,7 +460,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     private function assertOneGivesBack(array $term, string $change, string $ordinary): void
     {
         // The change refused finds the refund held, too large, or no longer the refund it was shown.
-        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::Malformed->value], true);
+        $changed = ! in_array($change, [RefusalCode::RefundUnderWay->value, RefusalCode::RefundTooLarge->value, RefusalCode::InvalidArgument->value], true);
         $this->assertNotSame($changed, $ordinary === 'ordered', "Exactly one of them gives money back: {$change}, {$ordinary}.");
         $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
         $this->assertLessThanOrEqual(2500, $figures->credited + $this->heldOfLine($term['line']), 'Never more than the line charged.');

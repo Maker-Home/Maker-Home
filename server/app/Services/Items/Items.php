@@ -17,7 +17,7 @@ use App\Models\Items\RecurringItemPeriod;
 use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
 use App\Models\Pricing\TaxClass;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Pricing\TaxTable;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -73,7 +73,7 @@ final readonly class Items
      * @param  TaxTable  $taxTable  Sets an item apart in a tax class.
      * @param  ItemPictures  $pictures  Puts an item's pictures in order.
      * @param  IncludedUnitsTable  $includedUnits  Whether the included units are there yet.
-     * @param  RoleHoldings  $roles  The roles in use, which a row may name.
+     * @param  RoleGrantReader  $roles  The roles in use, which a row may name.
      * @param  GrantedCertifications  $certifications  The certifications not deleted, which a row may name.
      */
     public function __construct(
@@ -83,7 +83,7 @@ final readonly class Items
         private TaxTable $taxTable,
         private ItemPictures $pictures,
         private IncludedUnitsTable $includedUnits,
-        private RoleHoldings $roles,
+        private RoleGrantReader $roles,
         private GrantedCertifications $certifications,
     ) {}
 
@@ -91,7 +91,7 @@ final readonly class Items
      * Make an item with its prices.
      *
      * @param  NewItem  $item  Its facts.
-     * @return Item|Refusal A refusal with code `malformed`: naming `numbered` for a donation that hands out
+     * @return Item|Refusal A refusal with code `invalidArgument`: naming `numbered` for a donation that hands out
      *                      numbered units; naming `prices` for a price paid once on an item with numbered
      *                      units, one with no amount on an item that is no donation, or one given twice;
      *                      naming `includedUnits` for included units on an item with no numbered units, or
@@ -102,7 +102,7 @@ final readonly class Items
     public function create(NewItem $item): Item|Refusal
     {
         if ($item->donation && $item->numbered) {
-            return new Refusal(RefusalCode::Malformed, 'A donation hands out no numbered units.', 'An item with numbered units is no donation.', ['numbered' => 'A donation is not numbered.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'A donation hands out no numbered units.', 'An item with numbered units is no donation.', ['numbered' => 'A donation is not numbered.']);
         }
         $refusal = $this->pricesRefusal($item->donation, $item->numbered, $item->terms) ?? $this->includedRefusal($item->numbered, $item->includedUnits);
         if ($refusal !== null) {
@@ -140,7 +140,7 @@ final readonly class Items
      *
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ItemChange  $change  What changes.
-     * @return Item|Refusal A refusal with code `malformed` naming `prices` for a price paid once on an item
+     * @return Item|Refusal A refusal with code `invalidArgument` naming `prices` for a price paid once on an item
      *                      with numbered units, one with no amount on an item that is no donation, or one
      *                      given twice; naming `pictureIds` for a list that is not exactly the item's
      *                      pictures; naming `includedUnits` for included units on an item with no numbered
@@ -201,15 +201,15 @@ final readonly class Items
      * @param  Item  $item  The item; it is given the stored values after the change.
      * @param  ?string  $classKey  The class's key; null for the class of the type of line `itemTerm`.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given.
-     * @return Item|Refusal A refusal: `malformed` naming `taxClassKey` for a donation, whose lines are in
+     * @return Item|Refusal A refusal: `invalidArgument` naming `taxClassKey` for a donation, whose lines are in
      *                      the class of the type `donation`; `unknownReference` naming `taxClassKey` for a
-     *                      key no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                      key no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                      advice.
      */
     public function setTaxClass(Item $item, ?string $classKey, ?string $advisedBy): Item|Refusal
     {
         if ($item->donation) {
-            return new Refusal(RefusalCode::Malformed, 'A donation is not set apart in a tax class: its lines are in the class of donations.', 'The item is a donation, whose lines are in the class of the type donation.', ['taxClassKey' => 'Not for a donation.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'A donation is not set apart in a tax class: its lines are in the class of donations.', 'The item is a donation, whose lines are in the class of the type donation.', ['taxClassKey' => 'Not for a donation.']);
         }
 
         return $this->taxTable->setApart($classKey, $advisedBy, static function (?TaxClass $class, ?string $advisedBy) use ($item): Item {
@@ -259,7 +259,7 @@ final readonly class Items
      *                             every item (SVC-13).
      * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
      *                           null for both.
-     * @return Page<Item>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Item>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, bool $offeredOnly, ?bool $donation = null): Page|Refusal
     {
@@ -301,7 +301,7 @@ final readonly class Items
      * @param  ?bool  $donation  Only donations where true, only items that are no donation where false;
      *                           null for both.
      * @param  string  $boundTo  What the list is kept to, which its cursor is bound to.
-     * @return Page<Item>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Item>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function listedPage(array $listed, PageRequest $page, bool $offeredOnly, ?bool $donation, string $boundTo): Page|Refusal
     {
@@ -496,13 +496,13 @@ final readonly class Items
             return $pending;
         }
         if (! $numbered) {
-            return new Refusal(RefusalCode::Malformed, 'Only an item with numbered units includes units.', 'includedUnits is given only for an item with numbered units (SVC-11).', ['includedUnits' => 'Only for an item with numbered units.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Only an item with numbered units includes units.', 'includedUnits is given only for an item with numbered units (SVC-11).', ['includedUnits' => 'Only for an item with numbered units.']);
         }
         $seen = [];
         foreach ($rows as $row) {
             $key = self::recordOf($row);
             if (isset($seen[$key])) {
-                return new Refusal(RefusalCode::Malformed, 'Each plan, role or certification is given once.', 'Two rows of includedUnits name the same record.', ['includedUnits' => 'Each record once.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'Each plan, role or certification is given once.', 'Two rows of includedUnits name the same record.', ['includedUnits' => 'Each record once.']);
             }
             $seen[$key] = true;
         }
@@ -625,14 +625,14 @@ final readonly class Items
         foreach ($terms as $term) {
             $key = self::priceKey($term->term, $term->amount);
             if (isset($seen[$key])) {
-                return new Refusal(RefusalCode::Malformed, $term->amount === null ? 'A term has Any amount once at most.' : 'Each amount is given once on a term.', 'Two prices have the same term and the same amount, or no amount.', ['prices' => 'Each price is given once.']);
+                return new Refusal(RefusalCode::InvalidArgument, $term->amount === null ? 'A term has Any amount once at most.' : 'Each amount is given once on a term.', 'Two prices have the same term and the same amount, or no amount.', ['prices' => 'Each price is given once.']);
             }
             $seen[$key] = true;
             if ($numbered && $term->term === ItemPriceTerm::Once) {
-                return new Refusal(RefusalCode::Malformed, 'An item with numbered units is offered by the month or by the year.', 'A unit is held for a term, so an item with numbered units has no price paid once.', ['prices' => 'Monthly or yearly, for an item with numbered units.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'An item with numbered units is offered by the month or by the year.', 'A unit is held for a term, so an item with numbered units has no price paid once.', ['prices' => 'Monthly or yearly, for an item with numbered units.']);
             }
             if (! $donation && $term->amount === null) {
-                return new Refusal(RefusalCode::Malformed, 'Give each price an amount. Only a donation leaves the amount to the giver.', 'A price with no amount is a donation\'s alone.', ['prices' => 'Each price has an amount.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'Give each price an amount. Only a donation leaves the amount to the giver.', 'A price with no amount is a donation\'s alone.', ['prices' => 'Each price has an amount.']);
             }
         }
 

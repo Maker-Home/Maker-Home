@@ -86,7 +86,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Frontend', 'permissions' => ['system.callerAddress.state', 'system.job.view', 'system.scheduledJob.view']], $admin['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         $made = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
 
         $this->assertSame(IntegrationKeyType::Frontend, $this->app->make(IntegrationKeyService::class)->find($made['id'])?->type());
@@ -162,7 +162,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view', 'system.scheduledJob.view'], 'type' => 'frontend'], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.noSuchThing']], $admin['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => []], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view', 'system.scheduledJob.view'], 'heartbeatIntervalSeconds' => 29], $admin['headers'])

@@ -21,10 +21,10 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationNotices;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequests;
@@ -32,7 +32,7 @@ use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentWriting;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -97,7 +97,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->signAgreement($person);
         $this->assertSame([], $toSign(), 'After both.');
 
-        $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
+        $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
         $this->app->make(TestAgreements::class)->publish($this->rules, 'The second text of the rules.', $day);
         $this->assertSame([], $toSign(), 'Before the new version\'s day nothing is named.');
         $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, 'America/New_York'));
@@ -107,7 +107,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     public function test_a_course_s_agreement_for_its_registrants_is_asked_of_nobody_before_they_register_and_at_their_check_in(): void
     {
         $event = $this->classAsking();
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->rules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::CourseRegistrants)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($this->rules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::CourseRegistrants)), null));
         $person = $this->people->withSignIn();
         $toSign = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign'));
 
@@ -273,7 +273,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     public function test_a_retired_document_and_one_that_need_not_be_signed_are_asked_by_nobody(): void
     {
         $event = $this->classAsking();
-        $handout = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Handout '.bin2hex(random_bytes(4)), "Bring closed shoes.\n"), null, false, ActedBy::system());
+        $handout = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Handout '.bin2hex(random_bytes(4)), "Bring closed shoes.\n"), null, false, ActedBy::system());
         $this->assertInstanceOf(Document::class, $handout);
         $this->carried($event, [$handout, $this->rules]);
         $this->byHand($this->rules, ['retired_at' => CarbonImmutable::now()]);
@@ -420,7 +420,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $this->byHand($this->courseOf($event), ['seats' => 40]);
         // The answer the roster and the check-ins give; who the caller may see is asked before, person by person, as it is already.
-        $answers = $this->app->make(RegistrationAnswers::class);
+        $answers = $this->app->make(RegistrationResources::class);
         $registrations = fn (): array => array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
         $roster = function () use ($answers, $event, $registrations): void {
             $answers->registrants($event, $registrations());

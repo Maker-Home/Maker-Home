@@ -14,16 +14,16 @@ use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Database\CommitBeforeCallOut;
-use App\Support\Api\AddressFacts;
-use App\Support\Api\AnswerWithheld;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\IfMatchCheck;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
 use App\Support\Database\ConcurrencyFailure;
@@ -57,7 +57,7 @@ use Symfony\Component\HttpFoundation\Response;
  * operation that must call out once its change is saved commits it itself ({@see CommitBeforeCallOut}), after
  * every refusal it can give first; its answer is then given as it is, with no commit and no rollback. Where the
  * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
- * against the caller once the transaction has ended ({@see AnswerWithheld}, SEC-28).
+ * against the caller once the transaction has ended ({@see ResponseWithheld}, SEC-28).
  *
  * A caller with a person is the person acting, through the token it came with, named by its sign-in
  * session. A link's token that stands for an address and no person is the link acting (R56): the entry
@@ -133,7 +133,7 @@ final readonly class WrapInTransaction
         $actor = $this->actorFor($request);
         $route = $request->route();
         if ($route instanceof Route && KeepsOwnTransactions::isDeclaredOn($route)) {
-            AnswerWithheld::begin($request);
+            ResponseWithheld::begin($request);
             $response = $this->actors->actingAs($actor, static fn (): Response => $next($request));
             $this->countWithheld($request);
 
@@ -146,7 +146,7 @@ final readonly class WrapInTransaction
                 if ($try > 1) {
                     $this->startClean($request, $attributes, $records);
                 }
-                AnswerWithheld::begin($request);
+                ResponseWithheld::begin($request);
                 $this->tries->begin($try);
                 $response = $this->attempt($request, $next, $actor);
                 if ($response !== null) {
@@ -277,7 +277,7 @@ final readonly class WrapInTransaction
     private function startClean(Request $request, array $attributes, array $records): void
     {
         $request->attributes->replace($attributes);
-        FailedAnswer::clear($request);
+        FailedResponse::clear($request);
         $caller = Caller::of($request);
         (clone $caller)->keepOn($request);
         foreach ($records as $kept) {
@@ -373,7 +373,7 @@ final readonly class WrapInTransaction
     {
         $route = $request->route();
         $caller = Caller::of($request);
-        if (! AnswerWithheld::of($request) || ! $route instanceof Route || $caller->isNobody() || $this->operations->read($route)->permission === null) {
+        if (! ResponseWithheld::of($request) || ! $route instanceof Route || $caller->isNobody() || $this->operations->read($route)->permission === null) {
             return;
         }
         $this->refusals->countPermissionRefusal($caller->logName());
@@ -387,7 +387,7 @@ final readonly class WrapInTransaction
     private function actorFor(Request $request): Actor
     {
         $caller = Caller::of($request);
-        $address = AddressFacts::of($request);
+        $address = AddressDetails::of($request);
         $route = $request->route();
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $passedOn = $route instanceof Route && FirstPartyOnly::isDeclaredOn($route) && ! $caller->hasToken();

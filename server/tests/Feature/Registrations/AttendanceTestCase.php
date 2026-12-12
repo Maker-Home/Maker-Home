@@ -15,7 +15,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventInstructors;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use Database\Fixtures\EventFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,7 +60,7 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
      */
     protected function certificationOf(Course $course, bool $refresher = false, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts(
+        return $this->app->make(Certifications::class)->create(new CertificationDetails(
             'Sample certification '.bin2hex(random_bytes(3)),
             '',
             null,

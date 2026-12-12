@@ -668,7 +668,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
         $this->assertCount(1, $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement'));
 
-        $this->api->answer('PATCH', self::EVENT_PATH, 400, self::refused('malformed', $words, ['note' => $words]));
+        $this->api->answer('PATCH', self::EVENT_PATH, 400, self::refused('invalidArgument', $words, ['note' => $words]));
         $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'allEvents'])->assertRedirect(self::EVENT_PAGE);
         $this->assertTrue(self::element((string) $this->get(self::EVENT_PAGE)->assertOk()->getContent(), 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'), 'With script off the group is drawn disabled while another range is chosen.');
     }

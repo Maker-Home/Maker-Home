@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventType;
-use App\Support\Tasks\SecurityEventFacts;
+use App\Support\Tasks\SecurityEventDetails;
 
 /**
  * What a task of the security events task list holds, as the API gives it (docs/design.md SEC-28, QUE-2,
@@ -37,10 +37,10 @@ final readonly class TaskSecurityEvent
     /**
      * The answer for a task's counts.
      *
-     * @param  SecurityEventFacts  $facts  The counts.
+     * @param  SecurityEventDetails  $facts  The counts.
      * @param  bool  $subjectShown  Whether the caller may see what they were counted against.
      */
-    public static function of(SecurityEventFacts $facts, bool $subjectShown): self
+    public static function of(SecurityEventDetails $facts, bool $subjectShown): self
     {
         return new self($facts->type, $facts->rateLimitClass, $facts->countedBy, $facts->count, $subjectShown ? $facts->subject : null);
     }

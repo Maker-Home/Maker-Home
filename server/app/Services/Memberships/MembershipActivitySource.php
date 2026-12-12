@@ -22,7 +22,7 @@ use App\Models\People\Suspension;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
 use App\Support\Api\MergedBound;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
  * person's memberships gives: held by them, or covering a household they are in.
  *
  * Nothing is stored. A start, an end and a lapse are worked out from the facts standing reads, through
- * {@see MembershipFacts}, the one function that decides: a membership started on its first span's day, or
+ * {@see MembershipDetails}, the one function that decides: a membership started on its first span's day, or
  * on the day the person's place in its household began where that is later; it ended the day after its
  * last day; and it lapsed on each day the function answers lapsed where the day before it answered good or
  * in grace. A day is a line at the moment the day begins in the organization's time zone, and a line is
@@ -198,7 +198,7 @@ final readonly class MembershipActivitySource implements ActivitySource
             }
             $lastDay = $theirs->lastDay();
             if ($lastDay !== null) {
-                $lines[] = new ActivityLine(MembershipActivity::Ended, $this->days->startOf(MembershipFacts::addDays($lastDay, 1)), $membership->publicId(), $factsOn($lastDay));
+                $lines[] = new ActivityLine(MembershipActivity::Ended, $this->days->startOf(MembershipDetails::addDays($lastDay, 1)), $membership->publicId(), $factsOn($lastDay));
             }
             foreach (self::lapsedOn($theirs, $today) as $day) {
                 $span = self::spanRunOut($spansOf[$membership->id] ?? [], $theirs->lastPaidBy($day), $day);
@@ -253,17 +253,17 @@ final readonly class MembershipActivitySource implements ActivitySource
      * The days by today on which a membership lapsed: each day its own standing is lapsed where the day
      * before it was good or in grace, found by asking the facts on the days its standing can change.
      *
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $today  Today, `Y-m-d`.
      * @return list<string>
      */
-    private static function lapsedOn(MembershipFacts $facts, string $today): array
+    private static function lapsedOn(MembershipDetails $facts, string $today): array
     {
         $days = $facts->boundaryDays();
         if ($days === []) {
             return [];
         }
-        $before = $facts->standingOn(MembershipFacts::addDays($days[0], -1), false);
+        $before = $facts->standingOn(MembershipDetails::addDays($days[0], -1), false);
         $lapsed = [];
         foreach ($days as $day) {
             if ($day > $today) {

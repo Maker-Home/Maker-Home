@@ -16,8 +16,8 @@ final readonly class PriceRequest
 {
     /**
      * @param  list<DueItem>  $items  The things to bill, in the order they are to be invoiced.
-     * @param  string  $onDay  The day the price is for, `Y-m-d` in the organization's time zone: a rate
-     *                         that starts later is not yet in force.
+     * @param  string  $date  The day the price is for, `Y-m-d` in the organization's time zone: a rate
+     *                        that starts later is not yet in force.
      * @param  ?string  $payerPersonId  The public id of the person who would pay; null for a payer not yet on
      *                                  record, as at a public checkout.
      * @param  ?string  $code  The discount code the payer gave, as typed.
@@ -28,7 +28,7 @@ final readonly class PriceRequest
      */
     public function __construct(
         public array $items,
-        public string $onDay,
+        public string $date,
         public ?string $payerPersonId = null,
         public ?string $code = null,
         public ?ClaimingOrder $order = null,

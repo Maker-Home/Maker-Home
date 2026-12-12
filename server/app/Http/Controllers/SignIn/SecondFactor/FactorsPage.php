@@ -11,7 +11,7 @@ use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SecondFactorPages\PasskeySetUpFlows;
@@ -66,7 +66,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
-     * @param  RoleHoldings  $holdings  Whether a person led to set one up holds a role, or only teaches a class.
+     * @param  RoleGrantReader  $holdings  Whether a person led to set one up holds a role, or only teaches a class.
      * @param  FrontendHome  $frontendHome  Where Done on a first set-up's recovery codes leads when nothing kept leads on.
      */
     public function __construct(
@@ -80,7 +80,7 @@ final readonly class FactorsPage extends SignInPageController
         private IntegrationKeyService $keys,
         private PasskeySetUpFlows $passkeys,
         private AuthenticatorSetUpFlows $authenticators,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private FrontendHome $frontendHome,
     ) {
         parent::__construct($views, $redirect);

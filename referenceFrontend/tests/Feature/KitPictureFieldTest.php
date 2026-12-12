@@ -81,7 +81,7 @@ final class KitPictureFieldTest extends TestCase
         $session = new Store('sample', new ArraySessionHandler(10));
         $session->put('_old_input', ['receipts' => [0 => ['row' => '1'], 2 => ['row' => '1']]]);
         $this->app->make('request')->setLaravelSession($session);
-        $faults = new FormFaults('ask', new ShownRefusal('malformed', 'Not sent.', ['receipts.2.picture' => 'That file is not a picture.']));
+        $faults = new FormFaults('ask', new ShownRefusal('invalidArgument', 'Not sent.', ['receipts.2.picture' => 'That file is not a picture.']));
 
         $html = (string) $this->blade('<x-field form="ask" :faults="$faults" field="receipts" label="Receipt" type="file" :picture="$picture" :most="3" />', ['faults' => $faults, 'picture' => PictureField::ReimbursementReceipt]);
         $rows = substr($html, 0, (int) strpos($html, '<template'));

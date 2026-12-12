@@ -20,10 +20,10 @@ use App\Support\Purchases\PurchaseReplacement;
  * bought, the amount the giver chooses where the price has none, and, from a caller nobody signed in, the
  * name and email they type and the earlier purchase of the item this one replaces. A caller signed in
  * types neither, and buys as themselves. Whether the price is the item's and offered, and whether an amount
- * belongs with it, are the operation's to answer, with `unknownReference` and `malformed`.
+ * belongs with it, are the operation's to answer, with `unknownReference` and `invalidArgument`.
  */
 #[Describes('The price bought, one of the item\'s own that is offered, as the item lists it, which says whether it is paid once or how often it recurs and its amount, if it has one. A price of another item, or one not offered, is refused with unknownReference.', field: 'itemPriceId')]
-#[Describes('The amount the giver chooses for each term, a count of minor units of the organization\'s currency above nothing: given for a price with no amount, and only for one, or the call is refused with malformed.', field: 'amount')]
+#[Describes('The amount the giver chooses for each term, a count of minor units of the organization\'s currency above nothing: given for a price with no amount, and only for one, or the call is refused with invalidArgument.', field: 'amount')]
 #[Describes('The buyer\'s name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.', field: 'name')]
 #[Describes('The address the receipt and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.', field: 'email')]
 #[NamedInput('replacementFor', 'replacementForInput')]

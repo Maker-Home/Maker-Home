@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api\People;
 
-use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\SampleRepository;
 
 /**
  * A call aimed at a sample, which only counts that it ran.
@@ -13,9 +13,9 @@ use Tests\Support\Api\SampleRecord;
 final readonly class AimSample
 {
     /**
-     * @param  SampleBook  $book  The samples, which count each run.
+     * @param  SampleRepository  $book  The samples, which count each run.
      */
-    public function __construct(private SampleBook $book) {}
+    public function __construct(private SampleRepository $book) {}
 
     /**
      * Count the run.

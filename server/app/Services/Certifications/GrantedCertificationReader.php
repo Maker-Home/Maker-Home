@@ -11,20 +11,20 @@ use App\Models\People\Person;
 
 /**
  * The certifications part's answer to what another part reads of a person's holdings (docs/design.md
- * CERT-6, SVC-11): a holding counts on a day where {@see CertificationStandings::condition()} finds it
- * current or due for renewal ({@see CertificationStandings::countingCondition()}), the same condition the doors and the lists of holders read, and the last
- * day it is valid is {@see CertificationStandings::standing()}'s for that day. A revoked, expired or
+ * CERT-6, SVC-11): a holding counts on a day where {@see CertificationStatuses::condition()} finds it
+ * current or due for renewal ({@see CertificationStatuses::countingCondition()}), the same condition the doors and the lists of holders read, and the last
+ * day it is valid is {@see CertificationStatuses::standing()}'s for that day. A revoked, expired or
  * lapsed holding does not count.
  */
 final readonly class GrantedCertificationReader implements GrantedCertifications
 {
     /**
-     * @param  CertificationStandings  $standings  The condition of a holding that counts, and its last valid day.
+     * @param  CertificationStatuses  $standings  The condition of a holding that counts, and its last valid day.
      * @param  CertificationHoldings  $holdings  The last grant of each holding.
      * @param  Certifications  $certifications  Finds certifications.
      */
     public function __construct(
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private CertificationHoldings $holdings,
         private Certifications $certifications,
     ) {}

@@ -11,7 +11,7 @@ use App\Enums\Events\EventRegistration;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationsSearchSource;
 use App\Services\Courses\CoursesSearchSource;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
 use App\Support\ActedBy;
@@ -51,7 +51,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $link = 'https://meet.example.org/census-'.bin2hex(random_bytes(4));
         $online = $fixture->event('Census online', [$ground->category()], new EventPlaceInput(EventPlaceType::Online, onlineLink: $link), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None, 'description' => 'Plain words.']);
         $reason = 'Census canceling '.bin2hex(random_bytes(4)).'.';
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($online, $reason));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($online, $reason));
         $course = $ground->membersCourse($fixture->money(0));
         $ids = [$person->public_id, $online->public_id, $course->id];
         $forbidden = [$link, $reason, $suspension->reason, ...$this->personValues($person)];

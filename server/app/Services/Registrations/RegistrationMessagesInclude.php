@@ -60,7 +60,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
      * @param  Registration  $registration  The registration.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling, who is given the name of a writer they may be given.
-     * @return Page<MessageAnswer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MessageAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Registration $registration, PageRequest $page, Caller $caller): Page|Refusal
     {

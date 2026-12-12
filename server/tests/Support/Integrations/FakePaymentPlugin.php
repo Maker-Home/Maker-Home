@@ -70,7 +70,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * A working payment plugin in memory (docs/design.md INT-5, section 8.2), over the company it is given
- * ({@see FakePaymentCompany}), which keeps what it did between hand-outs. It does what a payment company
+ * ({@see FakePaymentGateway}), which keeps what it did between hand-outs. It does what a payment company
  * that keeps the system's reference does, and is held to the same contract as any plugin: a charge, a
  * hold or a refund asked again under a reference it holds is answered as it now stands and never made
  * twice, whatever key it comes with; a checkout completes only as it was begun, from its own entry; a
@@ -92,15 +92,15 @@ use Psr\Clock\ClockInterface;
  * the card its charge was taken with, and a saved card it updated by itself ({@see methodCallBody()}),
  * with the card's display hints beside its holder's name, billing address and fingerprint. Of a call it
  * keeps the fields it reads and of a card only its brand, its last four and its expiry ({@see KEPT}), unless its company
- * says it keeps calls whole ({@see FakePaymentCompany::$keepsWhole}), which the suite must fail. Over a company
- * that signs nothing ({@see FakePaymentCompany::$signsCalls}), every call that names its charge is to be
+ * says it keeps calls whole ({@see FakePaymentGateway::$keepsWhole}), which the suite must fail. Over a company
+ * that signs nothing ({@see FakePaymentGateway::$signsCalls}), every call that names its charge is to be
  * asked back, and asking back proves it, named by its id, when the company sent a call under that id of
  * which that very body is what is kept, however long ago: such a company sends a call again until it is answered, and a repeat
  * is stopped by its id, not by its age. While its company is told its next asking back fails
- * ({@see FakePaymentCompany::$senderFails}), asking back answers that it cannot tell now.
+ * ({@see FakePaymentGateway::$senderFails}), asking back answers that it cannot tell now.
  *
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
- * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
+ * told to by its company ({@see FakePaymentGateway::$answersWrong}), it answers wrongly in one way.
  */
 final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPaymentReports, PaymentAuthorization, PaymentInterface, PluginStatus, SavedMethodImport, SavedMethodListing, SettlementReports, SubscriptionCancellation, SubscriptionPaymentReports, TransactionReports, WebhookReceiver
 {
@@ -135,13 +135,13 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
 
     /**
      * @param  PluginContext  $context  Its name and settings.
-     * @param  FakePaymentCompany  $company  The company it works over.
+     * @param  FakePaymentGateway  $company  The company it works over.
      * @param  PluginScript  $script  What the test says its calls do.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private PluginContext $context,
-        private FakePaymentCompany $company,
+        private FakePaymentGateway $company,
         private PluginScript $script,
         private ClockInterface $clock,
     ) {}
@@ -158,7 +158,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             'id' => $callId,
             'record' => $charge->providerReference,
             'reference' => $charge->referenceId,
-            'outcome' => FakePaymentCompany::wordFor($charge->outcome, $charge->failureReason),
+            'outcome' => FakePaymentGateway::wordFor($charge->outcome, $charge->failureReason),
             'amount' => $charge->amount->amount,
             'currency' => $charge->amount->currency,
             'at' => $charge->at->getTimestamp(),
@@ -182,7 +182,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             'record' => $refund->providerReference,
             'charge' => $chargeProviderReference,
             'reference' => $refund->referenceId,
-            'outcome' => FakePaymentCompany::wordFor($refund->outcome, $refund->failureReason),
+            'outcome' => FakePaymentGateway::wordFor($refund->outcome, $refund->failureReason),
             'amount' => $refund->amount->amount,
             'currency' => $refund->amount->currency,
             'at' => $refund->at->getTimestamp(),
@@ -309,21 +309,21 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return new PaymentCheckout(PaymentPresentation::fields(['https://elsewhere.example/fields.js'], new PaymentCheckoutHosts(['elsewhere.example'])));
         }
         if (($this->company->answersWrong['createCheckout'] ?? null) === 'emptyRefusal') {
-            return new Refusal(RefusalCode::Malformed, 'That checkout cannot be begun.', '');
+            return new Refusal(RefusalCode::InvalidArgument, 'That checkout cannot be begun.', '');
         }
         $id = self::checkoutId($request->referenceId);
         $this->company->checkouts[$request->referenceId] = $request;
         if ($this->company->presents === PaymentPresentationType::Redirect) {
             if (! $request->givesReturn()) {
-                return new Refusal(RefusalCode::Malformed, 'A payer sent away needs a way back.', 'The fake company sends the payer to its own page.');
+                return new Refusal(RefusalCode::InvalidArgument, 'A payer sent away needs a way back.', 'The fake company sends the payer to its own page.');
             }
 
-            return new PaymentCheckout(PaymentPresentation::redirect('https://'.FakePaymentCompany::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id, $this->company->checkoutsExpireAt);
+            return new PaymentCheckout(PaymentPresentation::redirect('https://'.FakePaymentGateway::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id, $this->company->checkoutsExpireAt);
         }
 
         return new PaymentCheckout(PaymentPresentation::fields(
-            ['https://'.FakePaymentCompany::FIELDS_HOST.'/v1/fields.js'],
-            new PaymentCheckoutHosts([FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::API_HOST]),
+            ['https://'.FakePaymentGateway::FIELDS_HOST.'/v1/fields.js'],
+            new PaymentCheckoutHosts([FakePaymentGateway::FIELDS_HOST], [FakePaymentGateway::FIELDS_HOST], [FakePaymentGateway::API_HOST]),
             ['checkout' => $id],
             [],
             $this->company->nonceAttribute,
@@ -343,7 +343,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         $id = self::checkoutId($completion->referenceId);
         if ($begun === null || ! PaymentFields::same($begun->amount, $completion->amount) || $begun->saveMethod !== $completion->saveMethod
             || $completion->providerReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
-            return new Refusal(RefusalCode::Malformed, 'That entry is not for this checkout.', 'The fake completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That entry is not for this checkout.', 'The fake completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
         $kept = $this->company->completed[$completion->referenceId] ?? null;
         if ($kept !== null) {
@@ -356,17 +356,17 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         }
         $given = $completion->entry['testOutcome'] ?? null;
         $word = is_string($given) ? $given : '';
-        $chosen = FakePaymentCompany::outcomeOf($word);
+        $chosen = FakePaymentGateway::outcomeOf($word);
         if ($chosen === null) {
-            return new Refusal(RefusalCode::Malformed, 'The entry did not come from the payment fields.', 'The fake reads testOutcome from the entry.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The entry did not come from the payment fields.', 'The fake reads testOutcome from the entry.');
         }
         [$outcome, $reason] = $chosen;
         $refunds = $completion->entry['refundOutcome'] ?? null;
-        $refundWord = is_string($refunds) && FakePaymentCompany::outcomeOf($refunds) !== null ? $refunds : PaymentOutcome::Succeeded->value;
+        $refundWord = is_string($refunds) && FakePaymentGateway::outcomeOf($refunds) !== null ? $refunds : PaymentOutcome::Succeeded->value;
         $saved = null;
         if (($completion->saveMethod || ($this->company->answersWrong['completeCheckout'] ?? null) === 'method') && $outcome !== PaymentOutcome::Failed) {
             $later = $completion->entry['laterOutcome'] ?? null;
-            $saved = $this->savedMethodFor(is_string($later) && FakePaymentCompany::outcomeOf($later) !== null ? $later : $word, $completion->referenceId, $refundWord);
+            $saved = $this->savedMethodFor(is_string($later) && FakePaymentGateway::outcomeOf($later) !== null ? $later : $word, $completion->referenceId, $refundWord);
         }
         if ($completion->amount->amount === 0) {
             return $this->completed($completion->referenceId, $saved === null ? new PaymentCheckoutResult(null, null, $reason ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutResult(null, $saved));
@@ -394,7 +394,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return $this->refused(PaymentAbility::ChargesPaymentMethods->value);
         }
         if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'refusal') {
-            return new Refusal(RefusalCode::Malformed, 'Card 4111 1111 1111 1111 was declined.', 'The company\'s own words.');
+            return new Refusal(RefusalCode::InvalidArgument, 'Card 4111 1111 1111 1111 was declined.', 'The company\'s own words.');
         }
         if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'throwsWords') {
             throw new PluginFailure('The company says card 4111 1111 1111 1111 was declined.');
@@ -457,7 +457,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         if ($request->amount->amount > $left) {
             return $this->company->refunds[$request->referenceId] = new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $this->now());
         }
-        [$outcome, $reason] = FakePaymentCompany::outcomeOf($this->company->refundsEnd[$charge->referenceId] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
+        [$outcome, $reason] = FakePaymentGateway::outcomeOf($this->company->refundsEnd[$charge->referenceId] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
         if ($outcome !== PaymentOutcome::Failed) {
             $this->company->givenBack[$request->referenceId] = ($this->company->givenBack[$request->referenceId] ?? 0) + 1;
         }
@@ -479,7 +479,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
     {
         $this->script->before($this->context->name, 'deletePaymentMethod');
         if ($this->script->refuses($this->context->name, 'deletePaymentMethod')) {
-            return new Refusal(RefusalCode::Malformed, 'The company will not remove that.', 'The fake was told to refuse the removal.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The company will not remove that.', 'The fake was told to refuse the removal.');
         }
         unset($this->company->methods[$token]);
 
@@ -596,7 +596,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return $held;
         }
         if ($held->voided || $request->amount->currency !== $held->amount->currency || $request->amount->amount > $held->amount->amount) {
-            return new Refusal(RefusalCode::Malformed, 'That hold cannot be taken so.', 'The fake takes no hold it let go, and no more than it holds, in its currency.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That hold cannot be taken so.', 'The fake takes no hold it let go, and no more than it holds, in its currency.');
         }
         $this->company->captured[$request->referenceId] = ($this->company->captured[$request->referenceId] ?? 0) + 1;
 
@@ -621,7 +621,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return new Refusal(RefusalCode::NotFound, 'That hold is not held here.', 'The fake holds no authorization under that reference and id.');
         }
         if ($held->captured) {
-            return new Refusal(RefusalCode::Malformed, 'That hold was taken, and is not let go.', 'The fake took this hold; a refund gives it back.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That hold was taken, and is not let go.', 'The fake took this hold; a refund gives it back.');
         }
         $this->company->charges[$referenceId] = new PaymentCharge($referenceId, $held->providerReference, PaymentOutcome::Succeeded, null, $held->amount, $held->voided ? $held->at : $this->now(), false, null, true);
 
@@ -649,7 +649,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
      * refusal with code `unavailable` where its company is told to answer one
      * (`answersWrong['listSettlements'] = 'unavailable'`), as a company does for a payout still on its way,
      * or for every page but the first (`'unavailableAfterFirstPage'`), as one does that no longer takes a
-     * cursor; with code `malformed` for a cursor it did not give.
+     * cursor; with code `invalidArgument` for a cursor it did not give.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
@@ -667,7 +667,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         $offset = 0;
         if ($request->page->cursor !== null) {
             if (preg_match('/^payouts-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
-                return new Refusal(RefusalCode::Malformed, 'This page of payouts was not asked for here.', 'The fake did not give that cursor.');
+                return new Refusal(RefusalCode::InvalidArgument, 'This page of payouts was not asked for here.', 'The fake did not give that cursor.');
             }
             $offset = (int) $found[1];
         }
@@ -695,7 +695,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return $this->refused(PaymentAbility::ReportsExternalPayments->value);
         }
         if ($this->script->refuses($this->context->name, 'listExternalPayments')) {
-            return new Refusal(RefusalCode::Malformed, 'The company will not report its sales now.', 'The fake was told to refuse reading the payments taken outside.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The company will not report its sales now.', 'The fake was told to refuse reading the payments taken outside.');
         }
 
         return new ExternalPaymentPage(array_values(array_filter(
@@ -708,7 +708,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
     /**
      * The charges and refunds its company made in a period, in its company's order, a page of the limit
      * asked at a time. A refusal with code `unavailable` or `settingsNeeded` where its company is told to
-     * answer one (`answersWrong['listTransactions']`), or where the script says so; with code `malformed`
+     * answer one (`answersWrong['listTransactions']`), or where the script says so; with code `invalidArgument`
      * for a cursor it did not give. Told `repeatsAcrossPages`, each page after the first begins with the
      * last transaction of the page before, as a company whose list moved under its pages does; told
      * `includesEnd`, a period also lists what was made at its end, as a company whose dates take in both
@@ -724,7 +724,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return $this->refused(PaymentAbility::ReportsTransactions->value);
         }
         if ($this->script->refuses($this->context->name, 'listTransactions')) {
-            return new Refusal(RefusalCode::Malformed, 'The company will not list its transactions now.', 'The fake was told to refuse reading its transactions.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The company will not list its transactions now.', 'The fake was told to refuse reading its transactions.');
         }
         $wrong = $this->company->answersWrong['listTransactions'] ?? null;
         if ($wrong === 'unavailable') {
@@ -736,7 +736,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         $offset = 0;
         if ($request->page->cursor !== null) {
             if (preg_match('/^transactions-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
-                return new Refusal(RefusalCode::Malformed, 'This page of transactions was not asked for here.', 'The fake did not give that cursor.');
+                return new Refusal(RefusalCode::InvalidArgument, 'This page of transactions was not asked for here.', 'The fake did not give that cursor.');
             }
             $offset = (int) $found[1];
         }
@@ -754,7 +754,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
      * The payments its company took in a period for the subscriptions it runs itself, in its company's
      * order, a page of the limit asked at a time, each request kept as it was asked. A refusal with code
      * `unavailable` or `settingsNeeded` where its company is told to answer one
-     * (`answersWrong['listSubscriptionPayments']`), or with code `malformed` where the script says so or for
+     * (`answersWrong['listSubscriptionPayments']`), or with code `invalidArgument` where the script says so or for
      * a cursor it did not give. Told `onePerPage`, a page holds one payment whatever its limit; told
      * `neverEnds`, every page gives a cursor to another, as a company whose list never ends does.
      *
@@ -772,7 +772,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return $this->refused(PaymentAbility::ReadsSubscriptionPayments->value);
         }
         if ($this->script->refuses($this->context->name, 'listSubscriptionPayments')) {
-            return new Refusal(RefusalCode::Malformed, 'The company will not list its subscriptions\' payments now.', 'The fake was told to refuse reading the subscriptions\' payments.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The company will not list its subscriptions\' payments now.', 'The fake was told to refuse reading the subscriptions\' payments.');
         }
         $wrong = $this->company->answersWrong['listSubscriptionPayments'] ?? null;
         if ($wrong === 'unavailable') {
@@ -784,7 +784,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         $offset = 0;
         if ($request->page->cursor !== null) {
             if (preg_match('/^subscription-payments-from-(\d+)\z/', $request->page->cursor, $found) !== 1) {
-                return new Refusal(RefusalCode::Malformed, 'This page of subscription payments was not asked for here.', 'The fake did not give that cursor.');
+                return new Refusal(RefusalCode::InvalidArgument, 'This page of subscription payments was not asked for here.', 'The fake did not give that cursor.');
             }
             $offset = (int) $found[1];
         }
@@ -889,7 +889,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         $data = self::data($call);
         $id = $data['id'] ?? null;
         $record = $data['record'] ?? null;
-        $this->company->askedOf[] = FakePaymentCompany::HOST;
+        $this->company->askedOf[] = FakePaymentGateway::HOST;
         if ($this->company->senderFails !== null) {
             $unreachable = $this->company->senderFails;
             $this->company->senderFails = null;
@@ -925,7 +925,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
         if (($data['type'] ?? null) === self::SUBSCRIPTION_CALL) {
             return self::subscriptionReported($data);
         }
-        $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
+        $chosen = is_string($data['outcome'] ?? null) ? FakePaymentGateway::outcomeOf($data['outcome']) : null;
         $record = $data['record'] ?? null;
         if ($chosen === null || ! is_string($record) || ! is_int($data['at'] ?? null) || ! is_int($data['amount'] ?? null) || ! is_string($data['currency'] ?? null)) {
             return new WebhookResult('The call reports nothing this system takes.');
@@ -1107,7 +1107,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
             return null;
         }
 
-        return FakePaymentCompany::outcomeOf($this->company->methodsNowEnd[$token] ?? $match[1]);
+        return FakePaymentGateway::outcomeOf($this->company->methodsNowEnd[$token] ?? $match[1]);
     }
 
     /**
@@ -1117,7 +1117,7 @@ final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPayme
      */
     private function refused(string $ability): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'This payment company does not do that.', "The fake does not have {$ability}.");
+        return new Refusal(RefusalCode::InvalidArgument, 'This payment company does not do that.', "The fake does not have {$ability}.");
     }
 
     /**

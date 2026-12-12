@@ -60,7 +60,7 @@ final class ReauthenticationAnswerTest extends TestCase
         $answer = ReauthenticationAnswer::fromForm(self::form(['ways' => ['authenticatorCode'], 'code' => '000000']));
         $this->assertNotNull($answer);
 
-        $shown = $answer->onThePage(new ShownRefusal('malformed', 'That did not work.', ['answer' => 'Wrong code.', 'password' => 'Wrong password.', 'other' => 'Other.']));
+        $shown = $answer->onThePage(new ShownRefusal('invalidArgument', 'That did not work.', ['answer' => 'Wrong code.', 'password' => 'Wrong password.', 'other' => 'Other.']));
 
         $this->assertSame(['code' => 'Wrong code.', 'passwordInUse' => 'Wrong password.', 'other' => 'Other.'], $shown->fields);
         $this->assertSame('That did not work.', $shown->message);

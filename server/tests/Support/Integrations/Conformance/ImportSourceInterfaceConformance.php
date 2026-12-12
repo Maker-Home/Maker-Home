@@ -464,6 +464,6 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $page = $this->source()->fetch(new ImportRequest($type, 'not-a-cursor-it-gave'));
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame(RefusalCode::Malformed, $page->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $page->code);
     }
 }

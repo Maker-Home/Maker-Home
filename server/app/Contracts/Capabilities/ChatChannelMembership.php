@@ -30,7 +30,7 @@ interface ChatChannelMembership
      * and still have a next one.
      *
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
-     * @return MessageDestinationPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return MessageDestinationPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                        `unavailable` when it cannot be asked now.
      */
     public function listChatChannels(?string $cursor): MessageDestinationPage|Refusal;
@@ -69,7 +69,7 @@ interface ChatChannelMembership
      * @param  string  $channelId  The chat channel's id.
      * @param  ?string  $cursor  The `nextCursor` of the page before; null for the first page.
      * @return ChatChannelMemberPage|Refusal A refusal with code `channelUnsupported` for a chat channel it
-     *                                       cannot read; `malformed` for a cursor it did not give;
+     *                                       cannot read; `invalidArgument` for a cursor it did not give;
      *                                       `unavailable` when it cannot be asked now.
      */
     public function listMembers(string $channelId, ?string $cursor): ChatChannelMemberPage|Refusal;

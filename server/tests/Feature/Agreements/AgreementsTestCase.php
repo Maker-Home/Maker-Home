@@ -18,7 +18,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
@@ -53,7 +53,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->app->forgetInstance(HookAnnouncer::class);
-        foreach ([DocumentBook::class, AgreementSignatures::class, AgreementRepository::class] as $holdsAnnouncer) {
+        foreach ([DocumentRepository::class, AgreementSignatures::class, AgreementRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $this->book = $this->app->make(TestAgreements::class);

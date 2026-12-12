@@ -8,7 +8,7 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Http\Requests\Links\ExchangeSinglePurposeLinkRequest;
 use App\Http\Resources\Links\ExchangedLinkToken;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
@@ -46,7 +46,7 @@ final readonly class ExchangeSinglePurposeLink
      */
     public function __invoke(ExchangeSinglePurposeLinkRequest $request): ExchangedLinkToken|Refusal
     {
-        $address = AddressFacts::of($request)->callerAddress();
+        $address = AddressDetails::of($request)->callerAddress();
         $exchanged = $this->links->exchange($request->secret(), $address);
         if ($exchanged instanceof Refusal) {
             $this->failures->recordRefusedCredential($address);

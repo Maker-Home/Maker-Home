@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * operation asks for a recent reauthentication: without one the page is drawn under the dialog that
  * confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds at
  * fault among them, is shown above the calls in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminAnswers::statusOf()}). The page says how many of the calls it
+ * refusal has on every screen ({@see AdminResponses::statusOf()}). The page says how many of the calls it
  * is filtered to wait for a sender that could not be asked, and since when: such a call waits to be
  * asked again, and an admin may give it up.
  */
@@ -94,6 +94,6 @@ final readonly class ShowIncomingWebhooks
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

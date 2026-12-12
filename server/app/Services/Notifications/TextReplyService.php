@@ -20,12 +20,12 @@ use Psr\Log\LoggerInterface;
 final readonly class TextReplyService implements TextReplies
 {
     /**
-     * @param  TextConsentBook  $consents  The consents.
+     * @param  TextConsentRepository  $consents  The consents.
      * @param  SettingsReader  $settings  The words a reply is answered with.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private TextConsentBook $consents,
+        private TextConsentRepository $consents,
         private SettingsReader $settings,
         private LoggerInterface $log,
     ) {}

@@ -12,10 +12,10 @@ use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -38,14 +38,14 @@ final readonly class ShowHousehold
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their own record.
-     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -80,7 +80,7 @@ final readonly class ShowHousehold
      */
     private static function membershipOf(Person $record, Household $household): ?Membership
     {
-        return StandingWords::told(array_values(array_filter(
+        return StatusWords::told(array_values(array_filter(
             $record->memberships ?? [],
             static fn (Membership $membership): bool => $membership->householdId === $household->id,
         )));

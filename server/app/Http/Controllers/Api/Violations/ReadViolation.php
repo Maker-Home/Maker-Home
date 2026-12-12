@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Violations;
 
 use App\Http\Resources\Violations\Violation;
 use App\Models\Violations\Violation as ViolationRecord;
-use App\Services\Violations\ViolationAnswers;
+use App\Services\Violations\ViolationResources;
 
 /**
  * Read a violation whole (docs/design.md VIO-7, VIO-10): a violation's own page reads it, with its type as a
@@ -17,9 +17,9 @@ use App\Services\Violations\ViolationAnswers;
 final readonly class ReadViolation
 {
     /**
-     * @param  ViolationAnswers  $answers  The answer.
+     * @param  ViolationResources  $answers  The answer.
      */
-    public function __construct(private ViolationAnswers $answers) {}
+    public function __construct(private ViolationResources $answers) {}
 
     /**
      * Read it.

@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MemoryLogger;
 
@@ -46,14 +46,14 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'outside-sale-call-secret';
 
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
-        $this->swap(FakePaymentCompany::class, $this->company);
+        $this->company = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->company);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void
@@ -241,9 +241,9 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
             'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
-            'scriptHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'frameHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'connectHosts' => [FakePaymentCompany::API_HOST],
+            'scriptHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'frameHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'connectHosts' => [FakePaymentGateway::API_HOST],
             ...$changes,
         ]);
         $plugin = $this->enable($name, PluginState::InUse, [FakePaymentPlugin::SECRET_SETTING => self::SECRET]);

@@ -12,9 +12,9 @@ use App\Models\Items\RecurringItemPeriod;
 use App\Models\Items\UnitRelease;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Items\RecurringItemFacts;
+use App\Support\Items\RecurringItemDetails;
 use App\Support\Items\RecurringItemView;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 
 /**
  * The holdings of extra items as they were on file at a moment, for the storage reports (docs/design.md
@@ -67,14 +67,14 @@ final readonly class RecurringItemsAt
         $paidThrough = $view->facts->paidThrough;
         $asked = $view->holding->ending_asked_at;
         if (! $view->facts->endingAsked || $asked === null) {
-            return MembershipFacts::addDays((string) $paidThrough, $view->facts->graceDays + 1);
+            return MembershipDetails::addDays((string) $paidThrough, $view->facts->graceDays + 1);
         }
         $askedOn = $this->days->dayOf($asked);
         if ($paidThrough === null) {
             return $askedOn;
         }
 
-        return max(MembershipFacts::addDays($paidThrough, 1), $askedOn);
+        return max(MembershipDetails::addDays($paidThrough, 1), $askedOn);
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class RecurringItemsAt
                 $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
                 $people[$holding->holder_person_id],
                 $people[$holding->payer_person_id],
-                new RecurringItemFacts($undone, $endingAsked, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays()),
+                new RecurringItemDetails($undone, $endingAsked, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays()),
                 $release,
             );
         }, $holdings);

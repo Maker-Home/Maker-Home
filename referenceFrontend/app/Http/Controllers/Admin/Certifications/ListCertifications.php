@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
@@ -46,7 +46,7 @@ final readonly class ListCertifications
      * @param  CertificationList  $certifications  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The areas, whose tree orders the groups.
@@ -56,7 +56,7 @@ final readonly class ListCertifications
         private CertificationList $certifications,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private ApiPool $pool,
         private Places $places,

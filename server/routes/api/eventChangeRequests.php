@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\EventChangeRequests\ReadEventChangeRequestNeighbors
 use App\Http\Controllers\Api\EventChangeRequests\RequestEventChange;
 use App\Http\Controllers\Api\EventChangeRequests\WithdrawEventChangeRequest;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -32,6 +31,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Only an instructor of the class asks, through the relationship, while their second factor is live. While
@@ -46,7 +46,7 @@ Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__i
     DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::AreaClash),
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // An admin who runs events reads every request of the class; an instructor of it, their own.

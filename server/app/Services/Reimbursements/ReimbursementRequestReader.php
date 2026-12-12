@@ -78,7 +78,7 @@ final readonly class ReimbursementRequestReader
      * @param  ?ReimbursementMethod  $method  Only those paid back this way, as approved or else as asked; null for both.
      * @param  list<ReimbursementRequestState>  $states  Where they stand; empty for every state.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ReimbursementRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ReimbursementRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?string $personId, ?string $eventId, ?bool $onClass, ?ReimbursementMethod $method, array $states, PageRequest $page): Page|Refusal
     {

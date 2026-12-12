@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboarding;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Session\Store;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -198,7 +198,7 @@ final class OnboardingTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/identify', 200, self::row('newMember', 'Sam'));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember'));
 
         $this->assertSame(['code' => self::CODE], $this->api->callsTo('POST', '/api/v1/people/identify')[0]['body']);
         $this->assertStringNotContainsString(self::CODE, (string) json_encode($this->app->make(Store::class)->all()), 'The code is kept nowhere in the session.');
@@ -210,7 +210,7 @@ final class OnboardingTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/identify', 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding');
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboarding::SCAN))->assertOk()->getContent();
 

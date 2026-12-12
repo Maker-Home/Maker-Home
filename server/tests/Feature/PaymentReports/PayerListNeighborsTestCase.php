@@ -223,7 +223,7 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
     {
         $this->callOperation('GET', $unknown, headers: $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'id', 'undeclared' => '1', ...$badFilter] as $field => $value) {
-            $this->callOperation('GET', "{$neighbors}?{$field}={$value}", headers: $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', "{$neighbors}?{$field}={$value}", headers: $headers)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

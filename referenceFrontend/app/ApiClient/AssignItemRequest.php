@@ -14,7 +14,7 @@ final readonly class AssignItemRequest
      *
      * @param  string  $personId  The person given it.
      * @param  string  $itemPriceId  The term of the service, which names the service and how often it is billed.
-     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as previewItemAssignment of the same person, price and withoutCharge gave it as amountDue, with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is charged or written.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as previewItemAssignment of the same person, price and withoutCharge gave it as amountDue, with an amount of 0 where nothing would be charged; required, or the call is refused with invalidArgument. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is charged or written.
      * @param  bool|Omitted  $withoutCharge  True to give its first part of a term without charge; its later terms are billed as any other. False charges it to the saved method of the person who pays for the holder.
      * @param  string|Omitted  $reason  Why it is given without charge, for the record of money. Given exactly when withoutCharge is true.
      */

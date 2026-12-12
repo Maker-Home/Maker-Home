@@ -12,7 +12,7 @@ use App\Enums\Events\EventPriceFor;
  * agreements are asked, its pricing levels, the length of a meeting and its seats. A general event's are its
  * own; a class's are its course's until it is over or canceled, and then what it ran at, recorded on it
  * once, all but its pricing levels, which are always its course's. The prices of each level and the seats
- * are as how a person comes and who it is for leave them ({@see EventFacts::pricesOf()}). The tax class each
+ * are as how a person comes and who it is for leave them ({@see EventDetails::pricesOf()}). The tax class each
  * level's seat and materials fee are set apart in (PAY-67) is on the level: a line already priced keeps the
  * class it was priced in (PAY-66).
  */
@@ -26,7 +26,7 @@ final readonly class EventRuleSet
      * @param  bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way): its course's for a class, its own for a general event.
      * @param  ?CourseDetails  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
-     * @param  list<PricingLevelFacts>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
+     * @param  list<PricingLevelDetails>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration: its course's for a class, its own for a general event; null where a person may not (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level keeps the materials fee: its course's for a class, its own for a general event (EVT-7).
@@ -48,11 +48,11 @@ final readonly class EventRuleSet
     /**
      * The levels offered to anyone new: those not retired, in their order.
      *
-     * @return list<PricingLevelFacts>
+     * @return list<PricingLevelDetails>
      */
     public function offered(): array
     {
-        return array_values(array_filter($this->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired));
+        return array_values(array_filter($this->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired));
     }
 
     /**
@@ -61,17 +61,17 @@ final readonly class EventRuleSet
      */
     public function limitedByLevels(): bool
     {
-        return EventFacts::limitedByLevels($this->offered());
+        return EventDetails::limitedByLevels($this->offered());
     }
 
     /**
      * The levels a person waits for, where it limits its seats by them: those offered with a number.
      *
-     * @return list<PricingLevelFacts>
+     * @return list<PricingLevelDetails>
      */
     public function levelsWithLists(): array
     {
-        return array_values(array_filter($this->offered(), static fn (PricingLevelFacts $level): bool => $level->limit !== null));
+        return array_values(array_filter($this->offered(), static fn (PricingLevelDetails $level): bool => $level->limit !== null));
     }
 
     /**
@@ -87,7 +87,7 @@ final readonly class EventRuleSet
      *
      * @param  string  $id  The level's public id.
      */
-    public function level(string $id): ?PricingLevelFacts
+    public function level(string $id): ?PricingLevelDetails
     {
         foreach ($this->pricingLevels as $level) {
             if ($level->id === $id) {
@@ -103,7 +103,7 @@ final readonly class EventRuleSet
      *
      * @param  int  $key  The level's row key.
      */
-    public function levelOfKey(int $key): ?PricingLevelFacts
+    public function levelOfKey(int $key): ?PricingLevelDetails
     {
         foreach ($this->pricingLevels as $level) {
             if ($level->key === $key) {
@@ -119,7 +119,7 @@ final readonly class EventRuleSet
      *
      * @throws \LogicException When it offers none, which a record never does.
      */
-    public function first(): PricingLevelFacts
+    public function first(): PricingLevelDetails
     {
         return $this->offered()[0] ?? throw new \LogicException('An event offers one pricing level at least.');
     }
@@ -131,7 +131,7 @@ final readonly class EventRuleSet
      * @param  EventPriceFor  $for  Which price the person pays.
      * @param  list<int>  $leftOut  The row keys of the levels left out, as those sold out.
      */
-    public function lowest(EventPriceFor $for, array $leftOut = []): ?PricingLevelFacts
+    public function lowest(EventPriceFor $for, array $leftOut = []): ?PricingLevelDetails
     {
         $lowest = null;
         foreach ($this->offered() as $level) {

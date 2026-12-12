@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Items;
 use App\Http\Requests\Items\ChangeItemRequest;
 use App\Http\Resources\Items\Item;
 use App\Models\Items\Item as ItemRecord;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -23,11 +23,11 @@ final readonly class ChangeItem
 {
     /**
      * @param  Items  $items  The items.
-     * @param  ItemAnswers  $answers  The answer.
+     * @param  ItemResources  $answers  The answer.
      */
     public function __construct(
         private Items $items,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ChangeItem
      * @param  ChangeItemRequest  $request  What changes.
      * @param  ItemRecord  $itemId  The item the path names.
      * @return Item|Refusal A refusal with code `currencyRefused` naming `terms` for a price in another
-     *                      currency than the organization's; `malformed` naming `pictureIds` for a list
+     *                      currency than the organization's; `invalidArgument` naming `pictureIds` for a list
      *                      that is not exactly the item's pictures.
      */
     public function __invoke(ChangeItemRequest $request, ItemRecord $itemId): Item|Refusal

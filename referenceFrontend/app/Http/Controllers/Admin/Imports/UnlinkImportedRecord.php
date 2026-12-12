@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiClient;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -24,12 +24,12 @@ final readonly class UnlinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a reauthentication.
+     * @param  IntegrationScreenResponses  $answers  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

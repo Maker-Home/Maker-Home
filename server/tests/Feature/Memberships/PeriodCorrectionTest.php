@@ -111,8 +111,8 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         $here = $this->fixture->inGoodStanding();
         $herePeriod = $this->stored(MembershipPeriod::class)->where('membership_id', $here->id)->firstOrFail();
 
-        $this->assertRefused(RefusalCode::Malformed, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-11), MembershipWriter::Import)));
-        $this->assertRefused(RefusalCode::Malformed, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(30), MembershipWriter::Import)));
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-11), MembershipWriter::Import)));
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(30), MembershipWriter::Import)));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($herePeriod, $this->fixture->day(1), MembershipWriter::Import)));
         $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', [$period->id, $herePeriod->id])->count());

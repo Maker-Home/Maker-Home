@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\SectionPager;
 use App\Support\JobQueue\LongQueue;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\JobQueue\QueueItem;
 use App\Support\JobQueue\UntakenJobs;
 use App\Support\Refusal;
@@ -26,7 +26,7 @@ use Illuminate\Queue\Failed\FailedJobProviderInterface;
  * The items of the job queue, read from Laravel's own tables, `jobs` and `failed_jobs`, which Laravel
  * writes (docs/design.md section 5.5): the one place they are listed, found and tried again.
  *
- * An item is named by the id the queue wrote into its payload ({@see QueuedJobFacts}); a job without one
+ * An item is named by the id the queue wrote into its payload ({@see QueuedJobDetails}); a job without one
  * is not listed. A row of `jobs` is waiting, or running once a worker has taken it; a row of
  * `failed_jobs` is failed. Laravel deletes a job that is done, so none is ever listed as done. The list is
  * the failed items first, the newest first, then the queue in the order it is worked. Trying a failed
@@ -37,7 +37,7 @@ use Illuminate\Queue\Failed\FailedJobProviderInterface;
  *
  * A payload is never cast to JSON in the database: a job, or an object it carries, with a private or
  * protected property holds an escaped NUL, which PostgreSQL refuses in `json` and `jsonb`. The rows are
- * matched by the fixed text the facts block opens with ({@see QueuedJobFacts::opening()}) and read in
+ * matched by the fixed text the facts block opens with ({@see QueuedJobDetails::opening()}) and read in
  * PHP. The error shown is the one the facts block keeps ({@see CountedFailedJobs}); the `exception`
  * column, Laravel's text with the values a statement bound, is never read.
  */
@@ -164,7 +164,7 @@ final readonly class JobQueueItems
         foreach ($rows->lazyById(self::BATCH) as $row) {
             /** @var \stdClass $row */
             $payload = json_decode((string) ($row->payload ?? ''), true);
-            $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+            $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
             if ($facts === null) {
                 continue;
             }
@@ -188,7 +188,7 @@ final readonly class JobQueueItems
      * @param  ?JobQueueItemState  $state  Only items in this state.
      * @param  ?string  $type  Only items of this type of work.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<QueueItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<QueueItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \LogicException When a row the list's query matched holds facts that cannot be read.
      */
@@ -234,7 +234,7 @@ final readonly class JobQueueItems
     public function find(string $id): ?QueueItem
     {
         foreach ([WorkingTable::FailedJobs, WorkingTable::Jobs] as $table) {
-            $rows = $this->store->table($table)->where('payload', 'like', '%'.self::likeText(QueuedJobFacts::opening($id)).'%')->get();
+            $rows = $this->store->table($table)->where('payload', 'like', '%'.self::likeText(QueuedJobDetails::opening($id)).'%')->get();
             foreach ($rows as $row) {
                 $item = $this->itemOf($row);
                 if ($item !== null && $item->facts->id === $id) {
@@ -296,9 +296,9 @@ final readonly class JobQueueItems
         if (isset($payload['retryUntil'])) {
             $payload['retryUntil'] = null;
         }
-        $facts = QueuedJobFacts::fromPayload($payload);
+        $facts = QueuedJobDetails::fromPayload($payload);
         if ($facts !== null) {
-            $payload[QueuedJobFacts::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
+            $payload[QueuedJobDetails::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
         }
         $this->queues->connection($importRun ? LongQueue::CONNECTION : (string) $row->connection)
             ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $queue);
@@ -353,7 +353,7 @@ final readonly class JobQueueItems
         $patterns = [];
         foreach ([JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES] as $flags) {
             $typeText = $type === null ? '"' : json_encode($type, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"type":'.$typeText;
+            $text = QueuedJobDetails::opening(str_repeat("\0", QueuedJobDetails::ID_LENGTH)).',"type":'.$typeText;
             $patterns[] = '%'.str_replace("\0", '_', self::likeText($text)).'%';
         }
 
@@ -382,7 +382,7 @@ final readonly class JobQueueItems
     private function itemOf(\stdClass $row): ?QueueItem
     {
         $payload = json_decode((string) ($row->payload ?? ''), true);
-        $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+        $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
         if (! is_array($payload) || $facts === null) {
             return null;
         }

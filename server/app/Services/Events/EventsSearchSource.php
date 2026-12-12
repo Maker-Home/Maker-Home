@@ -73,8 +73,8 @@ final readonly class EventsSearchSource implements SearchSource
     /**
      * @param  Authorizer  $permissions  Who may see every event.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
-     * @param  EventAnswers  $answers  The calendar's and the admins' answers.
-     * @param  EventBook  $book  The meetings, and whether an event is over.
+     * @param  EventResources  $answers  The calendar's and the admins' answers.
+     * @param  EventRepository  $book  The meetings, and whether an event is over.
      * @param  EventRules  $rules  What each event is, a class's from its course.
      * @param  EventDays  $days  Now, and a moment on the organization's clock.
      * @param  CourseRepository  $courses  The courses' names.
@@ -85,8 +85,8 @@ final readonly class EventsSearchSource implements SearchSource
     public function __construct(
         private Authorizer $permissions,
         private EventAudiences $audiences,
-        private EventAnswers $answers,
-        private EventBook $book,
+        private EventResources $answers,
+        private EventRepository $book,
         private EventRules $rules,
         private EventDays $days,
         private CourseRepository $courses,

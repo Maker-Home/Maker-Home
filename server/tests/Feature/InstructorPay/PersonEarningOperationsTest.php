@@ -17,7 +17,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\InstructorPay\InstructorPayTaskList;
-use App\Services\InstructorPay\PersonEarningAnswers;
+use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
@@ -65,7 +65,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id.'&status=approved', headers: $viewer)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', '/api/v1/personEarnings?personId='.$first->public_id.'&eventId='.$event->public_id, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/personEarnings?colour=red', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/personEarnings?colour=red', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->approve($line, $viewer)->assertStatus(403);
         $this->setTo($line, 100, $viewer)->assertStatus(403);
         $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists());
@@ -144,9 +144,9 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $same = $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('status', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
         $this->assertNotSame($correction->public_id, $same->json('id'), 'A figure equal to the total is kept as set, as a line of nothing.');
         $this->assertSame(3, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
-        $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
-        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->assertSame(3, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
@@ -240,7 +240,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
                 $two = $lines;
             }
         }
-        $answers = $this->app->make(PersonEarningAnswers::class);
+        $answers = $this->app->make(PersonEarningResources::class);
         $answers->of($two);
 
         $this->assertSame($this->statementsOf(static fn (): array => $answers->of($two)), $this->statementsOf(static fn (): array => $answers->of($ten)));

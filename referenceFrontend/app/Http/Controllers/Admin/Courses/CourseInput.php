@@ -147,7 +147,7 @@ final readonly class CourseInput
         $terms = TermsForm::toSend($this->request, null, $faults);
         $levels = PricingLevelForm::typed($this->request) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $access = $this->access(false);
         if ($access instanceof Refusal) {
@@ -211,7 +211,7 @@ final readonly class CourseInput
         $drawnLevels = FormInput::group($this->request, self::DRAWN)[PricingLevelForm::FIELD] ?? null;
         $levels = PricingLevelForm::changed($this->request, is_string($drawnLevels) ? $drawnLevels : null) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $access = $this->access(true);
         if ($access instanceof Refusal) {
@@ -301,7 +301,7 @@ final readonly class CourseInput
         foreach (array_keys($tokens) as $token) {
             $field = EditableFieldWords::fromToken((string) $token);
             if ($field === null) {
-                return self::malformed([self::EDITABLE => 'Choose a field from the list.']);
+                return self::invalidArgument([self::EDITABLE => 'Choose a field from the list.']);
             }
             $fields[] = $field;
         }
@@ -431,8 +431,8 @@ final readonly class CourseInput
      *
      * @param  array<string, string>  $faults  Each field at fault.
      */
-    private static function malformed(array $faults): Refusal
+    private static function invalidArgument(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, a price with no currency, an emptied description or a line with no choice.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, a price with no currency, an emptied description or a line with no choice.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 }

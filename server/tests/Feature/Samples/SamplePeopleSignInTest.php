@@ -13,8 +13,8 @@ use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInFlows;
@@ -124,9 +124,9 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
         $current = $this->callOperation('GET', '/api/v1/tokens/current', headers: $headers)->assertStatus(200)
             ->assertJsonPath('rolePowersLive', true)
             ->assertJsonPath('factors.1.factor', 'developmentSignIn');
-        $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->sole();
+        $role = $this->app->make(RoleGrantReader::class)->inUse()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->sole();
         $this->assertInstanceOf(Role::class, $role);
-        $given = array_map(static fn (Permission $permission): string => $permission->value, $this->app->make(RoleHoldings::class)->gives($role));
+        $given = array_map(static fn (Permission $permission): string => $permission->value, $this->app->make(RoleGrantReader::class)->gives($role));
         $standing = array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->heldInGoodStanding()));
         $expected = array_values(array_unique([...$given, ...$standing]));
         $held = $current->json('permissionsHeld');

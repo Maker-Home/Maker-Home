@@ -96,7 +96,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Refused areas'), 'areaIds' => [$area->public_id, $this->unknownId()->value]], $as)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['areaIds.1']]]);
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Refused hours'), 'areaIds' => [$area->public_id], 'hours' => [['dayOfWeek' => 'monday', 'opens' => '17:00', 'closes' => '09:00']]], $as)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['hours.0.closes']]]);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['hours.0.closes']]]);
 
         $this->assertSame($before, DB::table('plans')->count());
         $this->assertSame(0, DB::table('plan_areas')->where('area_id', $area->id)->count());
@@ -144,18 +144,18 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $name = $plan->name;
 
         $refusals = [
-            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '9:00', 'closes' => '17:00']]], 'malformed', 'hours.0.opens'],
-            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '24:01']]], 'malformed', 'hours.0.closes'],
-            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '24:00', 'closes' => '24:00']]], 'malformed', 'hours.0.opens'],
-            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '17:00', 'closes' => '09:00']]], 'malformed', 'hours.0.closes'],
-            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '12:01'], ['dayOfWeek' => 'monday', 'opens' => '12:00', 'closes' => '17:00']]], 'malformed', 'hours.1.opens'],
-            [['hours' => array_fill(0, 22, ['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '10:00'])], 'malformed', 'hours'],
-            [['hours' => null], 'malformed', 'hours'],
-            [['areaIds' => array_fill(0, 26, $area->public_id)], 'malformed', 'areaIds'],
-            [['areaIds' => [$area->public_id, $area->public_id]], 'malformed', 'areaIds.1'],
+            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '9:00', 'closes' => '17:00']]], 'invalidArgument', 'hours.0.opens'],
+            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '24:01']]], 'invalidArgument', 'hours.0.closes'],
+            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '24:00', 'closes' => '24:00']]], 'invalidArgument', 'hours.0.opens'],
+            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '17:00', 'closes' => '09:00']]], 'invalidArgument', 'hours.0.closes'],
+            [['hours' => [['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '12:01'], ['dayOfWeek' => 'monday', 'opens' => '12:00', 'closes' => '17:00']]], 'invalidArgument', 'hours.1.opens'],
+            [['hours' => array_fill(0, 22, ['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '10:00'])], 'invalidArgument', 'hours'],
+            [['hours' => null], 'invalidArgument', 'hours'],
+            [['areaIds' => array_fill(0, 26, $area->public_id)], 'invalidArgument', 'areaIds'],
+            [['areaIds' => [$area->public_id, $area->public_id]], 'invalidArgument', 'areaIds.1'],
             [['areaIds' => [$area->public_id, $this->unknownId()->value]], 'unknownReference', 'areaIds.1'],
             [['areaIds' => [$retired->public_id]], 'unknownReference', 'areaIds.0'],
-            [['areaIds' => null], 'malformed', 'areaIds'],
+            [['areaIds' => null], 'invalidArgument', 'areaIds'],
         ];
         foreach ($refusals as [$body, $code, $field]) {
             $refused = $this->callOperationFromRead('PATCH', $path, ['name' => 'Not taken', 'description' => 'Not taken.', 'areaIds' => [$area->public_id], 'hours' => [], ...$body], $as)->assertJsonPath('error.code', $code);

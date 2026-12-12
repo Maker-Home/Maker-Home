@@ -24,7 +24,7 @@ final readonly class SignInPagesGroup
      */
     public const array BEFORE_SESSION = [
         PageHeaders::class,
-        AnswerAsPage::class,
+        RespondAsPage::class,
         RateLimit::class.':'.RateLimitClass::PublicReading->value,
     ];
 

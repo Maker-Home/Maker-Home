@@ -41,7 +41,7 @@ use App\Services\Imports\ImportRecordsMadeNotices;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\CourseDetails;
@@ -487,7 +487,7 @@ final class ImportCoursesTest extends ImportsTestCase
      */
     private function certification(string $name): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name, '', null, null, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails($name, '', null, null, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
     }
 
     /**

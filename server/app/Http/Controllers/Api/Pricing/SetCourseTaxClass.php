@@ -8,9 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetCourseTaxClassRequest;
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
-use App\Services\Courses\CourseAnswers;
-use App\Services\Courses\CourseListSight;
-use App\Services\Courses\CourseRecordAnswer;
+use App\Services\Courses\CourseListVisibility;
+use App\Services\Courses\CourseRecordResource;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\CourseTaxClasses;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -40,15 +40,15 @@ final readonly class SetCourseTaxClass
 {
     /**
      * @param  CourseTaxClasses  $taxClasses  The classes a course's lines are set apart in.
-     * @param  CourseRecordAnswer  $courses  Whether reading the course gives it to the caller.
-     * @param  CourseAnswers  $answers  The course as reading it gives it to the caller.
-     * @param  CourseListSight  $sight  Whether the course's read gives the caller the course.
+     * @param  CourseRecordResource  $courses  Whether reading the course gives it to the caller.
+     * @param  CourseResources  $answers  The course as reading it gives it to the caller.
+     * @param  CourseListVisibility  $sight  Whether the course's read gives the caller the course.
      */
     public function __construct(
         private CourseTaxClasses $taxClasses,
-        private CourseRecordAnswer $courses,
-        private CourseAnswers $answers,
-        private CourseListSight $sight,
+        private CourseRecordResource $courses,
+        private CourseResources $answers,
+        private CourseListVisibility $sight,
     ) {}
 
     /**
@@ -59,11 +59,11 @@ final readonly class SetCourseTaxClass
      * @param  LineTypeInPath  $lineType  The type of line the path names.
      * @return Course|Refusal The course as reading it gives it to the caller now. A refusal:
      *                        `permissionMissing` naming `events.course.view` for a course the caller does not
-     *                        read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a type that is
+     *                        read; `notFound` for one gone by the time it is locked; `invalidArgument` naming `lineType` for a type that is
      *                        not the seat or the materials fee; `unknownReference` naming `pricingLevelId`
-     *                        for none of its levels, or `malformed` naming it where none is named and it
+     *                        for none of its levels, or `invalidArgument` naming it where none is named and it
      *                        offers several; `unknownReference` naming `taxClassKey` for a
-     *                        key no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                        key no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                        advice.
      */
     public function __invoke(SetCourseTaxClassRequest $request, CourseRecord|CourseForAudience $courseId, LineTypeInPath $lineType): Course|Refusal

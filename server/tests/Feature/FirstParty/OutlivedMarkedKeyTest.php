@@ -10,8 +10,8 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
@@ -38,7 +38,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
     {
         $maker = $this->maker();
         $by = $this->anotherSystemAdmin();
-        $grant = $this->app->make(RoleHoldings::class)->current()->where('person_id', $maker->id)->firstOrFail();
+        $grant = $this->app->make(RoleGrantReader::class)->current()->where('person_id', $maker->id)->firstOrFail();
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($by)));
 
         $this->assertOutlivedAndPasses();

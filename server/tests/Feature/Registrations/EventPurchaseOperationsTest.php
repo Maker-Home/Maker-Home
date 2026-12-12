@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
@@ -31,21 +31,21 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 
-        $this->buy($event, $this->nonmember(['extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->buy($event, ['email' => 'buyer@example.org'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.name', 'Your name is needed.');
-        $this->buy($event, $this->nonmember())->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->buy($event, $this->nonmember(['extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->buy($event, ['email' => 'buyer@example.org'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.name', 'Your name is needed.');
+        $this->buy($event, $this->nonmember())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.dateOfBirth', 'This event depends on age, so your date of birth is needed.')
             ->assertJsonMissingPath('error.fields.emergencyContact');
-        $this->buy($event, $this->nonmember(['attendeeIds' => [$member->public_id]]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->buy($event, ['name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->buy($event, $this->nonmember(['attendeeIds' => [$member->public_id]]))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->buy($event, ['name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
-        $this->buy($event, ['attends' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($event, ['attends' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(EventPurchase::class)->where('event_id', $event->id)->count(), 'Nothing refused opened a purchase.');
     }
 
     public function test_a_draft_is_not_found_and_a_child_the_caller_may_not_register_is_refused(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $this->openClass();
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
@@ -95,7 +95,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $event = $this->openClass(agreementsAsked: true);
 
         $this->buy($event, $this->nonmember(['emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100']]))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(EventPurchase::class)->where('event_id', $event->id)->count(), 'Nothing refused opened a purchase.');
 
         $body = $this->nonmember();
@@ -113,7 +113,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
     {
         $event = $this->openClass();
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
-        $canceled = $this->app->make(EventBook::class)->cancel($event, 'The room is closed');
+        $canceled = $this->app->make(EventRepository::class)->cancel($event, 'The room is closed');
         $this->assertInstanceOf(Event::class, $canceled);
 
         $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])

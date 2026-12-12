@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Places\PlaceAct;
 use App\Http\Controllers\Admin\Places\ShowPlace;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -67,7 +67,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $dialog->assertSee('Each reader keeps working. From then on it lets people in by what the area you choose requires.');
 
         $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
-        $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);

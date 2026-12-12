@@ -188,7 +188,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->assertNull($this->billingDays->forMembership($membership));
-        $this->assertRefusal(RefusalCode::Malformed, DB::transaction(fn (): BillingDay|Refusal => $this->billingDays->takeOver($membership)));
+        $this->assertRefusal(RefusalCode::InvalidArgument, DB::transaction(fn (): BillingDay|Refusal => $this->billingDays->takeOver($membership)));
     }
 
     public function test_no_day_is_begun_here_for_a_membership_the_source_bills(): void
@@ -353,7 +353,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
         $refused = DB::transaction(fn (): BillingDay|Refusal => $this->billingDays->begin($membership, $this->fixture->day(0)));
 
-        $this->assertRefusal(RefusalCode::Malformed, $refused);
+        $this->assertRefusal(RefusalCode::InvalidArgument, $refused);
         $this->assertArrayHasKey('day', $refused instanceof Refusal ? $refused->fields : []);
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('person_id', $membership->payer_person_id)->count());
     }

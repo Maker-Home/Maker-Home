@@ -84,8 +84,8 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPrivatePhotoEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit]);
         $patch = fn (array $list): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => $list], $as);
 
-        $patch([['field' => 'dateOfBirth'], ['field' => 'dateOfBirth']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $patch([['field' => 'profileField']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $patch([['field' => 'dateOfBirth'], ['field' => 'dateOfBirth']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $patch([['field' => 'profileField']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $patch([['field' => 'profileField', 'profileFieldKey' => 'neverMade'.bin2hex(random_bytes(3))]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $patch([['field' => 'profileField', 'profileFieldKey' => $retired->key]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('course_id', $course->id)->count());

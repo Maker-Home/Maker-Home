@@ -10,7 +10,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Integrations\InstalledPlugin;
@@ -61,7 +61,7 @@ final class SampleCheckoutTest extends SampleSetTestCase
         $refused = [];
         $made = null;
         foreach ($this->pricedClassesFor($signedIn['headers']) as $event) {
-            $answer = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventBook::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
+            $answer = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventRepository::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
             if ($answer->status() === 201) {
                 $made = $answer;
 

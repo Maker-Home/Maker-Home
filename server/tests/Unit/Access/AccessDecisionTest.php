@@ -9,13 +9,13 @@ use App\Enums\Access\AccessReason;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -28,7 +28,7 @@ final class AccessDecisionTest extends TestCase
 {
     public function test_a_credential_of_nobody_is_refused_as_unknown_with_no_standing_asked(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
 
         $answer = (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts()))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
 
@@ -39,7 +39,7 @@ final class AccessDecisionTest extends TestCase
 
     public function test_a_credential_of_the_person_that_does_not_work_is_refused_for_its_own_reason_before_any_standing(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
         $standings->standing = Standing::Suspended;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
 
@@ -59,7 +59,7 @@ final class AccessDecisionTest extends TestCase
 
     public function test_each_standing_is_answered_with_its_reason_or_notice(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $expected = [
             [Standing::Good, true, [], null],
@@ -83,7 +83,7 @@ final class AccessDecisionTest extends TestCase
 
     public function test_a_place_out_of_service_refuses_after_a_suspension_and_before_the_membership_whose_reason_is_collected(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $expected = [
             [Standing::Good, [AccessReason::OutOfService]],
@@ -107,7 +107,7 @@ final class AccessDecisionTest extends TestCase
 
     public function test_a_tool_in_use_refuses_after_out_of_service_and_before_the_membership_whose_reason_is_collected(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $at = new \DateTimeImmutable('@0');
         $expected = [
@@ -134,7 +134,7 @@ final class AccessDecisionTest extends TestCase
 
     public function test_the_moment_asked_about_is_the_moment_standing_is_asked_at(): void
     {
-        $standings = new ScriptedStandings;
+        $standings = new ScriptedStatuses;
         $standings->standing = Standing::Good;
         $past = new \DateTimeImmutable('@1000000');
 
@@ -145,14 +145,14 @@ final class AccessDecisionTest extends TestCase
 
     public function test_an_answer_keeps_its_facts_together(): void
     {
-        $this->assertSame(AccessReason::None, AccessAnswer::allowed()->reason());
-        $this->assertSame(AccessReason::Suspended, AccessAnswer::refused(AccessReason::Suspended, AccessReason::MembershipLapsed)->reason());
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(true, [AccessReason::Suspended], null), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [], null), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::None], null), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], AccessNotice::PaymentOverdue), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], null, registrationRefunded: true), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::RegistrationCanceled], null, eventCanceled: true, registrationRefunded: true), \InvalidArgumentException::class);
+        $this->assertSame(AccessReason::None, AccessResult::allowed()->reason());
+        $this->assertSame(AccessReason::Suspended, AccessResult::refused(AccessReason::Suspended, AccessReason::MembershipLapsed)->reason());
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(true, [AccessReason::Suspended], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::None], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::Suspended], AccessNotice::PaymentOverdue), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::Suspended], null, registrationRefunded: true), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::RegistrationCanceled], null, eventCanceled: true, registrationRefunded: true), \InvalidArgumentException::class);
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Services\Broadcasts\BroadcastSending;
 use App\Support\SettingDeclarations;
 use Carbon\Carbon;
@@ -72,7 +72,7 @@ final class ConcurrentBroadcastAct
         $moment = CarbonImmutable::createFromFormat('U.u', $at) ?: throw new \RuntimeException('Not a moment.');
         CarbonImmutable::setTestNow($moment);
         Carbon::setTestNow($moment);
-        $broadcasts = $app->make(BroadcastBook::class);
+        $broadcasts = $app->make(BroadcastRepository::class);
         $broadcast = $broadcasts->find($broadcastId) ?? throw new \RuntimeException('The broadcast is not there.');
 
         $locks = $app->make(NamedLock::class);

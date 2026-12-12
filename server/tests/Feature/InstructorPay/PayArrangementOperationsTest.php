@@ -64,8 +64,8 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         ];
 
         foreach ($refused as $field => $body) {
-            $this->setCourse($course, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-            $this->setEvent($event, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->setCourse($course, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->setEvent($event, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->setCourse($course, ['type' => 'feePercent', 'percent' => 0, 'materialsFeeCounts' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['percent']]]);
         $other = $this->money(100)->currency === 'EUR' ? 'USD' : 'EUR';
@@ -130,10 +130,10 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
 
         $this->setEvent($event, [...$flat, 'shares' => [$share($second, 30), $share($first, 70)]], $as)->assertStatus(200)
             ->assertJsonPath('sharesEqual', false)->assertJsonPath('shares.0.percent', 70)->assertJsonPath('shares.1.percent', 30);
-        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 60), $share($second, 30)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
-        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 100)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
-        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 50), $share($first, 50)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 101), $share($second, -1)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 60), $share($second, 30)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 100)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 50), $share($first, 50)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->setEvent($event, [...$flat, 'shares' => [$share($first, 101), $share($second, -1)]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $stranger = $this->people->withSignIn();
         $this->setEvent($event, [...$flat, 'shares' => [$share($first, 50), $share($stranger, 50)]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['shares.1.personId']]]);
         $this->managed($event, $as)->assertJsonPath('payArrangement.shares.0.percent', 70)->assertJsonPath('payArrangement.sharesEqual', false);
@@ -195,15 +195,15 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         ];
 
         foreach ($refused as [$field, $body]) {
-            $this->setCourse($course, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
-            $this->setEvent($event, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->setCourse($course, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->setEvent($event, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(Money::LARGEST)], $as)->assertStatus(200);
         $nine = [];
         for ($index = 0; $index <= EventInstructors::MOST; $index++) {
             $nine[] = ['personId' => $this->unknownId()->value, 'percent' => $index === 0 ? 12 : 11];
         }
-        $this->setEvent($event, ['type' => 'none', 'shares' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+        $this->setEvent($event, ['type' => 'none', 'shares' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
         $this->assertSame(0, $this->stored(EventPayArrangement::class)->where('event_id', $event->id)->count());
         $this->assertSame(Money::LARGEST, $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->sole()->amount);
     }

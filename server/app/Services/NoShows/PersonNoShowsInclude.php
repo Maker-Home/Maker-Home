@@ -37,7 +37,7 @@ final readonly class PersonNoShowsInclude implements RecordInclude
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<PersonNoShow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonNoShow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {

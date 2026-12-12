@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Http\Requests\MailingLists\CreateMailingListRequest;
 use App\Http\Resources\MailingLists\MailingListView;
-use App\Services\MailingLists\MailingListAnswers;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\MailingLists\MailingListResources;
 use App\Support\Refusal;
 
 /**
@@ -19,12 +19,12 @@ use App\Support\Refusal;
 final readonly class CreateMailingList
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
-     * @param  MailingListAnswers  $answers  The answer.
+     * @param  MailingListRepository  $lists  The lists.
+     * @param  MailingListResources  $answers  The answer.
      */
     public function __construct(
-        private MailingListBook $lists,
-        private MailingListAnswers $answers,
+        private MailingListRepository $lists,
+        private MailingListResources $answers,
     ) {}
 
     /**

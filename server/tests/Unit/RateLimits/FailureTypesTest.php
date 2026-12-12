@@ -21,7 +21,7 @@ final class FailureTypesTest extends TestCase
     {
         $failing = array_values(array_map(static fn (RefusalType $type): string => $type->value, array_filter(RefusalType::cases(), static fn (RefusalType $type): bool => $type->isFailure())));
 
-        $this->assertSame(['malformed', 'noCredential', 'forbidden', 'notFound', 'conflict', 'rule', 'tooLarge'], $failing);
+        $this->assertSame(['invalidArgument', 'noCredential', 'forbidden', 'notFound', 'conflict', 'rule', 'tooLarge'], $failing);
     }
 
     public function test_only_the_webhook_doors_class_leaves_its_failures_to_its_operation(): void

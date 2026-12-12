@@ -52,7 +52,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->code !== RefusalCode::RegistrationBlocked ? [] : ['blockedUntil' => $refusal->blockedUntil?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
                     ...($refusal->opensAt === null ? [] : ['opensAt' => $refusal->opensAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]),
                 ],
-            ], AnswerWriter::JSON_FLAGS),
+            ], ResponseWriter::JSON_FLAGS),
             self::statusOf($refusal->type()),
             $headers,
             0,
@@ -68,7 +68,7 @@ final class RefusalResponse extends JsonResponse
     public static function statusOf(RefusalType $type): int
     {
         return match ($type) {
-            RefusalType::Malformed => 400,
+            RefusalType::InvalidArgument => 400,
             RefusalType::NoCredential => 401,
             RefusalType::Forbidden => 403,
             RefusalType::NotFound => 404,

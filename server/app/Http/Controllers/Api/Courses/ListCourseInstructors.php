@@ -39,7 +39,7 @@ final readonly class ListCourseInstructors
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Course|CourseForAudience  $courseId  The course the path names.
-     * @return Page<CourseInstructor>|Refusal A refusal: `malformed` for a cursor this list did not give.
+     * @return Page<CourseInstructor>|Refusal A refusal: `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Course|CourseForAudience $courseId): Page|Refusal
     {

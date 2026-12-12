@@ -12,7 +12,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -37,7 +37,7 @@ final readonly class SetRegistrationCompletion
 {
     /**
      * @param  Completions  $completions  Marks it.
-     * @param  RegistrationAnswers  $answers  The roster's row.
+     * @param  RegistrationResources  $answers  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
      * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
@@ -45,7 +45,7 @@ final readonly class SetRegistrationCompletion
      */
     public function __construct(
         private Completions $completions,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private CheckIns $checkIns,
         private RosterAuthorization $reach,
         private ActedByCaller $actors,

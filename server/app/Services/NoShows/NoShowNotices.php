@@ -15,8 +15,8 @@ use App\Enums\Notifications\Timing;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\NoShows\NoShow;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -56,21 +56,21 @@ final readonly class NoShowNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  NoShows  $noShows  Whether the no-show still counts, and its step.
-     * @param  EventBook  $events  The class's title and its meetings.
+     * @param  EventRepository  $events  The class's title and its meetings.
      * @param  EventDays  $days  The organization's day of a meeting.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealLinks  $links  The link of the person's copy.
-     * @param  NoShowAppealStandings  $appeals  The last day to appeal.
+     * @param  NoShowAppealStatusService  $appeals  The last day to appeal.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private Notifier $notifier,
         private NoShows $noShows,
-        private EventBook $events,
+        private EventRepository $events,
         private EventDays $days,
         private GuardianshipRepository $guardianships,
         private NoShowAppealLinks $links,
-        private NoShowAppealStandings $appeals,
+        private NoShowAppealStatusService $appeals,
         private SettingsReader $settings,
     ) {}
 

@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonMessagesReader;
 use App\Http\Controllers\Admin\People\SendAdminMessage;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
@@ -39,7 +39,7 @@ final class AdminMessageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $form = $this->get(self::PAGE.'/adminMessages/new')->assertOk();
         $this->call('POST', self::PAGE.'/adminMessages', ['text' => 'See you Saturday.', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-one'], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $redrawn = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::MESSAGES))->assertOk()->getContent();
 
         $page->assertSee('href="http://localhost'.self::PAGE.'/adminMessages/new" data-mh-modal data-mh-target="'.PersonMessagesReader::MESSAGES.'" data-testid="messagePerson"', false);

@@ -12,11 +12,11 @@ use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\CalendarFeeds\CalendarFile;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventResources;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\CalendarFeeds\CalendarFeedEntry;
@@ -61,7 +61,7 @@ final readonly class CalendarFeedFiles
 
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventAnswers  $answers  Each event as the calendar answers it.
+     * @param  EventResources  $answers  Each event as the calendar answers it.
      * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryRepository  $categories  A category's name.
@@ -71,7 +71,7 @@ final readonly class CalendarFeedFiles
      */
     public function __construct(
         private EventLists $lists,
-        private EventAnswers $answers,
+        private EventResources $answers,
         private EventAudiences $audiences,
         private EventDays $days,
         private EventCategoryRepository $categories,

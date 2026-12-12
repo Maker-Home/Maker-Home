@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -615,7 +615,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
     {
         $hiding = new HidingAuthorizer($this->app->make(PermissionFunction::class));
         $this->swap(Authorizer::class, $hiding);
-        $this->swap(VisibleClassesOfMany::class, $hiding);
+        $this->swap(BatchVisibility::class, $hiding);
 
         return $hiding;
     }

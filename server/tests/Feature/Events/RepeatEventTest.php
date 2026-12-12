@@ -130,7 +130,7 @@ final class RepeatEventTest extends EventsTestCase
             'recurrence.byMonthDay' => ['frequency' => 'monthly', 'byMonthDay' => [$weekday->day === 1 ? 2 : 1], 'count' => 2],
             'recurrence.until' => ['frequency' => 'daily', 'until' => $day(2)],
         ] as $field => $recurrence) {
-            $this->repeat($event, $recurrence, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->repeat($event, $recurrence, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->repeat($event, ['frequency' => 'weekly', 'byDay' => [$other], 'count' => 2], $as)->assertJsonPath('error.fields', ['recurrence.byDay' => 'The days include the event\'s own day, '.$weekday->format('l').'.']);
 

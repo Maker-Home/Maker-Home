@@ -14,8 +14,8 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyGrantRules;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -42,7 +42,7 @@ final readonly class ReplaceIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Replaces the key.
      * @param  KeyGrantRules  $rules  What the replacer may hold.
-     * @param  KeyAnswers  $answers  The key's answer.
+     * @param  KeyResources  $answers  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware the key is tied to.
      * @param  HardwareKeySend  $send  Sends the new key to a piece whose type says its key is sent.
      * @param  Authorizer  $permissions  Whether the replacer may manage the piece a key is sent to.
@@ -50,7 +50,7 @@ final readonly class ReplaceIntegrationKey
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
-        private KeyAnswers $answers,
+        private KeyResources $answers,
         private HardwareService $hardware,
         private HardwareKeySend $send,
         private Authorizer $permissions,
@@ -65,7 +65,7 @@ final readonly class ReplaceIntegrationKey
      * @param  IntegrationKey  $integrationKeyId  The key the path named.
      * @return MadeIntegrationKey|Refusal A refusal with code `notFound` for a revoked or ended key, or
      *                                    `permissionNotHeld` when the replacer could not have made it, or
-     *                                    `malformed` for a key that cannot be sent where it was asked to be.
+     *                                    `invalidArgument` for a key that cannot be sent where it was asked to be.
      *
      * @throws \LogicException When a caller with no person came through, which the closure on making a
      *                         token or a key never lets through (PRM-14).
@@ -87,7 +87,7 @@ final readonly class ReplaceIntegrationKey
         $hardware = $sendTo === null ? null : $this->hardware->ofKey($integrationKeyId);
         if ($sendTo !== null) {
             $sendable = match (true) {
-                $hardware === null => StandardRefusals::malformed([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only for a key tied to hardware (HW-4).'),
+                $hardware === null => StandardRefusals::invalidArgument([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only for a key tied to hardware (HW-4).'),
                 // Sending asks what making the piece's key asks: the permission to manage that piece (HW-4).
                 ($manages = $this->permissions->checkRecord($replacer, Permission::AccessHardwareEdit, $hardware)) instanceof Refusal => $manages,
                 default => $this->send->check($hardware, $sendTo),

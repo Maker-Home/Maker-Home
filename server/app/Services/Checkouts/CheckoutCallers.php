@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\ActedBy;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -64,7 +64,7 @@ final readonly class CheckoutCallers
         $signedIn = $caller->signedInPersonId()?->value;
         $payer = $ownPayer !== null && $signedIn === $ownPayer->public_id ? $ownPayer->public_id : null;
 
-        return new CheckoutAttempt(AddressFacts::of($request)->callerAddress(), null, $link?->public_id, null, $payer, $caller->isSomebody(AddressFacts::of($request)));
+        return new CheckoutAttempt(AddressDetails::of($request)->callerAddress(), null, $link?->public_id, null, $payer, $caller->isSomebody(AddressDetails::of($request)));
     }
 
     /**
@@ -74,7 +74,7 @@ final readonly class CheckoutCallers
      */
     public function isSomebody(Request $request): bool
     {
-        return Caller::of($request)->isSomebody(AddressFacts::of($request));
+        return Caller::of($request)->isSomebody(AddressDetails::of($request));
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class CheckoutCallers
         if ($this->checkouts->holdsSecret($checkout, $secret)) {
             return true;
         }
-        $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+        $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
 
         return StandardRefusals::notFound();
     }

@@ -55,7 +55,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
 
     /**
      * What a body needs beside a person it names, for the operations whose world body names none and would be
-     * refused as malformed with one alone: each field set, or left out where null. Test data only: which
+     * refused as invalidArgument with one alone: each field set, or left out where null. Test data only: which
      * operations are asked is found by walking the contract.
      */
     private const array BESIDE_A_PERSON = [
@@ -71,7 +71,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
 
     /** @var list<RefusalCode> The refusals given before a record a body names is used: the steps' own, whatever the operation. */
     private const array BEFORE_A_RECORD = [
-        RefusalCode::NoCredential, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::NotFound, RefusalCode::Malformed,
+        RefusalCode::NoCredential, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::NotFound, RefusalCode::InvalidArgument,
         RefusalCode::IdempotencyKeyNeeded, RefusalCode::IfMatchNeeded, RefusalCode::ChangedSinceRead, RefusalCode::ReauthenticationNeeded,
         RefusalCode::OverLimit, RefusalCode::AddressNotAllowed, RefusalCode::HttpsRequired,
     ];
@@ -207,8 +207,8 @@ final class AddressedWalkTest extends HolderWorldTestCase
                     continue;
                 }
                 $fields = is_array($answer['error']['fields'] ?? null) ? array_keys($answer['error']['fields']) : [];
-                if ($answer['answer'] === '400:malformed' && ! in_array($path, $fields, true)) {
-                    $unasked[] = $operationId.': the world\'s body is refused as malformed for '.implode(',', $fields);
+                if ($answer['answer'] === '400:invalidArgument' && ! in_array($path, $fields, true)) {
+                    $unasked[] = $operationId.': the world\'s body is refused as invalidArgument for '.implode(',', $fields);
 
                     continue;
                 }

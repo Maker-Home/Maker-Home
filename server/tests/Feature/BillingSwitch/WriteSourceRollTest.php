@@ -35,7 +35,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
-use App\Support\Tasks\SourceRollWriteFacts;
+use App\Support\Tasks\SourceRollWriteDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -133,7 +133,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $today = $this->billingToday();
         [$refused, $first] = $this->switched(MembershipTermDays::after($today, 10));
         $this->holdAtSource($refused, $first, MembershipTermDays::after($today, 10), false);
-        $this->fake()->refuseWritesAbout('contact-'.$refused->public_id, new Refusal(RefusalCode::Malformed, 'The source refused the write.', 'A test of a refused write.'));
+        $this->fake()->refuseWritesAbout('contact-'.$refused->public_id, new Refusal(RefusalCode::InvalidArgument, 'The source refused the write.', 'A test of a refused write.'));
         $this->travel(5)->minutes();
         [$written, $second] = $this->switched(MembershipTermDays::after($today, 10));
         $this->holdAtSource($written, $second, MembershipTermDays::after($today, 10), false);
@@ -142,7 +142,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->runJob();
 
         $this->assertSame(['contact-'.$refused->public_id, 'contact-'.$written->public_id, 'contact-'.$refused->public_id], array_map(static fn (RollWrite $write): ?string => $write->sourcePersonId, $this->fake()->writes()), 'The oldest first, and the next after the refusal; the next hour asks the refused one again.');
-        $this->assertSame(1, $this->faultsOf("For person {$refused->public_id}: It refused with code malformed. The source refused the write."), 'The fault names the person, and is recorded once.');
+        $this->assertSame(1, $this->faultsOf("For person {$refused->public_id}: It refused with code invalidArgument. The source refused the write."), 'The fault names the person, and is recorded once.');
         $ids = $this->itemIds();
         $this->assertContains($refused->public_id, $ids, 'The refused item stays.');
         $this->assertNotContains($written->public_id, $ids);
@@ -295,7 +295,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
      *
      * @param  Person  $person  The person, in the task list.
      */
-    private function lastWriteOf(Person $person): SourceRollWriteFacts
+    private function lastWriteOf(Person $person): SourceRollWriteDetails
     {
         $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SourceOutOfStep);
         $this->assertNotNull($declared);

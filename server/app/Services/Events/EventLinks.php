@@ -103,7 +103,7 @@ final readonly class EventLinks
      *
      * @param  Event  $event  The event.
      * @param  list<EventLinkInput>  $links  Its links from now, in order, twenty at most.
-     * @return true|Refusal A refusal: `eventCanceled` for a canceled event; `malformed` naming `links` for more
+     * @return true|Refusal A refusal: `eventCanceled` for a canceled event; `invalidArgument` naming `links` for more
      *                      than twenty.
      */
     public function set(Event $event, array $links): true|Refusal
@@ -111,10 +111,10 @@ final readonly class EventLinks
         return $this->connections->connection()->transaction(function () use ($event, $links): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             if (count($links) > self::MOST) {
-                return StandardRefusals::malformed(['links' => 'An event lists '.self::MOST.' links at most.']);
+                return StandardRefusals::invalidArgument(['links' => 'An event lists '.self::MOST.' links at most.']);
             }
             $rows = [];
             foreach (EventLink::query()->where('event_id', $locked->id)->orderBy('position')->get()->all() as $row) {

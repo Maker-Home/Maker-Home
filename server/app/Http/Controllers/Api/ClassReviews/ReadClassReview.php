@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\ClassReviews;
 
 use App\Http\Resources\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReview as ClassReviewRecord;
-use App\Services\ClassReviews\ClassReviewAnswers;
+use App\Services\ClassReviews\ClassReviewResources;
 
 /**
  * Read one class review (docs/design.md EVT-47), with its questions and answers: the page that answers it,
@@ -17,9 +17,9 @@ use App\Services\ClassReviews\ClassReviewAnswers;
 final readonly class ReadClassReview
 {
     /**
-     * @param  ClassReviewAnswers  $answers  The answer.
+     * @param  ClassReviewResources  $answers  The answer.
      */
-    public function __construct(private ClassReviewAnswers $answers) {}
+    public function __construct(private ClassReviewResources $answers) {}
 
     /**
      * The review.

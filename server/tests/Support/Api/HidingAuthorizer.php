@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -26,7 +26,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * It answers for many people at once as it answers for each, so a test that hides a class binds it as
  * both contracts.
  */
-final class HidingAuthorizer implements AnswersOneKey, Authorizer, VisibleClassesOfMany
+final class HidingAuthorizer implements AnswersOneKey, Authorizer, BatchVisibility
 {
     use AnswersEachKey;
 

@@ -18,7 +18,7 @@ use App\Support\Events\AreaDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
@@ -183,7 +183,7 @@ final class ClassSuggestionAreaTest extends ClassRequestsTestCase
     private function steward(Area $area): array
     {
         [$steward, $headers] = $this->signedIn([Permission::MembersPersonView]);
-        $this->grantPermissions($steward, [Permission::EventsClassRequestView, Permission::EventsClassRequestEdit, Permission::EventsClassRequestDelete], new HoldingLimit(HoldingLimitType::Area, $area->public_id));
+        $this->grantPermissions($steward, [Permission::EventsClassRequestView, Permission::EventsClassRequestEdit, Permission::EventsClassRequestDelete], new GrantLimit(HoldingLimitType::Area, $area->public_id));
 
         return [$steward, $headers];
     }

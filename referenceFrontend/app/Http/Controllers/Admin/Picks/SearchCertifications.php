@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * ({@see PickSearch}). Each names the course that grants it and the one that refreshes it, where one does, so
  * an admin sees what adding it to a course moves ({@see linked()}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchCertifications
 {
     /**

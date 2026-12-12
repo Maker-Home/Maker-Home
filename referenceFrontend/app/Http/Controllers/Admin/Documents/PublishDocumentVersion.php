@@ -119,18 +119,18 @@ final readonly class PublishDocumentVersion
      * @param  DocumentInput  $input  What the form holds: the title.
      * @param  FileUpload  $upload  The PDF file, as it arrived.
      * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign it by; null for none.
-     * @return PublishDocumentVersionRequest|ShownRefusal `malformed`, on the PDF file, where none was chosen,
+     * @return PublishDocumentVersionRequest|ShownRefusal `invalidArgument`, on the PDF file, where none was chosen,
      *                                                    it did not arrive, or it is over the limit.
      */
     private function pdfVersion(DocumentInput $input, FileUpload $upload, ?string $signAgainBy): PublishDocumentVersionRequest|ShownRefusal
     {
         if ($upload->fault !== null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, self::CHOOSE_PDF, [DocumentInput::PDF => self::CHOOSE_PDF]);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, self::CHOOSE_PDF, [DocumentInput::PDF => self::CHOOSE_PDF]);
         }
         if (strlen($upload->bytes) > DocumentForm::PDF_MOST_BYTES) {
             $tooLarge = 'A PDF can be at most 5 MB.';
 
-            return new ShownRefusal(RefusalCode::Malformed->value, $tooLarge, [DocumentInput::PDF => $tooLarge]);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, $tooLarge, [DocumentInput::PDF => $tooLarge]);
         }
 
         return $input->toPdfVersion($upload->bytes, $signAgainBy);

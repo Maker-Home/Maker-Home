@@ -33,7 +33,7 @@ final class ChoicesRefusals
      */
     public static function noPhoto(string $message = self::NO_PHOTO): Refusal
     {
-        return self::made(RefusalCode::Malformed, $message, 'The photo form carried no file that was uploaded whole.');
+        return self::made(RefusalCode::InvalidArgument, $message, 'The photo form carried no file that was uploaded whole.');
     }
 
     /**

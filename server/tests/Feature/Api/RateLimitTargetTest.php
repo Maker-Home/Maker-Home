@@ -22,7 +22,7 @@ use App\Http\Middleware\RateLimit;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
@@ -161,7 +161,7 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->aim('mailedAims', 'Two2', 'member', strtoupper($address))->assertStatus(204);
 
         $request = Request::create('/api/v1/anything', 'POST');
-        (new AddressFacts('198.51.100.7'))->keepOn($request);
+        (new AddressDetails('198.51.100.7'))->keepOn($request);
         (new Caller(CredentialType::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]))->keepOn($request);
         RateLimitTarget::typedAddress($address, $this->app->make(AddressFingerprints::class))->keepOn($request);
         $this->assertInstanceOf(RefusalResponse::class, $this->app->make(SourceLimiter::class)->limit(RateLimitClass::Admin, $request), 'Mail to the address from another class and caller is over the one count.');

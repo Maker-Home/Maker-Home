@@ -24,7 +24,7 @@ final readonly class ListTeachingOffers
      * One page of the offers.
      *
      * @param  ListTeachingOffersRequest  $request  The filters and the page.
-     * @return TeachingOfferList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TeachingOfferList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListTeachingOffersRequest $request): TeachingOfferList|Refusal
     {

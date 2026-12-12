@@ -12,10 +12,10 @@ use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Services\Permissions\CourseListsMemo;
 use App\Services\RateLimits\AfterTransactions;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Api\PeopleAnswered;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginManifest;
 use App\Support\PublicIdGenerator;
@@ -64,13 +64,13 @@ final readonly class RenameThing
      *
      * @throws \PDOException On a try the script fails.
      */
-    public function __invoke(ChangeSampleRequest $input, AuditedThing $thingId): RunAgainAnswer|Refusal
+    public function __invoke(ChangeSampleRequest $input, AuditedThing $thingId): RunAgainResource|Refusal
     {
         $request = $this->container->make(Request::class);
         $run = ++$this->script->runs;
         $this->script->seen[] = [
-            'withheld' => AnswerWithheld::of($request),
-            'failed' => FailedAnswer::isMarked($request),
+            'withheld' => ResponseWithheld::of($request),
+            'failed' => FailedResponse::isMarked($request),
             'people' => count(PeopleAnswered::classesOf($request)),
             'name' => (string) $thingId->getAttribute('name'),
             'kept' => $this->memo->remember(Caller::of($request), static fn (): array => [$run]),
@@ -135,8 +135,8 @@ final readonly class RenameThing
             });
         }
         if ($run === 1 && $this->script->marksFirst) {
-            AnswerWithheld::mark($request);
-            FailedAnswer::mark($request);
+            ResponseWithheld::mark($request);
+            FailedResponse::mark($request);
             PeopleAnswered::keep($request, [(string) $thingId->getAttribute('public_id') => []]);
         }
         $failure = $this->script->failures[$run] ?? null;
@@ -147,7 +147,7 @@ final readonly class RenameThing
             return new Refusal(RefusalCode::InChargeElsewhere, 'No.', 'Refused on purpose.');
         }
 
-        return new RunAgainAnswer((string) $thingId->getAttribute('name'), $run);
+        return new RunAgainResource((string) $thingId->getAttribute('name'), $run);
     }
 
     /**

@@ -9,7 +9,7 @@ use App\ApiClient\FinishPluginConnectionRequest;
 use App\ApiClient\Plugin;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Api\ShownRefusal;
@@ -43,13 +43,13 @@ final readonly class FinishPluginConnection
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $answers  Settles the call.
      * @param  FormOutcome  $outcome  Back to the plugin's page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}

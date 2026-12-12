@@ -10,7 +10,7 @@ use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerListVisibility;
 use App\Support\Api\Caller;
 use App\Support\Api\Neighbors;
 use App\Support\Ledger\LedgerReferences;
@@ -24,7 +24,7 @@ use App\Support\Refusal;
  *
  * It is read as the list is, from the one query both call ({@see LedgerReader::paymentNeighbors()}): under
  * the list's permission, and only to a caller the list is given, who sees the money and the name of every
- * payer ({@see PayerListSight}); any other is refused in the list's words and counted as the list counts
+ * payer ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts
  * it. A payment whose payer the caller may not be given is refused before anything of the list is read,
  * as reading the payment refuses it and as an id that names nothing is (R129). A payer not on file keeps
  * every payment out. A payment the filter does not keep holds its place.
@@ -34,12 +34,12 @@ final readonly class ReadPaymentNeighbors
     /**
      * @param  LedgerReader  $reader  The list.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's payments.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's payments.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerListSight $sight,
+        private PayerListVisibility $sight,
     ) {}
 
     /**

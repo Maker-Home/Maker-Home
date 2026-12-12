@@ -8,8 +8,8 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Services\Contract\TypeSchemas;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
@@ -70,7 +70,7 @@ final class FieldPresenceTest extends TestCase
                     $permissions->see($caller->personId ?? $drawer, ...$row);
                 }
             }
-            $fields = (new AnswerWriter($permissions))->fields($credit, $caller);
+            $fields = (new ResponseWriter($permissions))->fields($credit, $caller);
             if ($fields === []) {
                 continue;
             }
@@ -86,7 +86,7 @@ final class FieldPresenceTest extends TestCase
         $this->assertSame(2, $written, 'A credit whose drawer the caller sees nothing of is not given; the others are.');
         $onlyDrawer = new ScriptedAuthorizer;
         $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Private);
-        $fields = (new AnswerWriter($onlyDrawer))->fields($credit, $caller);
+        $fields = (new ResponseWriter($onlyDrawer))->fields($credit, $caller);
         $this->assertArrayNotHasKey('helper', $fields, 'A field that may be left out is, where its record is not given.');
         $this->assertNull($fields['reviewer'], 'A nullable field whose record is not given is written null.');
         $this->assertArrayNotHasKey('email', (array) $fields['drawer'], 'A field of a person\'s record the caller may not see is left out.');

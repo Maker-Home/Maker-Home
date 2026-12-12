@@ -83,7 +83,7 @@ final class SetSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'five'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['value']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['value']]]);
         $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY, ['value' => 'dollars'], $this->withTagOf('/api/v1/settings/'.SystemSettings::ORGANIZATION_CURRENCY, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['value']]]);
 
@@ -103,7 +103,7 @@ final class SetSettingTest extends SystemTestCase
         $inQuery = $this->callOperation('PUT', $uri.'?secret=1', ['value' => $secret], $as);
 
         foreach ([$asNumber, $asText, $inQuery] as $response) {
-            $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertStringNotContainsString($secret, (string) $response->getContent());
         }
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());

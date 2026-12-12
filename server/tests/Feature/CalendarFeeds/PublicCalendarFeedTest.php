@@ -6,7 +6,7 @@ namespace Tests\Feature\CalendarFeeds;
 
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -74,7 +74,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
         $area = $this->ground->area();
         $canceled = $this->events->event('Sample canceled', [$this->category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
         $past = $this->events->event('Sample past', [$this->category], EventFixture::area($area), $this->at(1), ['registration' => EventRegistration::None]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room is closed.'));
         $read = fn (): array => self::entriesOf((string) $this->callOperation('GET', '/api/v1/calendarFeed')->assertStatus(200)->getContent());
 
         $this->assertSame('CANCELLED', array_values(self::entriesOfEvent($read(), $canceled->public_id))[0]['STATUS']);

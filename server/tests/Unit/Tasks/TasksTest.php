@@ -13,7 +13,7 @@ use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TaskListPosting;
-use Tests\Support\Tasks\ListedFacts;
+use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
@@ -29,7 +29,7 @@ final class TasksTest extends TestCase
         $at = new \DateTimeImmutable('-3 days', new \DateTimeZone('UTC'));
         $newest = new TaskDetails(TaskRecordType::Person, $ids->next(), null, $at->modify('+2 days'));
         $oldest = new TaskDetails(TaskRecordType::Person, $ids->next(), null, $at);
-        $reader = new ListedFacts([$newest, $oldest]);
+        $reader = new ListedDetails([$newest, $oldest]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 
@@ -48,7 +48,7 @@ final class TasksTest extends TestCase
         $newest = new TaskDetails(TaskRecordType::Person, $ids->next(), null, $at->modify('+2 days'));
         $middle = new TaskDetails(TaskRecordType::Person, $ids->next(), null, $at->modify('+1 day'));
         $oldest = new TaskDetails(TaskRecordType::Person, $ids->next(), null, $at);
-        $reader = new ListedFacts([$newest, $oldest, $middle]);
+        $reader = new ListedDetails([$newest, $oldest, $middle]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 
@@ -70,7 +70,7 @@ final class TasksTest extends TestCase
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $fact = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
-        $reader = new ListedFacts([$fact]);
+        $reader = new ListedDetails([$fact]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 

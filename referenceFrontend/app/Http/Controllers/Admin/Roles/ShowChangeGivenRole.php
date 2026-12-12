@@ -9,12 +9,12 @@ use App\ApiClient\GivenRole;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\RoleLimitChoices;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ final readonly class ShowChangeGivenRole
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $caller  Who is calling, read first.
      * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
-     * @param  AdminAnswers  $answers  The page when the API refuses, or the holding is not found.
+     * @param  AdminResponses  $answers  The page when the API refuses, or the holding is not found.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
@@ -47,7 +47,7 @@ final readonly class ShowChangeGivenRole
         private ApiPool $pool,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RoleLimitChoices $limits,
         private Factory $views,
     ) {}
@@ -69,7 +69,7 @@ final readonly class ShowChangeGivenRole
         try {
             $person = $personAsked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $person = UnreadableAnswer::of($failure);
+            $person = UnreadableResponse::of($failure);
         }
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);

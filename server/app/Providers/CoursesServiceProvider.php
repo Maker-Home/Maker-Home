@@ -18,20 +18,20 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Services\Courses\CourseActiveInstructorReferenceHolder;
 use App\Services\Courses\CourseActiveInstructors;
 use App\Services\Courses\CourseActiveInstructorsTable;
-use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseClassChanges;
 use App\Services\Courses\CourseEditableFieldChecks;
 use App\Services\Courses\CourseEditableFields;
 use App\Services\Courses\CourseInstructorCheck;
-use App\Services\Courses\CourseInstructorRecordAnswer;
+use App\Services\Courses\CourseInstructorRecordResource;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\CourseListSight;
+use App\Services\Courses\CourseListVisibility;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\CoursePicturePathResolver;
 use App\Services\Courses\CoursePictures;
 use App\Services\Courses\CoursePicturesTable;
-use App\Services\Courses\CourseRecordAnswer;
+use App\Services\Courses\CourseRecordResource;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Courses\CourseStudentSets;
@@ -59,7 +59,7 @@ use Illuminate\Support\ServiceProvider;
  * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly
  * certified to teach a course active for it ({@see NewlyCertified}), and resolves the path parameters
  * `courseId`, which names its record, with its answer for the check of a write's `If-Match`
- * ({@see CourseRecordAnswer}), and `coursePictureId`, its picture, whose purpose it declares
+ * ({@see CourseRecordResource}), and `coursePictureId`, its picture, whose purpose it declares
  * ({@see CoursePictures}). A merge of
  * two people moves who is active for each course. It declares how few active instructors a course may have
  * before it needs more (EVT-41), a whole number never under zero.
@@ -93,22 +93,22 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(RetiredProfileFieldUses::class, CourseEditableFields::class);
         $this->app->singleton(CourseActiveInstructorReferenceHolder::class);
         $this->app->singleton(CourseActiveInstructors::class);
-        $this->app->singleton(CourseAnswers::class);
+        $this->app->singleton(CourseResources::class);
         $this->app->singleton(CourseCertifications::class);
         $this->app->singleton(CourseClassChanges::class);
         $this->app->singleton(CourseEditableFieldChecks::class);
         $this->app->singleton(CourseInstructorCheck::class);
         $this->app->singleton(CourseInstructors::class);
-        $this->app->singleton(CourseListSight::class);
+        $this->app->singleton(CourseListVisibility::class);
         $this->app->singleton(CoursePathResolver::class);
         $this->app->singleton(CoursePicturePathResolver::class);
-        $this->app->singleton(CourseRecordAnswer::class);
+        $this->app->singleton(CourseRecordResource::class);
         $this->app->singleton(CourseStudentSets::class);
         $this->app->singleton(CourseTaxClasses::class);
         $this->app->singleton(Courses::class);
         $this->app->singleton(CoursesSearchSource::class);
         $this->app->singleton(InstructorNeeds::class);
-        $this->app->singleton(CourseInstructorRecordAnswer::class);
+        $this->app->singleton(CourseInstructorRecordResource::class);
     }
 
     /**
@@ -122,9 +122,9 @@ final class CoursesServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
-        $this->app->make(PathRecords::class)->register(CourseRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(CourseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(CourseRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerResource(CourseInstructorRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(CourseInstructorRecordAnswer::class));
+        $this->app->make(PathRecords::class)->register(CourseRecordResource::PARAMETER, fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
+        $this->app->make(PathRecords::class)->registerResource(CourseRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(CourseRecordResource::class));
+        $this->app->make(PathRecords::class)->registerResource(CourseInstructorRecordResource::NAME, fn (): PathRecordResource => $this->app->make(CourseInstructorRecordResource::class));
         $this->app->make(PathRecords::class)->register('coursePictureId', fn (): PathRecordResolver => $this->app->make(CoursePicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(CoursePictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));

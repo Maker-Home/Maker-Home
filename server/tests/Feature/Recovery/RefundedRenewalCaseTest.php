@@ -20,7 +20,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
@@ -158,7 +158,7 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
      */
     private function standingOf(Membership $membership): Standing
     {
-        return $this->app->make(StandingService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
+        return $this->app->make(MembershipStatusService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }
 
     /**

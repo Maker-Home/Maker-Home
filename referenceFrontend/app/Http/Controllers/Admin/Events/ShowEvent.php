@@ -14,8 +14,8 @@ use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\CheckInTabletsCard;
 use App\Support\Admin\Events\EventActions;
@@ -123,7 +123,7 @@ final readonly class ShowEvent
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventFormReader  $reader  The reads of the event's fields.
      * @param  EventFieldsOpen  $open  Which groups of the form are open to the person.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  Who the person is.
      * @param  IdempotencyKeys  $keys  The boxes' and the form's idempotency keys.
      * @param  Factory  $views  Blade.
@@ -143,7 +143,7 @@ final readonly class ShowEvent
         private ApiPool $pool,
         private EventFormReader $reader,
         private EventFieldsOpen $open,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
         private Factory $views,

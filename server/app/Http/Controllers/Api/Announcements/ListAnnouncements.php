@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Announcements;
 use App\Http\Requests\Announcements\ListAnnouncementsRequest;
 use App\Http\Resources\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementList;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -32,12 +32,12 @@ final readonly class ListAnnouncements
      * One page of them.
      *
      * @param  ListAnnouncementsRequest  $request  The filter and the page.
-     * @return Page<Announcement>|Refusal A refusal with code `malformed` for a cursor this list did not give;
+     * @return Page<Announcement>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give;
      *                                    `permissionMissing` for the scheduled or the ended ones from a caller
      *                                    who does not read every broadcast.
      */
     public function __invoke(ListAnnouncementsRequest $request): Page|Refusal
     {
-        return $this->list->page($request->status(), $request->retired(), Caller::of($request), AddressFacts::of($request), $request->page());
+        return $this->list->page($request->status(), $request->retired(), Caller::of($request), AddressDetails::of($request), $request->page());
     }
 }

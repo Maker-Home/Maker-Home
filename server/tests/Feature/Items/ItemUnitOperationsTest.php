@@ -135,7 +135,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('PATCH', $path, ['number' => 'a-2'], $as)->assertStatus(409)->assertJsonPath('error.code', 'unitNumberTaken');
         $this->callOperationFromRead('PATCH', $path, ['number' => 'a-3'], $as)->assertStatus(200)->assertJsonPath('unit.number', 'a-3');
         $this->callOperationFromRead('PATCH', $path, ['location' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['location']]]);
-        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['itemId' => $item->public_id], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemId']]]);
     }
 

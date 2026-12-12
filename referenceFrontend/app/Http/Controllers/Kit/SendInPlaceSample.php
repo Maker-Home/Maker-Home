@@ -104,7 +104,7 @@ final readonly class SendInPlaceSample
     {
         $note = trim(FormInput::text($request, self::NOTE));
         if ($note === '') {
-            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Some of what was entered needs another look.', [self::NOTE => 'Write the note.']), self::NOTE_FORM, $this->urls->route('kit.inPlace.note'));
+            return $this->outcome->refusedShown($request, new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.', [self::NOTE => 'Write the note.']), self::NOTE_FORM, $this->urls->route('kit.inPlace.note'));
         }
         $this->samples->setNote($note);
 

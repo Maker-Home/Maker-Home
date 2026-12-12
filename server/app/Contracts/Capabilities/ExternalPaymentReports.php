@@ -19,7 +19,7 @@ interface ExternalPaymentReports
      * Read one page of the payments taken over a period.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
-     * @return ExternalPaymentPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return ExternalPaymentPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                     `unavailable` when it cannot be asked now.
      */
     public function listExternalPayments(PaymentPeriodRequest $request): ExternalPaymentPage|Refusal;

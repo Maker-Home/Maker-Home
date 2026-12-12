@@ -30,7 +30,7 @@ final readonly class ListEventCategories
      * One page of the categories.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return EventCategoryHeadingList|Refusal A refusal with code `malformed` for a cursor this list did
+     * @return EventCategoryHeadingList|Refusal A refusal with code `invalidArgument` for a cursor this list did
      *                                          not give.
      */
     public function __invoke(PagedListRequest $request): EventCategoryHeadingList|Refusal

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
@@ -44,7 +44,7 @@ final class PersonReadsPageTest extends StudentsTestCase
         $memo->begin();
         try {
             $asPage = $this->callerFor($caller);
-            $this->app->make(VisibleClassesOfMany::class)->listVisibleClasses($asPage, array_values($page));
+            $this->app->make(BatchVisibility::class)->listVisibleClasses($asPage, array_values($page));
             $reads->known(array_values($page));
             $atOnce = array_map(static fn (Person $person): bool => $reads->reachesId($asPage, $person->publicId()), $page);
         } finally {

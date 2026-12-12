@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Notifications\ShowNotifications;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -176,7 +176,7 @@ final class NotificationsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::GROUPS.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
 
         $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email'], 'etag' => self::CHOICE_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email'])]));
@@ -238,7 +238,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
 
         $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
         $this->scriptNotices();
@@ -288,7 +288,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->call('DELETE', '/portal/notifications/texts', ['etag' => self::CONSENT_TAG], [], [], InPlace::pressed(ShowNotifications::TEXTS, url('/portal/notifications')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->scriptNotices();
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
@@ -354,7 +354,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
 
         $this->call('PUT', '/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'on', 'channels' => ['email', 'chatDirectMessage'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'mixed']], [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
 
         $sent = $this->api->callsTo('POST', $this->person().'/notificationPreferences/batchChange');
         $this->assertCount(1, $sent, 'One batch for the whole press.');

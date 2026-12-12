@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\NoShows;
 use App\Http\Resources\Registrations\Registration;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\NoShows\NoShowExcuses;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -20,11 +20,11 @@ final readonly class ClearNoShowExcuse
 {
     /**
      * @param  NoShowExcuses  $excuses  Clears it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      */
     public function __construct(
         private NoShowExcuses $excuses,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
     ) {}
 
     /**

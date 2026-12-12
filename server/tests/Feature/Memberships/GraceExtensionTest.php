@@ -22,7 +22,7 @@ use App\Services\Memberships\GraceExtensionService;
 use App\Services\Memberships\GraceExtensionsTable;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\GraceExtensionSettings;
@@ -127,10 +127,10 @@ final class GraceExtensionTest extends MembershipsTestCase
         $pending = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $pending);
         $this->extend($pending, $this->fixture->day(5), $as)->assertStatus(409)->assertJsonPath('error.code', 'notInGrace');
-        $this->extend($inGrace, $this->fixture->day(91), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->extend($inGrace, $this->fixture->day(91), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.until', 'Choose a day no more than 90 days from today, on or before '.$this->fixture->day(90).'.');
         $this->settings->set(GraceExtensionSettings::MOST_DAYS, 10);
-        $this->extend($inGrace, $this->fixture->day(11), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->extend($inGrace, $this->fixture->day(11), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->extend($inGrace, $this->fixture->day(10), $as)->assertStatus(200);
 
         $this->assertSame('You can extend grace only while a membership is in grace.', $refused->json('error.message'));
@@ -232,10 +232,10 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->extend($membership, $this->fixture->day(5), $unable)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->extend($ended, $this->fixture->day(5), $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
         $this->clear($ended, $as)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
-        $this->extend($membership, $this->fixture->day(-1), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.until', 'Choose a day from today on.');
-        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => ' '], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => self::REASON, 'other' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->extend($membership, $this->fixture->day(-1), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.until', 'Choose a day from today on.');
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => ' '], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PUT', $this->path($membership), ['until' => $this->fixture->day(5), 'reason' => self::REASON, 'other' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$this->unknownId()->value.'/graceExtension', ['until' => $this->fixture->day(5), 'reason' => self::REASON], $as)->assertStatus(404);
 
         $this->assertSame(0, $this->stored(GraceExtension::class)->whereIn('membership_id', [$membership->id, $ended->id])->count());
@@ -325,7 +325,7 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace until the update finishes.");
             $this->swap(GraceExtensions::class, $extensions);
-            $standing = $this->app->build(StandingService::class)->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day(12), false);
+            $standing = $this->app->build(MembershipStatusService::class)->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day(12), false);
             $this->assertSame(Standing::Lapsed, $standing, 'Standing reads the spans alone, as before.');
         } finally {
             DB::rollBack();

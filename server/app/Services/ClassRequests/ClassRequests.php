@@ -161,7 +161,7 @@ final readonly class ClassRequests
      * @param  ClassRequestChange  $change  What changes.
      * @param  bool  $byRole  Whether the caller manages the request, and not only their own.
      * @param  ?list<int>  $areaKeys  The row keys of the areas the caller may name; null for any.
-     * @return ClassRequest|Refusal A refusal: `malformed` naming `courseId` or `areaId` for a request that is no
+     * @return ClassRequest|Refusal A refusal: `invalidArgument` naming `courseId` or `areaId` for a request that is no
      *                              suggestion; `permissionMissing` for a course or an area sent by a caller
      *                              who manages only their own, and for no area sent by a steward;
      *                              `unknownReference` naming `courseId` for a course not found or retired,
@@ -191,13 +191,13 @@ final readonly class ClassRequests
                 $locked = ClassRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
                 if ($change->areaSent) {
                     if ($locked->suggested_name === null) {
-                        return StandardRefusals::malformed(['areaId' => 'Only a suggestion names an area.'], 'The request asks for a course, and names no area.');
+                        return StandardRefusals::invalidArgument(['areaId' => 'Only a suggestion names an area.'], 'The request asks for a course, and names no area.');
                     }
                     $locked->area_id = $change->area?->id;
                 }
                 if ($change->courseId !== null) {
                     if ($locked->suggested_name === null) {
-                        return StandardRefusals::malformed(['courseId' => 'Only a suggestion is put under a course.'], 'The request asks for a course already, and its course does not change.');
+                        return StandardRefusals::invalidArgument(['courseId' => 'Only a suggestion is put under a course.'], 'The request asks for a course already, and its course does not change.');
                     }
                     $course = $this->openCourse($change->courseId);
                     if ($course === null) {
@@ -234,7 +234,7 @@ final readonly class ClassRequests
      * @param  ActedBy  $by  Who withdraws it: a person, or an integration key, which is never the request's
      *                       own person and closes it as an admin does.
      * @param  ?string  $reason  An admin's reason; null from its person.
-     * @return ClassRequest|Refusal A refusal with code `malformed` naming `reason` for an admin who gives
+     * @return ClassRequest|Refusal A refusal with code `invalidArgument` naming `reason` for an admin who gives
      *                              none, or a person who gives one for their own request.
      *
      * @throws \RuntimeException When another act on the person's requests did not finish in time.
@@ -243,10 +243,10 @@ final readonly class ClassRequests
     {
         $own = $by->person !== null && $by->person->id === $request->person_id;
         if ($own && $reason !== null) {
-            return StandardRefusals::malformed(['reason' => 'A reason is given only when an admin closes another person\'s request.'], 'A person withdraws their own request with no reason.');
+            return StandardRefusals::invalidArgument(['reason' => 'A reason is given only when an admin closes another person\'s request.'], 'A person withdraws their own request with no reason.');
         }
         if (! $own && $reason === null) {
-            return StandardRefusals::malformed(['reason' => 'Say why. The person is told.'], 'An admin closes another person\'s request with a reason.');
+            return StandardRefusals::invalidArgument(['reason' => 'Say why. The person is told.'], 'An admin closes another person\'s request with a reason.');
         }
 
         return $this->connections->connection()->transaction(function () use ($request, $by, $reason, $own): ClassRequest {

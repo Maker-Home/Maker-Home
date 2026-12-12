@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SignInPages;
 
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -66,7 +66,7 @@ abstract class PageRequest extends FormRequest
     #[\Override]
     protected function failedValidation(Validator $validator): never
     {
-        FailedAnswer::mark($this);
+        FailedResponse::mark($this);
 
         throw new HttpResponseException($this->redirector->to($this->getRedirectUrl())
             ->withInput($this->only(self::SHOWN_AGAIN))

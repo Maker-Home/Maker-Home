@@ -35,7 +35,7 @@ final readonly class AddTaxRate
      *
      * @param  AddTaxRateRequest  $request  The name, the rate and the day.
      * @param  TaxClassInPath  $taxClassKey  The class the path names.
-     * @return TaxRate|Refusal A refusal: `notFound` for a key no class has; `malformed` naming `startsOn`
+     * @return TaxRate|Refusal A refusal: `notFound` for a key no class has; `invalidArgument` naming `startsOn`
      *                         for a day before today, or naming `name` for a name that differs from a tax
      *                         the class has only by case.
      */

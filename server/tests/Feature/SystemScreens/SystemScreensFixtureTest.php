@@ -6,7 +6,7 @@ namespace Tests\Feature\SystemScreens;
 
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
@@ -31,7 +31,7 @@ final class SystemScreensFixtureTest extends TestCase
         $this->assertIsString($answer->json('made.address'));
         $person = $this->app->make(PersonRepository::class)->find($personId);
         $this->assertNotNull($person);
-        $given = $this->app->make(RoleHoldings::class)->of($person->id)->given;
+        $given = $this->app->make(RoleGrantReader::class)->of($person->id)->given;
         foreach ([Permission::SystemGlobalAdmin, Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete, Permission::SystemAuditEntryView, Permission::SystemLogEntryView, Permission::SystemBackupView] as $permission) {
             $this->assertArrayHasKey($permission->value, $given);
         }

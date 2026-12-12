@@ -265,7 +265,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
         $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', 'The seats are limited twice.', ['seats' => $words]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', 'The seats are limited twice.', ['seats' => $words]));
 
         $this->patch('/admin/events/'.self::EVENT, self::changeForm(['seats' => '9']))->assertRedirect('/admin/events/'.self::EVENT);
 
@@ -293,7 +293,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400,
-            self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+            self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
 
         $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/events/'.self::EVENT);
 
@@ -507,7 +507,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400, self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
 

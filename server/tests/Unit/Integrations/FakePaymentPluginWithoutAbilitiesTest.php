@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Enums\Integrations\PaymentPresentationType;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * The fake payment plugin with no ability at all, sending its payer to its company's own page, passes its
@@ -18,9 +18,9 @@ final class FakePaymentPluginWithoutAbilitiesTest extends FakePaymentPluginTest
      * A company whose plugin declares nothing and sends the payer away.
      */
     #[\Override]
-    protected function company(): FakePaymentCompany
+    protected function company(): FakePaymentGateway
     {
-        $company = new FakePaymentCompany([]);
+        $company = new FakePaymentGateway([]);
         $company->presents = PaymentPresentationType::Redirect;
 
         return $company;

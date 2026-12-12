@@ -10,7 +10,7 @@ use App\Http\Resources\SignIn\PersonalToken;
 use App\Models\People\Person;
 use App\Services\SignIn\PersonalTokenScopes;
 use App\Services\SignIn\PersonalTokenService;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
@@ -47,7 +47,7 @@ final readonly class MakePersonalToken
         if ($chosen instanceof Refusal) {
             return $chosen;
         }
-        $made = $this->tokens->make($personId, $request->name(), AddressFacts::of($request)->callerAddress(), $chosen);
+        $made = $this->tokens->make($personId, $request->name(), AddressDetails::of($request)->callerAddress(), $chosen);
 
         return new MadePersonalToken(PersonalToken::of($made->session, null), $made->token);
     }

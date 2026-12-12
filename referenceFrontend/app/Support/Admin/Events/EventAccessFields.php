@@ -115,7 +115,7 @@ final readonly class EventAccessFields
      * @param  Request  $request  The form's request.
      * @param  string  $prefix  What comes before the group's own fields in the operation's body, which a
      *                          refusal names: `access.` for an event and a course.
-     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
+     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool, unlockSeconds: ?int}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `invalidArgument`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
      */
     public static function read(Request $request, string $prefix): array|Refusal
     {
@@ -161,7 +161,7 @@ final readonly class EventAccessFields
             $unlockAreas[] = ['areaId' => $areaId, 'unlockSeconds' => $seconds];
         }
         if ($faults !== [] || $before === null || $after === null) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120, or a door\'s unlock that is not hours and minutes.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120, or a door\'s unlock that is not hours and minutes.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return [

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
 
@@ -37,7 +37,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('drivingLicense', '-1 minute')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
         $this->call('POST', self::PAGE.'/identityChecks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::IDENTITY))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::IDENTITY);
 
@@ -316,7 +316,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
     public function test_the_form_draws_the_servers_refusal_of_a_missing_reason_at_the_reason(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
-        $this->api->answer('PUT', self::PERSON.'/legalName', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why the legal name changes.']));
+        $this->api->answer('PUT', self::PERSON.'/legalName', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Say why the legal name changes.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
         $this->patch(self::PAGE, ['legalName' => 'Samira Newname', 'reason' => ' ', 'drawn' => ['legalName' => 'Samira Sample'], 'etag' => self::PERSON_TAG])

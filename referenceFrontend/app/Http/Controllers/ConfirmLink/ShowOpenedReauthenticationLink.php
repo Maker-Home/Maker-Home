@@ -6,7 +6,7 @@ namespace App\Http\Controllers\ConfirmLink;
 
 use App\ApiClient\AuthenticationWay;
 use App\Http\Middleware\MarkCacheControl;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
 use App\Services\ConfirmLink\ReauthenticationLinks;
@@ -125,7 +125,7 @@ final readonly class ShowOpenedReauthenticationLink
             return $this->page('confirmLink.nothing', [], 404);
         }
 
-        return $this->page('confirmLink.refused', ['face' => Face::Public, 'refusal' => $landing->refusal], AdminAnswers::statusOf($landing->refusal));
+        return $this->page('confirmLink.refused', ['face' => Face::Public, 'refusal' => $landing->refusal], AdminResponses::statusOf($landing->refusal));
     }
 
     /**

@@ -8,8 +8,8 @@ use App\Http\Requests\Courses\ChangeCourseRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
-use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventAccessPlaces;
 use App\Support\Api\Caller;
@@ -29,13 +29,13 @@ final readonly class ChangeCourse
 {
     /**
      * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
-     * @param  CourseAnswers  $answers  The answer.
+     * @param  CourseResources  $answers  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      * @param  Courses  $stored  The usual arrangement the course holds now, whose places the caller may not see a save keeps as they stand.
      */
     public function __construct(
         private CourseCertifications $courses,
-        private CourseAnswers $answers,
+        private CourseResources $answers,
         private EventAccessPlaces $places,
         private Courses $stored,
     ) {}
@@ -52,7 +52,7 @@ final readonly class ChangeCourse
      *                        `eventIncomplete` naming a price cleared that a published class of it needs;
      *                        `unknownReference` naming the field of a certification not on record, deleted or
      *                        not the caller's to reach; `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds`
-     *                        for a caller who may not manage certifications; `malformed` naming the field
+     *                        for a caller who may not manage certifications; `invalidArgument` naming the field
      *                        where it would require one it grants; `unknownReference` naming `documentIds` for a
      *                        document not on record or retired. Nothing is changed where it refuses.
      */

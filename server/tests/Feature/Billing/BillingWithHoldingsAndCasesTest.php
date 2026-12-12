@@ -34,7 +34,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryRetries;
 use App\Support\Billing\BillingDay;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Recovery\RecoveryRetryKeys;
 use Database\Fixtures\ItemFixture;
@@ -162,7 +162,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $failed = $this->charges($payer, PaymentsChargeOrigin::Renewal);
         $this->assertSame([[3000, PaymentsChargeState::Failed]], array_map(static fn (Charge $charge): array => [$charge->amount, $charge->state], $failed), 'The tote is charged alone, once.');
         $this->assertSame([[InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
-        $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
+        $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipDetails::addDays($due, 1))['state']);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing, 'The membership stays in good standing.');
         // Told of the schedule's charge as of a take's, the holdings part leaves a renewal it did not raise to its case.
         $this->app->make(RecurringItems::class)->undoFailedTakes($failed[0]);
@@ -184,7 +184,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->runHour();
         [$case] = $this->openCases($payer);
 
-        $later = MembershipFacts::addDays($due, 120);
+        $later = MembershipDetails::addDays($due, 120);
         $this->onDay($later);
         $this->assertSame(RecurringItemState::Expired, $this->stateOf($holding, $later)['state']);
         $charges = count($this->charges($payer));

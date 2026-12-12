@@ -11,7 +11,7 @@ use App\Jobs\Imports\RunImport;
 use App\Services\Audit\WorkingStore;
 use App\Services\JobQueue\JobQueueItems;
 use App\Support\JobQueue\LongQueue;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\JobQueue\QueueItem;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -101,7 +101,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $failed = DB::table('failed_jobs')->where('queue', $queue)->first();
         $this->assertNotNull($failed);
         $this->assertSame('database', $failed->connection);
-        $id = QueuedJobFacts::fromPayload((array) json_decode((string) $failed->payload, true))?->id;
+        $id = QueuedJobDetails::fromPayload((array) json_decode((string) $failed->payload, true))?->id;
         $this->assertIsString($id);
         $items = $this->app->make(JobQueueItems::class);
         $item = $items->find($id);
@@ -112,7 +112,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $this->assertInstanceOf(QueueItem::class, $retried);
         $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count(), 'Not back on the queue it failed on.');
         $waiting = DB::table('jobs')->where('queue', LongQueue::CONNECTION)->whereNull('reserved_at')->get(['payload'])
-            ->filter(static fn (object $row): bool => QueuedJobFacts::fromPayload((array) json_decode((string) $row->payload, true))?->id === $id);
+            ->filter(static fn (object $row): bool => QueuedJobDetails::fromPayload((array) json_decode((string) $row->payload, true))?->id === $id);
         $this->assertCount(1, $waiting, 'It waits on the queue of long jobs, which only the long worker drains.');
     }
 

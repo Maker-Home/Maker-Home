@@ -74,7 +74,7 @@ final readonly class IdentityChecks
      *
      * @param  Person  $person  Whose.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<IdentityCheck>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<IdentityCheck>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {

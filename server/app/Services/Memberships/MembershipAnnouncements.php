@@ -12,7 +12,7 @@ use App\Enums\WorkingTable;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
@@ -22,13 +22,13 @@ use Psr\Log\LoggerInterface;
  * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3, R66,
  * R67): a membership started, entered grace, lapsed, or reached its end. It
  * decides nothing: each change is the difference between the standing one day and the day before, as
- * {@see MembershipFacts} derives both, and the standing itself is never stored. A start is the
+ * {@see MembershipDetails} derives both, and the standing itself is never stored. A start is the
  * membership's own beginning, whatever a standing condition still holds the person at: when a signature
  * lifts that hold, `agreement.signed` is what is announced.
  *
  * A run finds every change from each membership's starting point to today, however long ago that is, so
  * no change is lost to days the job did not run. It reads only the days a change can fall on
- * ({@see MembershipFacts::boundaryDays()}), never a window of recent days. The starting point is the
+ * ({@see MembershipDetails::boundaryDays()}), never a window of recent days. The starting point is the
  * later of the day the membership was made and the day its present biller took charge of it, so history
  * brought in, and the days another system was in charge, are never announced (MIG-23, R66). A
  * membership the import source bills is left to that system (MIG-25). A suspension has hooks of its
@@ -60,7 +60,7 @@ final readonly class MembershipAnnouncements
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
-     * @param  StandingService  $standings  The facts of each membership, and the holder's other standing.
+     * @param  MembershipStatusService  $standings  The facts of each membership, and the holder's other standing.
      * @param  MembershipDays  $days  Today, and the day a membership was made.
      * @param  LoggerInterface  $log  Where a membership that fails is reported.
      */
@@ -68,7 +68,7 @@ final readonly class MembershipAnnouncements
         private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipDays $days,
         private LoggerInterface $log,
     ) {}
@@ -244,12 +244,12 @@ final readonly class MembershipAnnouncements
      * Announce one membership's changes from its starting point to today.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipFacts  $facts  Its facts.
+     * @param  MembershipDetails  $facts  Its facts.
      * @param  Person  $holder  Its holder.
      * @param  string  $today  Today, `Y-m-d`.
      * @return int How many were announced now.
      */
-    private function announceFor(Membership $membership, MembershipFacts $facts, Person $holder, string $today): int
+    private function announceFor(Membership $membership, MembershipDetails $facts, Person $holder, string $today): int
     {
         $from = max($this->days->dayOf($membership->created_at), $membership->biller_since);
         $announced = 0;
@@ -257,7 +257,7 @@ final readonly class MembershipAnnouncements
             if ($day < $from || $day > $today) {
                 continue;
             }
-            $hook = self::transition($facts->standingOn(MembershipFacts::addDays($day, -1), false), $facts->standingOn($day, false));
+            $hook = self::transition($facts->standingOn(MembershipDetails::addDays($day, -1), false), $facts->standingOn($day, false));
             if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $facts, $day), $holder)) {
                 $announced++;
             }
@@ -271,12 +271,12 @@ final readonly class MembershipAnnouncements
      * paid-through day for grace and a lapse.
      *
      * @param  HookName  $hook  The change.
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
      *
      * @throws \LogicException For a hook this job does not announce, or a change whose fact is missing.
      */
-    private static function follows(HookName $hook, MembershipFacts $facts, string $day): string
+    private static function follows(HookName $hook, MembershipDetails $facts, string $day): string
     {
         return self::followsIfKnown($hook, $facts, $day)
             ?? throw new \LogicException("A change of {$hook->value} on {$day} follows from no fact the job keys a claim by.");
@@ -287,10 +287,10 @@ final readonly class MembershipAnnouncements
      * announce, or where the fact it follows from is not among the membership's facts.
      *
      * @param  HookName  $hook  The change.
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
      */
-    private static function followsIfKnown(HookName $hook, MembershipFacts $facts, string $day): ?string
+    private static function followsIfKnown(HookName $hook, MembershipDetails $facts, string $day): ?string
     {
         $fact = match ($hook) {
             HookName::MembershipStarted, HookName::MembershipEnded => [null, self::FOLLOWS_MEMBERSHIP],

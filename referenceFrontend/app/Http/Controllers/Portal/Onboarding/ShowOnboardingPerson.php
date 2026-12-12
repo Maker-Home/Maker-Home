@@ -31,7 +31,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\OnboardingSignatureRequests;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ProfileFieldInput;
@@ -166,7 +166,7 @@ final readonly class ShowOnboardingPerson
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
-     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $answers  The page when the person cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The time zone every time is written in.
      * @param  ClockInterface  $clock  Now, which says whether a time was today.
@@ -180,7 +180,7 @@ final readonly class ShowOnboardingPerson
         private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $caller,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
         private ClockInterface $clock,

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Events\RosterActions;
 use App\Support\Kit\NoPermission;
@@ -206,7 +206,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('bob', 'Bob Absent')], [self::checkIn('amy', 'Amy Arrived')]);
 
         $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::roster()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::roster());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::roster());
         $html = (string) $this->get(self::roster(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
@@ -216,7 +216,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         $whole = 'http://localhost/admin/events/'.self::EVENT.'/attendance';
         $this->call('POST', self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $whole))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $whole);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $whole);
     }
 
     public function test_an_event_of_several_meetings_offers_each_by_date_and_reads_the_one_chosen(): void

@@ -19,7 +19,7 @@ interface SubscriptionPaymentReports
      * Read one page of the subscription payments taken over a period.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
-     * @return PaymentSubscriptionPaymentPage|Refusal A refusal with code `malformed` for a cursor it did not
+     * @return PaymentSubscriptionPaymentPage|Refusal A refusal with code `invalidArgument` for a cursor it did not
      *                                                give; `settingsNeeded` for a read the payment company
      *                                                does not allow; `unavailable` when it cannot be asked now.
      */

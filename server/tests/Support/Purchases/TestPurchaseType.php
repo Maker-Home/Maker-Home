@@ -16,7 +16,7 @@ use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PurchaseContext;
-use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Purchases\PurchaseRefused;
 use App\Support\Refusal;
 
 /**
@@ -130,7 +130,7 @@ final class TestPurchaseType implements PurchaseType
      * @throws \RuntimeException When a lock is not given in its wait.
      */
     #[\Override]
-    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseNotGiven
+    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseRefused
     {
         $this->tries++;
         if ($this->locksInTurn !== null && $this->namedLocks !== null) {
@@ -146,7 +146,7 @@ final class TestPurchaseType implements PurchaseType
             throw $this->failure ?? new \RuntimeException('The test type fails while placing.');
         }
         if ($this->notGiven !== null) {
-            return new PurchaseNotGiven(null, $this->notGiven);
+            return new PurchaseRefused(null, $this->notGiven);
         }
         $this->places++;
         if ($this->people === null) {

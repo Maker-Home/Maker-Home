@@ -29,7 +29,7 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Models\Tools\Tool;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
@@ -263,7 +263,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $area = $this->ground->area();
         $tablet = $this->tabletAt($area->key);
         $membersOnly = $this->agreement('Members agreement');
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $this->app->make(SignedAgreementFixture::class)->requireOn($this->areaOf($area->key), $this->placeAgreement, $membersOnly);
         $person = $this->people->person();
         $this->app->make(SignedAgreementFixture::class)->sign($this->placeAgreement, $person);
@@ -271,7 +271,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $this->scan($tablet, $this->badgeOf($person))->assertStatus(409)->assertJsonPath('error.code', 'alreadySigned');
         $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nothing left: the members\' agreement is not asked of a nonmember.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
-        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, null), null);
     }
 
     public function test_each_refusal_counts_against_the_key_and_past_the_number_every_call_of_the_key_is_over_the_limit(): void

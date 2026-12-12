@@ -88,7 +88,7 @@ final readonly class AuthenticatorSetUpFlows
      * @return AuthenticatorSetUpOutcome Confirmed; pressed again; not waiting, the set-up named replaced by
      *                                   a newer one or none waiting, with code `notFound`; the factor to be
      *                                   given first, for a set-up begun on the password alone by a person
-     *                                   who has one now, with code `notFound`; or refused, `malformed`
+     *                                   who has one now, with code `notFound`; or refused, `invalidArgument`
      *                                   naming `name` or `code`, or `overLimit` with the seconds to wait.
      *
      * @throws \LogicException When a transaction is open, since the code is counted before one, or when

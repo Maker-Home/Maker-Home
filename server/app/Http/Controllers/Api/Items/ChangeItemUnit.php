@@ -8,7 +8,7 @@ use App\Http\Requests\Items\ChangeItemUnitRequest;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\ItemUnit as ItemUnitRecord;
 use App\Services\Items\ItemUnits;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,11 +21,11 @@ final readonly class ChangeItemUnit
 {
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  RecurringItemAnswers  $answers  The answer, as the unit's read gives it.
+     * @param  RecurringItemResources  $answers  The answer, as the unit's read gives it.
      */
     public function __construct(
         private ItemUnits $units,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
     ) {}
 
     /**

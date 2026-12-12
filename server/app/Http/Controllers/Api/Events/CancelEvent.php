@@ -8,7 +8,7 @@ use App\Http\Requests\Events\CancelEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -26,11 +26,11 @@ final readonly class CancelEvent
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, canceled.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class CancelEvent
      * @param  CancelEventRequest  $request  Why, and which events.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal: `eventEnded` for an event that is over, canceled alone;
-     *                               `malformed` naming `range` for an event of no run, or a range of more
+     *                               `invalidArgument` naming `range` for an event of no run, or a range of more
      *                               than 400 events.
      */
     public function __invoke(CancelEventRequest $request, Event $eventId): CalendarEvent|Refusal

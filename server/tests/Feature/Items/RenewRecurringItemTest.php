@@ -40,7 +40,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -98,7 +98,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->assertSame([$startsOn, $endsOn, $line->id, null], [$periods[1]->starts_on, $periods[1]->ends_on, $periods[1]->invoice_line_id, $periods[1]->item_included_unit_id], 'The period has its line and is paid, not included.');
         $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
         $this->assertSame(1, $this->hooksOfHolding('recurringItem.renewed', $holding->public_id));
-        $next = MembershipFacts::addDays($endsOn, 1);
+        $next = MembershipDetails::addDays($endsOn, 1);
         $this->assertSame([], $this->dueFor($member, $endsOn), 'Not billed before its next due day.');
         $this->assertSame([$holding->public_id], $this->dueFor($member, $next), 'Billed by the schedule on its next due day, as a paid holding.');
         $this->assertTrue((new BillingDay($holding->counted_from))->isOn($next), 'Its next due day is a billing day.');
@@ -155,7 +155,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->assertSame([$startsOn, $endsOn], [$this->periodsOf($holding)[1]->starts_on, $this->periodsOf($holding)[1]->ends_on]);
         $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
         $this->assertSame($holding->item_unit_id, $this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->item_unit_id, 'It keeps its unit.');
-        $this->assertSame([$holding->public_id], $this->dueFor($member, MembershipFacts::addDays($endsOn, 1)));
+        $this->assertSame([$holding->public_id], $this->dueFor($member, MembershipDetails::addDays($endsOn, 1)));
     }
 
     public function test_the_payer_renews_it_a_holder_who_does_not_pay_orders_no_charge_and_anyone_else_is_refused(): void
@@ -402,7 +402,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->onDay(25);
 
         $endsOn = $this->renewsAndIsBilledOnce($member, $holding);
-        $this->assertTrue((new BillingDay($this->dayOf(-3)))->isOn(MembershipFacts::addDays($endsOn, 1)), 'Its next due day is a billing day of its own.');
+        $this->assertTrue((new BillingDay($this->dayOf(-3)))->isOn(MembershipDetails::addDays($endsOn, 1)), 'Its next due day is a billing day of its own.');
     }
 
     public function test_a_renewal_asked_on_the_last_day_of_grace_whose_charge_is_sent_after_midnight_goes_through(): void
@@ -462,7 +462,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->work();
         $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
         $this->assertSame([], $this->dueFor($member, $endsOn), 'Not billed before its next due day.');
-        $this->assertSame([$holding->public_id], $this->dueFor($member, MembershipFacts::addDays($endsOn, 1)), 'Billed on its next due day.');
+        $this->assertSame([$holding->public_id], $this->dueFor($member, MembershipDetails::addDays($endsOn, 1)), 'Billed on its next due day.');
 
         return $endsOn;
     }

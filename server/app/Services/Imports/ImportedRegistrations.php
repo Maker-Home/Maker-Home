@@ -15,7 +15,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Registrations\AttendanceDueAnnouncements;
 use App\Services\Registrations\Registrations;
@@ -109,7 +109,7 @@ final readonly class ImportedRegistrations
      * @param  ImportLinkColumns  $columns  Whether a link can name a registration.
      * @param  Registrations  $registrations  Brings a registration, and cancels one brought.
      * @param  AttendanceDueAnnouncements  $attendance  Passes over an event that had ended before it was brought.
-     * @param  EventBook  $book  Each event's meetings.
+     * @param  EventRepository  $book  Each event's meetings.
      * @param  EventRules  $rules  Each event's seats, a class's its course's.
      * @param  SeatsTaken  $taken  The seats taken of each event.
      */
@@ -119,7 +119,7 @@ final readonly class ImportedRegistrations
         private ImportLinkColumns $columns,
         private Registrations $registrations,
         private AttendanceDueAnnouncements $attendance,
-        private EventBook $book,
+        private EventRepository $book,
         private EventRules $rules,
         private SeatsTaken $taken,
     ) {}

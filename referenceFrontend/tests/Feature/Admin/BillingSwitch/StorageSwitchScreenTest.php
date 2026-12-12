@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\BillingSwitch;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IdempotencyKeys;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -57,7 +57,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $key = str_repeat('a', 32);
 
         $this->call('PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListStorageAtTheStore::ROWS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ListStorageAtTheStore::ROWS))->assertOk()->getContent();
 
         $sent = $this->api->callsTo('POST', $put);
@@ -74,7 +74,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SWITCHER);
         $message = 'The store bills a term at a time, so the day it is paid through can\'t be more than a term from today. Check the day and try again.';
-        $this->api->answer('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 400, A::refusal('malformed', $message, ['paidThrough' => $message]));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 400, A::refusal('invalidArgument', $message, ['paidThrough' => $message]));
         $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
 
         $this->from(self::PAGE)->put('/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2032-06-30', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect(self::PAGE);

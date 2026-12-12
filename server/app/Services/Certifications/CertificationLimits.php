@@ -37,7 +37,7 @@ final readonly class CertificationLimits
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission, one a holding may be limited to an area or a course for.
      */
-    public function reach(Caller $caller, Permission $permission): ?CertificationReach
+    public function reach(Caller $caller, Permission $permission): ?CertificationAuthorization
     {
         $areas = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
         if ($areas === null) {
@@ -45,7 +45,7 @@ final readonly class CertificationLimits
         }
         $courses = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Course) ?? [];
 
-        return new CertificationReach(
+        return new CertificationAuthorization(
             $this->areas->keysWithin($areas),
             $courses === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) $key, Course::query()->whereIn('public_id', $courses)->pluck('id')->all())),
         );
@@ -60,7 +60,7 @@ final readonly class CertificationLimits
      * @param  RowsAuthorization  $rows  The list's reach for the caller.
      * @param  Person  $person  The person whose holdings are listed.
      */
-    public function ofPerson(RowsAuthorization $rows, Person $person): CertificationReach
+    public function ofPerson(RowsAuthorization $rows, Person $person): CertificationAuthorization
     {
         $courses = [];
         foreach ($rows->students as $courseKey => $students) {
@@ -69,6 +69,6 @@ final readonly class CertificationLimits
             }
         }
 
-        return new CertificationReach($this->areas->keysWithin($rows->limitIds(HoldingLimitType::Area)), $courses);
+        return new CertificationAuthorization($this->areas->keysWithin($rows->limitIds(HoldingLimitType::Area)), $courses);
     }
 }

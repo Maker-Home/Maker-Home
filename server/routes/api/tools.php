@@ -25,7 +25,6 @@ use App\Http\Controllers\Api\Tools\ReturnToolToService;
 use App\Http\Controllers\Api\Tools\SetToolAgeLines;
 use App\Http\Controllers\Api\Tools\SetToolRequirements;
 use App\Http\Controllers\Api\Tools\TakeToolOutOfService;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -33,6 +32,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $rest = [
@@ -56,7 +56,7 @@ Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
     ...$rest,
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::byPath(inGoodStanding: true), ...$rest]);

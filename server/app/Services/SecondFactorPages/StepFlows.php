@@ -17,7 +17,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -109,7 +109,7 @@ final readonly class StepFlows
      * Answer a step.
      *
      * At a sign-in: the browser signed in, with the address it goes back to; the answer wrong, with the
-     * check's refusal (`malformed` with the field at fault, or `overLimit` with the wait); or the sign-in
+     * check's refusal (`invalidArgument` with the field at fault, or `overLimit` with the wait); or the sign-in
      * ended with `signInRanOut`. With no sign-in in progress, the same answer pressed again within seconds
      * signs the browser in again to the session the first press started, and any other answer ends it.
      *
@@ -201,7 +201,7 @@ final readonly class StepFlows
     private function answerSignIn(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
     {
         $pressedAs = self::pressedAs($request);
-        $from = AddressFacts::of($request)->callerAddress();
+        $from = AddressDetails::of($request)->callerAddress();
         $signIn = SignInInProgress::of($request->session());
         if ($signIn === null) {
             $pressed = $this->presses->recallAs($pressedAs, $way, $answer, $from);

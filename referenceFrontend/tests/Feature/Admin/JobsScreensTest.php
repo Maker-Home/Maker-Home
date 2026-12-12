@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Jobs\JobQueueList;
 use App\Http\Controllers\Admin\Jobs\ListScheduledJobs;
 use App\Http\Controllers\Admin\Jobs\ScheduledJobRunList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
@@ -222,12 +222,12 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
-        $fromModal = [AnswerModal::HEADER => '1'];
+        $fromModal = [RespondToModal::HEADER => '1'];
 
         $saved = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/scheduling.purgeRuns', ['runNow' => '0', 'schedule' => 'weekly'], $fromModal);
         $refused = $this->from('/admin/jobs/schedulable')->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', ['runNow' => '1', 'schedule' => 'hourly', 'parameters' => ['days' => 'x'], 'types' => ['days' => 'number']], $fromModal);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/jobs');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/jobs');
         $refused->assertStatus(303)->assertRedirect('http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys');
         $again = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', $fromModal)->assertOk();
         $again->assertSee('data-mh-modal-refusal', false)->assertSee('This is a whole number of days.');
@@ -416,8 +416,8 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->refuse('GET', '/api/v1/scheduledJobRuns', 400, 'malformed', 'Check the job.', ['job' => 'There is no such job.']);
-        $this->refuse('GET', '/api/v1/jobQueueItems', 400, 'malformed', 'Check the job type.', ['type' => 'There is no such type.']);
+        $this->refuse('GET', '/api/v1/scheduledJobRuns', 400, 'invalidArgument', 'Check the job.', ['job' => 'There is no such job.']);
+        $this->refuse('GET', '/api/v1/jobQueueItems', 400, 'invalidArgument', 'Check the job type.', ['type' => 'There is no such type.']);
 
         $runs = (string) $this->get('/admin/jobs/runs?job=nothing')->assertStatus(400)->getContent();
         $jobQueue = (string) $this->get('/admin/jobs/queue?type=nothing')->assertStatus(400)->getContent();
@@ -465,7 +465,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/jobs/queue?state=failed&type=hook.deliver';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
 
@@ -537,7 +537,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/jobs?cursor=secondPage';
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG, 'cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::builtInJob('scheduling.purgeRuns', self::timing('daily', '00:00'))], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();

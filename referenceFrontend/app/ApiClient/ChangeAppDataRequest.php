@@ -12,7 +12,7 @@ final readonly class ChangeAppDataRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  \stdClass  $data  What to change in the object the app keeps, as a JSON Merge Patch (RFC 7396): each property named is set, a property set to null is removed, a property that is an object changes the one kept the same way inside, and every property not named stays. An object left with no properties is removed, and is read as an empty object; a patch with no properties changes nothing. Numbers are kept as JSON numbers of ordinary precision, so an integer past 64 bits may not come back exactly. Text that holds a null character, and a number too large to write, are refused as malformed. The object once changed is at most 8192 bytes as compact JSON; a change that would make it more is refused as malformed, and nothing changes.
+     * @param  \stdClass  $data  What to change in the object the app keeps, as a JSON Merge Patch (RFC 7396): each property named is set, a property set to null is removed, a property that is an object changes the one kept the same way inside, and every property not named stays. An object left with no properties is removed, and is read as an empty object; a patch with no properties changes nothing. Numbers are kept as JSON numbers of ordinary precision, so an integer past 64 bits may not come back exactly. Text that holds a null character, and a number too large to write, are refused as invalidArgument. The object once changed is at most 8192 bytes as compact JSON; a change that would make it more is refused as invalidArgument, and nothing changes.
      */
     public function __construct(
         public \stdClass $data,

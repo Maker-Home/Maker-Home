@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * no change and is granted to nobody. One still required by a tool or an area is refused in the API's
  * words, shown on its page beside Delete. Back to the list.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class DeleteCertification
 {
     /** The form's name on its page. */
@@ -31,13 +31,13 @@ final readonly class DeleteCertification
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list, and the certification's page.
-     * @param  AdminAnswers  $answers  On to the list once it is done.
+     * @param  AdminResponses  $answers  On to the list once it is done.
      * @param  FormOutcome  $outcome  Back to its page with the refusal beside Delete, or on to the dialog.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

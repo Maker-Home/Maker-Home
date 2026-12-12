@@ -8,7 +8,7 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Http\Resources\Reference;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AgreementNotCurrent;
 use App\Support\Contract\References;
 
@@ -37,9 +37,9 @@ final readonly class ToolYours
     /**
      * The answer for the decider's answer.
      *
-     * @param  AccessAnswer  $answer  The decider's answer for the caller at the tool.
+     * @param  AccessResult  $answer  The decider's answer for the caller at the tool.
      */
-    public static function of(AccessAnswer $answer): self
+    public static function of(AccessResult $answer): self
     {
         return new self($answer->allowed, $answer->notice, $answer->reasons, array_map(MissingCertification::of(...), $answer->shortfalls), array_map(static fn (AgreementNotCurrent $agreement): Reference => Reference::byId($agreement->id, $agreement->title), $answer->missingAgreements));
     }

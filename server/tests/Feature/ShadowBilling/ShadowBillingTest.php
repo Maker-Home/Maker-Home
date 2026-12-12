@@ -208,10 +208,10 @@ final class ShadowBillingTest extends BillingTestCase
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
-        $this->callOperation('GET', '/api/v1/shadowCharges?type=amount', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/shadowCharges?differences=amount,later', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/shadowCharges?from='.MembershipTermDays::after($today, 1).'&until='.$today.'', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/shadowCharges?cursor=notOurs', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/shadowCharges?type=amount', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/shadowCharges?differences=amount,later', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/shadowCharges?from='.MembershipTermDays::after($today, 1).'&until='.$today.'', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/shadowCharges?cursor=notOurs', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_the_list_is_paged_newest_first_by_a_cursor(): void

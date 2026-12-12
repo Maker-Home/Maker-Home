@@ -35,7 +35,6 @@ use App\Http\Controllers\Api\Certifications\ReadCertificationNeighbors;
 use App\Http\Controllers\Api\Certifications\RevokeCertificationHolding;
 use App\Http\Controllers\Api\Certifications\SetCertificationPermissions;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -44,6 +43,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $admin = [
@@ -65,7 +65,7 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
     ...$admin,
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin]);
@@ -88,7 +88,7 @@ Route::post('/certifications/{certificationId}/documents', [CreateCertificationD
     KeepIdempotency::class,
     // A document sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);

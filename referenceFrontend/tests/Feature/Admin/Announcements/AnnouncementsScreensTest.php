@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncement;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Lists\ListAddress;
@@ -335,7 +335,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $refusals = [
             [422, A::refusal('unknownReference', 'Sample chat does not list that place now.', ['persistentPlaces.0.place' => 'Choose a place the chat service lists.'])],
             [422, A::refusal('settingsNeeded', 'An email to every member needs settings that are not set yet. Set them first.')],
-            [400, A::refusal('malformed', 'The announcement cannot be posted as it is.', ['endsAt' => 'The end must come after the start.'])],
+            [400, A::refusal('invalidArgument', 'The announcement cannot be posted as it is.', ['endsAt' => 'The end must come after the start.'])],
         ];
         foreach ($refusals as [$status, $refusal]) {
             $this->api->answer('POST', '/api/v1/announcements', $status, $refusal);
@@ -473,7 +473,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $form = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
         $this->call('PATCH', self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone',
             'startsAt' => '2030-01-17T18:00', 'startsAtShown' => '2030-01-16T18:00:00+00:00', 'endsAt' => '2030-01-24T09:30', 'endsAtShown' => self::ENDS_AT], [], [], InPlace::pressed(ShowAnnouncement::SAVE, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $done = session(AdminFeedback::DONE);
         $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::SAVE))->assertOk()->getContent(), ShowAnnouncement::SAVE);
 
@@ -574,7 +574,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::API, 200, self::announcement());
 
         $drawn = InPlace::part((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent(), 'announcementHead');
-        $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::WHOLE))->assertOk()->getContent(), ShowAnnouncement::WHOLE);
         $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertRedirect($page);
         $refused = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowAnnouncement::WHOLE))->assertOk()->getContent();

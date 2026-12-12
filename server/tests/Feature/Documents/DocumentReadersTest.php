@@ -15,7 +15,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\People\SuspensionService;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
@@ -290,7 +290,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         foreach ($documents as $what => $document) {
             $files[$what] = $this->documents->file($document, 'plan.png')[0]->public_id;
         }
-        $this->app->make(DocumentBook::class)->retire($documents['retired'], ActedBy::system(), null);
+        $this->app->make(DocumentRepository::class)->retire($documents['retired'], ActedBy::system(), null);
         $documents['retired']->refresh();
 
         [$member, $asMember] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
@@ -539,7 +539,7 @@ final class DocumentReadersTest extends DocumentsTestCase
      */
     private function made(string $title, ?PeopleSetChoice $audience): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, ''), $audience, true, ActedBy::system());
+        $made = $this->app->make(DocumentRepository::class)->create(new DocumentWriting($title, ''), $audience, true, ActedBy::system());
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         return $made;

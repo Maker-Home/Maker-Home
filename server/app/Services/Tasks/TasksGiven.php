@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Tasks;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Support\Api\Caller;
@@ -29,11 +29,11 @@ final readonly class TasksGiven
 {
     /**
      * @param  Authorizer  $permissions  Says which classes the caller sees.
-     * @param  VisibleClassesOfMany  $many  Says it for many people at once.
+     * @param  BatchVisibility  $many  Says it for many people at once.
      */
     public function __construct(
         private Authorizer $permissions,
-        private VisibleClassesOfMany $many,
+        private BatchVisibility $many,
     ) {}
 
     /**

@@ -160,7 +160,7 @@ final readonly class AccessRecords
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  AccessRecordFilters  $filters  Which entries are kept.
-     * @return Page<AccessRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<AccessRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, AccessRecordFilters $filters): Page|Refusal
     {

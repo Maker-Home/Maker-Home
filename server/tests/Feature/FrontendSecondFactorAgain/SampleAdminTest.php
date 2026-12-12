@@ -50,7 +50,7 @@ final class SampleAdminTest extends AgainTestCase
             $given = $this->give($browser, ['way' => 'password', 'answer' => SampleAdmin::PASSWORD]);
 
             $begun->assertStatus(200)->assertExactJson(['state' => 'ask', 'ways' => ['password'], 'passkeyOptions' => null, 'elsewhere' => false]);
-            $wrong->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.answer', 'That is not your password.');
+            $wrong->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.answer', 'That is not your password.');
             $given->assertStatus(204);
             $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(200);
             $this->assertNowhere(['not the password at all'], [(string) $wrong->getContent()]);

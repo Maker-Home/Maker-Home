@@ -10,7 +10,7 @@ use App\Http\Requests\Documents\ReadDocumentNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Documents\Document;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
@@ -24,7 +24,7 @@ use App\Support\Refusal;
  *
  * Anyone may call it, as anyone may list the documents. The document the path names is refused as reading it is,
  * before anything of the list is read, and counted the same. The list is the one the caller is given
- * ({@see DocumentBook::readableQuery()}): a document it would not give them is never a neighbor and never counted.
+ * ({@see DocumentRepository::readableQuery()}): a document it would not give them is never a neighbor and never counted.
  * A steward who writes a document the list does not give them reads its place: it is not in their list, and its
  * neighbors are the documents of their list on either side of its title. In a list kept to what a course or a
  * certification carries, a document it does not carry, or an id that names none, has nothing beside it.
@@ -32,10 +32,10 @@ use App\Support\Refusal;
 final readonly class ReadDocumentNeighbors
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read it, and the list.
+     * @param  DocumentRepository  $book  Whether the caller may read it, and the list.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
     ) {}
 
     /**

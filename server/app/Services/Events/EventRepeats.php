@@ -16,7 +16,7 @@ use App\Models\Events\EventMeeting;
 use App\Services\Items\ListedItems;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventAccess;
-use App\Support\Events\EventFacts;
+use App\Support\Events\EventDetails;
 use App\Support\Events\EventPictureCopy;
 use App\Support\Events\EventPictureRefused;
 use App\Support\Events\EventPlace;
@@ -77,7 +77,7 @@ final readonly class EventRepeats
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the repeats are made in. Its default connection is asked at each call.
-     * @param  EventBook  $book  The events.
+     * @param  EventRepository  $book  The events.
      * @param  EventDays  $days  The organization's calendar.
      * @param  AreaRepository  $areas  Whether the area is retired.
      * @param  EventCategoryRepository  $categories  Whether a category is retired.
@@ -90,7 +90,7 @@ final readonly class EventRepeats
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventBook $book,
+        private EventRepository $book,
         private EventDays $days,
         private AreaRepository $areas,
         private EventCategoryRepository $categories,
@@ -117,7 +117,7 @@ final readonly class EventRepeats
      *                             naming `meetings` for an event with no meeting to repeat, or
      *                             `instructors` for a published class whose repeats nobody would teach;
      *                             `unknownReference` for an area, a category or a course retired since;
-     *                             `malformed` naming the field of `recurrence` a rule the organization does
+     *                             `invalidArgument` naming the field of `recurrence` a rule the organization does
      *                             not offer from the first meeting fails, more than 366 events among them,
      *                             or `recurrence` for an event of a run with a later event that is not
      *                             canceled or of a run whose rule never ends; `areaClash` naming
@@ -128,10 +128,10 @@ final readonly class EventRepeats
     public function repeat(Event $event, RecurrenceFrequency $frequency, int $interval, array $byDay, array $byMonthDay, ?int $count, ?string $until, bool $allowDoubleBooking = false): array|Refusal
     {
         if ($event->canceled_at !== null) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
-        $facts = $this->book->factsOf($event);
+        $facts = $this->book->getDetails($event);
         $retired = $this->retired($facts, $this->book->meetingAreasOf([$event]));
         if ($retired !== null) {
             return $retired;
@@ -160,10 +160,10 @@ final readonly class EventRepeats
                 $locked = $firstOfRun === $event->id ? $first : Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 // A cancel this repeat waited on, of the event alone or of a range of its run, has ended it.
                 if ($locked->canceled_at !== null) {
-                    return EventBook::canceled();
+                    return EventRepository::canceled();
                 }
                 if ($first->recurrence !== null && self::neverEnds(RecurrenceRule::fromText($first->recurrence))) {
-                    return StandardRefusals::malformed(['recurrence' => self::NEVER_ENDS]);
+                    return StandardRefusals::invalidArgument(['recurrence' => self::NEVER_ENDS]);
                 }
                 // The event's times and place as they stand under the locks: a move that this repeat waited on
                 // has moved them since they were first read.
@@ -173,9 +173,9 @@ final readonly class EventRepeats
                     return $planned;
                 }
                 [$rule, $repeats] = $planned;
-                $place = EventBook::storedPlace($locked);
+                $place = EventRepository::storedPlace($locked);
                 if ($this->hasLaterInRun($firstOfRun, $locked->id, $meetings[0]->starts_at)) {
-                    return StandardRefusals::malformed(['recurrence' => 'This event has later events in its run. Repeat the last of them.']);
+                    return StandardRefusals::invalidArgument(['recurrence' => 'This event has later events in its run. Repeat the last of them.']);
                 }
                 $made = $this->made($locked, $firstOfRun, $facts, $place, $repeats, $published, $access, $picture, $allowDoubleBooking);
                 if ($made instanceof Refusal) {
@@ -303,8 +303,8 @@ final readonly class EventRepeats
                 if ($meetings === []) {
                     return [$day, self::noMeeting()];
                 }
-                $facts = $this->book->factsOf($source);
-                $place = EventBook::storedPlace($source);
+                $facts = $this->book->getDetails($source);
+                $place = EventRepository::storedPlace($source);
                 $retired = $this->retired($facts, $this->book->meetingAreasOf([$source]));
                 if ($retired !== null) {
                     return [$day, $retired];
@@ -392,7 +392,7 @@ final readonly class EventRepeats
      *
      * @param  Event  $source  The event copied, read under the locks.
      * @param  int  $firstOfRun  The row key of the run's first event.
-     * @param  EventFacts  $facts  The event's facts.
+     * @param  EventDetails  $facts  The event's facts.
      * @param  ?EventPlace  $place  The event's place.
      * @param  list<list<PlannedMeeting>>  $repeats  Each repeat's meetings, with their areas.
      * @param  bool  $published  Whether the event is published, and so is each repeat.
@@ -403,11 +403,11 @@ final readonly class EventRepeats
      *                             for a published class whose repeats nobody would teach; `areaClash` naming
      *                             `recurrence`, unless a double booking is allowed.
      */
-    private function made(Event $source, int $firstOfRun, EventFacts $facts, ?EventPlace $place, array $repeats, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
+    private function made(Event $source, int $firstOfRun, EventDetails $facts, ?EventPlace $place, array $repeats, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
     {
         $teachers = $this->instructors->carriedToRepeats($source);
         if ($published && $source->course_id !== null && $teachers === []) {
-            return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventBook::INSTRUCTORS => EventBook::NEEDS_INSTRUCTOR]);
+            return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventRepository::INSTRUCTORS => EventRepository::NEEDS_INSTRUCTOR]);
         }
         $clash = $this->book->areaClashes(PlannedMeeting::wantedByArea(array_merge(...$repeats)), [], 'recurrence');
         if ($clash !== null && ! $allowDoubleBooking) {
@@ -434,23 +434,23 @@ final readonly class EventRepeats
     /**
      * The refusal of an event that names a category, a course or an area retired since; null for none.
      *
-     * @param  EventFacts  $facts  The event's facts.
+     * @param  EventDetails  $facts  The event's facts.
      * @param  array<int, list<MeetingArea>>  $areas  The areas its meetings name, by the meeting's row key.
      */
-    private function retired(EventFacts $facts, array $areas): ?Refusal
+    private function retired(EventDetails $facts, array $areas): ?Refusal
     {
         foreach ($this->categories->getByKeys($facts->categoryKeys) as $category) {
             if ($category->retired) {
-                return EventBook::unknown('categoryIds', 'The event names a deleted category: change its categories first.');
+                return EventRepository::unknown('categoryIds', 'The event names a deleted category: change its categories first.');
             }
         }
         if ($facts->courseKey !== null && ($this->courses->getByKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
-            return EventBook::unknown('courseId', 'The event\'s course is deleted.');
+            return EventRepository::unknown('courseId', 'The event\'s course is deleted.');
         }
         $keys = array_values(array_unique(array_map(static fn (MeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($areas)))));
         foreach ($this->areas->getByKeys($keys) as $area) {
             if ($area->retired) {
-                return EventBook::unknown('meetings', 'An area the event is held in is retired: give its meetings another area first.');
+                return EventRepository::unknown('meetings', 'An area the event is held in is retired: give its meetings another area first.');
             }
         }
 
@@ -517,7 +517,7 @@ final readonly class EventRepeats
      * @param  ?int  $count  How many events it holds.
      * @param  ?string  $until  The day it ends.
      * @param  string  $through  The last day made of a recurrence that never ends, `Y-m-d` where the organization is.
-     * @return array{0: string, 1: list<list<PlannedMeeting>>}|Refusal The rule's text and each repeat's meetings; a refusal: `eventIncomplete` naming `meetings` for an event with none, or `malformed` as {@see RecurrenceRule::days()} gives it.
+     * @return array{0: string, 1: list<list<PlannedMeeting>>}|Refusal The rule's text and each repeat's meetings; a refusal: `eventIncomplete` naming `meetings` for an event with none, or `invalidArgument` as {@see RecurrenceRule::days()} gives it.
      */
     private function planned(array $meetings, array $areas, RecurrenceFrequency $frequency, int $interval, array $byDay, array $byMonthDay, ?int $count, ?string $until, string $through): array|Refusal
     {

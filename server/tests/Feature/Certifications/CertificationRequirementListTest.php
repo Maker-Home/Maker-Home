@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
 use App\Models\Requirements\Requirement;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +102,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
         $agreement = $this->agreement();
         $notSigned = $this->document();
         $retired = $this->agreement();
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null));
         $id = $this->certification($admin['headers']);
         $agreed = ['type' => 'agreement', 'documentId' => $agreement->public_id];
         $malformed = [
@@ -120,7 +120,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
         ];
 
         foreach ($malformed as $what => [$list, $field]) {
-            $refused = $this->change($id, $admin['headers'], ['requirements' => $list])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused = $this->change($id, $admin['headers'], ['requirements' => $list])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $what);
         }
         foreach (['not on record' => $this->ids->next()->value, 'not an agreement' => $notSigned->public_id, 'retired' => $retired->public_id] as $what => $documentId) {
@@ -129,7 +129,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
             $this->assertSame(['requirements.1.documentId'], array_keys((array) $refused->json('error.fields')), $what);
         }
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused '.$this->ids->next()->value, 'requirements' => [['type' => 'agreement', 'documentId' => $retired->public_id]]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $twoChecks = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused '.$this->ids->next()->value, 'requirements' => [['type' => 'identityCheck'], ['type' => 'identityCheck']]], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $twoChecks = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused '.$this->ids->next()->value, 'requirements' => [['type' => 'identityCheck'], ['type' => 'identityCheck']]], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('requirements', (array) $twoChecks->json('error.fields'), 'Making one keeps the rules of the list as a change does.');
 
         $this->assertSame([], $this->rowsOf($id));
@@ -155,7 +155,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
     public function test_an_agreement_a_certification_requires_is_not_retired_nor_cleared_of_signing_until_the_requirement_or_the_certification_goes(): void
     {
         $admin = $this->keeper();
-        $documents = $this->app->make(DocumentBook::class);
+        $documents = $this->app->make(DocumentRepository::class);
         $byRemoval = $this->agreement();
         $byDeletion = $this->agreement();
         $name = 'Requiring '.$this->ids->next()->value;
@@ -199,7 +199,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
     private function document(): Document
     {
         $agreement = $this->agreement();
-        $cleared = $this->app->make(DocumentBook::class)->clearSigning($agreement, null);
+        $cleared = $this->app->make(DocumentRepository::class)->clearSigning($agreement, null);
         $this->assertInstanceOf(Document::class, $cleared);
 
         return $cleared;
@@ -212,7 +212,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
      */
     private function titleOf(Document $agreement): string
     {
-        return $this->app->make(DocumentBook::class)->current($agreement)->title;
+        return $this->app->make(DocumentRepository::class)->current($agreement)->title;
     }
 
     /**

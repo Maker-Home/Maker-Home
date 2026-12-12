@@ -12,7 +12,7 @@ use App\Http\Resources\FrontendSignInLinks\OpenedSignInLink;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\OpenedLink;
 
 /**
@@ -70,7 +70,7 @@ final readonly class SignInWithPassword
         }
         $facts = $this->flows->openedFacts($request, LinkType::TemporaryPassword);
         $openingId = OpenedLink::openingOf($request->session());
-        if (! $facts instanceof LinkFacts || $openingId === null) {
+        if (! $facts instanceof LinkDetails || $openingId === null) {
             throw new \LogicException('A temporary password that stands opens its link in the browser it was typed in.');
         }
 

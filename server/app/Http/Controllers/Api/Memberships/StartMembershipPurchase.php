@@ -86,7 +86,7 @@ final readonly class StartMembershipPurchase
      *                                                 `members.plan.view` for a plan not joined online, to
      *                                                 a caller without it; `notFound` for such a plan to
      *                                                 one who holds it, or for an earlier purchase named with a
-     *                                                 secret that is not its own; `malformed` for a
+     *                                                 secret that is not its own; `invalidArgument` for a
      *                                                 visitor's field missing, any field but a date of
      *                                                 birth sent by a person on record, a date of birth
      *                                                 left out where their record holds none or sent
@@ -110,7 +110,7 @@ final readonly class StartMembershipPurchase
         if ($person !== null) {
             $sent = $request->sentByVisitorAlone();
             if ($sent !== []) {
-                return StandardRefusals::malformed(array_fill_keys($sent, 'A person on record joins as themselves and sends nothing.'), 'A caller who names a person joins as that person, with an empty body.');
+                return StandardRefusals::invalidArgument(array_fill_keys($sent, 'A person on record joins as themselves and sends nothing.'), 'A caller who names a person joins as that person, with an empty body.');
             }
             $allowed = $this->permissions->checkRecord(Caller::of($request), Permission::MembersJoiningMineCreate, $person);
             if ($allowed instanceof Refusal) {
@@ -118,17 +118,17 @@ final readonly class StartMembershipPurchase
             }
             $dateOfBirth = $request->dateOfBirth();
             if ($person->date_of_birth === null && $dateOfBirth === null) {
-                return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth to join.'], 'The person\'s record holds no date of birth, so they send one.');
+                return StandardRefusals::invalidArgument(['dateOfBirth' => 'Give your date of birth to join.'], 'The person\'s record holds no date of birth, so they send one.');
             }
             if ($person->date_of_birth !== null && $dateOfBirth !== null) {
-                return StandardRefusals::malformed(['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.'], 'The person\'s record holds a date of birth.');
+                return StandardRefusals::invalidArgument(['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.'], 'The person\'s record holds a date of birth.');
             }
             $signedIn = Caller::of($request)->signedInPersonId()?->value === $person->public_id;
             $started = $this->joins->start($planId, $person, null, $address, buyerSignedIn: $signedIn, buyerDateOfBirth: $dateOfBirth, referralCode: $request->referralCode());
         } else {
             $visitor = $request->visitor();
             if ($visitor === null) {
-                return StandardRefusals::malformed($request->missingFields(), 'A visitor sends legalName, email and dateOfBirth.');
+                return StandardRefusals::invalidArgument($request->missingFields(), 'A visitor sends legalName, email and dateOfBirth.');
             }
             $replacing = $request->replacementFor();
             $earlier = $replacing === null ? null : $this->earlier($request, $replacing, $planId);
@@ -148,7 +148,7 @@ final readonly class StartMembershipPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Plan  $plan  The plan joined now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a
-     *                          secret not its own, each recorded; `malformed` for a purchase of anything
+     *                          secret not its own, each recorded; `invalidArgument` for a purchase of anything
      *                          but this plan.
      */
     private function earlier(StartMembershipPurchaseRequest $request, PurchaseReplacement $replacing, Plan $plan): Purchase|Refusal
@@ -164,7 +164,7 @@ final readonly class StartMembershipPurchase
             return $proven;
         }
         if ($purchase->type !== PurchaseType::Membership || $purchase->subject_type !== PurchaseSubjectType::Plan || $purchase->subject_reference !== $plan->public_id) {
-            return StandardRefusals::malformed(['replacementFor.purchaseId' => 'That purchase is not of this plan, so it is not replaced.'], 'The purchase replaced is not a membership purchase of the plan the path names.');
+            return StandardRefusals::invalidArgument(['replacementFor.purchaseId' => 'That purchase is not of this plan, so it is not replaced.'], 'The purchase replaced is not a membership purchase of the plan the path names.');
         }
 
         return $purchase;

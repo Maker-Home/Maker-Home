@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Api\Announcements;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
-use App\Services\Announcements\AnnouncementAnswers;
+use App\Services\Announcements\AnnouncementResources;
 use App\Services\Permissions\RecordPermissions;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -24,9 +24,9 @@ use Illuminate\Http\Request;
 final readonly class ReadAnnouncement
 {
     /**
-     * @param  AnnouncementAnswers  $answers  Who reads it, and the answer.
+     * @param  AnnouncementResources  $answers  Who reads it, and the answer.
      */
-    public function __construct(private AnnouncementAnswers $answers) {}
+    public function __construct(private AnnouncementResources $answers) {}
 
     /**
      * The announcement.
@@ -40,7 +40,7 @@ final readonly class ReadAnnouncement
     {
         $caller = Caller::of($request);
         $readsAll = $this->answers->readsAll($caller);
-        if (! $this->answers->reads($announcementId, $caller->isSomebody(AddressFacts::of($request)), $readsAll)) {
+        if (! $this->answers->reads($announcementId, $caller->isSomebody(AddressDetails::of($request)), $readsAll)) {
             return RecordPermissions::notPermitted($request, Permission::MessagesBroadcastView);
         }
 

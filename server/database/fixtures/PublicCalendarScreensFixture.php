@@ -12,7 +12,7 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
@@ -46,7 +46,7 @@ final readonly class PublicCalendarScreensFixture
      * @param  CourseFixture  $courses  The courses.
      * @param  CourseRepository  $courseBook  A course's facts, as the events part reads them.
      * @param  EventFixture  $events  The events.
-     * @param  EventBook  $book  Cancels the canceled night.
+     * @param  EventRepository  $book  Cancels the canceled night.
      * @param  PortalGroundScreensFixture  $portal  A member who signs in.
      * @param  ClockInterface  $clock  Today.
      */
@@ -56,7 +56,7 @@ final readonly class PublicCalendarScreensFixture
         private CourseFixture $courses,
         private CourseRepository $courseBook,
         private EventFixture $events,
-        private EventBook $book,
+        private EventRepository $book,
         private PortalGroundScreensFixture $portal,
         private ClockInterface $clock,
     ) {}

@@ -13,7 +13,7 @@ final readonly class StartItemPurchaseRequest
      * The fields, as the contract names them.
      *
      * @param  string  $itemPriceId  The price bought, one of the item's own that is offered, as the item lists it, which says whether it is paid once or how often it recurs and its amount, if it has one. A price of another item, or one not offered, is refused with unknownReference.
-     * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the call is refused with malformed.
+     * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the call is refused with invalidArgument.
      * @param  string|Omitted  $name  The buyer's name, as they would have it on record. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  string|Omitted  $email  The address the receipt and every later message go to. Sent by a caller nobody signed in, and refused from one signed in.
      * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase of this item this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another item's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases of the item are replaced. Left out, no other purchase is touched.

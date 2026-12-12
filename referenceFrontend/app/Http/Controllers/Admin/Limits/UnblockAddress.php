@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Limits;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +18,12 @@ final readonly class UnblockAddress
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the blocked addresses.
+     * @param  AdminResponses  $answers  Back to the blocked addresses.
      * @param  UrlGenerator  $urls  The blocked addresses' page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

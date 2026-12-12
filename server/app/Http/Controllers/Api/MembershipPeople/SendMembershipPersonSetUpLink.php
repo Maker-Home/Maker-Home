@@ -56,7 +56,7 @@ final readonly class SendMembershipPersonSetUpLink
      * @param  MembershipRecord  $membershipId  The membership the path named.
      * @param  Person  $personId  The person the path named.
      * @return Membership|Refusal A refusal with code `notFound` for a person not on the plan or its payer,
-     *                            `malformed`, `membershipEnded`, `inChargeElsewhere` or `overLimit`;
+     *                            `invalidArgument`, `membershipEnded`, `inChargeElsewhere` or `overLimit`;
      *                            `noCredential` for a caller who is neither a person on file nor a key.
      */
     public function __invoke(SendMembershipPersonSetUpLinkRequest $request, MembershipRecord $membershipId, Person $personId): Membership|Refusal

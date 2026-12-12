@@ -14,7 +14,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -86,7 +86,7 @@ final class ReadAreaNeighborsTest extends KeyActsTestCase
         $this->callOperation('GET', $this->path('Kq7mZx2NvR9tLb4WpY8sHd'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', $this->path($area).'?inService=true&manageable=true', headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
         foreach (['?limit=2', '?cursor=abc', '?inService=maybe', '?sort=name'] as $query) {
-            $this->callOperation('GET', $this->path($area).$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('GET', $this->path($area).$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
     }
 
@@ -144,7 +144,7 @@ final class ReadAreaNeighborsTest extends KeyActsTestCase
     {
         [$person, $headers] = $this->signedIn();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), self::manages()));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
 
         return $headers;
     }

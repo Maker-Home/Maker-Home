@@ -13,12 +13,12 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -135,7 +135,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
             for ($made = 0; $made < $count; $made++) {
                 // Not in the menu, and titled to come first among the documents not in it that the other tests
                 // leave in the shared database.
-                $this->app->make(DocumentBook::class)->create(new DocumentWriting(str_repeat('0', 40)." {$tag} ".$this->ids->next()->value, ''), $set, false, ActedBy::system());
+                $this->app->make(DocumentRepository::class)->create(new DocumentWriting(str_repeat('0', 40)." {$tag} ".$this->ids->next()->value, ''), $set, false, ActedBy::system());
             }
         };
         $make(5);
@@ -309,7 +309,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
      */
     private function certification(): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.bin2hex(random_bytes(4)), '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
     }
 
     /**

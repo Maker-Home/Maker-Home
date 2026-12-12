@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassRequests\ChangeClassRequestRequest;
 use App\Http\Resources\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequest as ClassRequestRecord;
-use App\Services\ClassRequests\ClassRequestAnswers;
-use App\Services\ClassRequests\ClassRequestReach;
+use App\Services\ClassRequests\ClassRequestAuthorization;
+use App\Services\ClassRequests\ClassRequestResources;
 use App\Services\ClassRequests\ClassRequests;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,13 +25,13 @@ final readonly class ChangeClassRequest
 {
     /**
      * @param  ClassRequests  $requests  Changes it.
-     * @param  ClassRequestAnswers  $answers  The answer.
-     * @param  ClassRequestReach  $reach  Whether the caller manages the request, and the areas they may name.
+     * @param  ClassRequestResources  $answers  The answer.
+     * @param  ClassRequestAuthorization  $reach  Whether the caller manages the request, and the areas they may name.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestAnswers $answers,
-        private ClassRequestReach $reach,
+        private ClassRequestResources $answers,
+        private ClassRequestAuthorization $reach,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class ChangeClassRequest
      *
      * @param  ChangeClassRequestRequest  $request  What changes.
      * @param  ClassRequestRecord  $classRequestId  The request the path names.
-     * @return ClassRequest|Refusal A refusal: `malformed` for a course or an area sent for a request that is no
+     * @return ClassRequest|Refusal A refusal: `invalidArgument` for a course or an area sent for a request that is no
      *                              suggestion; `permissionMissing` for a course or an area sent by its person;
      *                              `unknownReference` for a course not offered or an area the caller may not
      *                              name; `classScheduled` while a class of the course is coming;

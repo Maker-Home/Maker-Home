@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Broadcasts;
 
 use App\Http\Requests\Broadcasts\ListBroadcastsRequest;
 use App\Http\Resources\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastAnswers;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -20,19 +20,19 @@ use App\Support\Refusal;
 final readonly class ListBroadcasts
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
-     * @param  BroadcastAnswers  $answers  The answer for each.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
+     * @param  BroadcastResources  $answers  The answer for each.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
-        private BroadcastAnswers $answers,
+        private BroadcastRepository $broadcasts,
+        private BroadcastResources $answers,
     ) {}
 
     /**
      * One page of them.
      *
      * @param  ListBroadcastsRequest  $request  The filter and the page.
-     * @return Page<Broadcast>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Broadcast>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListBroadcastsRequest $request): Page|Refusal
     {

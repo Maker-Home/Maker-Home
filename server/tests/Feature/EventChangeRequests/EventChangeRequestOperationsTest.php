@@ -28,7 +28,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
-        $this->ask($event, $this->moveBody($event, 0), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->ask($event, $this->moveBody($event, 0), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $first = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->assertStatus(201)->json('id');
 
         $this->ask($event, $this->moveBody($event), $as)->assertStatus(409)->assertJsonPath('error.code', 'changeRequestPending')

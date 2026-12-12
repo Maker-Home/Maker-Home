@@ -9,7 +9,7 @@ use App\Enums\Events\EventAudience;
 use App\Support\Events\AgeLines;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventAccess;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\WhoCanCome;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -60,7 +60,7 @@ final class FakeCourseRepository implements CourseRepository
             PublicId::fromBits(random_bytes(16))->value,
             $name,
             $description,
-            [new PricingLevelFacts((count($this->courses) + 1) * 10, PublicId::fromBits(random_bytes(16))->value, 0, null, null, $memberPrice, $nonmemberPrice, $materialsFee, null, false)],
+            [new PricingLevelDetails((count($this->courses) + 1) * 10, PublicId::fromBits(random_bytes(16))->value, 0, null, null, $memberPrice, $nonmemberPrice, $materialsFee, null, false)],
             $lengthSeconds,
             $seats,
             new WhoCanCome($audience, $ageLines),

@@ -225,7 +225,7 @@ final readonly class SecurityEvents implements RefusedPermissions
      * @param  ?string  $rateLimitClass  Only this class's, when given; a name that is no class matches none.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal Each row with `rate_limit_class`, `counted_by`, `subject`, `first_at`
-     *                                 and `window_ends_at`; a refusal with code `malformed` for a cursor this list did not give.
+     *                                 and `window_ends_at`; a refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function hits(?string $rateLimitClass, PageRequest $page): Page|Refusal
     {

@@ -10,11 +10,11 @@ use App\ApiClient\Plan;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +37,7 @@ final readonly class ShowChangePlan
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
-     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
@@ -45,7 +45,7 @@ final readonly class ShowChangePlan
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
@@ -86,7 +86,7 @@ final readonly class ShowChangePlan
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $memberships = $this->person->memberships();
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         if ($told === null || ! MembershipChoices::mayChangePlan($told)) {
             return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }

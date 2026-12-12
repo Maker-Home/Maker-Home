@@ -308,7 +308,7 @@ final readonly class RegistrationReader
      * @param  RegistrationFilter  $filter  Which.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?\Closure(list<Registration>): list<Registration>  $shown  Of every registration the filter holds, those the page may show; null for all.
-     * @return Page<Registration>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Registration>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RegistrationFilter $filter, PageRequest $page, ?\Closure $shown = null): Page|Refusal
     {

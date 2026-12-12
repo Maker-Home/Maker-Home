@@ -7,7 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\GrantsCache;
-use App\Contracts\Permissions\NeededByRoles;
+use App\Contracts\Permissions\RoleRequirements;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\CertificationState;
@@ -24,7 +24,7 @@ use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Certifications\CertificationStanding;
+use App\Support\Certifications\CertificationStatus;
 use App\Support\Certifications\HoldingRecord;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
@@ -73,14 +73,14 @@ final readonly class CertificationHoldings
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  MembershipDays  $days  The organization's today and the moment now.
-     * @param  CertificationStandings  $standings  Where a holding stands.
+     * @param  CertificationStatuses  $standings  Where a holding stands.
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
      * @param  CertificationRequirements  $requirements  What each certification's joined list asks, and who does not meet it.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      * @param  GrantsCache  $grantsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
-     * @param  NeededByRoles  $neededBy  Which roles of the grantee need the certification, and announces a system admin's role kept working past a revocation of one it needs.
+     * @param  RoleRequirements  $neededBy  Which roles of the grantee need the certification, and announces a system admin's role kept working past a revocation of one it needs.
      * @param  ResponsiblePerson  $responsible  The person a grant is answerable to: the person, or a key's maker.
      * @param  RequirementOverrides  $overrides  Who may grant past the requirements a person does not meet.
      */
@@ -88,14 +88,14 @@ final readonly class CertificationHoldings
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private HookAnnouncer $hooks,
         private CertificationRequirements $requirements,
         private NewlyCertified $newlyCertified,
         private KeyColumns $keyColumns,
         private GrantsCache $grantsCache,
         private CarriedPermissionGrants $carried,
-        private NeededByRoles $neededBy,
+        private RoleRequirements $neededBy,
         private ResponsiblePerson $responsible,
         private RequirementOverrides $overrides,
     ) {}
@@ -373,7 +373,7 @@ final readonly class CertificationHoldings
      * @param  CertificationGrant  $last  Its last grant.
      * @param  string  $today  The day, `Y-m-d`.
      */
-    public function standingOf(CertificationHolding $holding, Certification $certification, CertificationGrant $last, string $today): CertificationStanding
+    public function standingOf(CertificationHolding $holding, Certification $certification, CertificationGrant $last, string $today): CertificationStatus
     {
         return $this->standings->standing($certification, $last->period_starts_on, $holding->revoked_at !== null, $today);
     }
@@ -448,7 +448,7 @@ final readonly class CertificationHoldings
 
     /**
      * The people who hold a certification today in a state that counts, current or due for renewal, as
-     * {@see CertificationStandings} works it out: one query of their row keys, for a query of people to
+     * {@see CertificationStatuses} works it out: one query of their row keys, for a query of people to
      * keep to.
      *
      * @param  int  $certificationKey  The certification's row key.
@@ -466,7 +466,7 @@ final readonly class CertificationHoldings
 
     /**
      * The people who hold a certification today in a state that can still be renewed, current, due for
-     * renewal or expired ({@see CertificationState::renewable()}), as {@see CertificationStandings} works it
+     * renewal or expired ({@see CertificationState::renewable()}), as {@see CertificationStatuses} works it
      * out: one query of their row keys, for a query of people to keep to. It is what a document for the
      * certification's holders is read by (CNT-7); everything else asks {@see holdersNow()}.
      *
@@ -489,7 +489,7 @@ final readonly class CertificationHoldings
     /**
      * The people who hold every certification required to enter ({@see Certifications::requiredToEnter()}),
      * each in a state that counts today as the access decision counts a holding (CERT-6, ACC-2 step 7): not
-     * revoked, with a grant, current or due for renewal by its last grant, as {@see CertificationStandings}
+     * revoked, with a grant, current or due for renewal by its last grant, as {@see CertificationStatuses}
      * works it out. Where nothing is required to enter, everyone holds it. One statement, for a query of
      * people to keep to.
      *
@@ -614,14 +614,14 @@ final readonly class CertificationHoldings
      * left out in the query before the page is cut, so neither a count nor an empty page tells of them.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
      * @param  RowsAuthorization  $rows  The rows the caller reaches by the list's permission ({@see listQuery()}).
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
-     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, RowsAuthorization $rows, ?string $carries = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationAuthorization $reach, ?Certification $certification, ?CertificationState $state, RowsAuthorization $rows, ?string $carries = null): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $rows, $carries);
@@ -635,7 +635,7 @@ final readonly class CertificationHoldings
      * included, by the holder's name and then as made, each read with its holder's name. The list and the
      * report of it both read through it.
      *
-     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
      * @param  string  $day  The day a state is asked about, `Y-m-d`.
@@ -643,7 +643,7 @@ final readonly class CertificationHoldings
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Builder<CertificationHolding>
      */
-    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsAuthorization $rows, ?string $carries = null): Builder
+    public function listQuery(?CertificationAuthorization $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsAuthorization $rows, ?string $carries = null): Builder
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -675,10 +675,10 @@ final readonly class CertificationHoldings
      * list gives them.
      *
      * @param  QueryBuilder  $query  The query, which joins `certifications`; changed in place.
-     * @param  ?CertificationReach  $reach  The certifications the caller's limits reach.
+     * @param  ?CertificationAuthorization  $reach  The certifications the caller's limits reach.
      * @param  RowsAuthorization  $rows  The rows the caller reaches.
      */
-    private static function keepReached(QueryBuilder $query, ?CertificationReach $reach, RowsAuthorization $rows): void
+    private static function keepReached(QueryBuilder $query, ?CertificationAuthorization $reach, RowsAuthorization $rows): void
     {
         $query->where(static function (QueryBuilder $reached) use ($reach, $rows): void {
             $reached->whereRaw('false');
@@ -702,10 +702,10 @@ final readonly class CertificationHoldings
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every one of the person's.
-     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every one of the person's.
+     * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function pageOfPerson(Person $person, PageRequest $page, ?CertificationReach $reach): Page|Refusal
+    public function pageOfPerson(Person $person, PageRequest $page, ?CertificationAuthorization $reach): Page|Refusal
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -726,7 +726,7 @@ final readonly class CertificationHoldings
      *
      * @param  CertificationHolding  $holding  The holding.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<CertificationGrant>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<CertificationGrant>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function grantsPage(CertificationHolding $holding, PageRequest $page): Page|Refusal
     {
@@ -787,10 +787,10 @@ final readonly class CertificationHoldings
      * Whether one standing counts for longer than another: one that never expires before one that does,
      * and otherwise the later last day it may be renewed.
      *
-     * @param  CertificationStanding  $one  The first.
-     * @param  CertificationStanding  $other  The second.
+     * @param  CertificationStatus  $one  The first.
+     * @param  CertificationStatus  $other  The second.
      */
-    private static function endsLater(CertificationStanding $one, CertificationStanding $other): bool
+    private static function endsLater(CertificationStatus $one, CertificationStatus $other): bool
     {
         if ($one->renewableUntil === null || $other->renewableUntil === null) {
             return $one->renewableUntil === null && $other->renewableUntil !== null;

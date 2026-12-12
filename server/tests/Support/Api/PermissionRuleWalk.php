@@ -13,7 +13,7 @@ use App\Services\Contract\PermissionCatalogue;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Routing\Route;
 use Tests\Support\Standards\PartType;
@@ -71,13 +71,13 @@ final readonly class PermissionRuleWalk
      * @param  OperationDeclarations  $operations  Reads each route's declarations.
      * @param  PathRule  $pathRule  The path rule, with its censuses.
      * @param  array<string, PartType>  $partOf  The census of routes declared a part of their record.
-     * @param  PermissionFacts  $facts  The facts, whose groups place a resource no route names.
+     * @param  PermissionDetails  $facts  The facts, whose groups place a resource no route names.
      */
     public function __construct(
         private OperationDeclarations $operations,
         private PathRule $pathRule = new PathRule,
         private array $partOf = PathCensus::PART_OF,
-        private PermissionFacts $facts = new PermissionFacts,
+        private PermissionDetails $facts = new PermissionDetails,
     ) {}
 
     /**

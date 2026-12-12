@@ -15,7 +15,7 @@ use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Services\Certifications\Certifications;
 use App\Services\Memberships\PlanService;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
@@ -38,7 +38,7 @@ final class FirstTermStartRacesTest extends MembershipsTestCase
     public function test_the_listener_and_the_job_starting_one_first_term_together_write_one_correction_and_one_billing_day(): void
     {
         $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
-        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
         $plan = $this->app->make(PlanService::class)->create(new NewPlan('Sample Plan '.$this->ids->next()->value, new Money(2500, 'USD'), PlanTerm::Monthly, 1, 7 * Plan::SECONDS_A_DAY, false, true, firstTermCourseId: $course->public_id));
         $this->assertInstanceOf(Plan::class, $plan);
         $memberships = $this->app->make(MembershipRepository::class);

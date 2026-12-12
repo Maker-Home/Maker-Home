@@ -10,8 +10,8 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Violations\Violation;
 use App\Models\People\Person;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Violations\ViolationAnswers;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationAuthorization;
+use App\Services\Violations\ViolationResources;
 use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -28,15 +28,15 @@ final readonly class ListPersonViolations
 {
     /**
      * @param  Violations  $violations  The violations.
-     * @param  ViolationReach  $reach  What a limited caller reaches.
+     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
      * @param  Authorizer  $permissions  Whether the caller reaches the person as their own or a guardian.
-     * @param  ViolationAnswers  $answers  Each row.
+     * @param  ViolationResources  $answers  Each row.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationReach $reach,
+        private ViolationAuthorization $reach,
         private Authorizer $permissions,
-        private ViolationAnswers $answers,
+        private ViolationResources $answers,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ListPersonViolations
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<Violation>|Refusal A refusal with code `malformed` for a cursor this list did not give, or the
+     * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give, or the
      *                                 missing permission for a person whose violations the caller reaches none of.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal

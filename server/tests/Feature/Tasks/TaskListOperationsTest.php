@@ -65,7 +65,7 @@ final class TaskListOperationsTest extends TasksTestCase
         $rest->assertStatus(200);
         $this->assertSame(array_slice($values, 3), array_column((array) $rest->json('items'), 'key'));
         $this->assertNull($rest->json('nextCursor'));
-        $this->callOperation('GET', '/api/v1/taskLists?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/taskLists?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_worker_given_every_task_list_is_answered_no_leaving_task_list(): void

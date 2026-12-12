@@ -19,8 +19,8 @@ use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentSearchSource;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
 use App\Support\Events\CourseDetails;
@@ -102,7 +102,7 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $this->registrations->byAdmin($secondClass, $younger, $admin);
         $ofCanceledClass = $this->member(null);
         $this->registrations->byAdmin($canceledClass, $ofCanceledClass, $admin);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceledClass, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceledClass, 'The room is closed.'));
         $ofDraft = $this->member(null);
         $this->registrations->byAdmin($draftClass, $ofDraft, $admin);
         // The import brings a draft class with its registrations: a published class taken back to a draft stands in.

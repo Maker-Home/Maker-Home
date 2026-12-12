@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\WaitlistMode;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\Events\EventInput;
@@ -262,6 +262,6 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
      */
     private function way(Event $event, WaitlistMode $mode): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($event, new EventInput(['waitlistMode'], waitlistMode: $mode)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($event, new EventInput(['waitlistMode'], waitlistMode: $mode)));
     }
 }

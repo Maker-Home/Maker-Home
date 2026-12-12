@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeMailingListRequest;
 use App\ApiClient\ChangeMailingListRequestInCharge;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,12 +28,12 @@ final readonly class ChangeMailingListCharge
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the list's page.
+     * @param  AdminResponses  $answers  Back to the list's page.
      * @param  UrlGenerator  $urls  The list's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

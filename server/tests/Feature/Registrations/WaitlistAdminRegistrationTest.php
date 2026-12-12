@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\WaitlistReader;
 use App\Support\Events\EventInput;
@@ -161,7 +161,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
      */
     private function more(Event $event, int $seats): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($event, new EventInput(['seats'], seats: $seats)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($event, new EventInput(['seats'], seats: $seats)));
     }
 
     /**

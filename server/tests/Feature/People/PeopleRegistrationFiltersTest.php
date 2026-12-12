@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Courses\StudentsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -43,7 +43,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         $this->registered($later, $coming);
         $this->registrations->canceled($this->registered($later, $canceled), $canceled);
         $this->registered($called, $eventCanceled);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($called, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($called, 'The room is closed.'));
         $this->registered($soon, $ended);
         $this->travel(3)->days();
         $all = [$coming, $canceled, $eventCanceled, $ended, $none];

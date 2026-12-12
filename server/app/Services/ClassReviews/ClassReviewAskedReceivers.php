@@ -10,8 +10,8 @@ use App\Models\ClassReviews\ClassReview;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\Notifications\NotificationSequence;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -27,15 +27,15 @@ use App\Support\PublicId;
 final readonly class ClassReviewAskedReceivers implements SequenceReceivers
 {
     /**
-     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
      * @param  ClassReviewLinks  $links  The link each message carries.
-     * @param  EventBook  $events  The class's title and its first meeting.
+     * @param  EventRepository  $events  The class's title and its first meeting.
      * @param  EventDays  $days  The organization's day of a moment.
      */
     public function __construct(
-        private ClassReviewStanding $standing,
+        private ClassReviewStatus $standing,
         private ClassReviewLinks $links,
-        private EventBook $events,
+        private EventRepository $events,
         private EventDays $days,
     ) {}
 

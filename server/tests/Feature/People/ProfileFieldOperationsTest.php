@@ -126,7 +126,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'profile'], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
 
-        $send('new')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.key', 'You can\'t use new as a key. Choose another key.');
+        $send('new')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.key', 'You can\'t use new as a key. Choose another key.');
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'new')->count());
         $send('newer')->assertStatus(201)->assertJsonPath('key', 'newer');
         $send('renew')->assertStatus(201)->assertJsonPath('key', 'renew');
@@ -169,7 +169,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->callOperation('PATCH', $path, ['visibility' => 'admin'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inWebsiteDirectory']]]);
         $this->callOperation('PATCH', $path, ['visibility' => 'admin', 'inWebsiteDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
         $this->callOperation('PATCH', $path, ['key' => 'another'], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
-        $this->callOperation('PATCH', $path, [], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, [], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $stored = $this->stored(ProfileField::class)->whereKey($field->id)->firstOrFail();
         $this->assertSame(['Interests', ProfileFieldVisibility::Admin, false], [$stored->name, $stored->visibility, $stored->in_website_directory]);

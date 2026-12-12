@@ -13,8 +13,8 @@ use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\PaymentChoice;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
@@ -40,7 +40,7 @@ final readonly class ShowInvoice
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API, for the ways to pay offered.
      * @param  PortalPerson  $person  Whose invoice this is.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each form sends once.
      * @param  Session  $session  What the last form left.
@@ -51,7 +51,7 @@ final readonly class ShowInvoice
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

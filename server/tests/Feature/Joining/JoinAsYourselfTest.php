@@ -9,7 +9,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Permissions\RecordAuthorization;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\MembershipWriter;
@@ -26,7 +26,7 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
  * A person on record joins as themselves (docs/design.md MEM-4, PAY-29): signed in, or on a screen handed
@@ -42,7 +42,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $plan = $this->fixture->plan();
         $peopleBefore = $this->stored(Person::class)->count();
 
-        $this->join($plan, ['legalName' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, ['legalName' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $started = $this->join($plan, [], $headers)->assertStatus(201)->assertJsonPath('purchase.agreements.0.documentId', $this->agreement->public_id)
             ->assertJsonPath('purchase.agreements.0.signed', false);
         $purchaseId = (string) $started->json('purchase.id');
@@ -99,8 +99,8 @@ final class JoinAsYourselfTest extends JoiningTestCase
 
     public function test_on_a_screen_handed_over_the_person_joins_as_themselves_and_the_admins_record_is_untouched(): void
     {
-        $subjects = new FixedScopeSubjects;
-        $this->swap(ScopeSubjects::class, $subjects);
+        $subjects = new FixedScopeSubjectResolver;
+        $this->swap(ScopeSubjectResolver::class, $subjects);
         foreach ([PermissionFunction::class, Authorizer::class, RecordAuthorization::class] as $holdsSubjects) {
             $this->app->forgetInstance($holdsSubjects);
         }

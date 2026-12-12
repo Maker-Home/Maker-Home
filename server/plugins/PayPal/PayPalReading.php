@@ -123,7 +123,7 @@ final readonly class PayPalReading
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  PayPalSettings  $settings  The settings.
-     * @return PaymentSettlementPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return PaymentSettlementPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                       `settingsNeeded` for a search PayPal does not allow, or a
      *                                       window past the pages one read takes; `unavailable` for a
      *                                       period that ended less than three hours ago, settings that
@@ -174,7 +174,7 @@ final readonly class PayPalReading
         if ($request->page->cursor !== null) {
             $start = array_search($request->page->cursor, array_column($withdrawals, 'id'), true);
             if ($start === false) {
-                return new Refusal(RefusalCode::Malformed, 'That page is not one this plugin gave.', 'The cursor is not a withdrawal of the period.');
+                return new Refusal(RefusalCode::InvalidArgument, 'That page is not one this plugin gave.', 'The cursor is not a withdrawal of the period.');
             }
         }
         $limit = $request->page->limit;
@@ -455,9 +455,9 @@ final readonly class PayPalReading
      * The refusal of a search PayPal refused. Not allowed (401 with a new token, or 403), as PayPal answers
      * a REST app without the search's scope, is for an admin to set; anything else may pass by itself.
      *
-     * @param  PayPalAnswer  $answer  PayPal's answer, which is not a success.
+     * @param  PayPalResponse  $answer  PayPal's answer, which is not a success.
      */
-    private static function refused(PayPalAnswer $answer): Refusal
+    private static function refused(PayPalResponse $answer): Refusal
     {
         $issue = $answer->issue() ?? 'no issue named';
         if ($answer->status === 401 || $answer->status === 403) {

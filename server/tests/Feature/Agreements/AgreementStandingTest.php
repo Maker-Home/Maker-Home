@@ -17,7 +17,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipService;
 use App\Services\Settings\SettingsStore;
@@ -170,7 +170,7 @@ final class AgreementStandingTest extends AgreementsTestCase
         foreach ([$this->fixture->day(0), $this->fixture->day(-30)] as $earlier) {
             $refused = $set($earlier);
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame('malformed', $refused->code->value);
+            $this->assertSame('invalidArgument', $refused->code->value);
         }
         $this->travelTo(CarbonImmutable::now()->addDays(10));
         $this->assertNotInstanceOf(Refusal::class, $set($ahead), 'The day stored, past now, is written again.');
@@ -363,7 +363,7 @@ final class AgreementStandingTest extends AgreementsTestCase
      */
     private function audience(Document $agreement, ?PeopleSetChoice $audience): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, $audience), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, $audience), null));
     }
 
     /**

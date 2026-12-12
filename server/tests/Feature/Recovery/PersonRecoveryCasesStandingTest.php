@@ -51,7 +51,7 @@ final class PersonRecoveryCasesStandingTest extends RecoveryTestCase
         $hidden = $this->callOperation('GET', $path.'?standing=retrying', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases?standing=retrying', headers: $other)->assertStatus(403);
         $this->assertSame($unknown->getContent(), $hidden->getContent(), 'Another person\'s cases are refused as an id that names nobody is.');
-        $this->callOperation('GET', $path.'?standing=open', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', $path.'?standing=open', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

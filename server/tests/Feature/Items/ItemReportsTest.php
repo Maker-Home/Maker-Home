@@ -14,7 +14,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Query\Builder;
@@ -82,7 +82,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
     {
         $this->assertSame([], $this->cellBy('expiredItemUnits', $this->today, 'days'), 'Its unit was confirmed empty today.');
 
-        $since = MembershipFacts::addDays($this->pastDay, -20 + 14 + 1);
+        $since = MembershipDetails::addDays($this->pastDay, -20 + 14 + 1);
         $this->assertSame([$this->holderId($this->expired) => $since], $this->cellBy('expiredItemUnits', $this->pastDay, 'since'));
         $this->assertSame([$this->holderId($this->expired) => 6], $this->cellBy('expiredItemUnits', $this->pastDay, 'days'), 'Counted from the first day it stood expired through the day, both counted.');
     }
@@ -94,7 +94,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $later = $this->days()->today();
 
         $this->assertSame([$this->holderId($this->active) => 'ended', $this->holderId($this->grace) => 'expired'], $this->cellBy('expiredItemUnits', $later, 'state'));
-        $this->assertSame(MembershipFacts::addDays($this->today, 11), $this->cellBy('expiredItemUnits', $later, 'since')[$this->holderId($this->active)]);
+        $this->assertSame(MembershipDetails::addDays($this->today, 11), $this->cellBy('expiredItemUnits', $later, 'since')[$this->holderId($this->active)]);
         $this->assertSame(4, $this->cellBy('expiredItemUnits', $later, 'days')[$this->holderId($this->active)]);
     }
 

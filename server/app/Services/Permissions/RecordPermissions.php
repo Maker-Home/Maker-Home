@@ -6,7 +6,7 @@ namespace App\Services\Permissions;
 
 use App\Contracts\Authorizer;
 use App\Contracts\PathRecordResolver;
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
@@ -15,12 +15,12 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Models\People\Person;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\JudgedAsPath;
@@ -56,7 +56,7 @@ final readonly class RecordPermissions
      * @param  Authorizer  $permissions  The permission function.
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
-     * @param  PathPersons  $persons  Whose a record is, and who teaches it.
+     * @param  PathPersonIds  $persons  Whose a record is, and who teaches it.
      * @param  RecordAuthorization  $reach  Through which relationship a record is reached, for an operation built in for a pair, and what the caller holds for every record.
      * @param  PathRecords  $resolvers  The resolver of each parameter, which resolves an id of the body as it would the path's.
      * @param  PersonReads  $people  Whether the caller may address a person: the one check of a person a call names.
@@ -65,7 +65,7 @@ final readonly class RecordPermissions
         private Authorizer $permissions,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
-        private PathPersons $persons,
+        private PathPersonIds $persons,
         private RecordAuthorization $reach,
         private PathRecords $resolvers,
         private PersonReads $people,
@@ -226,7 +226,7 @@ final readonly class RecordPermissions
     /**
      * The one refusal for a site's own judgement that the caller is not permitted, and for the answer writer,
      * counted as a security event once the operation's transaction has ended, so its rollback does not take the
-     * count back ({@see AnswerWithheld}, SEC-28). The site passes the key its condition asked, or the class of a
+     * count back ({@see ResponseWithheld}, SEC-28). The site passes the key its condition asked, or the class of a
      * person it asked, which names the key that shows it for every person: never left to be worked out, since the
      * operation's own key may be one the caller holds (PRM-8), and a public operation has none.
      *
@@ -235,14 +235,14 @@ final readonly class RecordPermissions
      */
     public static function notPermitted(Request $request, Permission|VisibilityClass $asked): Refusal
     {
-        AnswerWithheld::mark($request);
+        ResponseWithheld::mark($request);
 
         return StandardRefusals::recordRefused($asked instanceof VisibilityClass ? $asked->seenWith() : $asked);
     }
 
     /**
      * What an id of none is answered the caller for a parameter ({@see self::missing()}), counted as the step that
-     * resolves the path counts an id of none, once the operation's transaction has ended ({@see AnswerWithheld}):
+     * resolves the path counts an id of none, once the operation's transaction has ended ({@see ResponseWithheld}):
      * for a site whose condition compares the caller itself (its person, key, client or hardware) with the
      * record's owner, so a record that is another caller's own is answered exactly as one that does not exist.
      *
@@ -251,7 +251,7 @@ final readonly class RecordPermissions
      */
     public function asMissing(Request $request, string $parameter): Refusal
     {
-        AnswerWithheld::mark($request);
+        ResponseWithheld::mark($request);
         $route = $request->route();
         $declared = $route instanceof Route ? $this->operations->read($route) : null;
 

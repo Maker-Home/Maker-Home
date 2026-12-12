@@ -55,7 +55,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
         'changeMembershipPlan#refund' => 'a plan change is waiting on the world\'s membership',
         'changePerson#legalName' => 'the world\'s person is changed since the tag was read, or the name is locked',
         'changePerson#savedAge' => 'the world\'s person is changed since the tag was read, or the date of birth is on record',
-        'listPersonRequirements#certifications' => 'its query is refused as malformed',
+        'listPersonRequirements#certifications' => 'its query is refused as invalidArgument',
     ];
 
     /**

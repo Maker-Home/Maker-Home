@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Tours;
 
 use App\Enums\PageReason;
 use App\Services\Tours\ToursTaken;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Tours\DeclaredTours;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * says it did not, the browser's note then standing in its place. The script sends it from the page's own
  * origin, so it passes the forgery check by the browser's own mark, as the badge's enrollment does.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class KeepTourTaken
 {
     /** The field that names the tour. */

@@ -13,8 +13,8 @@ use App\ApiClient\HardwareType;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Admin\Places;
@@ -123,7 +123,7 @@ final readonly class ShowHardware
      * @param  Places  $places  The tools and areas to choose from.
      * @param  HardwareReads  $reads  The releases of the piece's type, and the hardware a hardware setting may name.
      * @param  HardwareActivity  $activity  The card Recent activity, of a piece whose type asks the access check.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, see the places it goes to, and read settings.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -136,7 +136,7 @@ final readonly class ShowHardware
         private Places $places,
         private HardwareReads $reads,
         private HardwareActivity $activity,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
         private Stepping $stepping,

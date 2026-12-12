@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Http\Requests\Hardware\SetHardwareSettingsRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -24,11 +24,11 @@ final readonly class SetHardwareSettings
 {
     /**
      * @param  HardwareService  $hardware  Sets them.
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
     ) {}
 
     /**

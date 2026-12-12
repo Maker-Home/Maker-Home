@@ -58,7 +58,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/tools', 400, A::refusal('malformed', 'Check the time limit.', ['sessionSeconds' => 'A session runs from 1 minute to 24 hours.']));
+        $this->api->answer('POST', '/api/v1/tools', 400, A::refusal('invalidArgument', 'Check the time limit.', ['sessionSeconds' => 'A session runs from 1 minute to 24 hours.']));
 
         $answer = $this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '2000', 'idempotencyKey' => str_repeat('b', 32)]);
 

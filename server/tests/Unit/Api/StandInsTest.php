@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\ConnectionOnlyCallerAddress;
 use App\Support\Api\KeyOnlyCallerIdentifier;
@@ -34,7 +34,7 @@ final class StandInsTest extends TestCase
         $bearer->headers->set('Authorization', 'Bearer something');
         $key = Request::create('/');
         $key->headers->set('MH-Integration-Key', 'mhk_something');
-        (new AddressFacts('198.51.100.7'))->keepOn($key);
+        (new AddressDetails('198.51.100.7'))->keepOn($key);
 
         $this->assertTrue($this->callerOf($identifier->identify(Request::create('/')))->isNobody());
         $this->assertInstanceOf(Refusal::class, $identifier->identify($bearer));

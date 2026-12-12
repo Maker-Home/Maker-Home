@@ -39,7 +39,7 @@ final readonly class ListMigrations
      * One page of the migrations.
      *
      * @param  ListMigrationsRequest  $request  The filters and the page.
-     * @return MigrationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return MigrationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListMigrationsRequest $request): MigrationList|Refusal
     {

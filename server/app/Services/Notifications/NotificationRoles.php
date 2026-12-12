@@ -9,9 +9,9 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 
@@ -27,11 +27,11 @@ use Carbon\CarbonImmutable;
 final readonly class NotificationRoles
 {
     /**
-     * @param  RoleHoldings  $holdings  The roles in use and the holdings that count.
+     * @param  RoleGrantReader  $holdings  The roles in use and the holdings that count.
      * @param  SuspensionRepository  $suspensions  Who is suspended.
      */
     public function __construct(
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SuspensionRepository $suspensions,
     ) {}
 
@@ -93,7 +93,7 @@ final readonly class NotificationRoles
      */
     public function systemAdmins(): array
     {
-        return $this->counting(array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin)));
+        return $this->counting(array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin)));
     }
 
     /**

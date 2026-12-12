@@ -17,8 +17,8 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -91,7 +91,7 @@ final readonly class AttendanceSubmissions
                 return $locked;
             }
             if ($locked->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             $now = $this->days->now();
             $lastStart = EventMeeting::query()->where('event_id', $locked->id)->max('starts_at');

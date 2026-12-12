@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Violations;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
@@ -27,7 +27,7 @@ final readonly class ShowReviewViolation
      * @param  ApiPool  $pool  The page's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which the line's day is in.
      * @param  ViolationModals  $modals  Where the form leads back to.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -35,7 +35,7 @@ final readonly class ShowReviewViolation
         private ApiPool $pool,
         private OrganizationTime $time,
         private ViolationModals $modals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

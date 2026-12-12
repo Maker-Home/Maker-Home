@@ -23,7 +23,6 @@ use App\Http\Controllers\Api\DirectorySyncs\ListDirectorySyncTransports;
 use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySyncNeighbors;
 use App\Http\Controllers\Api\DirectorySyncs\RemoveDirectorySync;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $admin = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
@@ -57,7 +57,7 @@ Route::post('/directorySyncs', [CreateDirectorySync::class, '__invoke'])->middle
         RefusalCode::Unavailable,
     ),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/directorySyncs/{directorySyncId}', [ReadDirectorySync::class, '__invoke'])->middleware($admin(CheckPermission::byPath()));

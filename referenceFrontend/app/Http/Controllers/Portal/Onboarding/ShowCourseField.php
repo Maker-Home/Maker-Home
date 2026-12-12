@@ -10,7 +10,7 @@ use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldValue;
 use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Events\EditableFieldWords;
@@ -40,13 +40,13 @@ final readonly class ShowCourseField
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $answers  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

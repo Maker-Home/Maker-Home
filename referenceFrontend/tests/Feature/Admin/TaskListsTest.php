@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
@@ -82,7 +82,7 @@ final class TaskListsTest extends AdminTestCase
 
         $modal = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes?assigneeId=none')->assertOk();
         $this->call('POST', '/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes', ['text' => 'Called again.', 'assigneeId' => 'none'], [], [], InPlace::fromModal($taskList))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $taskList);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $taskList);
         $items = InPlace::part((string) $this->get($taskList, InPlace::read(ShowTaskList::ITEMS))->assertOk()->getContent(), ShowTaskList::ITEMS);
 
         $modal->assertSee('data-mh-modal-body', false)->assertSee('Left a &lt;b&gt;message&lt;/b&gt;.', false)->assertSee(self::shown('-1 hour'));
@@ -129,10 +129,10 @@ final class TaskListsTest extends AdminTestCase
         $page = 'http://localhost/admin/taskLists/guardianMissing?assigneeId=none';
 
         $this->call('POST', '/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::ME, 'assigneeId' => 'none'], [], [], InPlace::pressed(ShowTaskList::ITEMS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $assigned = InPlace::part((string) $this->get($page, InPlace::read(ShowTaskList::ITEMS))->assertOk()->getContent(), ShowTaskList::ITEMS);
         $this->call('POST', '/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/unassign', ['etag' => self::TAG, 'assigneeId' => 'none'], [], [], InPlace::pressed(ShowTaskList::ITEMS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $unassigned = InPlace::part((string) $this->get($page, InPlace::read(ShowTaskList::ITEMS))->assertOk()->getContent(), ShowTaskList::ITEMS);
 
         $sent = $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/assignee')[0];
@@ -179,7 +179,7 @@ final class TaskListsTest extends AdminTestCase
         $this->get('/admin/taskLists/guardianMissing')->assertOk()->assertDontSee('data-testid="resolve"', false);
         $before = (string) $this->get($page)->assertOk()->getContent();
         $this->call('POST', '/admin/taskLists/systemFaults/tasks/GroupGroupGroupGroup01/resolve', ['etag' => self::TAG], [], [], InPlace::pressed(ShowTaskList::ITEMS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $after = InPlace::part((string) $this->get($page, InPlace::read(ShowTaskList::ITEMS))->assertOk()->getContent(), ShowTaskList::ITEMS);
 
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn [^"]*btn-sm[^"]*" formaction="http://localhost/admin/taskLists/systemFaults/tasks/GroupGroupGroupGroup01/resolve" data-testid="resolve">Resolve</button>#', $before);
@@ -219,7 +219,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_refused_note_is_drawn_again_in_the_notes_with_what_was_typed(): void
     {
         $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
 
         $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303)->assertRedirect('http://localhost/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes');

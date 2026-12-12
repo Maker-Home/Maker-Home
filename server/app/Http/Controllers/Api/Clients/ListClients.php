@@ -25,7 +25,7 @@ final readonly class ListClients
      * One page of them.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return ClientList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ClientList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ClientList|Refusal
     {

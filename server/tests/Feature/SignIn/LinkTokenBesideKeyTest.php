@@ -6,7 +6,7 @@ namespace Tests\Feature\SignIn;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\KeyPermissions;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Tests\Feature\Permissions\PermissionsTestCase;
 use Tests\Support\Permissions\FixedKeyPermissions;
-use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
  * A single-purpose link's token that names no person, sent beside an integration key (docs/design.md
@@ -28,8 +28,8 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
     {
         $keyId = $this->ids->next();
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyInvoiceView]]));
-        $subjects = new FixedScopeSubjects;
-        $this->swap(ScopeSubjects::class, $subjects);
+        $subjects = new FixedScopeSubjectResolver;
+        $this->swap(ScopeSubjectResolver::class, $subjects);
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $answers = $this->app->make(Authorizer::class);

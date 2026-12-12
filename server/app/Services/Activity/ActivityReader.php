@@ -79,7 +79,7 @@ final readonly class ActivityReader
      * @param  int  $limit  The most lines, at least 1.
      * @param  bool  $counted  Whether the page carries the list's total: the sum over the sources asked of
      *                         the lines each gives; a source held back for a reauthentication counts nothing.
-     * @return ActivityPage|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ActivityPage|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Caller $caller, Person $person, ?array $types, ?string $cursor, int $limit, bool $counted = false): ActivityPage|Refusal
     {

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Certifications;
 use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
 use App\Http\Resources\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationHolding as HoldingRecord;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -27,13 +27,13 @@ final readonly class RevokeCertificationHolding
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  ActedByCaller  $actors  Who revokes it: the caller's person, or an integration key.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      * @param  KeyColumns  $keyColumns  Whether the holding keeps the key yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private ActedByCaller $actors,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private KeyColumns $keyColumns,
     ) {}
 

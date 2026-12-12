@@ -18,7 +18,7 @@ use App\Services\Hooks\HookFanOut;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Audit\Actor;
 use App\Support\Hooks\HookListeners;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -97,7 +97,7 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $row->request_id);
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->count());
         $payload = (array) json_decode((string) DB::table('jobs')->where('queue', $this->queue)->value('payload'), true);
-        $this->assertSame([FanOutHook::class, 'fanOutHook', $personId], [$payload['displayName'] ?? null, QueuedJobFacts::fromPayload($payload)?->type, QueuedJobFacts::fromPayload($payload)?->forPersonId]);
+        $this->assertSame([FanOutHook::class, 'fanOutHook', $personId], [$payload['displayName'] ?? null, QueuedJobDetails::fromPayload($payload)?->type, QueuedJobDetails::fromPayload($payload)?->forPersonId]);
     }
 
     public function test_announcing_outside_a_transaction_is_refused_and_writes_nothing(): void

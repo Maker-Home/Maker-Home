@@ -92,7 +92,7 @@ final class ReadWebhookDeliveryNeighborsTest extends HookListsTestCase
         $read = $this->callOperation('GET', self::LIST.'/'.$unknown, headers: $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($read->json('error'), $this->placeIn(self::LIST, $unknown, $viewer)->assertStatus(404)->json('error'), 'Refused as reading the delivery is.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'state' => 'lost', 'hookName' => 'nothing.happened'] as $field => $value) {
-            $this->callOperation('GET', self::LIST.'/'.$delivery."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', self::LIST.'/'.$delivery."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 }

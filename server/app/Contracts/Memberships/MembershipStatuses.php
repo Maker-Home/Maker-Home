@@ -9,7 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PersonStatus;
 
 /**
@@ -53,12 +53,12 @@ interface MembershipStatuses
     public function isCoveredAt(Person $person, \DateTimeImmutable $at): bool;
 
     /**
-     * The facts of each of some memberships, which {@see MembershipFacts} decides from: their spans,
+     * The facts of each of some memberships, which {@see MembershipDetails} decides from: their spans,
      * each by its latest correction, their plan's grace, their end and the day they were
-     * canceled. The last day a membership was paid for is its facts' {@see MembershipFacts::paidThrough()}.
+     * canceled. The last day a membership was paid for is its facts' {@see MembershipDetails::paidThrough()}.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, MembershipFacts> By the memberships' row keys.
+     * @return array<int, MembershipDetails> By the memberships' row keys.
      */
     public function getFactsByMembership(array $memberships): array;
 

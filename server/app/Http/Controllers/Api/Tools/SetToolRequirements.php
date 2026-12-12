@@ -8,7 +8,7 @@ use App\Http\Requests\Tools\SetToolRequirementsRequest;
 use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
 use App\Services\Access\PlaceRequirements;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -22,11 +22,11 @@ final readonly class SetToolRequirements
 {
     /**
      * @param  PlaceRequirements  $requirements  What tools and areas require.
-     * @param  PlaceAnswers  $answers  The tool's answer.
+     * @param  PlaceResources  $answers  The tool's answer.
      */
     public function __construct(
         private PlaceRequirements $requirements,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

@@ -9,7 +9,7 @@ use App\Http\Requests\Items\ReadItemNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Items\Item;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Services\Items\ListedItems;
 use App\Services\Permissions\RecordPermissions;
@@ -25,7 +25,7 @@ use App\Support\Refusal;
  *
  * It is read as the list is, under the list's permission, from the one query both call
  * ({@see Items::neighbors()}), or the items a course or an event lists kept as the list keeps them
- * ({@see Items::listedNeighbors()}), with the one sight both ask ({@see ItemAnswers::wholeFor()}): a caller who may
+ * ({@see Items::listedNeighbors()}), with the one sight both ask ({@see ItemResources::wholeFor()}): a caller who may
  * manage items steps through every item, and any other through the items offered now that the Store shows
  * alone. The item the path names is refused as reading it refuses it, an item not offered to a caller who may
  * not manage items, before anything of the list is read. One the list does not keep now holds its place in the
@@ -35,12 +35,12 @@ final readonly class ReadItemNeighbors
 {
     /**
      * @param  Items  $items  The list.
-     * @param  ItemAnswers  $answers  Whether the caller is given every item.
+     * @param  ItemResources  $answers  Whether the caller is given every item.
      * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
         private ListedItems $listed,
     ) {}
 

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskDetails;
@@ -54,7 +54,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         $delivery = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($delivery);
         $this->assertSame('failed', $delivery->state);
-        $job = QueuedJobFacts::fromPayload((array) json_decode((string) DB::table('failed_jobs')->where('payload', 'like', '%'.$delivery->public_id.'%')->value('payload'), true))?->id;
+        $job = QueuedJobDetails::fromPayload((array) json_decode((string) DB::table('failed_jobs')->where('payload', 'like', '%'.$delivery->public_id.'%')->value('payload'), true))?->id;
         $this->assertIsString($job);
 
         $failed = $this->faults();

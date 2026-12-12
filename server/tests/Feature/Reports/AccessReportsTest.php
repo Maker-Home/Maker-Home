@@ -19,7 +19,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -296,7 +296,7 @@ final class AccessReportsTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }

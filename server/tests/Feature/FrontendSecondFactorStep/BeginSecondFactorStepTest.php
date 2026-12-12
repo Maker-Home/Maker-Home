@@ -147,9 +147,9 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $extra = $this->callOperation('POST', self::BEGIN, ['step' => 'signIn', 'person' => 'someone'], $this->frontend->headers($handle));
         $unknown = $this->callOperation('POST', self::BEGIN, ['step' => 'reauthentication'], $this->frontend->headers($handle));
 
-        $extra->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $extra->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('person', (array) $extra->json('error.fields'));
-        $unknown->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $unknown->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('step', (array) $unknown->json('error.fields'));
     }
 
@@ -161,7 +161,7 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
 
         $begun = $this->callOperation('POST', self::BEGIN, ['step' => 'signIn'], $this->frontend->headers($handle, $signedIn['headers']));
 
-        $begun->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $begun->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['Authorization'], array_keys((array) $begun->json('error.fields')));
     }
 }

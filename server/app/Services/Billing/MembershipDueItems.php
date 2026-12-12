@@ -29,7 +29,7 @@ use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Stubs\RenewalHolds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -585,9 +585,9 @@ final readonly class MembershipDueItems implements DueItemSource
      * canceled, and with no end before its next term.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipFacts  $facts  Its facts.
+     * @param  MembershipDetails  $facts  Its facts.
      */
-    private function renews(Membership $membership, MembershipFacts $facts): bool
+    private function renews(Membership $membership, MembershipDetails $facts): bool
     {
         return self::renewsAfter($membership, $facts->paidThrough());
     }
@@ -632,7 +632,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public static function nextTermStartsOn(string $paidThrough): string
     {
-        return MembershipFacts::addDays($paidThrough, 1);
+        return MembershipDetails::addDays($paidThrough, 1);
     }
 
     /**
@@ -794,10 +794,10 @@ final readonly class MembershipDueItems implements DueItemSource
     /**
      * The paid span that holds a day, or the last one before it; null where there is none.
      *
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $onDay  The day, `Y-m-d`.
      */
-    private static function termHolding(MembershipFacts $facts, string $onDay): ?LineTerm
+    private static function termHolding(MembershipDetails $facts, string $onDay): ?LineTerm
     {
         $holding = null;
         foreach ($facts->spans as $span) {

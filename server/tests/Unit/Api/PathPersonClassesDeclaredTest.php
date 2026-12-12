@@ -16,7 +16,7 @@ use App\Http\Controllers\Api\People\ReadPersonPrivatePhoto;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonProfileFields;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Router;
@@ -56,8 +56,8 @@ final class PathPersonClassesDeclaredTest extends TestCase
         SwitchMembershipBiller::class => 'refuses naming the first of the payer\'s name and money, then the holder\'s name, it does not see: classes its route declares',
         ListPersonPaymentMethods::class => 'refuses naming money, which its route declares and its text names',
         ListPersonRequirements::class => 'refuses an instructor who reached their student naming the key the read asked of them, a permission its route declares, never a class',
-        ChangePerson::class => 'refuses a stated age sent by a caller not shown the age as malformed input, past the records',
-        ChangePersonDateOfBirth::class => 'refuses a date of birth sent by a caller not shown the age as malformed input, past the records',
+        ChangePerson::class => 'refuses a stated age sent by a caller not shown the age as invalidArgument input, past the records',
+        ChangePersonDateOfBirth::class => 'refuses a date of birth sent by a caller not shown the age as invalidArgument input, past the records',
         SetPersonCourseFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',
         SetPersonProfileFields::class => 'hands the classes to the setter, which takes only the fields shown; refuses nothing by them',
         ReadPersonPhoto::class => 'chooses by the profile whether the photo is given the way an instructor is given it; the file is refused by the answer writer',
@@ -101,7 +101,7 @@ final class PathPersonClassesDeclaredTest extends TestCase
     public function test_a_controller_that_asks_a_class_is_found_to_ask_it(): void
     {
         $this->assertSame([VisibilityClass::Money], self::classesAsked('return RecordPermissions::notPermitted($request, VisibilityClass::Money);'));
-        $this->assertSame(PayerSight::NEEDED, self::classesAsked('private PayerSight $sight,'));
+        $this->assertSame(PayerVisibility::NEEDED, self::classesAsked('private PayerVisibility $sight,'));
         $this->assertSame([], self::classesAsked('$this->readings->record($caller, $personId, [VisibilityClass::Profile]);'));
     }
 
@@ -115,8 +115,8 @@ final class PathPersonClassesDeclaredTest extends TestCase
     private static function classesAsked(string $source): array
     {
         $asked = [];
-        if (str_contains($source, 'PayerSight')) {
-            $asked = PayerSight::NEEDED;
+        if (str_contains($source, 'PayerVisibility')) {
+            $asked = PayerVisibility::NEEDED;
         }
         preg_match_all('/notPermitted\(\$\w+, VisibilityClass::(\w+)\)/', $source, $refused);
         foreach ($refused[1] as $case) {

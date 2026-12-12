@@ -50,16 +50,16 @@ final readonly class CourseTaxClasses
      * @param  InvoiceLineType  $lineType  Which of the lines.
      * @param  ?string  $classKey  The class's key; null for the class of the line's type.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given. A line put back keeps none.
-     * @return Course|Refusal A refusal: `malformed` naming `lineType` for a type that is not one of a
+     * @return Course|Refusal A refusal: `invalidArgument` naming `lineType` for a type that is not one of a
      *                        course's own lines; `unknownReference` naming `pricingLevelId` for none of its
-     *                        levels, or `malformed` naming it where none is named and it offers several;
+     *                        levels, or `invalidArgument` naming it where none is named and it offers several;
      *                        `unknownReference` naming `taxClassKey` for a key no class
-     *                        has; `malformed` naming `advisedBy` for a taxed class with nobody's advice.
+     *                        has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's advice.
      */
     public function set(Course $course, ?string $levelId, InvoiceLineType $lineType, ?string $classKey, ?string $advisedBy): Course|Refusal
     {
         if (! in_array($lineType, self::LINE_TYPES, true)) {
-            return new Refusal(RefusalCode::Malformed, 'A course\'s own lines are its seat and its materials fee.', 'lineType is classSeat or materialsFee for a course.', ['lineType' => 'Only the seat or the materials fee.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'A course\'s own lines are its seat and its materials fee.', 'lineType is classSeat or materialsFee for a course.', ['lineType' => 'Only the seat or the materials fee.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($course, $levelId, $lineType, $classKey, $advisedBy): Course|Refusal {

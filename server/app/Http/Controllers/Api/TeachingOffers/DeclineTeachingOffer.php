@@ -9,7 +9,7 @@ use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\TeachingOffers\TeachingOfferAnswers;
+use App\Services\TeachingOffers\TeachingOfferResources;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -25,13 +25,13 @@ final readonly class DeclineTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Declines it.
-     * @param  TeachingOfferAnswers  $answers  The answer.
+     * @param  TeachingOfferResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferAnswers $answers,
+        private TeachingOfferResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

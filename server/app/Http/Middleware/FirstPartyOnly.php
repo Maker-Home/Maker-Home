@@ -15,7 +15,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\SignIns;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
@@ -45,8 +45,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   address, which passes only where it is the origin of one of that client's return addresses.
  *
  * Any of the first three failing is `permissionMissing` naming the mark, so a key learns nothing of which.
- * A missing or wrong address is `malformed` naming its header. An operation that takes the key alone
- * (its permission is public) is refused `malformed` when a person's token came with it, so nothing is ever
+ * A missing or wrong address is `invalidArgument` naming its header. An operation that takes the key alone
+ * (its permission is public) is refused `invalidArgument` when a person's token came with it, so nothing is ever
  * done as the person that token names. The step then starts the browser's session the stated handle names
  * and holds it for the rest of the call ({@see BrowserSessions}), keeps the device and the frontend's
  * address on the request ({@see FirstPartyCall}), and, for an operation that takes the person's token
@@ -99,7 +99,7 @@ final readonly class FirstPartyOnly
         if ($client === null) {
             return new RefusalResponse(StandardRefusals::permissionMissing(Permission::SystemSignInPass));
         }
-        if (AddressFacts::of($request)->vouchedBy !== AddressVoucher::FrontendKey) {
+        if (AddressDetails::of($request)->vouchedBy !== AddressVoucher::FrontendKey) {
             return new RefusalResponse(FirstPartyRefusals::noStatedAddress(TrustedCallerAddress::STATED_ADDRESS_HEADER));
         }
         $origin = FrontendOrigin::ofStated((string) $request->headers->get(FirstPartyCall::ORIGIN_HEADER, ''));

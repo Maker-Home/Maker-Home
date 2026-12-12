@@ -254,7 +254,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_ONE] + self::area());
-        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/requirements', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['requirements.1.documentId' => 'Each agreement is named once.']));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/requirements', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['requirements.1.documentId' => 'Each agreement is named once.']));
 
         $this->patch('/admin/areas/'.self::wood(), [...$form, 'hours' => [0 => self::period('sunday', '12:00', '18:00')],
             'requirements' => [0 => ['type' => 'agreement', 'documentId' => A::id('lift')], 4 => ['type' => 'agreement', 'documentId' => A::id('lift')]]])->assertRedirect('/admin/areas/'.self::wood());
@@ -277,7 +277,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/ageLines', 200, ['etag' => self::TAG_ONE] + self::area());
-        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 400, A::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 400, A::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
 
         $this->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone']),
             'hours' => [0 => self::period('monday', '09:00', '17:00'), 1 => self::period('tuesday', '', ''), 2 => self::period('friday', '09:00', '07:00')]])

@@ -13,7 +13,7 @@ use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TaskListPosting;
-use Tests\Support\Tasks\PagedListedFacts;
+use Tests\Support\Tasks\PagedListedDetails;
 use Tests\TestCase;
 
 /**
@@ -28,7 +28,7 @@ final class PagedTaskListReaderTest extends TestCase
         $at = new \DateTimeImmutable('-3 days', new \DateTimeZone('UTC'));
         $newest = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, $at->modify('+2 days'));
         $oldest = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, $at);
-        $reader = new PagedListedFacts([$newest, $oldest]);
+        $reader = new PagedListedDetails([$newest, $oldest]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 

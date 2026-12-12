@@ -10,7 +10,7 @@ use App\Enums\Events\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Http\Requests\Items\ListedItemFields;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\EventListings\ListingChoice;
@@ -75,7 +75,7 @@ final class EventFields
     public const int MOST_LISTING_CHOICES = 50;
 
     /** What the field of the places an event is posted to says (EVT-13, EVT-38). */
-    public const string LISTING_CHOICES_WORDS = 'Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with malformed.';
+    public const string LISTING_CHOICES_WORDS = 'Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with invalidArgument.';
 
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
@@ -93,7 +93,7 @@ final class EventFields
         $rules = [
             'title' => ['sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
             'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainDocumentText::body()],
-            'categoryIds' => ['sometimes', 'list', 'min:1', 'max:'.EventBook::MOST_CATEGORIES],
+            'categoryIds' => ['sometimes', 'list', 'min:1', 'max:'.EventRepository::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'private' => ['sometimes', 'boolean:strict'],

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Api\RefusalsForPeople;
@@ -34,7 +34,7 @@ final readonly class ShowTaxTable
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today.
      * @param  RefusalsForPeople  $refusals  A refused list of services, as the page shows it.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -42,7 +42,7 @@ final readonly class ShowTaxTable
         private CurrentPerson $access,
         private OrganizationDays $days,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

@@ -14,7 +14,7 @@ use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Models\Registrations\Registration;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -58,7 +58,7 @@ final readonly class CancelEventRegistration
 {
     /**
      * @param  Registrations  $registrations  Cancels it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who cancels: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a cancel writes keep the key yet.
      * @param  RecordAuthorization  $reach  Whether the caller cancels as its person or guardian, or as an admin.
@@ -66,7 +66,7 @@ final readonly class CancelEventRegistration
      */
     public function __construct(
         private Registrations $registrations,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private RecordAuthorization $reach,

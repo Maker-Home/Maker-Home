@@ -78,7 +78,7 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_refused_answer_is_kept_nowhere(string $way): void
     {
         $answer = self::ANSWERS[$way];
-        $this->api->answer('POST', self::ANSWER, 400, A::refusal('malformed', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
+        $this->api->answer('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
         $this->api->answer('POST', self::BEGIN, 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'link', 'way' => $way, 'answer' => $answer]);

@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 #[Describes('The reopening announcement, posted as postAnnouncement posts one: shown from now until its endsAt, and sent where it is ticked.', field: 'announcement')]
 #[Describes(PostAnnouncementRequest::TITLE, field: 'announcement.title')]
 #[Describes(AnnouncementText::MARKS, field: 'announcement.body', checkedBeyondRules: true)]
-#[Describes('When it is no longer shown: a moment after now, or it is refused with malformed.', field: 'announcement.endsAt', checkedBeyondRules: true)]
+#[Describes('When it is no longer shown: a moment after now, or it is refused with invalidArgument.', field: 'announcement.endsAt', checkedBeyondRules: true)]
 #[Describes(PostAnnouncementRequest::WEBSITE_VISIBILITY, field: 'announcement.websiteVisibility')]
 #[Describes(PostAnnouncementRequest::CHANNELS, field: 'announcement.channels')]
 #[Describes(PostAnnouncementRequest::SHARED_PLACES, field: 'announcement.sharedPlaces')]

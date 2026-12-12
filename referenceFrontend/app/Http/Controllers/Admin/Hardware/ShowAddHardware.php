@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
@@ -37,7 +37,7 @@ final readonly class ShowAddHardware
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Places  $places  The tools and areas to choose from.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -45,7 +45,7 @@ final readonly class ShowAddHardware
         private Factory $views,
         private IdempotencyKeys $keys,
         private Places $places,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

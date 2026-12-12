@@ -8,8 +8,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\SettingType;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -73,7 +73,7 @@ final readonly class ShowSetting
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -82,7 +82,7 @@ final readonly class ShowSetting
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
         private Stepping $stepping,

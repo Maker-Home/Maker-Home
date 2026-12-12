@@ -9,7 +9,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Areas\AreaRequirements;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersions;
 use App\Services\Requirements\Requirements;
 use App\Support\Api\CursorPager;
@@ -29,7 +29,7 @@ use Illuminate\Database\Query\JoinClause;
  * The agreements, read from the documents (docs/design.md CNT-7, AGR-1, AGR-3, MEM-6): an agreement is a
  * document that must be signed, and its versions are the document's. This is where the agreements part
  * finds one, reads the version each stands at, and takes the lock a signature takes. Making one, turning
- * its signing on and publishing a version of it are the documents' own ({@see DocumentBook}).
+ * its signing on and publishing a version of it are the documents' own ({@see DocumentRepository}).
  *
  * An agreement that is retired asks nobody to sign: it is found here for no new signature, holds no
  * membership and no event asks it, while every version and signature of it is kept. A version of a
@@ -166,7 +166,7 @@ final readonly class AgreementDocuments
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  list<int>  $asked  The row keys of the agreements in use asked of the person ({@see AskedAgreements::inUseAskedOf()}).
-     * @return Page<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Document>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageFor(Person $person, PageRequest $page, array $asked): Page|Refusal
     {

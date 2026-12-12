@@ -17,7 +17,7 @@ use App\Models\Tools\Tool;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\FrontendFixture;
@@ -230,7 +230,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, self::everyPermissionOf([Area::Access])));
         foreach ([$first, $second] as $chosen) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $chosen)));
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $chosen)));
         }
         $this->grantPermissions($signedIn['person'], [Permission::AccessAreaView]);
         $token = $this->callers->withPersonalToken($signedIn['person'])['headers'];

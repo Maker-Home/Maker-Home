@@ -104,7 +104,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         ] as $case => $body) {
             $answer = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$body], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
             $this->answered($answer, 400, $case);
-            $this->assertSame('malformed', $answer->json('error.code'), $case);
+            $this->assertSame('invalidArgument', $answer->json('error.code'), $case);
             $this->assertArrayHasKey(str_starts_with($case, 'missing') ? 'expectedTotal' : (str_starts_with($case, 'no') ? 'expectedTotal.currency' : 'expectedTotal.amount'), (array) $answer->json('error.fields'), $case);
         }
         $this->assertSame($charges, $this->stored(Charge::class)->count());

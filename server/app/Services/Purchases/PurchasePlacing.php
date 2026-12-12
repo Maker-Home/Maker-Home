@@ -30,7 +30,7 @@ use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PlacingFailed;
 use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
-use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Purchases\PurchaseRefused;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
@@ -186,8 +186,8 @@ final readonly class PurchasePlacing
         }
         $facts = $this->purchases->facts($purchase);
         $placed = match (true) {
-            $placeNothing => new PurchaseNotGiven(null, self::NOT_CREATED),
-            in_array($this->purchases->stateOf($purchase), [PurchaseState::Canceled, PurchaseState::Expired], true) => new PurchaseNotGiven(null, self::TIME_RAN_OUT),
+            $placeNothing => new PurchaseRefused(null, self::NOT_CREATED),
+            in_array($this->purchases->stateOf($purchase), [PurchaseState::Canceled, PurchaseState::Expired], true) => new PurchaseRefused(null, self::TIME_RAN_OUT),
             default => $this->tryPlacing($facts, $charge, $try, $last),
         };
         if ($placed instanceof Person) {
@@ -338,16 +338,16 @@ final readonly class PurchasePlacing
      * @param  ?Charge  $charge  The charge that pays it, locked; null for one with nothing to pay.
      * @param  int  $try  Which try this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a throw is answered as not given.
-     * @return Person|PurchaseNotGiven The payer where it was placed; why not otherwise.
+     * @return Person|PurchaseRefused The payer where it was placed; why not otherwise.
      *
      * @throws PlacingFailed When it throws on a try that is not the last.
      */
-    private function tryPlacing(PurchaseContext $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseNotGiven
+    private function tryPlacing(PurchaseContext $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseRefused
     {
         try {
-            return $this->connections->connection()->transaction(function () use ($facts, $charge): Person|PurchaseNotGiven {
+            return $this->connections->connection()->transaction(function () use ($facts, $charge): Person|PurchaseRefused {
                 $placed = $this->types->of($facts->purchase->type)->place($facts);
-                if ($placed instanceof PurchaseNotGiven) {
+                if ($placed instanceof PurchaseRefused) {
                     return $placed;
                 }
                 $this->complete($facts, $placed, $charge);
@@ -359,7 +359,7 @@ final readonly class PurchasePlacing
             $facts->purchase->refresh();
             $this->log->error('A purchase\'s buyer had less of the credit it held as it was placed, so it is not given', ['purchaseId' => $facts->purchase->public_id, 'held' => $changed->held, 'spent' => $changed->spent]);
 
-            return new PurchaseNotGiven(null, self::CREDIT_CHANGED);
+            return new PurchaseRefused(null, self::CREDIT_CHANGED);
         } catch (\Throwable $thrown) {
             $facts->purchase->refresh();
             $this->log->error('A purchase\'s type failed while placing it', ['purchaseId' => $facts->purchase->public_id, 'try' => $try, 'last' => $last, ...self::whereThrown($thrown)]);
@@ -367,7 +367,7 @@ final readonly class PurchasePlacing
                 throw new PlacingFailed('Placing a purchase threw, and it is tried again.', null, $thrown);
             }
 
-            return new PurchaseNotGiven(null, self::NOT_CREATED);
+            return new PurchaseRefused(null, self::NOT_CREATED);
         }
     }
 
@@ -522,9 +522,9 @@ final readonly class PurchasePlacing
      * when it records the payment.
      *
      * @param  PurchaseContext  $facts  The purchase.
-     * @param  PurchaseNotGiven  $notGiven  Why.
+     * @param  PurchaseRefused  $notGiven  Why.
      */
-    private function lastResort(PurchaseContext $facts, PurchaseNotGiven $notGiven): Person
+    private function lastResort(PurchaseContext $facts, PurchaseRefused $notGiven): Person
     {
         $purchase = $facts->purchase;
         $buyer = $notGiven->buyer ?? $facts->buyer;

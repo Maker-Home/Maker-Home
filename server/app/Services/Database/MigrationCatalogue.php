@@ -35,7 +35,7 @@ final readonly class MigrationCatalogue
      * Register more folders of migrations for this process, as `migrate --path` reads them.
      *
      * @param  list<string>  $folders  Absolute paths of folders.
-     * @return true|Refusal A refusal (`malformed`) when one is not an absolute path to a folder; then none
+     * @return true|Refusal A refusal (`invalidArgument`) when one is not an absolute path to a folder; then none
      *                      is registered.
      */
     public function addFolders(array $folders): true|Refusal
@@ -43,7 +43,7 @@ final readonly class MigrationCatalogue
         foreach ($folders as $folder) {
             if (! str_starts_with($folder, '/') || ! is_dir($folder)) {
                 return new Refusal(
-                    RefusalCode::Malformed,
+                    RefusalCode::InvalidArgument,
                     "A folder of migrations is given as an absolute path to a folder; '{$folder}' is not one.",
                     'Each --path is an absolute path to an existing folder.',
                 );

@@ -9,7 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\MessageNotYetSent;
@@ -44,7 +44,7 @@ final class SendSubscriptionConfirmation extends QueuedJob
     /**
      * Send it, where the list still takes sign-ups and the address is not on it.
      *
-     * @param  MailingListBook  $lists  The list.
+     * @param  MailingListRepository  $lists  The list.
      * @param  ListSubscriptions  $subscriptions  The address and the request.
      * @param  SubscriptionLinks  $links  Makes the link.
      * @param  Notifier  $notifier  Sends the email.
@@ -54,11 +54,11 @@ final class SendSubscriptionConfirmation extends QueuedJob
      * @throws \LogicException When it is handled outside the queue, where it has no id.
      * @throws MessageNotYetSent When no transport can take the email now: the job is tried again.
      */
-    public function handle(MailingListBook $lists, ListSubscriptions $subscriptions, SubscriptionLinks $links, Notifier $notifier, SettingsReader $settings, LoggerInterface $log): void
+    public function handle(MailingListRepository $lists, ListSubscriptions $subscriptions, SubscriptionLinks $links, Notifier $notifier, SettingsReader $settings, LoggerInterface $log): void
     {
         $ask = $this->job?->uuid() ?? throw new \LogicException('A sign-up is confirmed by an email sent from a queued job.');
         $list = $lists->find($this->mailingListId);
-        if ($list === null || ! MailingListBook::takesSignUps($list)) {
+        if ($list === null || ! MailingListRepository::takesSignUps($list)) {
             $log->info('No sign-up email sent: the list no longer takes sign-ups', ['mailingListId' => $this->mailingListId]);
 
             return;

@@ -278,7 +278,7 @@ final class StandardsChecker
     private function factsKept(StandardsCache $cache, string $relative, string $code, array $hashes): array
     {
         $asked = new ClassesAsked;
-        $facts = $this->factsOf($relative, $code, $asked);
+        $facts = $this->getDetails($relative, $code, $asked);
         $cache->keepPhp($relative, $hashes[$relative], $hashes, $facts, $asked->take($this->root));
 
         return $facts;
@@ -343,7 +343,7 @@ final class StandardsChecker
         $facts = [];
         $asked = new ClassesAsked;
         foreach ($sources as $relative => $code) {
-            $facts[] = $this->factsOf((string) $relative, $code, $asked);
+            $facts[] = $this->getDetails((string) $relative, $code, $asked);
         }
 
         return $this->acrossFiles($facts);
@@ -381,7 +381,7 @@ final class StandardsChecker
      * @param  ClassesAsked  $asked  Where each class a rule asks about is noted.
      * @return Facts
      */
-    private function factsOf(string $relative, string $code, ClassesAsked $asked): array
+    private function getDetails(string $relative, string $code, ClassesAsked $asked): array
     {
         $findings = [];
         try {

@@ -15,10 +15,10 @@ use App\Models\Events\EventMeeting;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\CoursePictures;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -71,7 +71,7 @@ final readonly class EventSamples implements SampleChapter
     public const array PICTURES = ['teachToSew' => [0xC2, 0x4E, 0x6B], 'miniMakerMarket' => [0x4A, 0x8F, 0x3C]];
 
     /**
-     * @param  EventBook  $book  The events.
+     * @param  EventRepository  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SampleEventsFound  $found  The set's events there already.
      * @param  SettingsReader  $settings  The organization's currency.
@@ -82,7 +82,7 @@ final readonly class EventSamples implements SampleChapter
      * @param  CoursePictures  $coursePictures  Gives the class's course its picture.
      */
     public function __construct(
-        private EventBook $book,
+        private EventRepository $book,
         private EventRepeats $repeats,
         private SampleEventsFound $found,
         private SettingsReader $settings,
@@ -314,7 +314,7 @@ final readonly class EventSamples implements SampleChapter
         $answer = match ($state[0]) {
             'canceled' => $this->book->cancel($event, (string) $state[1]),
             'moved' => $this->moved($context, $event, $row, $planned, (string) $state[1]),
-            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'pricingLevels'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), pricingLevels: array_map(fn (PricingLevelInput $level): PricingLevelInput => $level->withPrices($level->memberPrice, $this->money(0), $level->materialsFee), $this->book->factsOf($event)->pricingLevels))),
+            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'pricingLevels'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), pricingLevels: array_map(fn (PricingLevelInput $level): PricingLevelInput => $level->withPrices($level->memberPrice, $this->money(0), $level->materialsFee), $this->book->getDetails($event)->pricingLevels))),
             default => $event,
         };
         self::made($answer, $title);

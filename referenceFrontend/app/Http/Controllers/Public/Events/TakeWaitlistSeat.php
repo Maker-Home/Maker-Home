@@ -16,9 +16,9 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -46,7 +46,7 @@ use Illuminate\Http\Request;
  * choice no longer offered, or none where several are, takes nothing, and the panel is drawn again with
  * the ways offered now and the place as it stands.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class TakeWaitlistSeat
 {
     /**
@@ -88,7 +88,7 @@ final readonly class TakeWaitlistSeat
         $ownId = $token instanceof CurrentToken ? $token->person->id : '';
         $coming = RegisterForEvent::coming($request, $ownId);
         if ($coming === []) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, RegisterForEvent::NOBODY, 'No one who may be registered was ticked.', ['who' => RegisterForEvent::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, RegisterForEvent::NOBODY, 'No one who may be registered was ticked.', ['who' => RegisterForEvent::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
         }
         $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
         $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest(

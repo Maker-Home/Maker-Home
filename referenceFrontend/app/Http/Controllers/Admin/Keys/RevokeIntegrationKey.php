@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -22,12 +22,12 @@ final readonly class RevokeIntegrationKey
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the key.
+     * @param  AdminResponses  $answers  Back to the key.
      * @param  UrlGenerator  $urls  The key's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

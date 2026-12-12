@@ -58,7 +58,7 @@ interface AreaRepository
      * by name then id, each with its id and its name alone (EVT-25).
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Reference>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Reference>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function listOffered(PageRequest $page): Page|Refusal;
 

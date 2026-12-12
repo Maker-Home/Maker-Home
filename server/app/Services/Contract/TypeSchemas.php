@@ -12,12 +12,12 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
 use App\Services\Includes\RecordIncludes;
-use App\Support\Api\AnswerWriter;
-use App\Support\Api\OpaqueAnswer;
+use App\Support\Api\OpaqueResponse;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenBeyondClass;
 use App\Support\Api\ServedDocument;
 use App\Support\Api\Visibility;
@@ -45,7 +45,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The schemas of answers, from the PHP types that declare them (docs/design.md API-1, SEC-10).
  *
  * An answer is a resource class: `final readonly`, its public properties its fields in their order, as
- * {@see AnswerWriter} writes them. A property's type is its schema: `string`, `int`,
+ * {@see ResponseWriter} writes them. A property's type is its schema: `string`, `int`,
  * `float` and `bool` as they are, a {@see PublicId} as an id, a `DateTimeInterface` as a UTC date and time,
  * a backed enum as its values, another resource class as an object, and `array` as the list or the map
  * its doc comment declares (`@param list<Plan> $plans`, `array<string, PublicId> $ids`, and
@@ -131,9 +131,9 @@ final readonly class TypeSchemas
         }
         // A refusal, or a refusal answered with headers of its own (`Retry-After`), is not the answer's body.
         $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class && $name !== RefusalResponse::class));
-        if (in_array(OpaqueAnswer::class, $names, true)) {
+        if (in_array(OpaqueResponse::class, $names, true)) {
             // A plugin's own answer, or none: the one answer that is either.
-            if (array_diff($names, [OpaqueAnswer::class, 'null']) !== [] || ! in_array('null', $names, true)) {
+            if (array_diff($names, [OpaqueResponse::class, 'null']) !== [] || ! in_array('null', $names, true)) {
                 throw new ContractError(["{$where} answers a plugin's body, and so answers it or none and nothing else"]);
             }
 
@@ -498,7 +498,7 @@ final readonly class TypeSchemas
 
     /**
      * A field's schema with each `reference` it holds written as `personReference`, a mention of a person
-     * with the address of their picture ({@see AnswerWriter::PHOTO_URL}).
+     * with the address of their picture ({@see ResponseWriter::PHOTO_URL}).
      *
      * @param  array<array-key, mixed>  $schema  The field's schema.
      * @param  SchemaRegistry  $registry  Where named schemas go.
@@ -533,9 +533,9 @@ final readonly class TypeSchemas
             $schema = $this->resourceSchema(new \ReflectionClass(Reference::class), $registry);
             $schema['description'] = 'A person mentioned inside another record\'s answer: their id, their name and the address of their picture.';
             $example = $schema['examples'][0] ?? [];
-            $schema['examples'] = [[...$example, AnswerWriter::PHOTO_URL => 'https://server.example.org/api/v1/people/Kq7mZx2NvR9tLb4WpY8sHd/photo?v=3f9a1c2b7d4e5f60']];
+            $schema['examples'] = [[...$example, ResponseWriter::PHOTO_URL => 'https://server.example.org/api/v1/people/Kq7mZx2NvR9tLb4WpY8sHd/photo?v=3f9a1c2b7d4e5f60']];
             $properties = $schema['properties'];
-            $properties[AnswerWriter::PHOTO_URL] = [
+            $properties[ResponseWriter::PHOTO_URL] = [
                 'type' => ['string', 'null'],
                 'format' => StringFormat::Uri->value,
                 'description' => 'The address of the picture the person is shown by, the photo they gave or their Gravatar: readPersonPhoto for the person on this server, whose query changes when the picture does, so a changed picture is a new address. Null where they have none. Given to a caller who sees the person\'s profile, and to an instructor whose student the person is, the callers readPersonPhoto gives the picture to; left out for any other caller, who is still given the name.',

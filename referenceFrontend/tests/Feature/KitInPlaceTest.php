@@ -7,8 +7,8 @@ namespace Tests\Feature;
 use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Kit\SendInPlaceSample;
 use App\Http\Controllers\Kit\ShowInPlaceParts;
-use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\ListBar;
@@ -48,7 +48,7 @@ final class KitInPlaceTest extends TestCase
      */
     private function pressInPlace(string $press, array $fields, string $target): TestResponse
     {
-        return $this->from(self::PAGE)->post(self::PAGE.'/'.$press, $fields, [AnswerModal::TARGET_HEADER => $target]);
+        return $this->from(self::PAGE)->post(self::PAGE.'/'.$press, $fields, [RespondToModal::TARGET_HEADER => $target]);
     }
 
     /**
@@ -150,7 +150,7 @@ final class KitInPlaceTest extends TestCase
     public function test_a_check_in_in_place_moves_the_row_to_here_and_the_count_and_sentence_follow(): void
     {
         $this->pressInPlace('checkIn', [SendInPlaceSample::WHICH => '7'], ShowInPlaceParts::ROSTER)
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE)->assertHeaderMissing('Location');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE)->assertHeaderMissing('Location');
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString('3 of 30 here', self::part($html, 'inPlaceCount'));
@@ -165,12 +165,12 @@ final class KitInPlaceTest extends TestCase
 
     public function test_the_note_saved_from_its_modal_redraws_its_card_and_an_empty_one_is_refused_in_the_modal(): void
     {
-        $this->from(self::PAGE.'/note')->post(self::PAGE.'/note', [SendInPlaceSample::NOTE => ' '], [AnswerModal::HEADER => '1'])
+        $this->from(self::PAGE.'/note')->post(self::PAGE.'/note', [SendInPlaceSample::NOTE => ' '], [RespondToModal::HEADER => '1'])
             ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'/note');
-        $this->get(self::PAGE.'/note', [AnswerModal::HEADER => '1'])->assertOk()->assertSee('data-mh-modal-refusal', false)->assertSee('Write the note.');
+        $this->get(self::PAGE.'/note', [RespondToModal::HEADER => '1'])->assertOk()->assertSee('data-mh-modal-refusal', false)->assertSee('Write the note.');
 
-        $this->post(self::PAGE.'/note', [SendInPlaceSample::NOTE => 'Wear closed shoes.'], [AnswerModal::HEADER => '1'])
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/note', [SendInPlaceSample::NOTE => 'Wear closed shoes.'], [RespondToModal::HEADER => '1'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE)->getContent();
 
         $this->assertStringContainsString('Wear closed shoes.', self::part($html, 'inPlaceNote'));
@@ -180,12 +180,12 @@ final class KitInPlaceTest extends TestCase
     public function test_the_guests_steps_come_back_to_their_sheet_and_a_step_past_the_edge_is_refused_there(): void
     {
         $sheet = 'http://localhost'.self::PAGE.'/guests';
-        $sheetHtml = (string) $this->get(self::PAGE.'/guests', [AnswerModal::HEADER => '1'])->assertOk()->getContent();
+        $sheetHtml = (string) $this->get(self::PAGE.'/guests', [RespondToModal::HEADER => '1'])->assertOk()->getContent();
         $this->assertSame(2, substr_count($sheetHtml, ' data-mh-step>'), 'Fewer and More are steps.');
 
-        $this->post(self::PAGE.'/more', [], [AnswerModal::HEADER => '1'])->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $sheet);
-        $this->post(self::PAGE.'/more', [], [AnswerModal::HEADER => '1'])->assertNoContent();
-        $this->post(self::PAGE.'/more', [], [AnswerModal::HEADER => '1'])->assertStatus(303)->assertRedirect($sheet);
+        $this->post(self::PAGE.'/more', [], [RespondToModal::HEADER => '1'])->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $sheet);
+        $this->post(self::PAGE.'/more', [], [RespondToModal::HEADER => '1'])->assertNoContent();
+        $this->post(self::PAGE.'/more', [], [RespondToModal::HEADER => '1'])->assertStatus(303)->assertRedirect($sheet);
         $this->get(self::PAGE.'/guests')->assertSee('5 guests')->assertSee('You can&#039;t bring more than 5 guests.', false);
 
         $this->assertStringContainsString('5 guests are coming.', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceGuests'));
@@ -311,7 +311,7 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('Nothing in the part ran.', $plain);
 
         $this->pressInPlace('hostile', [], 'inPlaceHostile')->assertNoContent();
-        $part = self::part((string) $this->get(self::PAGE, [AnswerModal::TARGET_HEADER => 'inPlaceHostile'])->getContent(), 'inPlaceHostile');
+        $part = self::part((string) $this->get(self::PAGE, [RespondToModal::TARGET_HEADER => 'inPlaceHostile'])->getContent(), 'inPlaceHostile');
 
         $this->assertStringContainsString('<script src="'.route('kit.inPlace.mark', [], false).'"></script>', $part);
         $this->assertStringContainsString('<meta http-equiv="refresh" content="0;url='.route('kit.inPlace', ['refreshed' => '1'], false).'">', $part);

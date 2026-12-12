@@ -144,7 +144,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
             $this->assertStringNotContainsString($absent, $content);
         }
         $this->callOperation('GET', self::PATH.'?inService=true', headers: $this->withKey($made['key']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inService']]]);
-        $this->callOperation('GET', self::PATH, ['name' => 'Mine'], $this->withKey($made['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', self::PATH, ['name' => 'Mine'], $this->withKey($made['key']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_read_with_a_key_is_heard_from_as_any_call_with_a_key_is(): void

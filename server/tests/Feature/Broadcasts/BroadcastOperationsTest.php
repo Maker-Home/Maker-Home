@@ -232,7 +232,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $headers = KeysAlone::headers($made);
 
-        $this->callOperationFromRead('POST', $path, ['version' => 'long'], KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperationFromRead('POST', $path, ['version' => 'long'], KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.message', 'Name the person the test goes to.')->assertJsonStructure(['error' => ['fields' => ['toPersonId']]]);
         $nobody = $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));

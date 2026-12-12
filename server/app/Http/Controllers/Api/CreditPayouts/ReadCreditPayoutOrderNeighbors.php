@@ -9,7 +9,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * list's own path, beside it, and the list takes no filter, so the read takes no field.
  *
  * It is read as the list is, under its permission, from the one query both call
- * ({@see LedgerReader::payoutOrderNeighbors()}) with the one sight both ask ({@see PayerSight::forPayersList()}):
+ * ({@see LedgerReader::payoutOrderNeighbors()}) with the one sight both ask ({@see PayerVisibility::forPayersList()}):
  * a person whose money and name the caller may not be given is refused, as the list refuses them and as an
  * id that names nobody is (R129). The order the path names is answered or refused exactly as reading it is,
  * and one of another person is refused as an id that names nothing is (SEC-10). Each neighbor is named by its
@@ -34,12 +34,12 @@ final readonly class ReadCreditPayoutOrderNeighbors
 {
     /**
      * @param  LedgerReader  $reader  The list.
-     * @param  PayerSight  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
      * @param  RecordPermissions  $records  Refuses an order of another person as one that does not exist.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private RecordPermissions $records,
     ) {}
 

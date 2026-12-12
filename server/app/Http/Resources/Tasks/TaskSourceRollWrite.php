@@ -6,7 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\BillingSwitch\SourceRollWriteOutcome;
-use App\Support\Tasks\SourceRollWriteFacts;
+use App\Support\Tasks\SourceRollWriteDetails;
 
 /**
  * What the hourly write of the import source's roll last did for the person of a task of the list out
@@ -34,9 +34,9 @@ final readonly class TaskSourceRollWrite
     /**
      * The answer for the last write.
      *
-     * @param  SourceRollWriteFacts  $facts  What the job kept.
+     * @param  SourceRollWriteDetails  $facts  What the job kept.
      */
-    public static function of(SourceRollWriteFacts $facts): self
+    public static function of(SourceRollWriteDetails $facts): self
     {
         return new self($facts->outcome, $facts->wanted, $facts->paidThrough, $facts->detail, $facts->at);
     }

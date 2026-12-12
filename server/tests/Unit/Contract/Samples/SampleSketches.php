@@ -10,13 +10,13 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\PathParameterSchemas;
@@ -66,7 +66,7 @@ final class SampleSketches
                 CheckScope::using(TokenScope::Everything),
                 KeepIdempotency::class,
                 DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::TakenByAnother, RefusalCode::RoleHolder),
-                AnswerStatus::using(201),
+                SetResponseStatus::using(201),
             ]);
             $routes[] = Routes::get('/sketches/{sketchId}', ReadSketch::class)->middleware([
                 CheckPermission::byPath(resource: 'person'),

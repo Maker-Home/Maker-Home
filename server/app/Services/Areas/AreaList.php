@@ -45,7 +45,7 @@ final readonly class AreaList
      * @param  PageRequest  $page  The page.
      * @param  AreaListFilters  $filters  The filters.
      * @param  Caller  $caller  Who is asking.
-     * @return Page<Area>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Area>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, AreaListFilters $filters, Caller $caller): Page|Refusal
     {

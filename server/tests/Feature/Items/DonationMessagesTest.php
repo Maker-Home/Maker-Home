@@ -28,7 +28,7 @@ use App\Services\Items\DonationReceipts;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Support\ActedBy;
 use App\Support\Payments\ChargeFollowUps;
@@ -135,6 +135,6 @@ final class DonationMessagesTest extends RecurringItemsTestCase
      */
     private function standingOf(Membership $membership): Standing
     {
-        return $this->app->make(StandingService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
+        return $this->app->make(MembershipStatusService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }
 }

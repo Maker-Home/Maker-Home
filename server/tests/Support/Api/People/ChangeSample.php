@@ -7,8 +7,8 @@ namespace Tests\Support\Api\People;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Illuminate\Database\Connection;
-use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\SampleRepository;
 
 /**
  * Change a sample's name. The name `refuse` is refused with a declared code, and `undeclared` with a
@@ -17,11 +17,11 @@ use Tests\Support\Api\SampleRecord;
 final readonly class ChangeSample
 {
     /**
-     * @param  SampleBook  $book  The samples.
+     * @param  SampleRepository  $book  The samples.
      * @param  Connection  $database  The database.
      */
     public function __construct(
-        private SampleBook $book,
+        private SampleRepository $book,
         private Connection $database,
     ) {}
 
@@ -49,6 +49,6 @@ final readonly class ChangeSample
         }
         $changed = $this->book->add(new SampleRecord($sampleId->id, $name, $sampleId->dateOfBirth));
 
-        return new SampleChange(SampleAnswer::of($changed), $this->book->runs, $this->database->transactionLevel());
+        return new SampleChange(SampleResource::of($changed), $this->book->runs, $this->database->transactionLevel());
     }
 }

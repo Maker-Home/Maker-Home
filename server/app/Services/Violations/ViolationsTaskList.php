@@ -14,7 +14,7 @@ use App\Models\People\Suspension;
 use App\Models\Violations\Violation;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
-use App\Support\Tasks\ViolationReviewFacts;
+use App\Support\Tasks\ViolationReviewDetails;
 use App\Support\Violations\ViolationTally;
 
 /**
@@ -118,7 +118,7 @@ final readonly class ViolationsTaskList implements TaskListReader
                 continue;
             }
             $type = $types[$violation->violation_type_id] ?? null;
-            $review = $type === null ? null : new ViolationReviewFacts($points[$personKey], $threshold, $type->publicId(), $type->name, $violation->occurred_at->toDateTimeImmutable());
+            $review = $type === null ? null : new ViolationReviewDetails($points[$personKey], $threshold, $type->publicId(), $type->name, $violation->occurred_at->toDateTimeImmutable());
             $facts[] = new TaskDetails(TaskRecordType::Violation, $violation->publicId(), $person, $violation->recorded_at->toDateTimeImmutable(), violationReview: $review);
         }
 

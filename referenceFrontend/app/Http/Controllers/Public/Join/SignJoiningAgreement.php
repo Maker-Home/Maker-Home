@@ -16,9 +16,9 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Agreements\NoLongerAsked;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\AgreementTick;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +38,7 @@ use Illuminate\Http\Response;
  * page, with the server's words drawn there as its refusal. A purchase this session did not start is the
  * page that says so.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class SignJoiningAgreement
 {
     /** The form's name on its page, as its refusal names it. */

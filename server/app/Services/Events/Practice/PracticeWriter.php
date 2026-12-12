@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Events\Practice;
 
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,9 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class PracticeWriter
 {
     /**
-     * @param  AnswerWriter  $writer  The answer writer made for the practice class.
+     * @param  ResponseWriter  $writer  The answer writer made for the practice class.
      */
-    public function __construct(private AnswerWriter $writer) {}
+    public function __construct(private ResponseWriter $writer) {}
 
     /**
      * The answer to a request on the practice class.

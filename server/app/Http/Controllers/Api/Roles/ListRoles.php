@@ -8,7 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\Role;
 use App\Http\Resources\Roles\RoleList;
 use App\Models\Permissions\Role as RoleRecord;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
@@ -21,12 +21,12 @@ final readonly class ListRoles
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleHoldings  $holdings  The permissions each holds.
+     * @param  RoleGrantReader  $holdings  The permissions each holds.
      * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private RoleNeeds $needs,
     ) {}
 
@@ -34,7 +34,7 @@ final readonly class ListRoles
      * One page of the roles.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return RoleList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return RoleList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): RoleList|Refusal
     {

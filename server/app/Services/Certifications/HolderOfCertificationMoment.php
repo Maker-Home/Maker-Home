@@ -6,7 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRepository;
-use App\Contracts\Permissions\NeededByRoles;
+use App\Contracts\Permissions\RoleRequirements;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -69,7 +69,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  SettingsReader  $settings  The frontend's address and the organization's time zone.
      * @param  CertificationSources  $sources  The permissions the certification carries.
-     * @param  NeededByRoles  $roles  The roles of the holder that need it.
+     * @param  RoleRequirements  $roles  The roles of the holder that need it.
      */
     public function __construct(
         private PersonRepository $people,
@@ -78,7 +78,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         private NoticeValues $values,
         private SettingsReader $settings,
         private CertificationSources $sources,
-        private NeededByRoles $roles,
+        private RoleRequirements $roles,
     ) {}
 
     /**

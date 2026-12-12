@@ -15,8 +15,8 @@ use App\Models\Events\Event;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -48,7 +48,7 @@ final readonly class NoShowAppealNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  NoShowAppeals  $appeals  Where the appeal stands when it is sent.
-     * @param  EventBook  $events  The class's title and its meetings.
+     * @param  EventRepository  $events  The class's title and its meetings.
      * @param  EventDays  $days  The organization's day of a meeting.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
@@ -56,7 +56,7 @@ final readonly class NoShowAppealNotices
     public function __construct(
         private Notifier $notifier,
         private NoShowAppeals $appeals,
-        private EventBook $events,
+        private EventRepository $events,
         private EventDays $days,
         private GuardianshipRepository $guardianships,
         private NoShowAppealsTable $table,

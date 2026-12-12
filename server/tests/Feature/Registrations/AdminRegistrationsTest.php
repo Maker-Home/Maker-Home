@@ -61,7 +61,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
         $nobody = $this->callOperation('POST', $path, [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $path, $body, $blind)->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
         $this->callOperation('POST', $path, $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path, [...$body, 'price' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $path, [...$body, 'price' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $person->id)->count());
     }
 

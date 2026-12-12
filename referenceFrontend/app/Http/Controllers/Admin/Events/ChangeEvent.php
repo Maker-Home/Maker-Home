@@ -479,7 +479,7 @@ final readonly class ChangeEvent
      * chosen is asked for again.
      *
      * @param  Request  $request  The form's request.
-     * @param  Refusal  $refused  The refusal, `malformed` on its field.
+     * @param  Refusal  $refused  The refusal, `invalidArgument` on its field.
      * @param  string  $operation  The operation it would have gone to.
      * @param  string  $form  The form's page.
      * @param  ?EventPictureInput  $picture  The picture of a general event; null for a class.

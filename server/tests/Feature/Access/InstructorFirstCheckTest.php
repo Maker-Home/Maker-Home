@@ -20,8 +20,8 @@ use App\Models\Tools\Tool;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\PlanService;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\ClassPasses;
@@ -148,7 +148,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $teacher = $this->teacher($class['event']);
         // The meeting names the shop, the outside door, for its second hour alone (EVT-25).
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $class['event']->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($class['event'], new EventSchedule([
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($class['event'], new EventSchedule([
             new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
         ], new EventPlaceInput(EventPlaceType::Area), 'Held in the shop for its second hour.')));
 
@@ -325,7 +325,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => $agreementsAsked]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, $access));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();
         if ($signs) {
@@ -414,7 +414,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
     private function secondMeeting(Event $event, CarbonImmutable $start): void
     {
         $first = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([
             new MeetingInput($first->public_id, $first->starts_at->toDateTimeImmutable(), $first->ends_at->toDateTimeImmutable()),
             new MeetingInput(null, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
         ], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'A second meeting')));

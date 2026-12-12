@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Console\Front\SystemHostFacts;
+use App\Console\Front\SystemHostDetails;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorDetails;
@@ -20,11 +20,11 @@ use App\Services\Audit\AuditReader;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\AuditTrailColumns;
 use App\Services\Audit\ChangeActivitySource;
-use App\Services\Audit\ChangedRecordsSeam;
+use App\Services\Audit\ChangedRecordsDispatcher;
 use App\Services\Audit\CommandLineActors;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Audit\RequestReach;
+use App\Services\Audit\RequestAuthorization;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorDetails;
 use App\Services\Audit\WorkingStore;
@@ -70,13 +70,13 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(StatementClassifier::class);
         $this->app->singleton(AuditFingerprinter::class);
         $this->app->singleton(AuditPath::class);
-        $this->app->singleton(RequestReach::class);
+        $this->app->singleton(RequestAuthorization::class);
         $this->app->singleton(AuditChainWriter::class);
         $this->app->singleton(AuditTrailColumns::class);
         $this->app->singleton(PersonFieldRecords::class);
         $this->app->singleton(PersonRecordReferences::class);
         $this->app->singleton(ChangedRecordsListeners::class);
-        $this->app->singleton(ChangedRecordsSeam::class);
+        $this->app->singleton(ChangedRecordsDispatcher::class);
         $this->app->singleton(OperatorDetails::class, function (): SystemOperatorDetails {
             $host = config('app.operator.host');
             $account = config('app.operator.account');
@@ -85,7 +85,7 @@ final class AuditServiceProvider extends ServiceProvider
                 config('app.operator.in_server_container') === true,
                 is_string($host) ? $host : null,
                 is_string($account) ? $account : null,
-                new SystemHostFacts([]),
+                new SystemHostDetails([]),
             );
         });
 
@@ -101,7 +101,7 @@ final class AuditServiceProvider extends ServiceProvider
                     $this->app->make(AuditPath::class),
                     $this->app->make(AuditChainWriter::class),
                     $this->app->make(PublicIdGenerator::class),
-                    $this->app->make(ChangedRecordsSeam::class),
+                    $this->app->make(ChangedRecordsDispatcher::class),
                 ),
             );
         });

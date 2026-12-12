@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Links;
 
 use App\Http\Controllers\Public\Lists\ShowAddressSubscriptions;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Session\Session;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -196,7 +196,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
         $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
             MailingListsTest::option('news', 'Sample news', true),
             MailingListsTest::option('classes', 'Sample classes', true),

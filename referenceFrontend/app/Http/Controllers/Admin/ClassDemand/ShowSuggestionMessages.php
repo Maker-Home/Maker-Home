@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Classes\ShowSuggestionMessages as PortalThread;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\SuggestionThreads;
@@ -34,7 +34,7 @@ final readonly class ShowSuggestionMessages
     /**
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You".
      * @param  SuggestionThreads  $threads  The suggestion and its messages.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -44,7 +44,7 @@ final readonly class ShowSuggestionMessages
     public function __construct(
         private CurrentPerson $person,
         private SuggestionThreads $threads,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,

@@ -11,13 +11,13 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\People\Person;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SignIn\ClientService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\FirstParty\FrontendOrigin;
-use App\Support\IntegrationKeys\KeyStanding;
-use App\Support\Permissions\PersonHoldings;
+use App\Support\IntegrationKeys\KeyStatus;
+use App\Support\Permissions\PersonGrants;
 use App\Support\Refusal;
 use Closure;
 
@@ -45,7 +45,7 @@ use Closure;
  * who holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
  * permissions, whatever their role's other permissions: the operator at the server's own terminal is the
  * root of trust, and a role edited to lose the mark must not leave an install that nobody can sign in to
- * ({@see KeyStanding::makerGives()}).
+ * ({@see KeyStatus::makerGives()}).
  *
  * Only a holding with no limit gives a permission to a key, on either path (PRM-5): a holding limited to
  * one type of record never gives the mark, nor stating callers' addresses, nor anything else.
@@ -54,14 +54,14 @@ final readonly class KeyGrantRules
 {
     /**
      * @param  Authorizer  $permissions  What the maker holds for every record.
-     * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
+     * @param  RoleGrantReader  $holdings  What a person named on the command line holds by their roles.
      * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
      * @param  ClientService  $clients  Whether a client a marked key names is registered.
      * @param  PersonRepository  $people  Finds the maker's person, whose roles give what a key may be given.
      */
     public function __construct(
         private Authorizer $permissions,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SuspensionRepository $suspensions,
         private ClientService $clients,
         private PersonRepository $people,
@@ -72,15 +72,15 @@ final readonly class KeyGrantRules
      *
      * @param  Caller  $maker  The person making it.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @return IntegrationKeyType|Refusal A refusal with code `malformed` (permissions that fit no type) or
+     * @return IntegrationKeyType|Refusal A refusal with code `invalidArgument` (permissions that fit no type) or
      *                                    `permissionNotHeld`.
      */
     public function typeOf(Caller $maker, array $given): IntegrationKeyType|Refusal
     {
         // By the maker's roles and certifications, as the key's standing reads them for whether it has outlived its maker
-        // ({@see KeyStanding::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
+        // ({@see KeyStatus::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
-        $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
+        $byRoles = $person === null ? PersonGrants::none() : $this->holdings->of($person->id);
 
         return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->checkAllRecords($maker, $permission) === true, $given);
     }
@@ -119,7 +119,7 @@ final readonly class KeyGrantRules
             );
         }
 
-        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStanding::makerGives($holdings, $type, $permission), $given);
+        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStatus::makerGives($holdings, $type, $permission), $given);
     }
 
     /**
@@ -132,7 +132,7 @@ final readonly class KeyGrantRules
      *
      * @param  list<Permission>  $given  What the key would be given, each once, fitting a type.
      * @param  ?string  $clientId  The public id of the client named; null for none.
-     * @return true|Refusal A refusal with code `malformed` naming `clientId` for the mark with no client or
+     * @return true|Refusal A refusal with code `invalidArgument` naming `clientId` for the mark with no client or
      *                      a client with no mark or a client none of whose return addresses a frontend
      *                      can state as its own address, or `unknownReference` for a client that is
      *                      not registered or was removed.
@@ -141,13 +141,13 @@ final readonly class KeyGrantRules
     {
         $marked = IntegrationKeyType::marked($given);
         if ($marked && $clientId === null) {
-            return StandardRefusals::malformed(
+            return StandardRefusals::invalidArgument(
                 ['clientId' => 'A key that passes on sign-ins names the client it serves.'],
                 'A key given system.signIn.pass names the one registered client it serves, in clientId (API-17).',
             );
         }
         if (! $marked && $clientId !== null) {
-            return StandardRefusals::malformed(
+            return StandardRefusals::invalidArgument(
                 ['clientId' => 'Only a key that passes on sign-ins names a client.'],
                 'clientId is sent only beside system.signIn.pass, the mark of a first-party frontend (API-17).',
             );
@@ -162,7 +162,7 @@ final readonly class KeyGrantRules
             );
         }
         if ($client !== null && ! FrontendOrigin::anyIn($client->redirect_uris)) {
-            return StandardRefusals::malformed(
+            return StandardRefusals::invalidArgument(
                 ['clientId' => 'None of this client\'s redirect URIs is on a host a frontend can state as its own address: a host in brackets, with an underscore or in letters other than a to z is not. Register a redirect URI on a plain host name first.'],
                 'A marked key names a client one of whose return addresses has an origin the first-party step compares (API-17, FrontendOrigin).',
             );
@@ -181,7 +181,7 @@ final readonly class KeyGrantRules
     {
         $type = IntegrationKeyType::of($given);
         if ($type === null) {
-            return StandardRefusals::malformed(
+            return StandardRefusals::invalidArgument(
                 ['permissions' => 'A frontend\'s API key has the permission to state the caller\'s address, alone or with the permission to pass on sign-ins, and nothing else.'],
                 'system.callerAddress.state is held alone or with system.signIn.pass, and system.signIn.pass only beside it (API-17, API-13).',
             );

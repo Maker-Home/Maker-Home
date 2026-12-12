@@ -24,12 +24,12 @@ use App\Support\MailingLists\ListRecipient;
 final readonly class BroadcastAudience
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcast's lists and places.
+     * @param  BroadcastRepository  $broadcasts  The broadcast's lists and places.
      * @param  MailingListRecipients  $lists  Who the lists give.
      * @param  TextConsents  $texts  Who may be texted, and at which number.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private MailingListRecipients $lists,
         private TextConsents $texts,
     ) {}

@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\Registrations;
 use App\Support\Access\RegistrationAccess;
@@ -33,7 +33,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
     {
         [$event, $registration] = $this->bought();
         $access = new EventAccess([], [], 600, 1200, false);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, $access));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
         $pass = $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->sole();
         $this->assertInstanceOf(ClassPass::class, $pass);
         $reader = $this->app->make(AccessRegistrations::class);
@@ -124,7 +124,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $fixture->canceled($canceled, $person);
         $offEvent = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $fixture->byAdmin($offEvent, $person, $people->person());
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($offEvent, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($offEvent, 'Called off'));
         $reader = $this->app->make(AccessRegistrations::class);
         $start = $this->at(10);
         $end = $start->modify('+2 hours');

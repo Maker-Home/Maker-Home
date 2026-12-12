@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
-use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentFiles;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -33,11 +33,11 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentFile
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read its document.
+     * @param  DocumentRepository  $book  Whether the caller may read its document.
      * @param  DocumentFiles  $files  Gives the file.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentFiles $files,
     ) {}
 

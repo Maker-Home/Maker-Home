@@ -65,13 +65,13 @@ final readonly class TestCommand
 
     /**
      * @param  Workplace  $workplace  Where PHPUnit runs.
-     * @param  HostFacts  $host  Whether this PHP has a coverage driver.
+     * @param  HostDetails  $host  Whether this PHP has a coverage driver.
      * @param  Terminal  $terminal  Where the front writes.
      * @param  ?BrowserTestRunner  $browserTests  The browser stage, or null where there is none.
      */
     public function __construct(
         private Workplace $workplace,
-        private HostFacts $host,
+        private HostDetails $host,
         private Terminal $terminal,
         private ?BrowserTestRunner $browserTests,
     ) {

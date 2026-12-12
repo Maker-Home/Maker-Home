@@ -733,12 +733,12 @@ final class AccountApi
      * @param  ?int  $accountId  The account's number; the token's account when null.
      * @param  string  $email  The address.
      * @return list<array<array-key, mixed>>|Refusal The contacts found; a refusal with code `unavailable`, or
-     *                                               `malformed` for an address that cannot be asked for.
+     *                                               `invalidArgument` for an address that cannot be asked for.
      */
     public function contactsByEmail(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $email): array|Refusal
     {
         if (str_contains($email, "'") || preg_match('/[\x00-\x1F\x7F]/', $email) === 1) {
-            return new Refusal(RefusalCode::Malformed, 'A contact cannot be looked up by an email address that holds a quotation mark.', 'The vendor documents no way to write a quotation mark inside a filter of the list of contacts.');
+            return new Refusal(RefusalCode::InvalidArgument, 'A contact cannot be looked up by an email address that holds a quotation mark.', 'The vendor documents no way to write a quotation mark inside a filter of the list of contacts.');
         }
         $answer = $this->contactList($apiKey, $accountId, [
             '$async' => 'false',
@@ -773,7 +773,7 @@ final class AccountApi
      * @param  array<string, mixed>  $body  What to change, with the contact's id.
      * @return array<array-key, mixed>|Refusal The contact as the account answers it; a refusal with code
      *                                         `unavailable` when it cannot be reached, is over its limit or
-     *                                         refuses the key, and `malformed` when it refuses the write.
+     *                                         refuses the key, and `invalidArgument` when it refuses the write.
      */
     public function updateContact(#[\SensitiveParameter] string $writeKey, int $accountId, int $contactId, array $body): array|Refusal
     {
@@ -1156,7 +1156,7 @@ final class AccountApi
     /**
      * The body of the answer to a write: as {@see answerOf()} reads it where it is accepted, and where it is
      * not, a refusal that says by its code whether the write may succeed later, `unavailable` for a limit,
-     * a key refused or a fault of the account's, and `malformed` for a write the account refused as it was
+     * a key refused or a fault of the account's, and `invalidArgument` for a write the account refused as it was
      * asked. A refusal carries nothing of the answer's body.
      *
      * @param  Response  $response  The answer.
@@ -1167,7 +1167,7 @@ final class AccountApi
     {
         $status = $response->status();
         if ($status >= 400 && $status < 500 && ! in_array($status, [401, 403, 408, 429], true)) {
-            return new Refusal(RefusalCode::Malformed, "The account refused {$what} with status {$status}.", 'The import source\'s outside system refused the write as it was asked.');
+            return new Refusal(RefusalCode::InvalidArgument, "The account refused {$what} with status {$status}.", 'The import source\'s outside system refused the write as it was asked.');
         }
 
         return $this->answerOf($response, $what);

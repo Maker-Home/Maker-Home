@@ -21,7 +21,7 @@ use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Registrations\PricingLevelChanges;
 use App\Services\Registrations\RegistrationPaidLines;
@@ -210,7 +210,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
      */
     protected function eventWithAgeLines(array $lines, \DateTimeImmutable $start, bool $agreementsAsked = false): Event
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $input = new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],
@@ -260,7 +260,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
      */
     protected function closeRegistrationAt(Event $event, \DateTimeImmutable $moment): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $start = $book->meetingsOf([$event])[$event->id][0]->starts_at;
         $hours = intdiv($start->getTimestamp() - $moment->getTimestamp(), 3600);
         $this->assertInstanceOf(Event::class, $book->change($event, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: $hours)));

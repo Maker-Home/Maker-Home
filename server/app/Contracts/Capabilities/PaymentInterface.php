@@ -52,7 +52,7 @@ interface PaymentInterface extends PluginInterface
      * payment company by itself.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
-     * @return PaymentCheckout|Refusal A refusal with code `malformed` for a redirect that was given
+     * @return PaymentCheckout|Refusal A refusal with code `invalidArgument` for a redirect that was given
      *                                 no addresses; `unavailable` when the plugin cannot create it now.
      */
     public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal;
@@ -64,7 +64,7 @@ interface PaymentInterface extends PluginInterface
      * was begun with; a charge it makes is taken, never only held.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
-     * @return PaymentCheckoutResult|Refusal A refusal with code `malformed` for an entry it cannot read,
+     * @return PaymentCheckoutResult|Refusal A refusal with code `invalidArgument` for an entry it cannot read,
      *                                       for a checkout it never began or began otherwise, and for
      *                                       an entry of another checkout, which completes nothing;
      *                                       `unavailable` when nothing was done. A decline is an
@@ -79,7 +79,7 @@ interface PaymentInterface extends PluginInterface
      * the reference like any other.
      *
      * @param  PaymentChargeRequest  $request  The charge.
-     * @return PaymentCharge|Refusal A refusal with code `malformed` from a plugin that does not declare
+     * @return PaymentCharge|Refusal A refusal with code `invalidArgument` from a plugin that does not declare
      *                               {@see PaymentAbility::ChargesPaymentMethods}; `unavailable` when
      *                               nothing was done. A decline is a failed charge, never a refusal.
      */
@@ -94,7 +94,7 @@ interface PaymentInterface extends PluginInterface
      * and only by a plugin that declares {@see PaymentAbility::RefundsExternalCharges}.
      *
      * @param  PaymentRefundRequest  $request  The refund.
-     * @return PaymentRefund|Refusal A refusal with code `malformed` for a part refund from a plugin that
+     * @return PaymentRefund|Refusal A refusal with code `invalidArgument` for a part refund from a plugin that
      *                               does not declare {@see PaymentAbility::RefundsInPart};
      *                               `notFound` for a charge it did not take, a hold not captured
      *                               included, and for a charge said to be external that its

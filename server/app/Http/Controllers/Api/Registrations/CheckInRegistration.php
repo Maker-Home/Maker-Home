@@ -10,15 +10,15 @@ use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\CheckInScans;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\RosterAuthorization;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
@@ -56,9 +56,9 @@ final readonly class CheckInRegistration
     /**
      * @param  RegistrationReader  $registrations  Finds the registration.
      * @param  CheckIns  $checkIns  Checks it in.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
-     * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
+     * @param  ResponseWriter  $writer  Writes the check-in a refusal carries.
      * @param  CheckInScans  $scans  The registration a scanned code names.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
      * @param  ActedByCaller  $actors  Who the caller acts as, which the check-in records.
@@ -66,9 +66,9 @@ final readonly class CheckInRegistration
     public function __construct(
         private RegistrationReader $registrations,
         private CheckIns $checkIns,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private RosterAuthorization $reach,
-        private AnswerWriter $writer,
+        private ResponseWriter $writer,
         private CheckInScans $scans,
         private LoggerInterface $log,
         private ActedByCaller $actors,
@@ -99,7 +99,7 @@ final readonly class CheckInRegistration
         }
         $meeting = $this->checkIns->meeting($request->meetingId());
         if ($meeting === null) {
-            return EventBook::unknown('meetingId', 'It names no meeting on record.');
+            return EventRepository::unknown('meetingId', 'It names no meeting on record.');
         }
         // A code is scanned only once the meeting is known.
         $found ??= $this->scans->registrationOf($caller, $eventId, (string) $credential);
@@ -151,7 +151,7 @@ final readonly class CheckInRegistration
         $registration = $this->registrations->find((string) $request->eventRegistrationId());
         // A person the caller is not given is answered as a registration not on record (R129).
         if ($registration === null || $this->reach->shown($caller, $event, [$registration]) === []) {
-            return EventBook::unknown('eventRegistrationId', 'It names no registration on record.');
+            return EventRepository::unknown('eventRegistrationId', 'It names no registration on record.');
         }
 
         return $registration;

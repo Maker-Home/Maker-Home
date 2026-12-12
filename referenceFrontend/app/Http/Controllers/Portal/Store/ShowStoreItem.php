@@ -9,8 +9,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -55,7 +55,7 @@ final readonly class ShowStoreItem
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  PortalPerson  $person  Whose entries the waitlist reads.
      * @param  IdempotencyKeys  $keys  The key of each form of the waitlist.
      * @param  Session  $session  What the last form left.
@@ -64,7 +64,7 @@ final readonly class ShowStoreItem
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
         private Session $session,

@@ -7,7 +7,7 @@ namespace App\Services\SignInPages;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignInPages\GuessHolds;
 use App\Services\RateLimits\SourceLimiter;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\SignInPages\SignInPagesSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiter;
@@ -211,7 +211,7 @@ final readonly class WrongPasswords
             return 'browser:'.$this->known->markOf($request->session()).':'.$fingerprint;
         }
 
-        return 'source:'.SourceLimiter::countedAs(AddressFacts::of($request)->callerAddress()).':'.$fingerprint;
+        return 'source:'.SourceLimiter::countedAs(AddressDetails::of($request)->callerAddress()).':'.$fingerprint;
     }
 
     /**

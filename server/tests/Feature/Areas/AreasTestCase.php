@@ -16,7 +16,7 @@ use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Http\Requests\Tools\ChangeToolRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Http\Requests\Tools\ListToolsRequest;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Hardware\HardwareTestCase;
@@ -57,7 +57,7 @@ abstract class AreasTestCase extends HardwareTestCase
     protected function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers']];
     }

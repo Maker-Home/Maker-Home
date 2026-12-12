@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Notifications;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Notifications\ShowNotification;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
@@ -209,9 +209,9 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PATH, 200, self::notification());
         $this->api->always('GET', self::PATH, 200, self::posted([]));
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'], 'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.']])
             ->assertRedirect(self::PAGE);
@@ -273,7 +273,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
             ->assertRedirect(self::PAGE);
         $refused = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowNotification::DETAILS))->assertOk()->getContent(), ShowNotification::DETAILS);
         $this->call('POST', '/admin/notifications/'.self::KEY, ['etag' => $newer, 'shortVersion' => ['body' => 'My words.'], 'drawn' => ['shortVersion' => ['body' => 'Changed by another admin.']]], [], [], InPlace::pressed(ShowNotification::DETAILS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $saved = (string) $this->get(self::PAGE, InPlace::read(ShowNotification::DETAILS))->assertOk()->getContent();
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $drawn);
@@ -329,7 +329,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->neighborsAnswered();
         $head = InPlace::part((string) $this->get(self::PAGE.'?'.self::FROM)->assertOk()->getContent(), ShowNotification::HEAD);
         $this->call('POST', '/admin/notifications/'.self::KEY.'/tests?'.self::FROM, ['version' => 'long', 'idempotencyKey' => 'pageKey0'], [], [], InPlace::pressed(ShowNotification::TEST, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE.'?'.self::FROM);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE.'?'.self::FROM);
         $sent = (string) $this->get(self::PAGE, InPlace::read(ShowNotification::TEST))->assertOk()->getContent();
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'])
             ->assertSessionHas('admin.refusal', ['form' => 'test.short', 'code' => 'channelUnsupported', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])

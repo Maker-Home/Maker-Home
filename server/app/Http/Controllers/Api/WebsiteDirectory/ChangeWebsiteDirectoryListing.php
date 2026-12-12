@@ -28,7 +28,7 @@ final readonly class ChangeWebsiteDirectoryListing
      *
      * @param  ChangeWebsiteDirectoryListingRequest  $request  The choices.
      * @param  Person  $personId  The person the path names.
-     * @return WebsiteDirectoryListing|Refusal A refusal with code `malformed` naming each shown field that is not
+     * @return WebsiteDirectoryListing|Refusal A refusal with code `invalidArgument` naming each shown field that is not
      *                                         offered in the website directory or that the person has no value of.
      */
     public function __invoke(ChangeWebsiteDirectoryListingRequest $request, Person $personId): WebsiteDirectoryListing|Refusal

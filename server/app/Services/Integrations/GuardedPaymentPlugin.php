@@ -127,7 +127,7 @@ final readonly class GuardedPaymentPlugin
     {
         $presents = $this->plugin->manifest->presents;
         if ($presents === PaymentPresentationType::Redirect && ! $request->givesReturn()) {
-            return new Refusal(RefusalCode::Malformed, "The {$this->plugin->name()} plugin sends the payer away, and was given no address to send them back to.", 'A checkout of a plugin that presents redirect gives its return and cancel addresses and its state.');
+            return new Refusal(RefusalCode::InvalidArgument, "The {$this->plugin->name()} plugin sends the payer away, and was given no address to send them back to.", 'A checkout of a plugin that presents redirect gives its return and cancel addresses and its state.');
         }
 
         /** @var PaymentCheckout|Refusal */
@@ -344,7 +344,7 @@ final readonly class GuardedPaymentPlugin
             return self::notAReference();
         }
         if (! PaymentFields::isProviderRecordId($providerReference)) {
-            return new Refusal(RefusalCode::Malformed, 'That hold cannot be released.', 'A hold is named by the payment company\'s own id for it, in printable characters.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That hold cannot be released.', 'A hold is named by the payment company\'s own id for it, in printable characters.');
         }
 
         /** @var true|PaymentResultUnknown|Refusal */
@@ -616,7 +616,7 @@ final readonly class GuardedPaymentPlugin
      */
     private static function notAToken(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That saved payment method cannot be used.', 'A saved method is named by its token: 1 to '.SavedPaymentMethod::TOKEN_MAX_LENGTH.' printable characters, no space and no card number (PAY-1).');
+        return new Refusal(RefusalCode::InvalidArgument, 'That saved payment method cannot be used.', 'A saved method is named by its token: 1 to '.SavedPaymentMethod::TOKEN_MAX_LENGTH.' printable characters, no space and no card number (PAY-1).');
     }
 
     /**
@@ -625,7 +625,7 @@ final readonly class GuardedPaymentPlugin
      */
     private static function notAReference(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That payment cannot be looked up.', 'A charge is named by the system\'s own id for it: '.PaymentFields::REFERENCE_MIN_LENGTH.' to '.PaymentFields::REFERENCE_MAX_LENGTH.' letters, digits and . _ : -, never digits alone and never a card number.');
+        return new Refusal(RefusalCode::InvalidArgument, 'That payment cannot be looked up.', 'A charge is named by the system\'s own id for it: '.PaymentFields::REFERENCE_MIN_LENGTH.' to '.PaymentFields::REFERENCE_MAX_LENGTH.' letters, digits and . _ : -, never digits alone and never a card number.');
     }
 
     /**
@@ -636,7 +636,7 @@ final readonly class GuardedPaymentPlugin
     private function undeclared(PaymentAbility $ability): Refusal
     {
         return new Refusal(
-            RefusalCode::Malformed,
+            RefusalCode::InvalidArgument,
             "The {$this->plugin->name()} plugin does not do that.",
             "The plugin does not declare {$ability->value}; ask what it declares before relying on it (INT-4).",
         );

@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ReadEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
+use App\Services\Events\EventResources;
 use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -41,13 +41,13 @@ use App\Support\Refusal;
 final readonly class ReadEvent
 {
     /**
-     * @param  EventAnswers  $answers  The answer.
+     * @param  EventResources  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private EventAnswers $answers,
+        private EventResources $answers,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private IncludeReader $includes,

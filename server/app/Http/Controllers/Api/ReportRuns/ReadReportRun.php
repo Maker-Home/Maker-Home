@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\ReportRuns;
 
 use App\Http\Resources\Reports\ReportRun;
-use App\Services\Reports\ReportRunAnswers;
+use App\Services\Reports\ReportRunResources;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
 use Illuminate\Http\Request;
@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadReportRun
 {
     /**
-     * @param  ReportRunAnswers  $answers  Writes the run's answer.
+     * @param  ReportRunResources  $answers  Writes the run's answer.
      */
-    public function __construct(private ReportRunAnswers $answers) {}
+    public function __construct(private ReportRunResources $answers) {}
 
     /**
      * The run.

@@ -16,9 +16,9 @@ use App\ApiClient\StartEventPurchaseRequestChildren;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -59,7 +59,7 @@ use Illuminate\Http\Request;
  * with what was typed. The children's rows left empty are left out before anything is sent, so a field
  * the server refuses names the row it is drawn on.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class StartEventPurchase
 {
     /** The field of the tick that says the buyer attends along with their children. */
@@ -121,11 +121,11 @@ final readonly class StartEventPurchase
         $children = $rows > 0 ? self::children($request) : [];
         $attends = $rows === 0 || FormInput::ticked($request, self::ATTENDS_FIELD);
         if ($children === [] && ! $attends) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $email = trim(FormInput::text($request, 'email'));
         if (self::comparable($email) !== self::comparable(FormInput::text($request, self::CONFIRM_EMAIL_FIELD))) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $offered = $this->starts->offered($this->api);
         $choice = $this->starts->checkChoice($offered, $request);

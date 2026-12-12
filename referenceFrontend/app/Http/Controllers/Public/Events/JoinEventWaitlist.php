@@ -66,7 +66,7 @@ final readonly class JoinEventWaitlist
         }
         $email = trim(FormInput::text($request, 'email'));
         if (StartEventPurchase::comparable($email) !== StartEventPurchase::comparable(FormInput::text($request, StartEventPurchase::CONFIRM_EMAIL_FIELD))) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, StartEventPurchase::EMAILS_DIFFER, 'The email address and its confirmation differ.', [StartEventPurchase::CONFIRM_EMAIL_FIELD => StartEventPurchase::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'joinEventWaitlist', NonmemberSide::WAITLIST_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, StartEventPurchase::EMAILS_DIFFER, 'The email address and its confirmation differ.', [StartEventPurchase::CONFIRM_EMAIL_FIELD => StartEventPurchase::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'joinEventWaitlist', NonmemberSide::WAITLIST_FORM, $backTo);
         }
         $joined = $this->api->joinEventWaitlist($eventId, new JoinEventWaitlistRequest(pricingLevelId: $level, email: $email), $key);
         if ($joined instanceof Refusal) {

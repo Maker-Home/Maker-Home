@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationBlock;
 use App\ApiClient\RegistrationBlockStatus;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -57,7 +57,7 @@ final readonly class ShowAppeal
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
      * @param  IdempotencyKeys  $keys  The key Decline sends.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
@@ -67,7 +67,7 @@ final readonly class ShowAppeal
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private NoShowHistory $history,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,

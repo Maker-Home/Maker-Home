@@ -24,9 +24,9 @@ use App\Services\Imports\ImportRuns;
 use App\Services\Memberships\MembershipDays;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PersonStatus;
-use App\Support\Tasks\SourceRollFacts;
+use App\Support\Tasks\SourceRollDetails;
 
 /**
  * The one decider of what the import source should show of each person a membership this system bills
@@ -217,11 +217,11 @@ final readonly class SourceRoll
      * @param  list<?ImportedMembershipRecord>  $records  The records they are judged by.
      * @param  ?SourceRollJudgedBy  $judgedBy  Whose those records are; null where there are none.
      * @param  bool  $linked  Whether a source links a record of people to them.
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  ?\DateTimeImmutable  $brought  When a run last brought the membership; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function entryOf(Membership $membership, Person $person, PersonStatus $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
+    private function entryOf(Membership $membership, Person $person, PersonStatus $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipDetails $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
     {
         $inForce = $standing->standing === Standing::Good || $standing->standing === Standing::Grace;
         $wanted = match (true) {
@@ -245,7 +245,7 @@ final readonly class SourceRoll
         return new SourceRollEntry(
             $membership,
             $person,
-            new SourceRollFacts($membership->publicId(), $wanted, $sourcePaidThrough, $paidThroughHere, $judgedBy),
+            new SourceRollDetails($membership->publicId(), $wanted, $sourcePaidThrough, $paidThroughHere, $judgedBy),
             $outOfStep,
             $this->since($membership, $facts, $brought, $today),
         );
@@ -257,11 +257,11 @@ final readonly class SourceRoll
      * records; the start of the day it was switched, for one with neither.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipFacts  $facts  Its facts.
+     * @param  MembershipDetails  $facts  Its facts.
      * @param  ?\DateTimeImmutable  $brought  When a run last brought it; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function since(Membership $membership, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): \DateTimeImmutable
+    private function since(Membership $membership, MembershipDetails $facts, ?\DateTimeImmutable $brought, string $today): \DateTimeImmutable
     {
         $changed = null;
         $before = null;

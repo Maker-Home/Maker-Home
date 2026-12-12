@@ -11,7 +11,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Money\MoneyForms;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -45,7 +45,7 @@ final readonly class ChangeDiscountCode
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
      * @param  MoneyForms  $fields  A field that cannot be sent.
-     * @param  AdminAnswers  $pages  Whether the person may change codes.
+     * @param  AdminResponses  $pages  Whether the person may change codes.
      */
     public function __construct(
         private ApiClient $api,
@@ -53,7 +53,7 @@ final readonly class ChangeDiscountCode
         private FormOutcome $outcome,
         private CurrentPerson $access,
         private MoneyForms $fields,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

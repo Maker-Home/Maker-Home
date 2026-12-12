@@ -16,7 +16,7 @@ use App\Models\Notifications\TextConsent;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\PhoneConfirmations;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Api\RefusalResponse;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\PhoneConfirmationNotice;
@@ -86,7 +86,7 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->assertSame('confirmed', self::outcome($again), 'A second press, with the code used, is answered as done.');
         $this->assertNotNull(DB::table('phone_confirmation_codes')->where('person_id', $person->id)->value('used_at'), 'The code is used up.');
         $this->assertSame(0, (int) DB::table('phone_confirmation_codes')->where('person_id', $person->id)->value('wrong_answers'), 'The right answer took its count back.');
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
         $this->assertSame('+15550106402', $book->findNumber($person));
@@ -262,8 +262,8 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->assertSame([['text', '+15550106414']], $this->carried(), 'The text goes to the number in full form.');
         $this->assertSame('confirmed', self::outcome($answered));
         $this->assertSame('+15550106414', $consent->phone, 'The consent keeps the number in full form.');
-        $this->assertSame(1, $this->app->make(TextConsentBook::class)->stopAt('+15550106414'), 'A stop from the full number withdraws the consent given at the short one.');
-        $this->assertNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertSame(1, $this->app->make(TextConsentRepository::class)->stopAt('+15550106414'), 'A stop from the full number withdraws the consent given at the short one.');
+        $this->assertNull($this->app->make(TextConsentRepository::class)->standing($person));
     }
 
     public function test_the_guard_still_keeps_every_other_notice_off_texts_and_the_code_alone_goes_at_any_hour(): void

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Notifications;
 use App\ApiClient\ApiPool;
 use App\ApiClient\NotificationList as Notifications;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -31,7 +31,7 @@ final readonly class ShowNotifications
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ListRegistry  $lists  The list's declaration.
      * @param  ListBars  $bars  The list's address, which each row's link carries.
@@ -40,7 +40,7 @@ final readonly class ShowNotifications
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
         private ListRegistry $lists,
         private ListBars $bars,

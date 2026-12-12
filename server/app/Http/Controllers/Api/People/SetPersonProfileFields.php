@@ -39,7 +39,7 @@ final readonly class SetPersonProfileFields
      *
      * @param  SetPersonProfileFieldsRequest  $request  The values.
      * @param  PersonRecord  $personId  The person the path names.
-     * @return Person|Refusal The person, as their read now gives them; A refusal with code `malformed` naming each value of a field not
+     * @return Person|Refusal The person, as their read now gives them; A refusal with code `invalidArgument` naming each value of a field not
      *                        in use, or of a class the caller does not see of the person.
      */
     public function __invoke(SetPersonProfileFieldsRequest $request, PersonRecord $personId): Person|Refusal

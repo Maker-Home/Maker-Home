@@ -81,7 +81,7 @@ final readonly class StartCheckout
      *
      * @param  StartCheckoutRequest  $request  What to pay, and how.
      * @return CheckoutsStarted|Refusal A refusal with code `unknownReference` for an invoice that is not on
-     *                                  file or that the caller may not pay; `malformed` for invoices of
+     *                                  file or that the caller may not pay; `invalidArgument` for invoices of
      *                                  more than one payer; `pluginNotOffered` for a plugin not offered for
      *                                  what it pays;
      *                                  `methodAlreadySaved` for a method to save beside the saved one;
@@ -122,7 +122,7 @@ final readonly class StartCheckout
         $payer = $views[0]->payer;
         foreach ($invoices as $invoice) {
             if ($invoice->presentPayerKey() !== $payer->id) {
-                return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
+                return StandardRefusals::invalidArgument(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }
         $reached = $this->reach->listGrantingRelationships($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);

@@ -13,7 +13,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\CommandLineActors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyGrantRules;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SignIn\ClientService;
 use App\Support\FirstParty\FrontendOrigin;
 use App\Support\IntegrationKeys\MadeKey;
@@ -105,14 +105,14 @@ final class AddCommand extends Command
      * @param  IntegrationKeyService  $keys  Makes the frontend's key.
      * @param  ConnectionInterface  $database  The one transaction of the client and its key.
      * @param  PersonRepository  $people  Finds the person named.
-     * @param  RoleHoldings  $holdings  What that person's roles give.
+     * @param  RoleGrantReader  $holdings  What that person's roles give.
      * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
      * @param  KeyGrantRules  $rules  Whether that person may have the frontend's key made.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      * @param  NamedLock  $locks  Holds the name from its check to the commit.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, RoleHoldings $holdings, SuspensionRepository $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, RoleGrantReader $holdings, SuspensionRepository $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
     {
         $forText = $this->given('for', 'Who is this client registered for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);

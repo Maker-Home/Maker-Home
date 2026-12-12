@@ -8,7 +8,7 @@ use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\InstructorPay\RecordPersonPaymentRequest;
 use App\Http\Resources\InstructorPay\PersonPayment as Answer;
 use App\Models\People\Person;
-use App\Services\InstructorPay\PersonPaymentAnswers;
+use App\Services\InstructorPay\PersonPaymentResources;
 use App\Services\InstructorPay\PersonPayments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -31,12 +31,12 @@ final readonly class RecordPersonPayment
 {
     /**
      * @param  PersonPayments  $payments  Records it.
-     * @param  PersonPaymentAnswers  $answers  The answer.
+     * @param  PersonPaymentResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who records it: the caller's person, or an integration key.
      */
     public function __construct(
         private PersonPayments $payments,
-        private PersonPaymentAnswers $answers,
+        private PersonPaymentResources $answers,
         private ActedByCaller $actors,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class RecordPersonPayment
      * @param  RecordPersonPaymentRequest  $request  The person, the lines and how it was paid.
      * @return Answer|Refusal The payment, or a refusal: `unknownReference` for a person not on file and
      *                        naming each line not found; `earningNotPayable` naming each line that waits, is
-     *                        another person's or is paid already; `malformed` for lines in two
+     *                        another person's or is paid already; `invalidArgument` for lines in two
      *                        currencies; `nothingOwed` for lines that total nothing or less; `unavailable`
      *                        while the update that adds the payments has not run.
      */

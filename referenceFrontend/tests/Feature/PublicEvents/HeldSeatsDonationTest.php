@@ -6,7 +6,7 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\NonmemberSide;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Purchases\DonationLine;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Portal\PortalTestCase;
@@ -54,7 +54,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
         $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveFive')], [], [],
             InPlace::pressed(NonmemberSide::PART, url($this->path())));
 
-        $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+        $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->assertSame(['secret' => self::SECRET, 'itemPriceId' => A::id('giveFive')], $this->api->callsTo('PUT', $this->purchaseApi().'/donation')[0]['body']);
         $side = $this->side();
         $this->assertInOrder($side, ['$40.00', 'Donation: General fund', '$5.00', 'data-mh-target="'.NonmemberSide::PART.'"', DonationLine::TITLE, '>'.DonationLine::NONE.'</button>', '>Pay $40.00</button>']);

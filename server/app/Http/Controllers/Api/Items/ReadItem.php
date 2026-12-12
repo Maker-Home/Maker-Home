@@ -10,7 +10,7 @@ use App\Http\Requests\Items\ReadItemRequest;
 use App\Http\Resources\Items\Item;
 use App\Models\Items\Item as ItemRecord;
 use App\Services\Includes\IncludeReader;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Items\ItemBuyer;
@@ -33,12 +33,12 @@ use App\Support\Refusal;
 final readonly class ReadItem
 {
     /**
-     * @param  ItemAnswers  $answers  The answer, and whether the caller is answered whole.
+     * @param  ItemResources  $answers  The answer, and whether the caller is answered whole.
      * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private ItemAnswers $answers,
+        private ItemResources $answers,
         private PersonRepository $people,
         private IncludeReader $includes,
     ) {}

@@ -10,12 +10,12 @@ use App\Enums\WorkingTable;
 use App\Http\Resources\Hooks\HookDelivery;
 use App\Models\Hooks\WebhookSubscription;
 use App\Services\Audit\WorkingStore;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\ResponseWriter;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\WebhookDeliveryFilter;
 use App\Support\Hooks\WebhookDeliveryRecord;
@@ -53,14 +53,14 @@ final readonly class WebhookDeliveries
      * @param  PublicIdGenerator  $ids  Makes each delivery's id.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
-     * @param  AnswerWriter  $writer  Writes each body from its declaration.
+     * @param  ResponseWriter  $writer  Writes each body from its declaration.
      */
     public function __construct(
         private WorkingStore $store,
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private CursorPager $pager,
-        private AnswerWriter $writer,
+        private ResponseWriter $writer,
     ) {}
 
     /**
@@ -77,7 +77,7 @@ final readonly class WebhookDeliveries
     {
         $publicId = $this->ids->next()->value;
         $now = $this->now();
-        $body = json_encode((object) $this->writer->fields(HookDelivery::of($hook), Caller::nobody()), AnswerWriter::JSON_FLAGS);
+        $body = json_encode((object) $this->writer->fields(HookDelivery::of($hook), Caller::nobody()), ResponseWriter::JSON_FLAGS);
         $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): bool => $deliveries->insert([
             'public_id' => $publicId,
             'webhook_subscription_id' => $subscription->id,
@@ -114,7 +114,7 @@ final readonly class WebhookDeliveries
      *
      * @param  WebhookDeliveryFilter  $filter  Which deliveries.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<WebhookDeliveryRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<WebhookDeliveryRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(WebhookDeliveryFilter $filter, PageRequest $page): Page|Refusal
     {

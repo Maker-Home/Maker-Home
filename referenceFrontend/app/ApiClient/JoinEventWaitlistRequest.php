@@ -13,7 +13,7 @@ final readonly class JoinEventWaitlistRequest
      * The fields, as the contract names them.
      *
      * @param  int|Omitted  $quantity  The seats wanted, 1 to 9.
-     * @param  string|Omitted  $pricingLevelId  The pricing level waited for, by its id, where the event limits its seats by numbers on its levels: it then has a list for each level with a number, and none of its own (EVT-31). Needed there, or the call is refused with malformed; a level it does not offer is refused with unknownReference, and one with no number, or with seats left, with eventNotFull. Left out where the event limits its seats by its own number: the level is chosen as the offered seat is taken.
+     * @param  string|Omitted  $pricingLevelId  The pricing level waited for, by its id, where the event limits its seats by numbers on its levels: it then has a list for each level with a number, and none of its own (EVT-31). Needed there, or the call is refused with invalidArgument; a level it does not offer is refused with unknownReference, and one with no number, or with seats left, with eventNotFull. Left out where the event limits its seats by its own number: the level is chosen as the offered seat is taken.
      * @param  string|Omitted  $email  The address the place's messages go to. Sent by a caller nobody signed in, and refused from one signed in.
      */
     public function __construct(

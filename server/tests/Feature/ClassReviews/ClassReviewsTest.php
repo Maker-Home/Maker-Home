@@ -129,7 +129,7 @@ final class ClassReviewsTest extends ClassReviewsTestCase
             ->assertStatus(200)->assertJsonPath('state', 'answered')->assertJsonPath('quotable', true)
             ->assertJsonPath('questions.0.text', 'Overall, how was the class?')->assertJsonPath('questions.0.rating', 5)->assertJsonPath('questions.6.words', 'Loved it.')->assertJsonPath('questions.1.yes', null);
         $this->submitReview($this->reviewOf($answered), $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAnswered');
-        $this->submitReview($this->reviewOf($late), $this->asPersonOf($late), null, [['key' => 'overall', 'yes' => true]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->submitReview($this->reviewOf($late), $this->asPersonOf($late), null, [['key' => 'overall', 'yes' => true]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->travel(ClassReviewSettings::DEFAULT_OPEN_DAYS)->days();
         $this->submitReview($this->reviewOf($late), $this->asPersonOf($late))->assertStatus(422)->assertJsonPath('error.code', 'reviewClosed');
@@ -145,7 +145,7 @@ final class ClassReviewsTest extends ClassReviewsTestCase
         $this->submitReview($this->reviewOf($registration), $as, true)->assertStatus(200);
 
         $this->withdrawQuote($this->reviewOf($registration), $as)->assertStatus(200)->assertJsonPath('quotable', false);
-        $this->callOperationFromRead('PATCH', '/api/v1/classReviews/'.$this->reviewOf($registration)->public_id, ['quotable' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/classReviews/'.$this->reviewOf($registration)->public_id, ['quotable' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertFalse($this->reviewOf($registration)->quotable);
     }

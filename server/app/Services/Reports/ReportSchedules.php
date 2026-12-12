@@ -33,17 +33,17 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Lists\DayRanges;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\MessageTransports;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
-use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\IntegrationKeys\KeyStatus;
 use App\Support\Notifications\SharedPlace;
-use App\Support\Permissions\PersonHoldings;
+use App\Support\Permissions\PersonGrants;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportResult;
@@ -110,7 +110,7 @@ final readonly class ReportSchedules
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  Authorizer  $permissions  Whether the maker reaches the view they name.
      * @param  RoleGrantService  $grants  Who holds a role now.
-     * @param  RoleHoldings  $holdings  What the maker's roles give now.
+     * @param  RoleGrantReader  $holdings  What the maker's roles give now.
      * @param  SuspensionRepository  $suspensions  Whether the maker is suspended.
      * @param  MessageTransports  $transports  Whether a place is at a transport that posts to it.
      * @param  ReportScheduleSends  $sends  The claims of the days sent.
@@ -133,7 +133,7 @@ final readonly class ReportSchedules
         private ReportDefinitions $definitions,
         private Authorizer $permissions,
         private RoleGrantService $grants,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SuspensionRepository $suspensions,
         private MessageTransports $transports,
         private ReportScheduleSends $sends,
@@ -267,7 +267,7 @@ final readonly class ReportSchedules
      * One page of every schedule, the oldest first.
      *
      * @param  PageRequest  $page  The page.
-     * @return Page<ReportSchedule>|Refusal `malformed` for a cursor this list did not give.
+     * @return Page<ReportSchedule>|Refusal `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {
@@ -543,9 +543,9 @@ final readonly class ReportSchedules
             }
         }
         $suspended = $people === [] ? [] : $this->suspensions->getCurrentByPerson(array_values($people));
-        /** @var array<int, KeyStanding> $keyStandings By the key's row key, each read once. */
+        /** @var array<int, KeyStatus> $keyStandings By the key's row key, each read once. */
         $keyStandings = [];
-        /** @var array<int, PersonHoldings> $holdings By the person's row key, each read once. */
+        /** @var array<int, PersonGrants> $holdings By the person's row key, each read once. */
         $holdings = [];
         $stands = [];
         foreach ($asked as [$schedule, $maker, $definition]) {

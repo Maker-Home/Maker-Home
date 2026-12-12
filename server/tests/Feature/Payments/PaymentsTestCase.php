@@ -42,7 +42,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Ledger\LedgerTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
@@ -61,7 +61,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'payment-call-secret';
 
-    protected FakePaymentCompany $company;
+    protected FakePaymentGateway $company;
 
     protected PluginScript $script;
 
@@ -78,8 +78,8 @@ abstract class PaymentsTestCase extends LedgerTestCase
         // The charger is tested by itself: a part's own follow-up of an origin, such as the renewal's, is set
         // aside, and a test registers its recording one.
         $this->swap(ChargeFollowUps::class, new ChargeFollowUps);
-        $this->company = new FakePaymentCompany;
-        $this->swap(FakePaymentCompany::class, $this->company);
+        $this->company = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->company);
         $this->script = new PluginScript;
         $this->swap(PluginScript::class, $this->script);
         $this->folders = new TestPluginFolders;
@@ -125,9 +125,9 @@ abstract class PaymentsTestCase extends LedgerTestCase
             'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
-            'scriptHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'frameHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'connectHosts' => [FakePaymentCompany::API_HOST],
+            'scriptHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'frameHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'connectHosts' => [FakePaymentGateway::API_HOST],
             ...$changes,
         ]);
         $this->readFolders();

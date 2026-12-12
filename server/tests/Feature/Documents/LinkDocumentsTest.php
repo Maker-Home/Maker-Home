@@ -10,7 +10,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -67,7 +67,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         ];
         $before = DB::table('document_versions')->where('title', self::TITLE)->count();
         foreach ($refused as $what => $address) {
-            $response = $this->createLink(['title' => self::TITLE, 'linkAddress' => $address, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $response = $this->createLink(['title' => self::TITLE, 'linkAddress' => $address, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertNotNull($response->json('error.fields.linkAddress'), $what);
         }
         $both = $this->createLink(['title' => self::TITLE, 'body' => 'Text.', 'linkAddress' => 'https://quarry.example/', 'audience' => null], $as)->assertStatus(400);
@@ -81,8 +81,8 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         $link = $this->link();
         $text = $this->procedure();
 
-        $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'body' => "Text.\n"], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->json('error.fields.body'));
-        $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'pdfBase64' => base64_encode('%PDF-1.7 lathe')], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->json('error.fields.pdfBase64'));
+        $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'body' => "Text.\n"], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->json('error.fields.body'));
+        $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'pdfBase64' => base64_encode('%PDF-1.7 lathe')], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->json('error.fields.pdfBase64'));
         $this->assertSame('Only a link takes a web address.', $this->publish(self::pathOf($text), ['title' => self::TITLE, 'linkAddress' => 'https://quarry.example/'], $as)->assertStatus(400)->json('error.fields.linkAddress'));
 
         $this->assertSame([1, 1], [$this->rowsOf('document_versions', $link->id), $this->rowsOf('document_versions', $text->id)]);
@@ -165,7 +165,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
      */
     private function link(?PeopleSetChoice $audience = null): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(DocumentWriting::link(self::TITLE, 'https://quarry.example/lathe.pdf'), $audience, false, ActedBy::system());
+        $made = $this->app->make(DocumentRepository::class)->create(DocumentWriting::link(self::TITLE, 'https://quarry.example/lathe.pdf'), $audience, false, ActedBy::system());
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;

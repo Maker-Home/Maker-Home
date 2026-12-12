@@ -32,7 +32,6 @@ use App\Http\Controllers\Api\Items\RemoveItemPicture;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
 use App\Http\Controllers\Api\Purchases\StartItemPurchase;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -41,6 +40,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/items', [ListItems::class, '__invoke'])->middleware([
@@ -54,7 +54,7 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     // A new item sent twice with one key, as the page that makes one sends it, is made once (API-4).
     KeepIdempotency::class,
@@ -96,7 +96,7 @@ Route::post('/items/{itemId}/pictures', [AddItemPicture::class, '__invoke'])->mi
     KeepIdempotency::class,
     // A picture sent twice by an admin's hand is added once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/pictures/{itemPictureId}', [ReadItemPicture::class, '__invoke'])->middleware([
@@ -126,7 +126,7 @@ Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::AccountExists, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
@@ -149,7 +149,7 @@ Route::post('/items/{itemId}/units', [AddItemUnit::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ItemNotNumbered, RefusalCode::UnitNumberTaken),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->middleware([

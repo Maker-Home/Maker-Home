@@ -20,7 +20,7 @@ use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Support\Api\Caller;
 use App\Support\Hooks\HookQueue;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
@@ -211,7 +211,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function jobsOf(string $job): array
     {
         /** @var list<object{id: int, attempts: int, available_at: int, payload: string}> */
-        return array_values(DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('payload', 'like', '%"type":"'.QueuedJobFacts::typeOf($job).'"%')->orderBy('id')->get()->all());
+        return array_values(DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('payload', 'like', '%"type":"'.QueuedJobDetails::typeOf($job).'"%')->orderBy('id')->get()->all());
     }
 
     /**

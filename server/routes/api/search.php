@@ -19,13 +19,13 @@ use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
 use App\Http\Controllers\Api\Search\ReadSearchState;
 use App\Http\Controllers\Api\Search\StartSearchRebuild;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A caller's own search, which `own` gives a person and a grant gives a key: each line is then read as its record's own operation reads it.
@@ -53,6 +53,6 @@ Route::post('/searchState/rebuild', [StartSearchRebuild::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SearchRunInProgress),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

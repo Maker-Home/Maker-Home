@@ -103,7 +103,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
 
         $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/cancel', [], $as)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$theirs->public_id.'/cancel', [], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error', $unknown->json('error'));
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancel', ['refund' => 100], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancel', ['refund' => 100], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNull($this->stored(Registration::class)->whereKey($theirs->id)->value('canceled_at'));
         $this->assertNull($this->stored(Registration::class)->whereKey($mine->id)->value('canceled_at'));
     }

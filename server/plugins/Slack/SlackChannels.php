@@ -84,7 +84,7 @@ final readonly class SlackChannels
      *
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  ?string  $cursor  Slack's `next_cursor` of the page before; null for the first page.
-     * @return MessageDestinationPage|Refusal A refusal with code `malformed` for a cursor Slack did not give;
+     * @return MessageDestinationPage|Refusal A refusal with code `invalidArgument` for a cursor Slack did not give;
      *                                        `unavailable` for settings that are not complete, or Slack refusing
      *                                        the token or failing.
      *
@@ -188,7 +188,7 @@ final readonly class SlackChannels
      * @param  string  $place  The channel's id.
      * @param  ?string  $cursor  Slack's `next_cursor` of the page before; null for the first page.
      * @return ChatChannelMemberPage|Refusal A refusal with code `channelUnsupported` for a channel Slack does not
-     *                                       show the app; `malformed` for a cursor Slack did not give;
+     *                                       show the app; `invalidArgument` for a cursor Slack did not give;
      *                                       `unavailable` for settings that are not complete, or Slack refusing
      *                                       the token or failing.
      *
@@ -577,7 +577,7 @@ final readonly class SlackChannels
         $error = SlackApi::errorOf($answer);
 
         return $error === 'invalid_cursor'
-            ? new Refusal(RefusalCode::Malformed, 'The page asked for is not one Slack gave.', "Slack's {$method} refused the cursor.")
+            ? new Refusal(RefusalCode::InvalidArgument, 'The page asked for is not one Slack gave.', "Slack's {$method} refused the cursor.")
             : self::unavailable("Slack did not answer {$method} ({$error}).");
     }
 

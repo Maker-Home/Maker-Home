@@ -19,7 +19,7 @@ use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Events\CourseDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -66,7 +66,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function grants(CourseDetails $course, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null));
     }
 
     /**

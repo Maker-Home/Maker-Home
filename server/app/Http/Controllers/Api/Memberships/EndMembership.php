@@ -41,7 +41,7 @@ final readonly class EndMembership
      *
      * @param  EndMembershipRequest  $request  The reason and the new last day.
      * @param  MembershipRecord  $membershipId  The membership the path named.
-     * @return Membership|Refusal A refusal with code `malformed` naming `endsOn` for a day before
+     * @return Membership|Refusal A refusal with code `invalidArgument` naming `endsOn` for a day before
      *                            yesterday, `endOnlyEarlier` for a day after the end it has or for one
      *                            that has ended already, or `inChargeElsewhere` while the import source
      *                            is in charge of it. An end at once sent again once it has come is answered with the

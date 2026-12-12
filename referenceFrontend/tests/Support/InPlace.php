@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Assert;
@@ -26,7 +26,7 @@ final class InPlace
      */
     public static function pressed(string $target, string $from): array
     {
-        return [self::server(AnswerModal::TARGET_HEADER) => $target, 'HTTP_REFERER' => $from, 'HTTP_ACCEPT' => 'text/html'];
+        return [self::server(RespondToModal::TARGET_HEADER) => $target, 'HTTP_REFERER' => $from, 'HTTP_ACCEPT' => 'text/html'];
     }
 
     /**
@@ -38,7 +38,7 @@ final class InPlace
      */
     public static function fromModal(string $under): array
     {
-        return [self::server(AnswerModal::HEADER) => '1', 'HTTP_REFERER' => $under, 'HTTP_ACCEPT' => 'text/html'];
+        return [self::server(RespondToModal::HEADER) => '1', 'HTTP_REFERER' => $under, 'HTTP_ACCEPT' => 'text/html'];
     }
 
     /**
@@ -49,7 +49,7 @@ final class InPlace
      */
     public static function read(string $target): array
     {
-        return [AnswerModal::TARGET_HEADER => $target, 'Accept' => 'text/html'];
+        return [RespondToModal::TARGET_HEADER => $target, 'Accept' => 'text/html'];
     }
 
     /**

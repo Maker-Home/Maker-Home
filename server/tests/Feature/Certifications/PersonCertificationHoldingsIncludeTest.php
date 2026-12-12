@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -95,7 +95,7 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
         $certifications = $this->app->make(Certifications::class);
         $holdings = $this->app->make(CertificationHoldings::class);
         for ($made = 0; $made < $count; $made++) {
-            $certification = DB::transaction(static fn (): Certification => $certifications->create(new CertificationFacts('Certification '.$made.' '.$person->public_id, '', null, null, 0, 0, [], null, null)));
+            $certification = DB::transaction(static fn (): Certification => $certifications->create(new CertificationDetails('Certification '.$made.' '.$person->public_id, '', null, null, 0, 0, [], null, null)));
             $this->assertTrue($holdings->grantFromImport($person, $certification, $this->day()));
         }
     }

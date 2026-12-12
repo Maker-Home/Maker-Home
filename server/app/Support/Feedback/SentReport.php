@@ -105,7 +105,7 @@ final readonly class SentReport
      *
      * @param  string  $text  The report's JSON text, as the page sent it.
      * @return self|Refusal A refusal with code `reportVersionUnsupported` for a report of another version, or
-     *                      `malformed` naming the field at fault, `report` for one that is no JSON object.
+     *                      `invalidArgument` naming the field at fault, `report` for one that is no JSON object.
      */
     public static function read(string $text): self|Refusal
     {
@@ -182,7 +182,7 @@ final readonly class SentReport
      */
     private static function invalid(string $field, string $words): Refusal
     {
-        $refusal = StandardRefusals::malformed([$field => $words], "The report's field {$field} is missing or not what the protocol says.");
+        $refusal = StandardRefusals::invalidArgument([$field => $words], "The report's field {$field} is missing or not what the protocol says.");
 
         return new Refusal($refusal->code, $words, $refusal->devMessage, $refusal->fields);
     }

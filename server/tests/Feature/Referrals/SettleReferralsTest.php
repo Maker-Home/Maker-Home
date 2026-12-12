@@ -27,7 +27,7 @@ use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -164,7 +164,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $referrer = $this->referrer();
         $kept = $this->referralOf($referrer);
         $refunded = $this->referralOf($referrer);
-        $year = static fn (string $from): string => MembershipFacts::addDays((new BillingDay($from))->monthsAfter($from, 12), -1);
+        $year = static fn (string $from): string => MembershipDetails::addDays((new BillingDay($from))->monthsAfter($from, 12), -1);
         $this->term($kept, $this->fixture->day(0), $year($this->fixture->day(0)));
         $toRefund = $this->term($refunded, $this->fixture->day(0), $year($this->fixture->day(0)));
         $days = $this->app->make(MembershipDays::class);

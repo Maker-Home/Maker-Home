@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\Invoices\ListPersonInvoices;
 use App\Http\Controllers\Api\Invoices\RaiseInvoice;
 use App\Http\Controllers\Api\Invoices\ReadInvoice;
 use App\Http\Controllers\Api\Invoices\ReadInvoiceNeighbors;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -28,6 +27,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/invoices', [ListInvoices::class, '__invoke'])->middleware([
@@ -47,7 +47,7 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middleware([

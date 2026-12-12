@@ -14,7 +14,7 @@ use App\Models\Memberships\Plan;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\CourseFixture;
@@ -61,7 +61,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Extra'), 'grants' => 'door'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['grants']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['grants']]]);
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Extra'), 'price' => ['amount' => 1, 'currency' => 'USD', 'tax' => 0]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price.tax']]]);
         $body = $this->planBody('Missing');
@@ -111,9 +111,9 @@ final class PlanOperationsTest extends MembershipsTestCase
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Negative'), 'price' => ['amount' => -2500, 'currency' => 'USD']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['price']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => -1, 'currency' => 'USD']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['price']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => 0, 'currency' => 'USD']], $as)->assertStatus(200)->assertJsonPath('price.amount', 0);
 
         $this->assertSame($before, DB::table('plans')->count());
@@ -130,9 +130,9 @@ final class PlanOperationsTest extends MembershipsTestCase
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Too dear'), 'price' => ['amount' => Money::LARGEST + 1, 'currency' => 'USD']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => Money::LARGEST + 1, 'currency' => 'USD']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['price.amount']]]);
         $this->assertSame($before, DB::table('plans')->count());
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => Money::LARGEST, 'currency' => 'USD']], $as)->assertStatus(200)->assertJsonPath('price.amount', Money::LARGEST);
@@ -173,7 +173,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Too long'), 'description' => str_repeat('a', 2001)], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['description']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['description']]]);
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Bell'), 'description' => "A\x07"], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['description' => 12], $as)
@@ -220,7 +220,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         [, $viewer] = $this->signedIn([Permission::MembersPlanView]);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => 10]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price.currency']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['colour' => 'blue'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$this->unknownId()->value, ['name' => 'Gone'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -289,7 +289,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     {
         $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
         if ($grants) {
-            $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
+            $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
         }
 
         return [$course];

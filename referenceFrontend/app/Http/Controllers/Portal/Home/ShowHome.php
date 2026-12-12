@@ -25,7 +25,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\NoShowAppealWords;
 use App\Support\Portal\PortalSlots;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -164,7 +164,7 @@ final readonly class ShowHome
         $this->pool->send();
 
         $memberships = $person !== null ? $this->person->memberships() : null;
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         // The record carries the memberships not ended; its standing says whether one has ended or none ever covered them.
         $ended = $told === null && $person?->standing === Standing::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
@@ -172,7 +172,7 @@ final readonly class ShowHome
         return new Response($this->views->make('portal.home', [
             'recordRefused' => $record instanceof Refusal ? $this->refusals->forPerson($record, 'readPerson') : null,
             'told' => $told,
-            'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,
+            'standing' => is_array($memberships) ? ($ended ? StatusWords::ENDED : StatusWords::sentence($told)) : null,
             'neverMember' => is_array($memberships) && $told === null && ! $ended,
             'lapsedOrEnded' => $ended || MembershipChoices::mayJoinAgain($told),
             'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,

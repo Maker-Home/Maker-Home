@@ -16,8 +16,8 @@ use App\Services\Broadcasts\BroadcastWords;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Services\MailingLists\SubscriptionLinks;
-use App\Services\Notifications\DoNotSendList;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\SuppressionListService;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\BroadcastFixture;
@@ -71,7 +71,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $left = $this->lists->subscribedTo($list);
         $bounced = $this->lists->subscribedTo($list);
         $this->app->make(ListSubscriptions::class)->unsubscribe($left, $list, ListUnsubscribeWay::Link);
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($bounced->address, NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, NotWorkingReason::Bounced, null));
         [$texted, $textedAddress] = $this->knownMember();
         $number = $this->textable($texted);
         [, $notTextedAddress] = $this->knownMember();
@@ -107,7 +107,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
             $this->lists->subscribedTo($list, $this->app->make(ListSubscriptions::class)->address($address));
             $numbers[$index] = $this->textable($person, $consents);
             if ($index === 2) {
-                $this->assertNotNull($this->app->make(TextConsentBook::class)->withdraw($person, NotificationTextConsentEnding::Withdrawn));
+                $this->assertNotNull($this->app->make(TextConsentRepository::class)->withdraw($person, NotificationTextConsentEnding::Withdrawn));
             }
         }
         $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list], [BroadcastChannel::Text]), now()->toImmutable());
@@ -132,8 +132,8 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $this->assertCount(5, $this->messagesOf($broadcast), 'Each was reached at the start.');
 
         $this->app->make(ListSubscriptions::class)->unsubscribe($left, $list, ListUnsubscribeWay::Link);
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($bounced->address, NotWorkingReason::Bounced, null));
-        $this->assertNotNull($this->app->make(TextConsentBook::class)->withdraw($texted, NotificationTextConsentEnding::Withdrawn));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, NotWorkingReason::Bounced, null));
+        $this->assertNotNull($this->app->make(TextConsentRepository::class)->withdraw($texted, NotificationTextConsentEnding::Withdrawn));
         $this->work($broadcast);
 
         $this->assertEqualsCanonicalizing([['email', $kept->address], ['email', $textedAddress]], $this->carried());

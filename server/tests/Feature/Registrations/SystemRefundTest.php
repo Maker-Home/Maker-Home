@@ -21,7 +21,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\PaymentReports\RefundOrders;
 use App\Support\ActedBy;
@@ -245,7 +245,7 @@ final class SystemRefundTest extends AttendanceTestCase
     private function cancelEvent(Registration $registration, ?Person $by): void
     {
         $event = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
         $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, $by?->public_id, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
             $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);

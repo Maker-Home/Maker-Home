@@ -8,8 +8,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Services\Portal\SuggestionThreads;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -41,7 +41,7 @@ final readonly class ShowSuggestionMessages
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  SuggestionThreads  $threads  The suggestion and its messages.
-     * @param  PortalAnswers  $answers  The page when the thread cannot be read.
+     * @param  PortalResponses  $answers  The page when the thread cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -52,7 +52,7 @@ final readonly class ShowSuggestionMessages
         private CurrentPerson $access,
         private PortalPerson $person,
         private SuggestionThreads $threads,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,

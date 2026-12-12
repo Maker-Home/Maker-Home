@@ -12,7 +12,7 @@ use App\Models\Purchases\Purchase;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchasePrices;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
@@ -67,7 +67,7 @@ final readonly class SetPurchaseDiscountCode
         $set = $this->prices->setCode($purchaseId, $request->code());
         if ($set instanceof Refusal) {
             if ($set->code === RefusalCode::CodeRefused && $guess) {
-                $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+                $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
             }
 
             return $set;

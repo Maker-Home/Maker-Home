@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 use App\Services\Contract\DeclaredTypes;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 
 /**
  * The permission keys (docs/design.md API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
@@ -1626,7 +1626,7 @@ enum Permission: string
      */
     public function meaning(): string
     {
-        return PermissionFacts::MEANINGS[$this->value] ?? $this->words();
+        return PermissionDetails::MEANINGS[$this->value] ?? $this->words();
     }
 
     /**
@@ -1637,7 +1637,7 @@ enum Permission: string
      */
     public function mayBeLimitedTo(): array
     {
-        return array_map(HoldingLimitType::from(...), PermissionFacts::MARKS[$this->value]['mayBeLimitedTo'] ?? []);
+        return array_map(HoldingLimitType::from(...), PermissionDetails::MARKS[$this->value]['mayBeLimitedTo'] ?? []);
     }
 
     /**

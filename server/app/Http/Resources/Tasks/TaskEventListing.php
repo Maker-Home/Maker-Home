@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\EventListings\EventListingDue;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
-use App\Support\Tasks\EventListingFacts;
+use App\Support\Tasks\EventListingDetails;
 
 /**
  * What a listing to post by hand is, as the API gives it on a task of the list of listings to post
@@ -29,9 +29,9 @@ final readonly class TaskEventListing
     /**
      * The answer for what a listing is.
      *
-     * @param  EventListingFacts  $facts  What the task list found.
+     * @param  EventListingDetails  $facts  What the task list found.
      */
-    public static function of(EventListingFacts $facts): self
+    public static function of(EventListingDetails $facts): self
     {
         return new self(Reference::byId($facts->eventId, $facts->eventTitle), Reference::byId($facts->placeId, $facts->placeName), $facts->due);
     }

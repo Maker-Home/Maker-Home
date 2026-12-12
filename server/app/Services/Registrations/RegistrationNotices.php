@@ -32,9 +32,9 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\GuardiansOfSignAgainDue;
 use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Courses\CourseCertifications;
-use App\Services\Documents\AttachedDocumentAnswers;
-use App\Services\Events\EventBook;
+use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\MessageNotYetSent;
@@ -197,7 +197,7 @@ final readonly class RegistrationNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  RegistrationReader  $reader  The registration as it stands when the notice is sent.
-     * @param  EventBook  $events  Its event's meetings.
+     * @param  EventRepository  $events  Its event's meetings.
      * @param  AreaRepository  $areas  Its event's area.
      * @param  EventDays  $days  The organization's time of a meeting.
      * @param  SettingsReader  $settings  The organization's name.
@@ -208,7 +208,7 @@ final readonly class RegistrationNotices
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
      * @param  RefundsNotMade  $refundsNotMade  What of a registration canceled with its event could not be refunded, and why.
-     * @param  AttachedDocumentAnswers  $documents  The documents a class's course carries that the person registered reads.
+     * @param  AttachedDocumentResources  $documents  The documents a class's course carries that the person registered reads.
      * @param  RegistrationChecks  $checks  What the person registered still has to sign.
      * @param  AgreementSignatures  $signatures  Whether the person registered signs as a person under 18.
      * @param  PrerequisiteWindows  $windows  The window a registration whose prerequisite class was not passed has to register for another, and why one was canceled.
@@ -217,7 +217,7 @@ final readonly class RegistrationNotices
     public function __construct(
         private Notifier $notifier,
         private RegistrationReader $reader,
-        private EventBook $events,
+        private EventRepository $events,
         private AreaRepository $areas,
         private EventDays $days,
         private SettingsReader $settings,
@@ -228,7 +228,7 @@ final readonly class RegistrationNotices
         private GuardianshipRepository $guardianships,
         private RegistrationTermsReader $terms,
         private RefundsNotMade $refundsNotMade,
-        private AttachedDocumentAnswers $documents,
+        private AttachedDocumentResources $documents,
         private RegistrationChecks $checks,
         private AgreementSignatures $signatures,
         private PrerequisiteWindows $windows,

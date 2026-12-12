@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Sessions;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,12 +23,12 @@ final readonly class ResetSecondFactor
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the person's page.
+     * @param  AdminResponses  $answers  Back to the person's page.
      * @param  UrlGenerator  $urls  The person's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

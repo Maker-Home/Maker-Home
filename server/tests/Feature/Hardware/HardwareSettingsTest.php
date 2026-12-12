@@ -55,7 +55,7 @@ final class HardwareSettingsTest extends HardwareTestCase
             ['exitButtonPin', ['exitButtonPin' => '6']],
         ];
         foreach ($refused as [$field, $values]) {
-            $answer = $this->setSettings($manager['headers'], $legacy['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $answer = $this->setSettings($manager['headers'], $legacy['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['settings.'.$field], array_keys((array) $answer->json('error.fields')), "{$field} is refused by its name, and nothing else is.");
         }
         $this->assertSame(['lockPin' => null, 'openSeconds' => 5], self::withoutTags(array_intersect_key((array) $this->callOperation('GET', '/api/v1/hardware/'.$legacy['id'], headers: $manager['headers'])->json('settings'), ['lockPin' => true, 'openSeconds' => true])));

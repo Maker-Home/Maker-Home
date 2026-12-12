@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -25,14 +25,14 @@ final readonly class ShowSaveView
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private IdempotencyKeys $keys,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $pages,
     ) {}
 

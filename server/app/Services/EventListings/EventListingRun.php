@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * INT-11, INT-15, P8): the work of a listing's job.
  *
  * Under the lock the listing is worked under, held for the session, what is due is worked out afresh
- * ({@see EventListingBook}) and one call is made: a post, a change or a cancel. Its idempotency key is the
+ * ({@see EventListingRepository}) and one call is made: a post, a change or a cancel. Its idempotency key is the
  * listing's id, its round, the call and the digest of what it says, so a call asked again posts nothing
  * twice, and a job run twice finds nothing due the second time. A publisher is called with the place's own
  * id for the listing; one whose listing was posted by hand, so it has no id there, waits for a person
@@ -57,7 +57,7 @@ final readonly class EventListingRun
     private const string GAVE_UP = ' It was tried several times and is no longer tried. Post it by hand, then mark it posted.';
 
     /**
-     * @param  EventListingBook  $book  The listings.
+     * @param  EventListingRepository  $book  The listings.
      * @param  EventListingContent  $content  The values of a transport's post.
      * @param  PluginRegistry  $registry  Hands out the publisher.
      * @param  EventListingPlaces  $places  The shared places a transport posts to.
@@ -66,7 +66,7 @@ final readonly class EventListingRun
      * @param  QueuedJobTries  $tries  Whether the job has a try left.
      */
     public function __construct(
-        private EventListingBook $book,
+        private EventListingRepository $book,
         private EventListingContent $content,
         private PluginRegistry $registry,
         private EventListingPlaces $places,
@@ -84,7 +84,7 @@ final readonly class EventListingRun
      */
     public function work(string $listingId): void
     {
-        $lock = EventListingBook::LOCK.$listingId;
+        $lock = EventListingRepository::LOCK.$listingId;
         if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             throw new ListingNotPostedYet('Another run is working the listing.');
         }

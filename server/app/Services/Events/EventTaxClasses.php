@@ -49,24 +49,24 @@ final readonly class EventTaxClasses
      * @param  InvoiceLineType  $lineType  Which of its lines.
      * @param  ?string  $classKey  The class's key; null for the class of the line's type.
      * @param  ?string  $advisedBy  On whose advice; null where nobody's was given. A line put back keeps none.
-     * @return Event|Refusal A refusal: `malformed` naming `lineType` for a type that is not one of an event's
+     * @return Event|Refusal A refusal: `invalidArgument` naming `lineType` for a type that is not one of an event's
      *                       own lines; `eventCanceled` for a canceled event, which changes no more;
      *                       `setOnTheCourse` naming `lineType` for a class, whose lines are its course's;
      *                       `unknownReference` naming `pricingLevelId` for none of its levels, or
-     *                       `malformed` naming it where none is named and it offers several;
+     *                       `invalidArgument` naming it where none is named and it offers several;
      *                       `unknownReference` naming `taxClassKey` for a key no class has;
-     *                       `malformed` naming `advisedBy` for a taxed class with nobody's advice.
+     *                       `invalidArgument` naming `advisedBy` for a taxed class with nobody's advice.
      */
     public function set(Event $event, ?string $levelId, InvoiceLineType $lineType, ?string $classKey, ?string $advisedBy): Event|Refusal
     {
         if (! in_array($lineType, self::LINE_TYPES, true)) {
-            return new Refusal(RefusalCode::Malformed, 'An event\'s own lines are its seat and its materials fee.', 'lineType is classSeat or materialsFee for an event.', ['lineType' => 'Only the seat or the materials fee.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'An event\'s own lines are its seat and its materials fee.', 'lineType is classSeat or materialsFee for an event.', ['lineType' => 'Only the seat or the materials fee.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($event, $levelId, $lineType, $classKey, $advisedBy): Event|Refusal {
             $stored = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($stored->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             if ($stored->course_id !== null) {
                 return new Refusal(RefusalCode::SetOnTheCourse, 'A class\'s lines are taxed as its course sets them. Change them on the course.', 'The event is a class: its seat and its materials fee are set apart on its course.', ['lineType' => 'Set on the course.']);

@@ -13,7 +13,7 @@ final readonly class CreateCourseRequestInstructorEditableFields
      * The fields, as the contract names them.
      *
      * @param  InstructorEditableField  $field  The field.
-     * @param  string|Omitted  $profileFieldKey  The key of the organization's field: sent exactly where the field is `profileField`, or the item is refused with malformed.
+     * @param  string|Omitted  $profileFieldKey  The key of the organization's field: sent exactly where the field is `profileField`, or the item is refused with invalidArgument.
      */
     public function __construct(
         public InstructorEditableField $field,

@@ -59,7 +59,7 @@ final readonly class ListAuditEntries
      * One page of the entries asked for.
      *
      * @param  ListAuditEntriesRequest  $request  The filters and the page.
-     * @return AuditEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return AuditEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \RuntimeException When a kept-apart value does not decrypt.
      * @throws \JsonException When an entry's changes are not JSON.

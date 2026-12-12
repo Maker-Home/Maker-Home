@@ -53,13 +53,13 @@ final readonly class WeeklyHours
      *
      * @param  list<array{dayOfWeek: Weekday, opens: string, closes: string}>  $sent  The periods, in the order sent.
      * @param  string  $field  The input field they were sent in.
-     * @return self|Refusal The hours, or a refusal with code `malformed` naming the field at fault as
+     * @return self|Refusal The hours, or a refusal with code `invalidArgument` naming the field at fault as
      *                      `<field>.<its place>.opens` or `.closes`, or the field itself for too many.
      */
     public static function check(array $sent, string $field = self::FIELD): self|Refusal
     {
         if (count($sent) > self::MOST) {
-            return new Refusal(RefusalCode::Malformed, 'Give at most '.self::MOST.' periods.', 'More than '.self::MOST.' periods were sent.', [$field => 'At most '.self::MOST.' periods.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give at most '.self::MOST.' periods.', 'More than '.self::MOST.' periods were sent.', [$field => 'At most '.self::MOST.' periods.']);
         }
         $places = [];
         foreach ($sent as $place => $given) {
@@ -72,7 +72,7 @@ final readonly class WeeklyHours
                 return self::badTime("{$field}.{$place}.closes", '00:01', '24:00');
             }
             if ($closes <= $opens) {
-                return new Refusal(RefusalCode::Malformed, 'A period has to close after it opens.', "{$field}.{$place} closes at {$given['closes']}, not after it opens at {$given['opens']}.", ["{$field}.{$place}.closes" => 'Give a time after it opens.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'A period has to close after it opens.', "{$field}.{$place} closes at {$given['closes']}, not after it opens at {$given['opens']}.", ["{$field}.{$place}.closes" => 'Give a time after it opens.']);
             }
             $places[] = ['place' => $place, 'period' => new WeeklyPeriod($given['dayOfWeek'], $opens, $closes)];
         }
@@ -82,7 +82,7 @@ final readonly class WeeklyHours
             if ($before !== null && $before->dayOfWeek === $period->dayOfWeek && $period->opensMinute < $before->closesMinute) {
                 $day = ucfirst($period->dayOfWeek->value);
 
-                return new Refusal(RefusalCode::Malformed, "Two periods on {$day} overlap. Make one close before the next opens.", "{$field}.{$place} opens at {$period->opens()}, before a period of the same day that closes at {$before->closes()}.", ["{$field}.{$place}.opens" => 'This overlaps another period of the day.']);
+                return new Refusal(RefusalCode::InvalidArgument, "Two periods on {$day} overlap. Make one close before the next opens.", "{$field}.{$place} opens at {$period->opens()}, before a period of the same day that closes at {$before->closes()}.", ["{$field}.{$place}.opens" => 'This overlaps another period of the day.']);
             }
             $before = $period;
         }
@@ -128,6 +128,6 @@ final readonly class WeeklyHours
      */
     private static function badTime(string $at, string $earliest, string $latest): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, "Give the time as HH:MM, from {$earliest} to {$latest}.", "{$at} is not a time as HH:MM from {$earliest} to {$latest}.", [$at => "A time from {$earliest} to {$latest}, such as 09:00."]);
+        return new Refusal(RefusalCode::InvalidArgument, "Give the time as HH:MM, from {$earliest} to {$latest}.", "{$at} is not a time as HH:MM from {$earliest} to {$latest}.", [$at => "A time from {$earliest} to {$latest}, such as 09:00."]);
     }
 }

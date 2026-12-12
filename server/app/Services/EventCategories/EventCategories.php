@@ -111,7 +111,7 @@ final readonly class EventCategories implements EventCategoryRepository
      * One page of the categories not retired, by name.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<EventCategory>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<EventCategory>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function inUse(PageRequest $page): Page|Refusal
     {

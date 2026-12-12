@@ -275,7 +275,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $page = $this->harness->plugin()->listTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor)));
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame(RefusalCode::Malformed, $page->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $page->code);
         $this->assertSame([], $this->harness->gateway->requests());
     }
 

@@ -16,7 +16,7 @@ use App\Support\Memberships\PersonStatus;
 /**
  * What a person's plans grant at a moment, for the access decision (docs/design.md MEM-3, ACC-16, ACC-2
  * step 4): for each membership that covers them then whose standing for them is good or grace, as their
- * standing already found it ({@see StandingService::getStatusAt()}), so nothing of it is read again, its plan
+ * standing already found it ({@see MembershipStatusService::getStatusAt()}), so nothing of it is read again, its plan
  * on the organization's day of the moment, the areas the plan grants, the areas above those, and the plan's
  * hours, each read where it is kept ({@see MembershipPlans}, {@see PlanAccessLimits}). A plan that grants no area grants every area. An area
  * granted and retired later is still granted, so a plan whose areas are all retired grants no area, never

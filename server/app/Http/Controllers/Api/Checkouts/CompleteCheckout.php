@@ -41,7 +41,7 @@ final readonly class CompleteCheckout
      *
      * @param  CompleteCheckoutRequest  $request  The secret and the payer's entry.
      * @param  Checkout  $checkoutId  The checkout the path named.
-     * @return CheckoutsCheckout|Refusal A refusal with code `notFound` for a wrong secret; `malformed` for
+     * @return CheckoutsCheckout|Refusal A refusal with code `notFound` for a wrong secret; `invalidArgument` for
      *                                   an entry that cannot be read or holds what could be a card's number;
      *                                   `nothingOwed` where what it pays is owed no more or is being paid
      *                                   already; `pluginNotOffered`, `currencyRefused` or
@@ -55,7 +55,7 @@ final readonly class CompleteCheckout
         }
         $entry = $request->entry();
         if ($entry === null) {
-            return StandardRefusals::malformed(['entry' => 'The entry is an object of what the payer\'s entry gave.']);
+            return StandardRefusals::invalidArgument(['entry' => 'The entry is an object of what the payer\'s entry gave.']);
         }
         $completed = $this->checkouts->complete($checkoutId, $entry);
 

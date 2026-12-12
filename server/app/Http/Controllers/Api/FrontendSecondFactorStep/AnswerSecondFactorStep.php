@@ -25,7 +25,7 @@ use App\Support\SecondFactorPages\StepOutcome;
  *
  * The operation keeps its own transactions: each answer is counted against the person before it is
  * checked, outside any transaction, so a wrong guess stays counted when the answer is refused; a recovery
- * code that was right is used whatever follows. A wrong answer is `malformed` naming `answer`, in the words
+ * code that was right is used whatever follows. A wrong answer is `invalidArgument` naming `answer`, in the words
  * of the way it came, a code's, a recovery code's or a passkey's, since the person chose the way and its
  * words tell nobody anything more, and leaves the sign-in waiting; too many wrong answers are `overLimit`, with
  * the wait in its words. A sign-in in progress that waited too long, or whose person may no longer sign
@@ -49,7 +49,7 @@ final readonly class AnswerSecondFactorStep
      * Answer it.
      *
      * @param  AnswerSecondFactorStepRequest  $request  The step, the way and the answer, on the browser's session.
-     * @return FrontendSignIn|RefusalResponse|Refusal A refusal with code `malformed` naming `answer` for a
+     * @return FrontendSignIn|RefusalResponse|Refusal A refusal with code `invalidArgument` naming `answer` for a
      *                                                wrong answer; `overLimit`, with `Retry-After`, while
      *                                                the person's wrong answers are held; `signInRanOut`
      *                                                where the step can no longer be passed.

@@ -14,7 +14,7 @@ use App\Http\Requests\RetiredFilter;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\Tools;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -28,7 +28,7 @@ use App\Support\Reports\ReportRowValues;
  * view, exported and sent on a schedule: every tool on file by the end of a day, those not retired or the retired
  * ones alone, by name, under the filters of the list `listTools` by the same names. It reads its rows through the
  * list's own query ({@see Tools::listQuery()}), each value checked by the list's own rules, and each row
- * as the list answers it ({@see PlaceAnswers::toolRows()}), so whether a tool is in service, and the mark
+ * as the list answers it ({@see PlaceResources::toolRows()}), so whether a tool is in service, and the mark
  * in force, are as the list works them out now. It needs the permission that views tools, and holds no
  * personal data: a row is about a tool and names nobody.
  *
@@ -44,13 +44,13 @@ final readonly class ToolListReport implements ListReport, WholeReport
     /**
      * @param  Tools  $tools  The list's own query.
      * @param  Areas  $areas  The area a filter names, and the areas inside it.
-     * @param  PlaceAnswers  $answers  Each row, as the list answers it.
+     * @param  PlaceResources  $answers  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private Tools $tools,
         private Areas $areas,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
         private ListFilters $filters,
     ) {}
 

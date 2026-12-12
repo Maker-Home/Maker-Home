@@ -33,7 +33,6 @@ use App\Http\Controllers\Api\Memberships\ReadPlanNeighbors;
 use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -43,6 +42,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Joining\JoiningSettings;
 use Illuminate\Support\Facades\Route;
 
@@ -62,7 +62,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CourseGrantsNothing),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // One read for every audience (R581): a caller without members.plan.view is refused a plan not joined online,
@@ -96,7 +96,7 @@ Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__inv
     CountTarget::caller(JoiningSettings::PURCHASES_PER_MINUTE),
     DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::PaymentUnderWay),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
@@ -124,7 +124,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // One to be paid raises an invoice, which a repeat sent without a key would raise twice (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
@@ -160,7 +160,7 @@ Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::clas
     KeepIdempotency::class,
     // A repeat sent without a key would give the months twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/memberships/{membershipId}/freeMonthGrants', [ListFreeMonthGrants::class, '__invoke'])->middleware([

@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Hardware;
 
 use App\Http\Requests\Hardware\ListHardwareRequest;
 use App\Http\Resources\Hardware\HardwareList as HardwareListAnswer;
-use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwareList;
+use App\Services\Hardware\HardwareResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -22,18 +22,18 @@ final readonly class ListHardware
 {
     /**
      * @param  HardwareList  $list  The list as the caller is given it.
-     * @param  HardwareAnswers  $answers  The answer for each piece.
+     * @param  HardwareResources  $answers  The answer for each piece.
      */
     public function __construct(
         private HardwareList $list,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
     ) {}
 
     /**
      * One page of the hardware.
      *
      * @param  ListHardwareRequest  $request  The filters and the page.
-     * @return HardwareListAnswer|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return HardwareListAnswer|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListHardwareRequest $request): HardwareListAnswer|Refusal
     {

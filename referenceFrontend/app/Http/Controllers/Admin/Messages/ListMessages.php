@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Messages;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -37,7 +37,7 @@ final readonly class ListMessages
      * @param  MessagesList  $messages  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -45,7 +45,7 @@ final readonly class ListMessages
         private MessagesList $messages,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

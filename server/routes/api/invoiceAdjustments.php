@@ -14,7 +14,6 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InvoiceAdjustments\CreateInvoiceAdjustment;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -23,6 +22,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/invoices/{invoiceId}/adjustments', [CreateInvoiceAdjustment::class, '__invoke'])->middleware([
@@ -35,6 +35,6 @@ Route::post('/invoices/{invoiceId}/adjustments', [CreateInvoiceAdjustment::class
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

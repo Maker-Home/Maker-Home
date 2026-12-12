@@ -25,7 +25,6 @@ use App\Http\Controllers\Api\FrontendAuthenticators\MakeRecoveryCodes;
 use App\Http\Controllers\Api\FrontendAuthenticators\ReadSecondFactors;
 use App\Http\Controllers\Api\FrontendAuthenticators\RemoveAuthenticator;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -34,6 +33,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person's own second factors, named in the path and checked against it.
@@ -55,7 +55,7 @@ Route::post('/people/{personId}/authenticators', [ConfirmAuthenticatorSetUp::cla
     ...$own(RateLimitClass::SignIn, Reauthentication::None), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     KeepsOwnTransactions::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/authenticators/{authenticatorId}', [RemoveAuthenticator::class, '__invoke'])->middleware([
@@ -67,6 +67,6 @@ Route::post('/people/{personId}/recoveryCodeSets', [MakeRecoveryCodes::class, '_
     ...$own(RateLimitClass::SignedInMember, Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

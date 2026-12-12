@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -38,7 +38,7 @@ final readonly class ListItems
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -46,7 +46,7 @@ final readonly class ListItems
         private ApiPool $pool,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

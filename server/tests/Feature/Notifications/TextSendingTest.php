@@ -13,7 +13,7 @@ use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\TextNoticeGuard;
@@ -100,7 +100,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $this->sendTo($entry, $person);
 
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried());
-        $this->assertSame('+15550104471', $this->app->make(TextConsentBook::class)->standing($person)?->phone, 'The consent stands, at the number it was given at, and is not given again by itself.');
+        $this->assertSame('+15550104471', $this->app->make(TextConsentRepository::class)->standing($person)?->phone, 'The consent stands, at the number it was given at, and is not given again by itself.');
     }
 
     public function test_a_number_written_without_its_country_code_is_kept_in_e164_and_a_stop_from_it_ends_its_texts(): void
@@ -118,7 +118,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $this->assertSame('+15550104477', $consent->phone, 'The consent keeps the number in E.164.');
         $this->assertSame([['text', '+15550104477'], ['email', $this->emailOf($person)]], $this->carried(), 'The transport was handed the number in E.164, and after the stop the notice went by email.');
         $this->assertSame(TextSettings::DEFAULT_STOP_REPLY, $stop);
-        $this->assertNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertNull($this->app->make(TextConsentRepository::class)->standing($person));
         $this->assertFalse($this->log->has('warning', 'A reply of stop ended no consent to texts'));
     }
 
@@ -134,7 +134,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
     {
         $person = $this->knownPerson();
         $number = $this->phone($person, '555 010 4479');
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
 
         $given = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
 
@@ -149,7 +149,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $person = $this->knownPerson();
         $number = $this->phone($person);
         $this->consent($person, $number);
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
 
         $this->settings->set(TextSettings::CONSENT_WORDING, 'New words of the consent to texts. Reply STOP to end them.');
         $afterChange = $book->findNumber($person);
@@ -222,7 +222,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $ended = (new TextConsent)->newQuery()->whereKey($consent->id)->firstOrFail();
         $this->assertSame(NotificationTextConsentEnding::StopReply, $ended->ending, 'The stop taken in the send was kept.');
         $this->assertNotNull($ended->withdrawn_at);
-        $this->assertNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertNull($this->app->make(TextConsentRepository::class)->standing($person));
         $this->assertSame([['text', 'failed'], ['email', 'sent']], $first, 'The text failed and the notice went by its next channel.');
         $this->assertSame([['email', $this->emailOf($person)]], array_slice($this->carried(), 0, 1));
         $texts = array_filter($this->channelStates($person), static fn (array $state): bool => $state[0] === 'text');

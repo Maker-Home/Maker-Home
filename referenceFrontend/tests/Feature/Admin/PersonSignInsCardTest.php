@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IncludeStatus;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -107,7 +107,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $cards = [];
         foreach ($presses as [$address, $done]) {
             $this->call('DELETE', $address, [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE))
-                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
             $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
             $this->assertStringNotContainsString('data-testid="done"', $html);
             $cards[] = InPlace::part($html, ShowPerson::SIGN_INS);

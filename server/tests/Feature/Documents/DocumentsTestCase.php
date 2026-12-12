@@ -18,7 +18,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
@@ -108,7 +108,7 @@ abstract class DocumentsTestCase extends MembershipsTestCase
      */
     protected function current(Document $document): DocumentVersion
     {
-        return $this->app->make(DocumentBook::class)->current($document);
+        return $this->app->make(DocumentRepository::class)->current($document);
     }
 
     /**

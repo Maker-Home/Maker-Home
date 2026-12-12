@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Membership\ShowChangePlan;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Portal\MembershipChoices;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -30,14 +30,14 @@ final readonly class ShowChangeMembershipPlan
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  The membership's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,

@@ -64,7 +64,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
      *
      * @param  Tool  $tool  The tool the path named.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Tool|Refusal The tool, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for a tool that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @return Tool|Refusal The tool, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for a tool that is retired, or `ageBandUnknown` or `invalidArgument` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
      */
     public function setForTool(Tool $tool, array $lines): Tool|Refusal
     {
@@ -96,7 +96,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
      *
      * @param  Area  $area  The area the path named.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, {@see MOST} at most.
-     * @return Area|Refusal The area, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for an area that is retired, or `ageBandUnknown` or `malformed` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
+     * @return Area|Refusal The area, or a refusal with code `unavailable` while the tables are not there yet, `notFound` for an area that is retired, or `ageBandUnknown` or `invalidArgument` from {@see AgeLineCheck}, naming `ageLines.<its place>.fromAge`.
      */
     public function setForArea(Area $area, array $lines): Area|Refusal
     {

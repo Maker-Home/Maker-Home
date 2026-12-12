@@ -42,7 +42,7 @@ final readonly class SetPurchaseDonation
      * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
      *                                one no longer open; `paymentUnderWay` while a charge for it is not
      *                                settled; `unavailable` where donations are not taken; `unknownReference`
-     *                                for a price that does not fit; `malformed` for an amount left out or
+     *                                for a price that does not fit; `invalidArgument` for an amount left out or
      *                                given against the price, or for a purchase of an item; `currencyRefused` for an amount in another
      *                                currency; `priceUnavailable` where the price cannot be worked out.
      */

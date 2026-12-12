@@ -100,7 +100,7 @@ final readonly class NoShowForms
      */
     public static function noReason(): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**

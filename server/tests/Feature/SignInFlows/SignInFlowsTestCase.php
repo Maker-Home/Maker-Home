@@ -7,7 +7,7 @@ namespace Tests\Feature\SignInFlows;
 use App\Enums\AddressVoucher;
 use App\Enums\CredentialType;
 use App\Services\SignInPages\SignInFlows;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
@@ -51,9 +51,9 @@ abstract class SignInFlowsTestCase extends SecondFactorPagesTestCase
         $store->start();
         $request->setLaravelSession($store);
         if ($key === null) {
-            (new AddressFacts($this->browserAddress))->keepOn($request);
+            (new AddressDetails($this->browserAddress))->keepOn($request);
         } else {
-            (new AddressFacts(self::FRONTEND_CONNECTION, $this->browserAddress, AddressVoucher::FrontendKey, $key))->keepOn($request);
+            (new AddressDetails(self::FRONTEND_CONNECTION, $this->browserAddress, AddressVoucher::FrontendKey, $key))->keepOn($request);
             (new Caller(CredentialType::IntegrationKey, integrationKeyId: $key))->keepOn($request);
         }
         foreach ($attributes as $name => $value) {

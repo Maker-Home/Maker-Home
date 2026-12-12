@@ -47,7 +47,7 @@ final readonly class ListMetrics
      * One page of the metrics.
      *
      * @param  ListMetricsRequest  $request  The keys and the page.
-     * @return MetricList|Refusal A refusal with code `malformed` for a key named twice, or a cursor this
+     * @return MetricList|Refusal A refusal with code `invalidArgument` for a key named twice, or a cursor this
      *                            list did not give.
      *
      * @throws \LogicException When a source gives no value for a metric of the page, which it declares it counts.
@@ -56,7 +56,7 @@ final readonly class ListMetrics
     {
         $keys = $request->metricKeys();
         if ($keys !== null && count($keys) !== count(array_unique($keys))) {
-            return StandardRefusals::malformed(['key' => 'Name each key once.']);
+            return StandardRefusals::invalidArgument(['key' => 'Name each key once.']);
         }
         $page = $request->page();
         $caller = Caller::of($request);

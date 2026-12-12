@@ -11,12 +11,12 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\ExternalTokenInput;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\InQuery;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
-use App\Support\Contract\OutsideTokenInput;
 use App\Support\Contract\PresentedCredentialInput;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\SchemaRegistry;
@@ -62,7 +62,7 @@ use Illuminate\Validation\Rules\Enum;
  * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
  *   referred to wherever an operation takes it.
  * - Secrets: a field the request declares a secret with {@see SecretInput}, or a token an outside system
- *   gave with {@see OutsideTokenInput}, is marked `x-secret`, on the
+ *   gave with {@see ExternalTokenInput}, is marked `x-secret`, on the
  *   field's outermost schema, so a client can keep it out of its traces and logs (docs/design.md LOG-3,
  *   R269). A secret travels in a JSON body and never in a query, and is said once, of a key the rules
  *   declare.
@@ -458,7 +458,7 @@ final readonly class RuleSchemas
 
     /**
      * The fields a form request declares secrets ({@see SecretInput}), tokens an outside system gave
-     * ({@see OutsideTokenInput}) or credentials a reader scanned ({@see PresentedCredentialInput}), by the
+     * ({@see ExternalTokenInput}) or credentials a reader scanned ({@see PresentedCredentialInput}), by the
      * key as the rules write it, in the order declared.
      *
      * @param  class-string<ApiRequest>  $request  The form request.
@@ -471,7 +471,7 @@ final readonly class RuleSchemas
         foreach ($class->getAttributes(SecretInput::class) as $attribute) {
             $fields[] = $attribute->newInstance()->field;
         }
-        foreach ($class->getAttributes(OutsideTokenInput::class) as $attribute) {
+        foreach ($class->getAttributes(ExternalTokenInput::class) as $attribute) {
             $fields[] = $attribute->newInstance()->field;
         }
         foreach ($class->getAttributes(PresentedCredentialInput::class) as $attribute) {

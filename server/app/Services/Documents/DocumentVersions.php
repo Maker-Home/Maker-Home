@@ -28,7 +28,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * document is pending is read as it was: there the audience is the newest version's, each new version carries
  * it on, and every document is listed ({@see DocumentInMenuColumn}). A version keeps its files whole: each names
  * the stored file that holds its bytes, which stays for as long as a version lists it, so a file since replaced
- * or removed is still read through every version that held it. A version is written by the document's own writers, {@see DocumentBook} and
+ * or removed is still read through every version that held it. A version is written by the document's own writers, {@see DocumentRepository} and
  * {@see DocumentFiles}, under the lock on its document that each takes, so two changes at once are numbered one
  * after the other and neither is lost.
  */

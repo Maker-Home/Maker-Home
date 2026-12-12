@@ -9,7 +9,7 @@ use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryHolds;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,13 +26,13 @@ final readonly class ReleaseRecoveryCase
 {
     /**
      * @param  RecoveryHolds  $holds  Releases it.
-     * @param  RecoveryCaseAnswers  $answers  The case as it then stands.
+     * @param  RecoveryCaseResources  $answers  The case as it then stands.
      * @param  ActedByCaller  $actors  Who acts: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a hold keeps the key yet.
      */
     public function __construct(
         private RecoveryHolds $holds,
-        private RecoveryCaseAnswers $answers,
+        private RecoveryCaseResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

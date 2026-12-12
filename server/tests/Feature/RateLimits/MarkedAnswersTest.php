@@ -7,7 +7,7 @@ namespace Tests\Feature\RateLimits;
 use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Http\Middleware\RateLimit;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Http\Request;
@@ -84,7 +84,7 @@ final class MarkedAnswersTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1);
         $path = '/notAnOperation'.bin2hex(random_bytes(4));
         Route::get($path, static function (Request $request): PlainResponse {
-            FailedAnswer::mark($request);
+            FailedResponse::mark($request);
 
             return new PlainResponse('A page.');
         })->middleware([RateLimit::using(RateLimitClass::PublicReading)]);

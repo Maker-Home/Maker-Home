@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\LegacySubscriptions;
 use App\Http\Requests\LegacySubscriptions\EndLegacySubscriptionRequest;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Support\Refusal;
 
 /**
@@ -23,11 +23,11 @@ final readonly class EndLegacySubscription
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Records the end.
-     * @param  LegacySubscriptionAnswers  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $answers  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionAnswers $answers,
+        private LegacySubscriptionResources $answers,
     ) {}
 
     /**

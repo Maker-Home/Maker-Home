@@ -8,8 +8,8 @@ use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Courses\ListCoursesRequest;
 use App\Http\Resources\Courses\CourseList;
-use App\Services\Courses\CourseAnswers;
-use App\Services\Courses\CourseListSight;
+use App\Services\Courses\CourseListVisibility;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -42,15 +42,15 @@ final readonly class ListCourses
 {
     /**
      * @param  Courses  $courses  The courses.
-     * @param  CourseAnswers  $answers  The answer for each.
-     * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
+     * @param  CourseResources  $answers  The answer for each.
+     * @param  CourseListVisibility  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
      * @param  EventCategoryRepository  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
-        private CourseAnswers $answers,
-        private CourseListSight $sight,
+        private CourseResources $answers,
+        private CourseListVisibility $sight,
         private PersonRepository $people,
         private EventCategoryRepository $categories,
     ) {}
@@ -59,7 +59,7 @@ final readonly class ListCourses
      * One page of the courses.
      *
      * @param  ListCoursesRequest  $request  The search, the filters and the page.
-     * @return CourseList|Refusal A refusal with code `malformed` for a cursor this list did not give;
+     * @return CourseList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give;
      *                            `permissionMissing` for a filter on demand from a caller who does not read
      *                            the demand for every course, or for a person other than the caller's own
      *                            from one who does not see the instructors of every course; or

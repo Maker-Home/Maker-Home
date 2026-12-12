@@ -42,7 +42,7 @@ final class FormInputTest extends TestCase
         foreach (['words', 'negative', 'decimal'] as $field) {
             $refused = FormInput::wholeNumber($request, $field, 'How often is a number.');
             $this->assertInstanceOf(ShownRefusal::class, $refused, $field);
-            $this->assertSame('malformed', $refused->code);
+            $this->assertSame('invalidArgument', $refused->code);
             $this->assertSame('How often is a number.', $refused->message);
             $this->assertSame([$field], array_keys($refused->fields), 'The refusal marks the field.');
         }

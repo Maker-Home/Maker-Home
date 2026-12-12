@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\ExpiringSignatureMoments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
@@ -133,7 +133,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $outside = $this->people->person();
         $this->sign($agreement, $holder);
         $this->sign($agreement, $outside);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
 
         $this->runAt($start->addDays(20));
 

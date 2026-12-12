@@ -8,7 +8,7 @@ use App\Http\Requests\Reports\ListSavedViewsRequest;
 use App\Http\Resources\Reports\SavedViewList;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportEngine;
-use App\Services\Reports\SavedViewAnswers;
+use App\Services\Reports\SavedViewResources;
 use App\Services\Reports\SavedViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * people share of each report whose list they could open, by every permission that list's operation asks
  * ({@see ReportEngine::mayOpenList()}), each asked of the permission function under that list's
  * permission; a view its maker does not share is given to nobody else, and one that holds a filter or an
- * order the caller may not use is not given to them ({@see SavedViewAnswers::givenTo()}). A page is
+ * order the caller may not use is not given to them ({@see SavedViewResources::givenTo()}). A page is
  * read on past the views left out until it is full, so no gap tells one is there. Each names its maker
  * whole or not at all, and says whether the caller may change it, as the permission function answers:
  * only its maker may.
@@ -32,20 +32,20 @@ final readonly class ListSavedViews
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The reports whose shared views may be given.
      * @param  ReportEngine  $engine  Whether the caller could open a report's list.
-     * @param  SavedViewAnswers  $answers  Which views the caller may be given, and each as they are given it.
+     * @param  SavedViewResources  $answers  Which views the caller may be given, and each as they are given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
-        private SavedViewAnswers $answers,
+        private SavedViewResources $answers,
     ) {}
 
     /**
      * One page of them.
      *
      * @param  ListSavedViewsRequest  $request  The report, whether the caller's own alone, and the page.
-     * @return SavedViewList|Refusal `malformed` for a cursor this list did not give.
+     * @return SavedViewList|Refusal `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListSavedViewsRequest $request): SavedViewList|Refusal
     {

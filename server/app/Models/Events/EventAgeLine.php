@@ -10,7 +10,7 @@ use App\Enums\Events\AgeLine;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An event's line for one age band (docs/design.md AGE-4), named by the age the band starts at. A band with
- * no line comes alone. Written only through {@see EventBook}.
+ * no line comes alone. Written only through {@see EventRepository}.
  *
  * @property int $id
  * @property string $public_id

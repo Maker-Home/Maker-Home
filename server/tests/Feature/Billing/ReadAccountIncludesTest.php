@@ -84,7 +84,7 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
     {
         $payer = $this->person();
 
-        $this->read($payer, $this->signedIn($payer), 'messages')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
+        $this->read($payer, $this->signedIn($payer), 'messages')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['include']]]);
     }
 
     /**

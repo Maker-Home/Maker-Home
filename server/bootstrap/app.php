@@ -38,16 +38,12 @@
  * up to three tries, when the database stopped it for a deadlock or a serialization failure), unless
  * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
- * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
+ * (App\Support\Api\ResponseWriter). Laravel's own exceptions leave in the same envelope.
  */
 
 declare(strict_types=1);
 
 use App\Http\Middleware\AddServerTiming;
-use App\Http\Middleware\AnswerOrigins;
-use App\Http\Middleware\AnswerPracticeClass;
-use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckInput;
@@ -70,17 +66,21 @@ use App\Http\Middleware\LimitRequestTime;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
+use App\Http\Middleware\RespondToOrigins;
+use App\Http\Middleware\RespondToPracticeClass;
 use App\Http\Middleware\SecureOnConnector;
-use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
+use App\Http\Middleware\SetResponseStatus;
+use App\Http\Middleware\SignIn\RespondInOAuthTerms;
 use App\Http\Middleware\TraceRequest;
 use App\Http\Middleware\WrapInTransaction;
 use App\Support\Api\ApiRouteFiles;
-use App\Support\Api\ExceptionAnswers;
+use App\Support\Api\ExceptionResponses;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Database\TransactionTry;
 use Illuminate\Foundation\Application;
@@ -111,9 +111,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->use([
             AddServerTiming::class,
             SecureOnConnector::class,
-            AnswerInOAuthTerms::class,
+            RespondInOAuthTerms::class,
             TraceRequest::class,
-            AnswerOrigins::class,
+            RespondToOrigins::class,
             LimitRequestTime::class,
             MarkNoStore::class,
             LimitPlainHttp::class,
@@ -133,9 +133,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckRecordPermission::class,
             CheckInput::class,
             ResolveInputIds::class,
-            AnswerPracticeClass::class,
+            RespondToPracticeClass::class,
             WrapInTransaction::class,
-            AnswerUnknownInputIds::class,
+            RefuseUnknownInputIds::class,
         ]);
         $middleware->priority([
             KeepRequestMemo::class,
@@ -156,20 +156,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
             RequireIdempotencyKey::class,
             RequireIfMatch::class,
             ResolveInputIds::class,
-            AnswerPracticeClass::class,
+            RespondToPracticeClass::class,
             KeepIdempotency::class,
             CheckReauthentication::class,
             WrapInTransaction::class,
             KeepsOwnTransactions::class,
-            AnswerUnknownInputIds::class,
+            RefuseUnknownInputIds::class,
             DeclareRefusals::class,
-            AnswerStatus::class,
+            SetResponseStatus::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A failure the transaction step runs its write again after is not reported; its warning says so (API-28).
         $exceptions->dontReportWhen(static fn (Throwable $exception): bool => app(TransactionTry::class)->runsAgainAfter($exception));
-        $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionAnswers::class)->answer($exception, $request));
+        $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionResponses::class)->answer($exception, $request));
     })
     ->create();
 

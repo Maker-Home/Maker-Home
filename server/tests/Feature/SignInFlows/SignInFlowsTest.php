@@ -16,7 +16,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\LinkOpened;
 use App\Support\SignInPages\LinkPresses;
 use App\Support\SignInPages\OpenedLink;
@@ -183,7 +183,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertInstanceOf(LinkOpened::class, $opened);
         $this->assertSame(LinkType::Reset, $opened->type);
         $this->assertSame(SignInPagesAddresses::NEW_PASSWORD, $opened->next);
-        $this->assertInstanceOf(LinkFacts::class, $facts);
+        $this->assertInstanceOf(LinkDetails::class, $facts);
         $this->assertSame($person->display_name, $facts->name);
         $this->assertSame($this->addressOf($person), $facts->signInAddress);
         $this->assertNull($facts->replaces);
@@ -207,7 +207,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->finish($request);
         $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::SignIn);
 
-        $this->assertInstanceOf(LinkFacts::class, $facts);
+        $this->assertInstanceOf(LinkDetails::class, $facts);
         $this->assertSame($signedIn->display_name, $facts->replaces);
     }
 
@@ -246,7 +246,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $outcome = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password');
 
         $this->assertInstanceOf(Refusal::class, $short);
-        $this->assertSame(RefusalCode::Malformed, $short->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $short->code);
         $this->assertArrayHasKey('password', $short->fields);
         $this->assertInstanceOf(SignInOutcome::class, $outcome);
         $this->assertSame(FrontendSignInState::SignedIn, $outcome->state);

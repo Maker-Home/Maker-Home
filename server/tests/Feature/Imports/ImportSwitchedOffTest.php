@@ -214,7 +214,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $later = $this->actors->actingAs($import, fn (): mixed => DB::transaction(fn (): mixed => $memberships->endFromImport($imported, $this->day(-1))));
 
         $this->assertInstanceOf(Refusal::class, $today);
-        $this->assertSame(RefusalCode::Malformed, $today->code, 'The import ends a membership on a day before today.');
+        $this->assertSame(RefusalCode::InvalidArgument, $today->code, 'The import ends a membership on a day before today.');
         $this->assertInstanceOf(Refusal::class, $billedHere);
         $this->assertSame(RefusalCode::InChargeElsewhere, $billedHere->code);
         $this->assertInstanceOf(Membership::class, $ended);

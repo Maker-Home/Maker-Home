@@ -10,9 +10,9 @@ use App\Http\Requests\ClassRequests\SendClassRequestMessageRequest;
 use App\Http\Resources\ClassRequests\ClassRequestMessage as MessageAnswer;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequestMessage;
-use App\Services\ClassRequests\ClassRequestMessageAnswers;
+use App\Services\ClassRequests\ClassRequestAuthorization;
+use App\Services\ClassRequests\ClassRequestMessageResources;
 use App\Services\ClassRequests\ClassRequestMessages;
-use App\Services\ClassRequests\ClassRequestReach;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -31,15 +31,15 @@ final readonly class SendClassRequestMessage
 {
     /**
      * @param  ClassRequestMessages  $messages  Writes it.
-     * @param  ClassRequestMessageAnswers  $answers  The answer.
+     * @param  ClassRequestMessageResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who writes it: the caller's person, or an integration key.
-     * @param  ClassRequestReach  $reach  Whether the caller manages every request or those of some areas.
+     * @param  ClassRequestAuthorization  $reach  Whether the caller manages every request or those of some areas.
      */
     public function __construct(
         private ClassRequestMessages $messages,
-        private ClassRequestMessageAnswers $answers,
+        private ClassRequestMessageResources $answers,
         private ActedByCaller $actors,
-        private ClassRequestReach $reach,
+        private ClassRequestAuthorization $reach,
     ) {}
 
     /**

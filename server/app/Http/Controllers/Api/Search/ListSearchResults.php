@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Search;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Requests\Search\ListSearchResultsRequest;
 use App\Http\Resources\Search\SearchResultList;
-use App\Services\Search\SearchAnswers;
+use App\Services\Search\SearchResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -25,16 +25,16 @@ use App\Support\Refusal;
 final readonly class ListSearchResults
 {
     /**
-     * @param  SearchAnswers  $search  Answers the search.
+     * @param  SearchResources  $search  Answers the search.
      */
-    public function __construct(private SearchAnswers $search) {}
+    public function __construct(private SearchResources $search) {}
 
     /**
      * One page of the group's lines.
      *
      * @param  ListSearchResultsRequest  $request  The words and the page.
      * @param  SearchGroup  $searchGroupKey  The group the path names.
-     * @return SearchResultList|Refusal `malformed` for a cursor not given for this group and these words, `unavailable` when search is not set up or the engine cannot answer now.
+     * @return SearchResultList|Refusal `invalidArgument` for a cursor not given for this group and these words, `unavailable` when search is not set up or the engine cannot answer now.
      */
     public function __invoke(ListSearchResultsRequest $request, SearchGroup $searchGroupKey): SearchResultList|Refusal
     {

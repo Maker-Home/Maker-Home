@@ -26,10 +26,10 @@ use Illuminate\Http\Request;
  * Where a result stands among its group's lines of a search (docs/design.md ADM-1, ADM-14), so that a
  * record's page opened from a search steps to the result before it and the result after it.
  *
- * The caller's list is exactly the lines {@see SearchAnswers::lines()} would give them, read to the
+ * The caller's list is exactly the lines {@see SearchResources::lines()} would give them, read to the
  * deepest a search reaches: the group is asked only where its source makes an ask for this caller and a
  * personal token its person narrowed was given the group's area (API-18), the engine is asked once for
- * the best {@see SearchAnswers::DEEPEST} documents, and every document found goes through the group's
+ * the best {@see SearchResources::DEEPEST} documents, and every document found goes through the group's
  * final check in one read, in the engine's order. A place is a place among those lines and never in the
  * engine's order, so a document the check drops leaves no gap, and the neighbors never tell that a
  * record the caller may not be given was passed over.
@@ -66,7 +66,7 @@ final readonly class SearchNeighbors
      * @param  SearchGroup  $group  The group.
      * @param  string  $words  The words typed, checked by the form request.
      * @param  PublicId  $resultId  The record the result names.
-     * @param  int  $at  The place its link carried, from 1 to {@see SearchAnswers::DEEPEST}.
+     * @param  int  $at  The place its link carried, from 1 to {@see SearchResources::DEEPEST}.
      * @return Neighbors<ListNeighbor>|Refusal A refusal with code `permissionMissing`, naming the group's
      *                                         every-record key, where the group is not asked for this
      *                                         caller; `notFound` for a group with no source; where the
@@ -89,8 +89,8 @@ final readonly class SearchNeighbors
             return RecordPermissions::notPermitted($request, $source->permissions()[0]);
         }
         $asks = [];
-        for ($offset = 0; $offset < SearchAnswers::DEEPEST; $offset += SearchQuery::MOST_LIMIT) {
-            $ask = $source->getQuery($caller, $words, min(SearchQuery::MOST_LIMIT, SearchAnswers::DEEPEST - $offset), $offset);
+        for ($offset = 0; $offset < SearchResources::DEEPEST; $offset += SearchQuery::MOST_LIMIT) {
+            $ask = $source->getQuery($caller, $words, min(SearchQuery::MOST_LIMIT, SearchResources::DEEPEST - $offset), $offset);
             if ($ask === null) {
                 return RecordPermissions::notPermitted($request, $source->permissions()[0]);
             }
@@ -166,6 +166,6 @@ final readonly class SearchNeighbors
      */
     private static function notWorking(): Refusal
     {
-        return new Refusal(RefusalCode::Unavailable, SearchAnswers::NOT_WORKING, 'The search engine could not answer now; try again shortly.');
+        return new Refusal(RefusalCode::Unavailable, SearchResources::NOT_WORKING, 'The search engine could not answer now; try again shortly.');
     }
 }

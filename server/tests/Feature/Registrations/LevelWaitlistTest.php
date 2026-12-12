@@ -9,7 +9,7 @@ use App\Models\Events\Event;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\WaitlistSettings;
@@ -30,7 +30,7 @@ final class LevelWaitlistTest extends EventWalkInsTestCase
 {
     public function test_an_event_limits_its_seats_by_its_own_number_or_by_its_levels_never_both(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $levels = $this->leveledEvent([['Regular', 2000, 3000, null, 3], ['VIP', 2000, 3000, 2500, 1]]);
         $this->callOperation('GET', '/api/v1/events/'.$levels->public_id)->assertStatus(200)->assertJsonPath('seats.limit', 4);
 
@@ -54,7 +54,7 @@ final class LevelWaitlistTest extends EventWalkInsTestCase
         [, $first] = $this->signedIn(person: $this->member());
         [, $second] = $this->signedIn(person: $this->member());
 
-        $this->join($event, [], $first)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
+        $this->join($event, [], $first)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
         $this->join($event, ['pricingLevelId' => $ids['Regular']], $first)->assertStatus(409)->assertJsonPath('error.code', 'eventNotFull');
         $place = $this->join($event, ['pricingLevelId' => $ids['VIP']], $first)->assertStatus(201)
             ->assertJsonPath('pricingLevel', ['id' => $ids['VIP'], 'name' => 'VIP'])->assertJsonPath('position', 1);

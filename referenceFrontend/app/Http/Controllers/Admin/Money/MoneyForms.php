@@ -128,6 +128,6 @@ final readonly class MoneyForms
      */
     public function notSent(Request $request, string $form, string $backTo, array $fields): RedirectResponse
     {
-        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, self::NOT_SENT, $fields), $form, $backTo);
+        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, self::NOT_SENT, $fields), $form, $backTo);
     }
 }

@@ -33,7 +33,7 @@ use App\Support\Items\ItemTaken;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\RecurringItemFixture;
@@ -59,12 +59,12 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $before = DB::table('items')->count();
 
         $this->callOperation('POST', '/api/v1/items', [...$base, 'donation' => true, 'numbered' => true], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
         $this->callOperation('POST', '/api/v1/items', [...$base, 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'once', 'price' => 500], ['term' => 'monthly', 'price' => 500]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'An item with numbered units is offered by the month or by the year.')
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.message', 'An item with numbered units is offered by the month or by the year.')
             ->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('POST', '/api/v1/items', [...$base, 'prices' => [['term' => 'monthly', 'price' => null]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('POST', '/api/v1/items', [...$base, 'description' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
         $this->assertSame($before, DB::table('items')->count(), 'Nothing refused is made.');
 
@@ -86,9 +86,9 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $tote = '/api/v1/items/'.$this->items->item(monthly: 600)->public_id;
         $this->callOperationFromRead('PATCH', $tote, ['prices' => [['term' => 'once', 'price' => 500]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperationFromRead('PATCH', $tote, ['prices' => [['term' => 'monthly', 'price' => null]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('GET', $tote, headers: $as)->assertJsonPath('prices.0.price.amount', 600)->assertJsonPath('donation', false);
     }
 
@@ -126,8 +126,8 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $path = '/api/v1/people/'.$giver->public_id.'/recurringItems/take';
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'give-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
-        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $set->public_id, 'amount' => 900], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
+        $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $set->public_id, 'amount' => 900], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
         $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id, 'amount' => 0], $as), $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['amount']]]);
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $giver->id)->count(), 'Nothing refused is raised.');
 
@@ -157,7 +157,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $this->assertSame([$today, $whole->lastDay], [$period->starts_on, $period->ends_on], 'The first month is charged whole from the day it is given.');
         $this->assertSame(InvoiceLineType::Donation, $this->stored(InvoiceLine::class)->whereKey($period->invoice_line_id)->sole()->type);
 
-        $next = MembershipFacts::addDays($whole->lastDay, 1);
+        $next = MembershipDetails::addDays($whole->lastDay, 1);
         $this->assertTrue((new BillingDay($today))->isOn($next), 'It falls due again on the day it was given.');
         $dues = $this->app->make(RecurringItemDues::class);
         $this->assertNotContains($giver->public_id, $dues->listPayersDue($today, MembershipBiller::Here));
@@ -199,7 +199,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
         $line = $this->linesOf($invoice)[0];
 
-        $this->travelTo(CarbonImmutable::parse(MembershipFacts::addDays($next, $view->facts->graceDays + 1).' 12:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($next, $view->facts->graceDays + 1).' 12:00:00', 'UTC'));
         $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($this->fixture->day(0)));
         $this->actors->actingAs(FakeActorContext::job(VoidEndedTerms::key()), fn (): mixed => $this->app->call([new VoidEndedTerms, 'handle']));
 

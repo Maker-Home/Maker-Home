@@ -26,7 +26,7 @@ use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +50,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         $this->runBilling($member, $first);
         $second = $this->nextDue($tote);
 
-        $ahead = MembershipFacts::addDays($second, -5);
+        $ahead = MembershipDetails::addDays($second, -5);
         $this->travelTo(CarbonImmutable::parse($ahead.' 12:00:00', 'UTC'));
         $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $ahead)->standing, 'The membership has lapsed before the second day due.');
         $this->announce();
@@ -111,7 +111,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         }
 
         $grace = $this->app->make(RecurringItemReader::class)->view($tote)->facts->graceDays;
-        $after = MembershipFacts::addDays($next, $grace + 1);
+        $after = MembershipDetails::addDays($next, $grace + 1);
         $this->travelTo(CarbonImmutable::parse($after.' 12:00:00', 'UTC'));
 
         $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $after)->standing);

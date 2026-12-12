@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Registrations\WaitlistsReader;
 use App\Http\Controllers\Public\Events\WaitlistWords;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -74,7 +74,7 @@ final class WaitlistsTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
 
         $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();

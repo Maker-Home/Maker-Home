@@ -38,7 +38,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\EndedMembershipColumn;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipInvitations;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\People\PersonRecordService;
 use App\Support\ActedBy;
@@ -122,7 +122,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->assertSame([$unused, $credit->id, PaymentReportsRefundState::Ordered, $own['person']->id, $own['person']->id], [$order->amount, $order->credit_id, $order->state, $order->ordered_by_person_id, $order->confirmed_by_person_id], 'One refund of the credit, ordered and confirmed in the person\'s own name.');
         $invitation = $this->stored(MembershipInvitation::class)->where('public_id', $invited['id'])->sole();
         $this->assertSame([$own['membership']->id, $own['person']->id], [$invitation->ended_membership_id, $invitation->person_id]);
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $midnight = $this->app->make(MembershipDays::class)->startOf($own['today']);
         $before = $standings->getStatusAt($own['person'], $midnight->modify('-1 second'));
         $after = $standings->getStatusAt($own['person'], $midnight);
@@ -167,7 +167,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', 0)
             ->assertJsonPath('ownMembership.creditAmount.amount', $unused);
 
-        $this->accept($invited, 1)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.refundAmount', 'The refund is now $0.00. Review it again.');
+        $this->accept($invited, 1)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.refundAmount', 'The refund is now $0.00. Review it again.');
         $this->assertNull($this->stored(Membership::class)->whereKey($own['membership']->id)->value('ends_on'), 'Nothing is written.');
         $this->accept($invited, 0)->assertStatus(200)->assertJsonPath('ownMembership.refundAmount.amount', 0);
 
@@ -337,7 +337,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $now = $this->unusedOf([...$own, 'today' => MembershipTermDays::after($own['today'], 1)], 2500, 0);
         $this->assertNotSame($shown, $now);
 
-        $this->accept($invited, $shown)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->accept($invited, $shown)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.refundAmount', 'The refund is now '.LedgerAmounts::words(new Money($now, self::CURRENCY)).'. Review it again.');
         $this->assertNothingWritten($own, $invited);
         $this->accept($invited, $now)->assertStatus(200);

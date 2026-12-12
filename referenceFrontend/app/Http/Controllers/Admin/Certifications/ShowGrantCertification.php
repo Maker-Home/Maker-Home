@@ -9,7 +9,7 @@ use App\ApiClient\Certification;
 use App\ApiClient\PersonRequirement;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
@@ -62,7 +62,7 @@ final readonly class ShowGrantCertification
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The certifications' refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Session  $session  What the last sending of the form left.
@@ -71,7 +71,7 @@ final readonly class ShowGrantCertification
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

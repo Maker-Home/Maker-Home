@@ -107,7 +107,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->giveMonths($membership, 1, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->freshKeyForEachWrite = true;
         foreach ([['months' => 0, 'reason' => self::REASON], ['months' => 13, 'reason' => self::REASON], ['months' => '2', 'reason' => self::REASON], ['months' => 2, 'reason' => ' '], ['months' => 2, 'reason' => str_repeat('a', 501)], ['months' => 2], ['months' => 2, 'reason' => self::REASON, 'other' => 1]] as $body) {
-            $this->callOperation('POST', $this->path($membership), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('POST', $this->path($membership), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->callOperation('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/freeMonthGrants', ['months' => 1, 'reason' => self::REASON], $as)->assertStatus(404);
 

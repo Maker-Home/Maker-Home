@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\RegistrationNotices;
@@ -67,7 +67,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
     public function test_a_later_class_that_starts_without_the_certification_held_is_an_item_until_its_registration_is_canceled(): void
     {
         [, , $later, $member, $resting] = $this->resting();
-        $first = $this->app->make(EventBook::class)->meetingsOf([$later])[$later->id][0];
+        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
 
@@ -85,7 +85,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $later = $this->classOf($this->course(requires: $safety), 10);
         $member = $this->member();
         $registration = $this->registrations->byAdmin($later, $member, $this->people->withSignIn());
-        $first = $this->app->make(EventBook::class)->meetingsOf([$later])[$later->id][0];
+        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
 
@@ -98,7 +98,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         [$safety, $earlier, $later, $member, $resting] = $this->resting();
         [, $as] = $this->signedIn(person: $member);
         $seat = $this->registrationOf($earlier, $member);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $days = $this->app->make(MembershipDays::class);
         $ends = $book->meetingsOf([$earlier])[$earlier->id][0]->ends_at;
 
@@ -143,7 +143,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
     public function test_an_item_is_made_at_once_when_the_earlier_class_is_canceled_or_moved_past_the_later_one_and_the_later_registration_stands(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         foreach (['canceled', 'moved'] as $what) {
             [, $earlier, $later, , $resting] = $this->resting();
             if ($what === 'canceled') {
@@ -170,7 +170,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
         $resting = $this->registrationOf($later, $member);
         $this->submit($earlier, [$seat]);
-        $first = $this->app->make(EventBook::class)->meetingsOf([$later])[$later->id][0];
+        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
         $this->assertNull($this->item($resting), 'It was held when the class started.');

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Portal\PlanPeoplePages;
 use Tests\Support\InPlace;
@@ -54,7 +54,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/sendSetUpLink', 200, $family);
 
         $this->call('POST', '/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(PlanPeoplePages::PART, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, $family);
         $this->api->answer('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
         $html = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP, InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();

@@ -8,13 +8,13 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Http\Middleware\MarkCacheControl;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Face;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\View\Factory;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * never read from what the browser sends, so the page the link opens, which may be in another tab, finds
  * it the same way. A reauthentication nothing of the person's waits for is sent no link.
  */
-#[AnswersWith(PageReason::ConfirmItIsYou)]
+#[RespondsWith(PageReason::ConfirmItIsYou)]
 final readonly class RequestReauthenticationLink
 {
     /** The field the dialog sends the reauthentication's id in. */
@@ -85,6 +85,6 @@ final readonly class RequestReauthenticationLink
      */
     private function refused(Face $face, ShownRefusal $refusal): Response
     {
-        return new Response($this->views->make('confirmLink.refused', ['face' => $face, 'refusal' => $refusal])->render(), AdminAnswers::statusOf($refusal), MarkCacheControl::forFace($face));
+        return new Response($this->views->make('confirmLink.refused', ['face' => $face, 'refusal' => $refusal])->render(), AdminResponses::statusOf($refusal), MarkCacheControl::forFace($face));
     }
 }

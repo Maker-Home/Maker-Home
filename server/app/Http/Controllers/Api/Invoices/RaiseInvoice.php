@@ -16,7 +16,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\CreditFirstCharges;
 use App\Support\Api\Caller;
@@ -51,7 +51,7 @@ final readonly class RaiseInvoice
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PriceQuotes  $quotes  Prices its lines.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
-     * @param  PayerSight  $sight  Whether the caller may be given the payer's money.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the payer's money.
      * @param  ActedByCaller  $actors  Who raises it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  CreditFirstCharges  $credits  What of the payer's credit would come off paying it now, for the answer.
@@ -61,7 +61,7 @@ final readonly class RaiseInvoice
         private LedgerReader $reader,
         private PriceQuotes $quotes,
         private MembershipDays $days,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private CreditFirstCharges $credits,

@@ -99,7 +99,7 @@ final readonly class EventPictureInput
     {
         $words = $this->notArrived ?? ($this->bytes !== '' && $this->remove ? EventWords::PICTURE_OR_REMOVE : null);
 
-        return $words === null ? null : new Refusal(new RefusalError(RefusalCode::Malformed->value, $words, 'The frontend did not send the form: its picture did not arrive, or a picture was chosen and its removal ticked.',
+        return $words === null ? null : new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, $words, 'The frontend did not send the form: its picture did not arrive, or a picture was chosen and its removal ticked.',
             [self::FILE_FIELD => $words], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
@@ -189,7 +189,7 @@ final readonly class EventPictureInput
      */
     public static function chosenAgain(): ShownRefusal
     {
-        return new ShownRefusal(RefusalCode::Malformed->value, EventWords::PICTURE_AGAIN, [self::FILE_FIELD => EventWords::PICTURE_AGAIN]);
+        return new ShownRefusal(RefusalCode::InvalidArgument->value, EventWords::PICTURE_AGAIN, [self::FILE_FIELD => EventWords::PICTURE_AGAIN]);
     }
 
     /**

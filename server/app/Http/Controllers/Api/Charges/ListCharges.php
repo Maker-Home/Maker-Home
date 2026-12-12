@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Charges;
 
 use App\Http\Requests\Charges\ListChargesRequest;
 use App\Http\Resources\Payments\PaymentsCharge;
-use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerListVisibility;
 use App\Services\Payments\ChargeList;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
@@ -20,19 +20,19 @@ use App\Support\Refusal;
  * names them whole, so the list is refused to a caller who may not see the money and the name of
  * everyone, naming the permission that would show the first it lacks (R129), and the refusal is counted
  * as a security event once the operation's transaction has ended (SEC-10, SEC-28): the one answer
- * {@see PayerListSight} gives it and a record's place in it alike.
+ * {@see PayerListVisibility} gives it and a record's place in it alike.
  */
 final readonly class ListCharges
 {
     /**
      * @param  ChargeList  $charges  The charges.
      * @param  PaymentsReader  $reader  A charge as read.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's charges.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's charges.
      */
     public function __construct(
         private ChargeList $charges,
         private PaymentsReader $reader,
-        private PayerListSight $sight,
+        private PayerListVisibility $sight,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class ListCharges
      * @return Page<PaymentsCharge>|Refusal A refusal with code `permissionMissing` for a caller who may not
      *                                      see the money and the name of every payer,
      *                                      `secondFactorNeeded` where only their roles would let them and
-     *                                      those powers are not live, or `malformed` for a cursor this list
+     *                                      those powers are not live, or `invalidArgument` for a cursor this list
      *                                      did not give.
      */
     public function __invoke(ListChargesRequest $request): Page|Refusal

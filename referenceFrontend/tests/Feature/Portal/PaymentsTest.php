@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Payments\PayWithSavedMethod;
 use App\Http\Controllers\Portal\Payments\ShowCharge;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
@@ -536,7 +536,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->answer('DELETE', $this->person().'/paymentMethods/'.$this->methodId, 204, null);
 
         $this->call('DELETE', '/portal/payments/methods/'.$this->methodId, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPayments::METHOD, url('/portal/payments')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/payments');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/payments');
         $this->scriptPage(false);
         $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::METHOD))->assertOk()->getContent();
 

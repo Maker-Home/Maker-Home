@@ -15,7 +15,7 @@ use App\Jobs\Registrations\SendWaitlistNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventTermsReader;
 use App\Services\Events\WaitlistModes;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -24,7 +24,7 @@ use App\Services\Purchases\Purchases;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -53,7 +53,7 @@ final readonly class Waitlists
      * @param  RegistrationChecks  $checks  The checks of joining, as registering asks them.
      * @param  WaitlistReader  $reader  Where each place stands.
      * @param  SeatsTaken  $seats  The seats taken but the waitlist's.
-     * @param  EventBook  $events  An event's meetings.
+     * @param  EventRepository  $events  An event's meetings.
      * @param  EventTermsReader  $terms  When registration closes.
      * @param  Purchases  $purchases  The keyed digest of a caller's address.
      * @param  HookAnnouncer  $hooks  Announces a seat offered.
@@ -71,7 +71,7 @@ final readonly class Waitlists
         private RegistrationChecks $checks,
         private WaitlistReader $reader,
         private SeatsTaken $seats,
-        private EventBook $events,
+        private EventRepository $events,
         private EventTermsReader $terms,
         private Purchases $purchases,
         private HookAnnouncer $hooks,
@@ -98,7 +98,7 @@ final readonly class Waitlists
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      * @param  ?string  $levelId  The pricing level waited for, where the event limits its seats by its levels (EVT-31); null otherwise.
-     * @return EventWaitlistEntry|Refusal A refusal: `malformed` naming `pricingLevelId` where the event waits
+     * @return EventWaitlistEntry|Refusal A refusal: `invalidArgument` naming `pricingLevelId` where the event waits
      *                                    by level and none is named; `unknownReference` naming it for a level
      *                                    it does not offer; `eventNotFull` for a level with no number; what
      *                                    {@see RegistrationChecks::joinRefusal()} refuses, `emailRefused`
@@ -112,7 +112,7 @@ final readonly class Waitlists
         $level = null;
         if ($rules->limitedByLevels()) {
             if ($levelId === null) {
-                return StandardRefusals::malformed(['pricingLevelId' => 'Choose the option to wait for.'], 'The event waits by pricing level, and none was named.');
+                return StandardRefusals::invalidArgument(['pricingLevelId' => 'Choose the option to wait for.'], 'The event waits by pricing level, and none was named.');
             }
             $level = $rules->level($levelId);
             if ($level === null || $level->retired) {
@@ -141,9 +141,9 @@ final readonly class Waitlists
      * @param  ?string  $address  The address typed, in lower case; null for a person.
      * @param  int  $quantity  The seats wanted.
      * @param  string  $callerAddress  The caller's address.
-     * @param  ?PricingLevelFacts  $level  The level waited for; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level waited for; null for the event's one list.
      */
-    private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress, ?PricingLevelFacts $level): EventWaitlistEntry|Refusal
+    private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress, ?PricingLevelDetails $level): EventWaitlistEntry|Refusal
     {
         try {
             return $this->connections->connection()->transaction(function () use ($event, $person, $address, $quantity, $callerAddress, $level): EventWaitlistEntry|Refusal {
@@ -300,11 +300,11 @@ final readonly class Waitlists
      * Offer the seats free on one list: the event's, or one pricing level's (EVT-31).
      *
      * @param  Event  $event  The event, locked.
-     * @param  ?PricingLevelFacts  $level  The level whose list is offered; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list is offered; null for the event's one list.
      * @param  ?EventWaitlistEntry  $after  The place the walk starts after; null for the top.
      * @return int How many places were offered a seat.
      */
-    private function offerIn(Event $event, ?PricingLevelFacts $level, ?EventWaitlistEntry $after): int
+    private function offerIn(Event $event, ?PricingLevelDetails $level, ?EventWaitlistEntry $after): int
     {
         $limit = $level === null ? $this->events->rulesOf($event)->seats : $level->limit;
         if ($limit === null || $this->modes->of($event) === WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
@@ -348,10 +348,10 @@ final readonly class Waitlists
      * live offers that are not shared.
      *
      * @param  Event  $event  The event, locked.
-     * @param  ?PricingLevelFacts  $level  The level whose list it is; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list it is; null for the event's one list.
      * @param  int  $limit  The list's limit: the event's, or the level's number.
      */
-    private function freeForOffers(Event $event, ?PricingLevelFacts $level, int $limit): int
+    private function freeForOffers(Event $event, ?PricingLevelDetails $level, int $limit): int
     {
         if ($level === null) {
             return $limit - ($this->seats->without([RegistrationChecks::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->reader->offeredSeats($event);
@@ -457,10 +457,10 @@ final readonly class Waitlists
      * Tell one list of a seat open: the event's, or one pricing level's.
      *
      * @param  Event  $event  The event, locked.
-     * @param  ?PricingLevelFacts  $level  The level whose list is told; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list is told; null for the event's one list.
      * @return int How many places were told.
      */
-    private function tellIn(Event $event, ?PricingLevelFacts $level): int
+    private function tellIn(Event $event, ?PricingLevelDetails $level): int
     {
         $free = $this->openings->free($event, $level);
         if ($free === null || $free <= 0 || $this->modes->of($event) !== WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
@@ -518,9 +518,9 @@ final readonly class Waitlists
      * Clear the marks of being told of a seat open, of every place not ended on one list of an event.
      *
      * @param  Event  $event  The event, locked.
-     * @param  ?PricingLevelFacts  $level  The level whose list it is; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list it is; null for the event's one list.
      */
-    private function clearTold(Event $event, ?PricingLevelFacts $level = null): void
+    private function clearTold(Event $event, ?PricingLevelDetails $level = null): void
     {
         foreach (EventWaitlistEntry::query()->where('event_id', $event->id)->where('pricing_level_id', $level?->key)->whereNull('ended_at')->whereNotNull('opening_told_at')->orderBy('id')->lockForUpdate()->get() as $entry) {
             $entry->opening_told_at = null;

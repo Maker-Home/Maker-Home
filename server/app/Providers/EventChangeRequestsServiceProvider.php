@@ -14,17 +14,17 @@ use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequ
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
 use App\Services\EventChangeRequests\ClassSignUps;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequestNotices;
 use App\Services\EventChangeRequests\EventChangeRequestPathResolver;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventChangeRequests\EventChangeRequestReferenceHolder;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
-use App\Services\EventChangeRequests\EventChangeRequestSight;
+use App\Services\EventChangeRequests\EventChangeRequestVisibility;
 use App\Services\EventChangeRequests\InstructorRequestsTaskList;
 use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Support\Api\Caller;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
@@ -51,12 +51,12 @@ final class EventChangeRequestsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ClassChangedByInstructorNotice::class);
         $this->app->singleton(ClassSignUps::class);
-        $this->app->singleton(EventChangeRequestAnswers::class);
+        $this->app->singleton(EventChangeRequestResources::class);
         $this->app->singleton(EventChangeRequestNotices::class);
         $this->app->singleton(EventChangeRequestPathResolver::class);
         $this->app->singleton(EventChangeRequestReader::class);
         $this->app->singleton(EventChangeRequestReferenceHolder::class);
-        $this->app->singleton(EventChangeRequestSight::class);
+        $this->app->singleton(EventChangeRequestVisibility::class);
         $this->app->singleton(EventChangeRequests::class);
         $this->app->singleton(InstructorRequestsTaskList::class);
         $this->app->singleton(PendingChangeRequests::class);
@@ -68,7 +68,7 @@ final class EventChangeRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('eventChangeRequestId', fn (): PathRecordResolver => $this->app->make(EventChangeRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('eventChangeRequestId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer => $this->app->make(EventChangeRequestAnswers::class)->read($request, $caller)));
+        $this->app->make(PathRecords::class)->registerResource('eventChangeRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer => $this->app->make(EventChangeRequestResources::class)->read($request, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventChangeRequestReferenceHolder::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorRequests, 'Requests from instructors', [TaskListKey::InstructorRequests->startingRole()], fn (): TaskListReader => $this->app->make(InstructorRequestsTaskList::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);

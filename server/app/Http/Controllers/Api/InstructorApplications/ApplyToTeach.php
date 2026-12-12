@@ -8,7 +8,7 @@ use App\Http\Requests\InstructorApplications\ApplyToTeachRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
 use App\Services\Events\EventAudiences;
-use App\Services\InstructorApplications\InstructorApplicationAnswers;
+use App\Services\InstructorApplications\InstructorApplicationResources;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -24,12 +24,12 @@ final readonly class ApplyToTeach
 {
     /**
      * @param  InstructorApplications  $applications  Makes the application.
-     * @param  InstructorApplicationAnswers  $answers  The answer.
+     * @param  InstructorApplicationResources  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private EventAudiences $audiences,
     ) {}
 

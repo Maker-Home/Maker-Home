@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Badge;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalRefusals;
@@ -91,6 +91,6 @@ final readonly class ShowEnrollment
     {
         $shown = $this->refusals->forPerson($refusal, $operationId);
 
-        return new JsonResponse(['refused' => $shown->code, 'message' => $shown->message], AdminAnswers::statusOf($shown), ['Cache-Control' => 'no-store']);
+        return new JsonResponse(['refused' => $shown->code, 'message' => $shown->message], AdminResponses::statusOf($shown), ['Cache-Control' => 'no-store']);
     }
 }

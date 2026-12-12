@@ -18,7 +18,7 @@ use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Services\Reports\Lists\PeopleListReport;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -267,19 +267,19 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
     /**
      * The days of a span on which a membership's own standing became lapsed, as the clock announces it.
      *
-     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  MembershipDetails  $facts  The membership's facts.
      * @param  string  $from  The span's first day, `Y-m-d`.
      * @param  string  $to  Its last day, `Y-m-d`.
      * @return list<string>
      */
-    private static function lapsesIn(MembershipFacts $facts, string $from, string $to): array
+    private static function lapsesIn(MembershipDetails $facts, string $from, string $to): array
     {
         $days = [];
         foreach ($facts->boundaryDays() as $day) {
             if ($day < $from || $day > $to) {
                 continue;
             }
-            if (MembershipAnnouncements::transition($facts->standingOn(MembershipFacts::addDays($day, -1), false), $facts->standingOn($day, false)) === HookName::MembershipLapsed) {
+            if (MembershipAnnouncements::transition($facts->standingOn(MembershipDetails::addDays($day, -1), false), $facts->standingOn($day, false)) === HookName::MembershipLapsed) {
                 $days[] = $day;
             }
         }

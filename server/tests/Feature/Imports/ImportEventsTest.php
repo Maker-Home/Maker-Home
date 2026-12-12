@@ -36,8 +36,8 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\Courses\CourseInstructors;
 use App\Services\EventCategories\EventCategories;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Imports\EventImport;
 use App\Services\Imports\ImportComparison;
 use App\Services\Imports\ImportEngine;
@@ -423,7 +423,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
         $this->importFrom($source);
         $event = $this->broughtEvent($source, 'ev-1');
-        $set = $this->app->make(EventBook::class)->change($event, new EventInput(['whoCanCome'], audience: EventAudience::Everyone, ageLines: [['fromAge' => 16, 'line' => AgeLine::WithGuardian]]));
+        $set = $this->app->make(EventRepository::class)->change($event, new EventInput(['whoCanCome'], audience: EventAudience::Everyone, ageLines: [['fromAge' => 16, 'line' => AgeLine::WithGuardian]]));
         $this->assertInstanceOf(Event::class, $set);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [ImportFields::AUDIENCE => ImportFields::AUDIENCE_MEMBERS]));
@@ -489,7 +489,7 @@ final class ImportEventsTest extends ImportsTestCase
     {
         $this->expectException(\LogicException::class);
 
-        $this->app->make(EventBook::class)->bring(new EventInput(['title'], title: 'Sample Event'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), [new MeetingInput(null, $this->moment(3), $this->moment(3)->addHour())], true);
+        $this->app->make(EventRepository::class)->bring(new EventInput(['title'], title: 'Sample Event'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), [new MeetingInput(null, $this->moment(3), $this->moment(3)->addHour())], true);
     }
 
     public function test_while_a_link_cannot_name_an_event_a_run_reads_none(): void
@@ -525,7 +525,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertSame([$course->id, null, null, null], [$event->course_id, $event->title, $event->description, $event->note], 'A class of the course, with no text of its own.');
         $this->assertNotNull($event->published_at);
         $this->assertFalse($this->stored(EventPicture::class)->where('event_id', $event->id)->exists(), 'No picture of its own.');
-        $rules = $this->app->make(EventBook::class)->rulesOf($event);
+        $rules = $this->app->make(EventRepository::class)->rulesOf($event);
         $this->assertSame([$course->name, 1500, 2500, 12], [$rules->title, $rules->first()->memberPrice?->amount, $rules->first()->nonmemberPrice?->amount, $rules->seats], 'Its course\'s name, prices and seats.');
         $this->assertSame([$host->id], $this->instructorKeys($event));
         $this->assertSame([], $this->categoryNames($event), 'The tags bring no category.');
@@ -546,7 +546,7 @@ final class ImportEventsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $event = $this->broughtEvent($source, 'ev-1');
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $this->assertSame([$course->id, EventState::Published, [$host->id]], [$event->course_id, $event->state(), $this->instructorKeys($event)]);
         $this->assertTrue($book->isOver($book->meetingsOf([$event])[$event->id]), 'A published class of the past, as any class over is.');
         $this->assertSame([], $this->eventDifferencesOf($run));
@@ -735,7 +735,7 @@ final class ImportEventsTest extends ImportsTestCase
             self::eventRecord('ev-changed', $this->moment(8), [ImportFields::TITLE => "Social Night {$tail}", ImportFields::tagField(0) => 'social']),
         );
         $first = $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['description'], description: 'Written here.')));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['description'], description: 'Written here.')));
 
         $second = $this->importFrom($source);
 
@@ -825,7 +825,7 @@ final class ImportEventsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-changed', $start), self::eventRecord('ev-canceled', $start));
         $this->importFrom($source);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $this->assertInstanceOf(Event::class, $book->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['title'], title: 'Renamed here')));
         $this->assertInstanceOf(Event::class, $book->cancel($this->broughtEvent($source, 'ev-canceled'), 'Canceled here.'));
         $before = [$this->broughtEvent($source, 'ev-changed')->getAttributes(), $this->broughtEvent($source, 'ev-canceled')->getAttributes()];
@@ -987,7 +987,7 @@ final class ImportEventsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
         $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($this->broughtEvent($source, 'ev-1'), new EventInput(['title'], title: 'Renamed here')));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($this->broughtEvent($source, 'ev-1'), new EventInput(['title'], title: 'Renamed here')));
         DB::beginTransaction();
         try {
             $migration = require base_path(self::DIGEST_MIGRATION);

@@ -24,7 +24,7 @@ use Illuminate\Routing\Route;
  * The rule is about the version the caller drew. Where that answer is none, because the caller may not read the
  * record, they drew no version and there is nothing to compare: nothing is asked of them, a header they sent is
  * ignored, and the write goes on to its own rules. Of a caller who is given the record, the write is refused
- * `ifMatchNeeded` without the header, `malformed` naming `If-Match` for a header that is not one tag as a record
+ * `ifMatchNeeded` without the header, `invalidArgument` naming `If-Match` for a header that is not one tag as a record
  * carries it, and `changedSinceRead` for a tag other than the record's, built in the shape the tag's mark
  * names: the read, or a list's row. The layer then rolls the transaction back, so nothing is written. Which
  * callers are asked is decided here, per caller, by what their read would give them, and never by anything the
@@ -41,12 +41,12 @@ final readonly class IfMatchCheck
 {
     /**
      * @param  PathRecords  $paths  Holds each record's registered answer.
-     * @param  AnswerWriter  $writer  Writes the record as the caller is given it.
+     * @param  ResponseWriter  $writer  Writes the record as the caller is given it.
      * @param  OperationDeclarations  $operations  Names the operation in the fault of an answer with no tag.
      */
     public function __construct(
         private PathRecords $paths,
-        private AnswerWriter $writer,
+        private ResponseWriter $writer,
         private OperationDeclarations $operations,
     ) {}
 

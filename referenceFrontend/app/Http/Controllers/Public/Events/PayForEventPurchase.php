@@ -13,9 +13,9 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * the server's words. Where this browser holds
  * no such purchase for the event, it goes back to the event's page.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class PayForEventPurchase
 {
     /** What the checkout page's way back says. */

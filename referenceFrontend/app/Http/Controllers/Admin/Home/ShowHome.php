@@ -14,7 +14,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskListList;
 use App\ApiClient\TaskListSummary;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -49,7 +49,7 @@ use Psr\Clock\ClockInterface;
  * So the page makes four calls at most: the frame's reads of who is calling and of the organization, the
  * task lists and the metrics, and the metrics are not asked where the person may see none. A refusal for
  * want of a permission draws no band; any other is shown in its band in the API's words, and a refusal of
- * the task lists answers the page with that refusal's status ({@see AdminAnswers::statusOf()}). A task list key
+ * the task lists answers the page with that refusal's status ({@see AdminResponses::statusOf()}). A task list key
  * this frontend's client does not know, which a newer server may list, is a card that leads nowhere,
  * since its page cannot be opened here.
  */
@@ -112,7 +112,7 @@ final readonly class ShowHome
             'tiles' => $tiles,
             'definitions' => $definitions,
             'numbersRefusal' => $numbersRefusal,
-        ])->render(), $taskListsRefusal === null ? 200 : AdminAnswers::statusOf($taskListsRefusal));
+        ])->render(), $taskListsRefusal === null ? 200 : AdminResponses::statusOf($taskListsRefusal));
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Join;
 
 use App\Http\Controllers\Public\Join\ShowJoining;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Purchases\DiscountCodeWords;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -191,7 +191,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
     private function drawn(TestResponse $answer, bool $inPlace, bool $refused = false): string
     {
         if ($inPlace) {
-            $refused ? $answer->assertStatus(303)->assertRedirect($this->purchasePath()) : $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $this->purchasePath());
+            $refused ? $answer->assertStatus(303)->assertRedirect($this->purchasePath()) : $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $this->purchasePath());
 
             return (string) $this->get($this->purchasePath(), InPlace::read(ShowJoining::PRICE))->assertOk()->getContent();
         }

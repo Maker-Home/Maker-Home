@@ -20,7 +20,7 @@ final class ConfirmDialogTest extends TestCase
     {
         $begun = new BegunReauthentication('Proof01', '"rff4110582aaa1982cd7727bbcd0d8073"', 'Remove a key.', ['Door reader'], [AuthenticationWay::PasskeyOrSecurityKey, 'aWayANewerServerOffers', AuthenticationWay::RecoveryCode, AuthenticationWay::EmailedLink], true, null, true, new \DateTimeImmutable);
 
-        $dialog = ConfirmDialog::begun('state', self::form(), '/admin/keys', '/admin/keys/k/revocation', $begun, new ShownRefusal('malformed', 'That did not work.', ['answer' => 'Not that code.']));
+        $dialog = ConfirmDialog::begun('state', self::form(), '/admin/keys', '/admin/keys/k/revocation', $begun, new ShownRefusal('invalidArgument', 'That did not work.', ['answer' => 'Not that code.']));
 
         $this->assertSame(['recoveryCode', 'emailedLink'], $dialog->ways);
         $this->assertNull($dialog->passkeyOptions);

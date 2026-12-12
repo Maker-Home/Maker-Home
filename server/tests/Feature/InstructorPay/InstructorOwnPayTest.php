@@ -52,7 +52,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
             ->assertJsonPath('paidInYear', [['amount' => 4000, 'currency' => $currency]]);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year='.($year - 2), headers: $as)->assertStatus(200)
             ->assertJsonPath('paidInYear', [])->assertJsonPath('waiting', [['amount' => 1000, 'currency' => $currency]]);
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year=last', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay?year=last', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_correction_below_nothing_is_netted_and_each_currency_is_added_up_apart_in_both_reads(): void

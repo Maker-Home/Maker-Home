@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -38,7 +38,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
     private const string TAG = '"rbe701ba0d5e06b83a2dac5f435fad6dd"';
 
     /** The header the script sends from a modal. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /**
      * A mailing list, as listMailingLists answers it to a caller who reads every list.
@@ -297,7 +297,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
 
         $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => 'area:'.A::id('loft'), 'limitShown' => '', 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
 
         $this->assertStringContainsString('Limited to the area Quarry loft', InPlace::part($html, 'rolesHeld'));
@@ -315,7 +315,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $sent = '"r1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f"';
         $newer = '"r2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e"';
         $this->api->answer('PATCH', $path, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('PATCH', $path, 400, A::refusal('malformed', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
+        $this->api->answer('PATCH', $path, 400, A::refusal('invalidArgument', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
 
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => 'course:'.A::id('binding'), 'limitShown' => '', 'endsAt' => '', 'endsAtShown' => '', 'etag' => $sent], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost'.$form);
@@ -358,7 +358,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $chosen = 'course:'.A::id('binding');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('malformed', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('invalidArgument', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
 
         $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00', 'limit' => $chosen])
             ->assertRedirect('/admin/roles/people/'.$personId.'/give');
@@ -381,7 +381,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $path = '/api/v1/people/'.$personId.'/givenRoles/'.$holdingId;
         $shown = 'area:'.A::id('loft');
         $chosen = 'course:'.A::id('binding');
-        $this->api->answer('PATCH', $path, 400, A::refusal('malformed', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
+        $this->api->answer('PATCH', $path, 400, A::refusal('invalidArgument', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
         $this->api->answer('PATCH', $path, 200, self::holding('holding', ['type' => 'course', 'recordId' => A::id('binding')]));
 
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => $chosen, 'limitShown' => $shown, 'endsAt' => '2020-01-01T10:00', 'endsAtShown' => '', 'etag' => self::TAG])

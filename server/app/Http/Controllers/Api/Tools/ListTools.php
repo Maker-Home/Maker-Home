@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Tools;
 
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Http\Resources\Tools\Tool;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\ToolList;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -24,18 +24,18 @@ final readonly class ListTools
 {
     /**
      * @param  ToolList  $list  The list as the caller is given it.
-     * @param  PlaceAnswers  $answers  Each row.
+     * @param  PlaceResources  $answers  Each row.
      */
     public function __construct(
         private ToolList $list,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**
      * One page of the tools.
      *
      * @param  ListToolsRequest  $request  The filters and the page.
-     * @return Page<Tool>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Tool>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListToolsRequest $request): Page|Refusal
     {

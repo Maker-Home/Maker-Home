@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Search;
 use App\Http\Requests\Search\ListSearchGroupsRequest;
 use App\Http\Resources\Search\SearchGroupList;
 use App\Http\Resources\Search\SearchGroupResults;
-use App\Services\Search\SearchAnswers;
+use App\Services\Search\SearchResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -28,9 +28,9 @@ use App\Support\Refusal;
 final readonly class ListSearchGroups
 {
     /**
-     * @param  SearchAnswers  $search  Answers the search.
+     * @param  SearchResources  $search  Answers the search.
      */
-    public function __construct(private SearchAnswers $search) {}
+    public function __construct(private SearchResources $search) {}
 
     /**
      * The groups with their first lines.

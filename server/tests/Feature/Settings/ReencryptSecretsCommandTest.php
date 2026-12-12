@@ -16,7 +16,7 @@ use App\Enums\WorkingTable;
 use App\Models\People\Person;
 use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
-use App\Services\Api\IdempotentAnswerSecrets;
+use App\Services\Api\IdempotentResponseSecrets;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\WorkingStore;
@@ -86,7 +86,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Services/AccessCards/AccessCardNumbers.php' => 'Access card numbers',
         'app/Services/AccessCards/AccessCards.php' => 'Access card numbers',
         'app/Services/Api/IdempotencyKeyStore.php' => 'Kept idempotent answers',
-        'app/Services/Api/IdempotentAnswerSecrets.php' => 'Kept idempotent answers',
+        'app/Services/Api/IdempotentResponseSecrets.php' => 'Kept idempotent answers',
         'app/Services/Audit/AuditChainWriter.php' => 'Audit trail kept-apart values',
         'app/Services/Audit/AuditSensitiveValueSecrets.php' => 'Audit trail kept-apart values',
         'app/Services/Checkouts/CheckoutEntries.php' => 'Checkout entries waiting',
@@ -511,7 +511,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $damagedId = (int) $ids['damaged'];
         $this->app->make(WorkingStore::class)->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('id', $damagedId)->update(['body' => 'enc:7.1 damaged']));
         $this->useKeyring(new Keyring($current, [$retired], $random));
-        $this->onlyStores(['keptAnswers' => fn (): ReencryptableStore => new OneValueStore($this->app->make(IdempotentAnswerSecrets::class), array_values($ids))]);
+        $this->onlyStores(['keptAnswers' => fn (): ReencryptableStore => new OneValueStore($this->app->make(IdempotentResponseSecrets::class), array_values($ids))]);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
         $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);

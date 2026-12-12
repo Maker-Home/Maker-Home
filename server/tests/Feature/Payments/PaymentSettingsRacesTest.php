@@ -60,7 +60,7 @@ final class PaymentSettingsRacesTest extends PaymentsTestCase
 
         $this->assertTrue($waited, "The change did not wait for the Disable. It answered: {$answer} {$errors}");
         $this->assertSame('', $errors);
-        $this->assertSame("malformed\n".json_encode(['patch' => PaymentPluginUses::NOT_ON], JSON_THROW_ON_ERROR), $answer, 'The change is refused because the plugin is off.');
+        $this->assertSame("invalidArgument\n".json_encode(['patch' => PaymentPluginUses::NOT_ON], JSON_THROW_ON_ERROR), $answer, 'The change is refused because the plugin is off.');
         $this->assertSame(PluginState::Off, $this->installed($plugin->name())->state);
         $stored = DB::table('settings')->where('name', PaymentsSettings::PLUGIN_USES)->value('value');
         $this->assertStringNotContainsString($plugin->id->value, (string) $stored, 'The matrix never names a plugin that is off.');

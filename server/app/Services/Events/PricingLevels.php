@@ -11,8 +11,8 @@ use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Support\Api\StandardRefusals;
-use App\Support\Events\EventFacts;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\EventDetails;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -47,7 +47,7 @@ final readonly class PricingLevels
      * The levels of some courses, those offered first in their order, then the retired.
      *
      * @param  list<int>  $courseKeys  The courses' row keys.
-     * @return array<int, list<PricingLevelFacts>> By the courses' row keys, every course given among them.
+     * @return array<int, list<PricingLevelDetails>> By the courses' row keys, every course given among them.
      */
     public function ofCourses(array $courseKeys): array
     {
@@ -58,7 +58,7 @@ final readonly class PricingLevels
      * The levels of some general events, those offered first in their order, then the retired.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, list<PricingLevelFacts>> By the events' row keys, every event given among them.
+     * @return array<int, list<PricingLevelDetails>> By the events' row keys, every event given among them.
      */
     public function ofEvents(array $eventKeys): array
     {
@@ -69,7 +69,7 @@ final readonly class PricingLevels
      * Some levels by their row keys, retired or not.
      *
      * @param  list<int>  $keys  The row keys.
-     * @return array<int, PricingLevelFacts> By row key; a key of no level is left out.
+     * @return array<int, PricingLevelDetails> By row key; a key of no level is left out.
      */
     public function byKeys(array $keys): array
     {
@@ -78,7 +78,7 @@ final readonly class PricingLevels
         }
         $levels = [];
         foreach (PricingLevel::query()->whereIn('id', array_values(array_unique($keys)))->get() as $row) {
-            $levels[$row->id] = self::factsOf($row);
+            $levels[$row->id] = self::getDetails($row);
         }
 
         return $levels;
@@ -90,7 +90,7 @@ final readonly class PricingLevels
      *
      * @param  list<PricingLevelInput>  $levels  The levels sent, one or more.
      * @param  string  $currency  The organization's currency.
-     * @return ?Refusal `currencyRefused` or `malformed`, naming the level's field; null where the list may stand.
+     * @return ?Refusal `currencyRefused` or `invalidArgument`, naming the level's field; null where the list may stand.
      */
     public static function refusal(array $levels, string $currency): ?Refusal
     {
@@ -105,15 +105,15 @@ final readonly class PricingLevels
             }
             $name = $level->name === null ? '' : mb_strtolower(trim($level->name));
             if ($name === '' && count($levels) > 1) {
-                return StandardRefusals::malformed(["{$field}.name" => 'Each option needs a name where there are several.'], 'A pricing level has no name, and the record has several.');
+                return StandardRefusals::invalidArgument(["{$field}.name" => 'Each option needs a name where there are several.'], 'A pricing level has no name, and the record has several.');
             }
             if ($name !== '' && isset($names[$name])) {
-                return StandardRefusals::malformed(["{$field}.name" => 'Two options have this name.'], 'Two pricing levels have the same name.');
+                return StandardRefusals::invalidArgument(["{$field}.name" => 'Two options have this name.'], 'Two pricing levels have the same name.');
             }
             $names[$name] = true;
             if ($level->id !== null) {
                 if (isset($ids[$level->id])) {
-                    return StandardRefusals::malformed(["{$field}.id" => 'This option is sent twice.'], 'Two pricing levels name the same id.');
+                    return StandardRefusals::invalidArgument(["{$field}.id" => 'This option is sent twice.'], 'Two pricing levels name the same id.');
                 }
                 $ids[$level->id] = true;
             }
@@ -127,17 +127,17 @@ final readonly class PricingLevels
      * numbers on its levels, which is never both (EVT-43, EVT-6).
      *
      * @param  ?int  $seats  Its own number, as it would stand; null for none.
-     * @param  list<PricingLevelInput|PricingLevelFacts>  $levels  Its levels offered, as they would stand.
-     * @return ?Refusal `malformed` naming `seats`; null where it limits them one way or not at all.
+     * @param  list<PricingLevelInput|PricingLevelDetails>  $levels  Its levels offered, as they would stand.
+     * @return ?Refusal `invalidArgument` naming `seats`; null where it limits them one way or not at all.
      */
     public static function bothLimitsRefusal(?int $seats, array $levels): ?Refusal
     {
-        if ($seats === null || ! EventFacts::limitedByLevels($levels)) {
+        if ($seats === null || ! EventDetails::limitedByLevels($levels)) {
             return null;
         }
         $words = 'You can\'t limit the seats both here and on the options. Clear the seats, or each option\'s number.';
 
-        return StandardRefusals::malformed(['seats' => $words], 'An event limits its seats by its own number or by numbers on its pricing levels, never both.');
+        return StandardRefusals::invalidArgument(['seats' => $words], 'An event limits its seats by its own number or by numbers on its pricing levels, never both.');
     }
 
     /**
@@ -238,7 +238,7 @@ final readonly class PricingLevels
      * @param  ?int  $eventKey  The general event's row key; null for a course's.
      * @param  ?string  $levelId  The level's public id; null for the one level offered.
      * @return PricingLevel|Refusal A refusal: `unknownReference` naming `pricingLevelId` for an id of none
-     *                              of its levels; `malformed` naming it where none is named and several are
+     *                              of its levels; `invalidArgument` naming it where none is named and several are
      *                              offered.
      */
     public function lockedToSetApart(?int $courseKey, ?int $eventKey, ?string $levelId): PricingLevel|Refusal
@@ -251,7 +251,7 @@ final readonly class PricingLevels
 
         $only = $offered->count() === 1 ? $offered->first() : null;
 
-        return $only ?? StandardRefusals::malformed(['pricingLevelId' => 'Name the option whose line is set apart.'], 'The record offers several pricing levels, so the one whose line is set apart is named.');
+        return $only ?? StandardRefusals::invalidArgument(['pricingLevelId' => 'Name the option whose line is set apart.'], 'The record offers several pricing levels, so the one whose line is set apart is named.');
     }
 
     /**
@@ -276,7 +276,7 @@ final readonly class PricingLevels
      * and its places waiting (EVT-43, P6). A class that has levels of its own already is left as it is.
      *
      * @param  int  $eventKey  The class's row key.
-     * @param  list<PricingLevelFacts>  $levels  Its course's levels, the retired among them.
+     * @param  list<PricingLevelDetails>  $levels  Its course's levels, the retired among them.
      *
      * @throws \LogicException When no transaction is open.
      */
@@ -328,9 +328,9 @@ final readonly class PricingLevels
      *
      * @param  PricingLevel  $row  The level.
      */
-    public static function factsOf(PricingLevel $row): PricingLevelFacts
+    public static function getDetails(PricingLevel $row): PricingLevelDetails
     {
-        return new PricingLevelFacts(
+        return new PricingLevelDetails(
             $row->id,
             $row->public_id,
             $row->position,
@@ -353,7 +353,7 @@ final readonly class PricingLevels
      *
      * @param  string  $column  `course_id` or `event_id`.
      * @param  list<int>  $keys  The owners' row keys.
-     * @return array<int, list<PricingLevelFacts>> By the owners' row keys, every owner given among them.
+     * @return array<int, list<PricingLevelDetails>> By the owners' row keys, every owner given among them.
      */
     private function of(string $column, array $keys): array
     {
@@ -364,7 +364,7 @@ final readonly class PricingLevels
         $rows = PricingLevel::query()->whereIn($column, array_values(array_unique($keys)))
             ->orderByRaw('retired_at IS NOT NULL')->orderBy('position')->orderBy('id')->get();
         foreach ($rows as $row) {
-            $levels[(int) $row->getAttribute($column)][] = self::factsOf($row);
+            $levels[(int) $row->getAttribute($column)][] = self::getDetails($row);
         }
 
         return $levels;

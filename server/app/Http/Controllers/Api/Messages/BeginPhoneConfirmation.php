@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Messages;
 use App\Http\Resources\Messages\NotificationPhoneConfirmation;
 use App\Models\People\Person;
 use App\Services\Notifications\PhoneConfirmations;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -47,7 +47,7 @@ final readonly class BeginPhoneConfirmation
      */
     public function __invoke(Request $request, Person $personId): NotificationPhoneConfirmation|RefusalResponse|Refusal
     {
-        $asked = $this->confirmations->ask($personId, AddressFacts::of($request)->callerAddress());
+        $asked = $this->confirmations->ask($personId, AddressDetails::of($request)->callerAddress());
 
         return $asked instanceof Refusal || $asked instanceof RefusalResponse ? $asked : NotificationPhoneConfirmation::of($personId->publicId(), $asked);
     }

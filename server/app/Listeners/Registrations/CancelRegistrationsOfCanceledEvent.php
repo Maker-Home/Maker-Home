@@ -8,7 +8,7 @@ use App\Contracts\Hooks\HookListener;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -37,14 +37,14 @@ final readonly class CancelRegistrationsOfCanceledEvent implements HookListener
     public const HookName HOOK = HookName::EventCanceled;
 
     /**
-     * @param  EventBook  $events  Finds the event.
+     * @param  EventRepository  $events  Finds the event.
      * @param  Registrations  $registrations  Cancels each registration.
      * @param  PersonRepository  $people  The admin who canceled the event.
      * @param  LoggerInterface  $log  The log.
      * @param  IntegrationKeyService  $keys  The integration key that canceled the event.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private Registrations $registrations,
         private PersonRepository $people,
         private LoggerInterface $log,

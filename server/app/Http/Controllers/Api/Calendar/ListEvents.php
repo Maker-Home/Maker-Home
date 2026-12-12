@@ -11,9 +11,9 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Resources\Calendar\CalendarEventList;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventResources;
 use App\Services\Events\Practice\PracticeClasses;
 use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
@@ -54,7 +54,7 @@ final readonly class ListEvents
 {
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventAnswers  $answers  The answer for each.
+     * @param  EventResources  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationDetails  $registrations  The events the caller is registered for, for the filter of their own.
@@ -66,7 +66,7 @@ final readonly class ListEvents
      */
     public function __construct(
         private EventLists $lists,
-        private EventAnswers $answers,
+        private EventResources $answers,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private RegistrationDetails $registrations,
@@ -83,7 +83,7 @@ final readonly class ListEvents
      * @param  ListEventsRequest  $request  The span, the states, the filters and the page.
      * @return CalendarEventList|Refusal A refusal: `permissionMissing` for the filter by run from a caller
      *                                   who does not read every event, which shows an event's run;
-     *                                   `malformed` for a cursor this list did not give.
+     *                                   `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListEventsRequest $request): CalendarEventList|Refusal
     {

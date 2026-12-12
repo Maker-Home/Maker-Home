@@ -11,7 +11,7 @@ use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\TraceRequest;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use Illuminate\Events\Dispatcher;
@@ -53,14 +53,14 @@ final class FrontendRequestIdTest extends TestCase
     private function resolve(string $sentId, bool $vouched): Repository
     {
         $facts = $vouched
-            ? new AddressFacts('203.0.113.9', '198.51.100.7', AddressVoucher::FrontendKey, PublicId::fromBits(str_repeat('k', 16)))
-            : new AddressFacts('203.0.113.9');
+            ? new AddressDetails('203.0.113.9', '198.51.100.7', AddressVoucher::FrontendKey, PublicId::fromBits(str_repeat('k', 16)))
+            : new AddressDetails('203.0.113.9');
         $addresses = new class($facts) implements CallerAddress
         {
             /**
-             * @param  AddressFacts  $facts  What it answers for the caller.
+             * @param  AddressDetails  $facts  What it answers for the caller.
              */
-            public function __construct(private readonly AddressFacts $facts) {}
+            public function __construct(private readonly AddressDetails $facts) {}
 
             /**
              * The connection, as given.
@@ -68,27 +68,27 @@ final class FrontendRequestIdTest extends TestCase
              * @param  Request  $request  The request.
              */
             #[\Override]
-            public function getConnectionAddress(Request $request): AddressFacts
+            public function getConnectionAddress(Request $request): AddressDetails
             {
-                return new AddressFacts('203.0.113.9');
+                return new AddressDetails('203.0.113.9');
             }
 
             /**
              * The caller's facts, as given.
              *
              * @param  Request  $request  The request.
-             * @param  AddressFacts  $connection  The connection's facts.
+             * @param  AddressDetails  $connection  The connection's facts.
              * @param  Caller  $caller  The caller.
              */
             #[\Override]
-            public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+            public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails
             {
                 return $this->facts;
             }
         };
         $context = new Repository(new Dispatcher);
         $request = Request::create('/api/v1/anything', 'GET', server: ['HTTP_'.strtoupper(str_replace('-', '_', TraceRequest::HEADER)) => $sentId]);
-        (new AddressFacts('203.0.113.9'))->keepOn($request);
+        (new AddressDetails('203.0.113.9'))->keepOn($request);
         (new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat('k', 16))))->keepOn($request);
 
         $origins = new class implements FrontendOrigins

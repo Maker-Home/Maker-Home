@@ -10,7 +10,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Support\Events\EventInput;
@@ -199,7 +199,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
     private function pricedEvent(EventAudience $audience, int $member, ?int $nonmember, ?int $fee): Event
     {
         $start = $this->at(10);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create(new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money($member), $nonmember === null ? null : $this->money($nonmember), $fee === null ? null : $this->money($fee), null)],
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels'],

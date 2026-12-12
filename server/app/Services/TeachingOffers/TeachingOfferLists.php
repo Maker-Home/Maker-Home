@@ -21,12 +21,12 @@ final readonly class TeachingOfferLists
 {
     /**
      * @param  TeachingOfferReader  $reader  The offers.
-     * @param  TeachingOfferAnswers  $answers  The answer for each.
+     * @param  TeachingOfferResources  $answers  The answer for each.
      * @param  Courses  $courses  The course a filter names.
      */
     public function __construct(
         private TeachingOfferReader $reader,
-        private TeachingOfferAnswers $answers,
+        private TeachingOfferResources $answers,
         private Courses $courses,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class TeachingOfferLists
      * @param  ?string  $eventId  Only offers naming this class; null for any.
      * @param  ?TeachingOfferStatus  $status  Only offers of this status; null for any.
      * @param  PageRequest  $request  The page.
-     * @return TeachingOfferList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TeachingOfferList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Person $person, ?string $courseId, ?string $eventId, ?TeachingOfferStatus $status, PageRequest $request): TeachingOfferList|Refusal
     {

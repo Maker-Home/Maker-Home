@@ -23,7 +23,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -39,7 +39,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /** The secret its calls are signed with in the test. */
     protected const string SECRET = 'fake-signing-secret';
 
-    protected FakePaymentCompany $company;
+    protected FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
@@ -83,9 +83,9 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /**
      * The company the fake works over in this test.
      */
-    protected function company(): FakePaymentCompany
+    protected function company(): FakePaymentGateway
     {
-        return new FakePaymentCompany;
+        return new FakePaymentGateway;
     }
 
     /**
@@ -184,7 +184,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['checkout' => $start->providerReference, 'testOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+        return ['checkout' => $start->providerReference, 'testOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
 
     /**
@@ -197,7 +197,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
     {
-        return ['refundOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+        return ['refundOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
 
     /**
@@ -210,7 +210,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
     {
-        return ['laterOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+        return ['laterOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
 
     /**

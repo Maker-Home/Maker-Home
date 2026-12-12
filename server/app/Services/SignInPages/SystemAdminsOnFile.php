@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 
 /**
  * Whether anybody is a system admin now (docs/design.md OPS-31, PRM-7): what decides that the command
@@ -14,9 +14,9 @@ use App\Services\Permissions\RoleHoldings;
 readonly class SystemAdminsOnFile
 {
     /**
-     * @param  RoleHoldings  $holdings  The holdings that count now.
+     * @param  RoleGrantReader  $holdings  The holdings that count now.
      */
-    public function __construct(private RoleHoldings $holdings) {}
+    public function __construct(private RoleGrantReader $holdings) {}
 
     /**
      * Whether anybody holds the global admin permission through a holding with no end.

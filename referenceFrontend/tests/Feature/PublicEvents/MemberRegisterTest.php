@@ -11,7 +11,7 @@ use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Checkout\CheckoutSessions;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
@@ -503,7 +503,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['yours' => self::yours(false, 'registrationBlocked', "You can't register for classes until Friday, December 18.")]);
 
-        $side = self::part((string) $this->get($this->path(), $calendar ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), 'eventRegisterMember');
+        $side = self::part((string) $this->get($this->path(), $calendar ? [RespondToModal::HEADER => '1'] : [])->assertOk()->getContent(), 'eventRegisterMember');
 
         $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', '<p class="mh-register__after" data-testid="eventBlocked">You can\'t register for classes until Friday, December 18.</p>']);
         $this->assertStringNotContainsString('<form', $side);

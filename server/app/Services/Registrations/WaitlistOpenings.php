@@ -9,11 +9,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\WaitlistMode;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\WaitlistModes;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 use App\Support\Events\WaitlistSettings;
 use App\Support\Refusal;
@@ -30,7 +30,7 @@ final readonly class WaitlistOpenings
 {
     /**
      * @param  SeatsTaken  $seats  The seats taken, the waitlist's among them.
-     * @param  EventBook  $events  An event's limit and meetings.
+     * @param  EventRepository  $events  An event's limit and meetings.
      * @param  WaitlistModes  $modes  The way an event's waiting list works.
      * @param  SettingsReader  $settings  The minutes a seat is for those waiting alone.
      * @param  MembershipDays  $days  The time now.
@@ -38,7 +38,7 @@ final readonly class WaitlistOpenings
      */
     public function __construct(
         private SeatsTaken $seats,
-        private EventBook $events,
+        private EventRepository $events,
         private WaitlistModes $modes,
         private SettingsReader $settings,
         private MembershipDays $days,
@@ -50,9 +50,9 @@ final readonly class WaitlistOpenings
      * counter of the seats taken counted; null where it has no limit, or the level no number.
      *
      * @param  Event  $event  The event.
-     * @param  ?PricingLevelFacts  $level  The level whose list is asked; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the event's one list.
      */
-    public function free(Event $event, ?PricingLevelFacts $level = null): ?int
+    public function free(Event $event, ?PricingLevelDetails $level = null): ?int
     {
         if ($level !== null) {
             return $level->limit === null ? null : $level->limit - ($this->seats->ofLevels([$event->id])[$event->id][$level->key] ?? 0);
@@ -67,9 +67,9 @@ final readonly class WaitlistOpenings
      * anyone, or where none is open, nobody waits, or its waiting list offers in turn.
      *
      * @param  Event  $event  The event.
-     * @param  ?PricingLevelFacts  $level  The level whose list is asked; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the event's one list.
      */
-    public function reservedUntil(Event $event, ?PricingLevelFacts $level = null): ?\DateTimeImmutable
+    public function reservedUntil(Event $event, ?PricingLevelDetails $level = null): ?\DateTimeImmutable
     {
         $minutes = $this->settings->integer(WaitlistSettings::WINDOW_MINUTES);
         if ($minutes <= 0 || $this->modes->of($event) !== WaitlistMode::Everyone) {
@@ -102,7 +102,7 @@ final readonly class WaitlistOpenings
      *
      * @param  Event  $event  The event, locked.
      * @param  ?EventWaitlistEntry  $standing  The place the one who takes them holds; null for none.
-     * @param  list<PricingLevelFacts>  $levels  The level of each seat taken.
+     * @param  list<PricingLevelDetails>  $levels  The level of each seat taken.
      * @return ?Refusal `eventFull`, saying until when the seat is for the waiting list.
      */
     public function levelsRefusal(Event $event, ?EventWaitlistEntry $standing, array $levels): ?Refusal
@@ -131,10 +131,10 @@ final readonly class WaitlistOpenings
      *
      * @param  Event  $event  The event, locked.
      * @param  bool  $waiting  Whether the one who takes it holds a place waiting on its list.
-     * @param  ?PricingLevelFacts  $level  The level whose list the seat is for; null for the event's one list.
+     * @param  ?PricingLevelDetails  $level  The level whose list the seat is for; null for the event's one list.
      * @return ?Refusal `eventFull`, saying until when the seat is for the waiting list.
      */
-    public function refusal(Event $event, bool $waiting, ?PricingLevelFacts $level = null): ?Refusal
+    public function refusal(Event $event, bool $waiting, ?PricingLevelDetails $level = null): ?Refusal
     {
         $until = $waiting ? null : $this->reservedUntil($event, $level);
         if ($until === null) {

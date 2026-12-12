@@ -19,10 +19,10 @@ use Illuminate\Validation\Rule;
  * differs from what was asked, and why, the way it is paid back where it is not the way asked, and the receipt's expense account in the books.
  */
 #[Describes('What is approved, any amount not below nothing, in the request\'s currency. Left out for the amount asked.', field: 'amount')]
-#[Describes('A count of minor units, at least nothing; otherwise it is refused with malformed.', field: 'amount.amount')]
-#[Describes('An ISO 4217 currency code: the request\'s own, or it is refused with malformed.', field: 'amount.currency')]
-#[Describes('Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with malformed.', field: 'reason')]
-#[Describes('How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with malformed.', field: 'method')]
+#[Describes('A count of minor units, at least nothing; otherwise it is refused with invalidArgument.', field: 'amount.amount')]
+#[Describes('An ISO 4217 currency code: the request\'s own, or it is refused with invalidArgument.', field: 'amount.currency')]
+#[Describes('Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with invalidArgument.', field: 'reason')]
+#[Describes('How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with invalidArgument.', field: 'method')]
 #[Describes('The receipt\'s expense account in the books, as the accounting plugin\'s list of expense accounts gives it (PAY-76, PAY-15): its id there and its name. Left out where no accounting plugin is on, or to post it to the account the plugin names for a reimbursement whose approval named none.', field: 'expenseAccount')]
 #[Describes('The books\' own id for the account.', field: 'expenseAccount.id')]
 #[Describes('The account\'s name, as the books show it.', field: 'expenseAccount.name')]

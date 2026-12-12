@@ -21,7 +21,7 @@ final class FirstPartyRefusals
      */
     public static function noStatedAddress(string $header): Refusal
     {
-        return StandardRefusals::malformed(
+        return StandardRefusals::invalidArgument(
             [$header => 'A first-party call states the address of the person it is made for.'],
             'A first-party operation is called with the caller\'s address stated in '.$header.'.',
         );
@@ -32,7 +32,7 @@ final class FirstPartyRefusals
      */
     public static function originNotTheClients(): Refusal
     {
-        return StandardRefusals::malformed(
+        return StandardRefusals::invalidArgument(
             [FirstPartyCall::ORIGIN_HEADER => 'This is not an address of the frontend this key serves.'],
             'A first-party operation is called with the frontend\'s own address in '.FirstPartyCall::ORIGIN_HEADER.': the scheme, the host and any port of one of the return addresses of the client the key names.',
         );
@@ -43,7 +43,7 @@ final class FirstPartyRefusals
      */
     public static function tokenNotTaken(): Refusal
     {
-        return StandardRefusals::malformed(
+        return StandardRefusals::invalidArgument(
             ['Authorization' => 'This operation takes no token.'],
             'This operation is called with the frontend\'s key alone. A token sent with it is refused, so that nothing is done as the person the token names.',
         );

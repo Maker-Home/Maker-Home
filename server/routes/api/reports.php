@@ -25,7 +25,6 @@ use App\Http\Controllers\Api\Reports\ReadReport;
 use App\Http\Controllers\Api\Reports\RemoveReportSchedule;
 use App\Http\Controllers\Api\Reports\RemoveSavedView;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -34,6 +33,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Roles alone give these, to an admin or a key.
@@ -64,7 +64,7 @@ Route::post('/savedViews', [CreateSavedView::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would save it twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/savedViews/{savedViewId}', [ChangeSavedView::class, '__invoke'])->middleware([
@@ -81,7 +81,7 @@ Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->midd
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would schedule it twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/reportSchedules/{reportScheduleId}', [RemoveReportSchedule::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), RequireIfMatch::of('reportScheduleId')]);

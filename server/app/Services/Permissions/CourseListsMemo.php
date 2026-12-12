@@ -12,7 +12,7 @@ use Closure;
  * relationship `courseInstructor`, read once for each caller and kept only as long as that caller lives:
  * one request, or one job. So a page of courses costs the same statements however many of them the caller
  * teaches, the answers of one request agree with each other, and a change to a course's list takes effect
- * on the next request, as a change of role does ({@see HoldingsMemo}).
+ * on the next request, as a change of role does ({@see GrantsMemo}).
  */
 final class CourseListsMemo
 {

@@ -11,7 +11,7 @@ use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Support\Api\OperationDeclarations;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -70,7 +70,7 @@ final class PermissionRuleWalkTest extends TestCase
                 ...array_slice(FormSamples::add(FormSamples::router(), 'GET', '/x', 'Tools\\X', [CheckPermission::byPath()])->middleware(), 2),
             ]),
         ];
-        $walk = new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/hours' => ['PUT']], [], [], []), ['setToolHours' => PartType::Fact], new PermissionFacts(groups: ['access.area' => 'areas']));
+        $walk = new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/hours' => ['PUT']], [], [], []), ['setToolHours' => PartType::Fact], new PermissionDetails(groups: ['access.area' => 'areas']));
 
         $this->assertSame([], $walk->findings($passing, true));
     }
@@ -104,7 +104,7 @@ final class PermissionRuleWalkTest extends TestCase
      */
     private function walkWithGroup(): PermissionRuleWalk
     {
-        return new PermissionRuleWalk($this->declarations(), new PathRule([], [], [], []), [], new PermissionFacts(groups: ['members.person' => 'people']));
+        return new PermissionRuleWalk($this->declarations(), new PathRule([], [], [], []), [], new PermissionDetails(groups: ['members.person' => 'people']));
     }
 
     /**
@@ -138,7 +138,7 @@ final class PermissionRuleWalkTest extends TestCase
     private function walk(): PermissionRuleWalk
     {
         return new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/requirements' => ['PUT'], '/tools/*/ageLines' => ['PUT']], [], [], []),
-            ['setAreaHours' => PartType::Fact, 'takeToolOutOfService' => PartType::Fact, 'setToolAgeLines' => PartType::Fact], new PermissionFacts(groups: ['access.area' => 'areas']));
+            ['setAreaHours' => PartType::Fact, 'takeToolOutOfService' => PartType::Fact, 'setToolAgeLines' => PartType::Fact], new PermissionDetails(groups: ['access.area' => 'areas']));
     }
 
     /**

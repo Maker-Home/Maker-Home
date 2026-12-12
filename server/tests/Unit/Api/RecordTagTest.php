@@ -9,14 +9,14 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Files\StoredFileType;
 use App\Enums\People\PersonInclude;
-use App\Support\Api\AnswerFieldCatalogue;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\Page;
 use App\Support\Api\RecordTag;
+use App\Support\Api\ResourceFieldCatalogue;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
-use App\Support\Api\StoredAnswer;
+use App\Support\Api\StoredResponse;
 use App\Support\Contract\Derived;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -207,7 +207,7 @@ final class RecordTagTest extends TestCase
 
         $read = $writer->write($this->tool('Lathe', 3), $request);
         $page = $writer->write(new Page([$this->tool('Lathe', 3)], null, null, null, null), $request);
-        $kept = (new StoredAnswer(str_repeat('d', 64), 201, 'application/json', (string) $read->getContent()))->response();
+        $kept = (new StoredResponse(str_repeat('d', 64), 201, 'application/json', (string) $read->getContent()))->response();
 
         $tag = json_decode((string) $read->getContent(), true, 8, JSON_THROW_ON_ERROR)['etag'];
         $this->assertSame($tag, $read->headers->get('ETag'));
@@ -221,9 +221,9 @@ final class RecordTagTest extends TestCase
      *
      * @param  array<class-string, ?string>  $answers  The classes.
      */
-    private function writer(array $answers = []): AnswerWriter
+    private function writer(array $answers = []): ResponseWriter
     {
-        return new AnswerWriter($this->permissions, new NoFieldsShownByRole, new AnswerFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => $answers));
+        return new ResponseWriter($this->permissions, new NoFieldsShownByRole, new ResourceFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => $answers));
     }
 
     /**

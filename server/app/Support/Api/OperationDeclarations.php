@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -34,6 +33,7 @@ use App\Http\Middleware\PermissionRoute;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Http\Requests\ApiRequest;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -42,7 +42,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\SecretInput;
 use App\Support\Files\StoredFileDownload;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
@@ -56,7 +56,7 @@ use Illuminate\Validation\Rules\In;
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
  * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckReauthentication},
  * {@see CheckScope}) and four it carries when they apply ({@see KeepIdempotency},
- * {@see DeclareRefusals}, {@see AnswerStatus}, and {@see ChangesCredentials} on an operation that changes how
+ * {@see DeclareRefusals}, {@see SetResponseStatus}, and {@see ChangesCredentials} on an operation that changes how
  * its caller's own person signs in or makes a credential, which no public operation declares), with the
  * permission's marks beside its form ({@see PermissionRoute}). This class is the one reader of those
  * declarations: the steps of the layer, the route walk and the contract generator all read a route
@@ -334,7 +334,7 @@ final readonly class OperationDeclarations
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
             $values = $parameters === '' ? [] : explode(',', $parameters);
             if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckReauthentication::class, CheckScope::class,
-                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
+                KeepIdempotency::class, DeclareRefusals::class, SetResponseStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
                 CountTarget::class, RequireIdempotencyKey::class, ChangesCredentials::class, RequireIfMatch::class, AlsoAsks::class], true)) {
                 continue;
             }
@@ -356,7 +356,7 @@ final readonly class OperationDeclarations
                 self::FIRST_PARTY_ONLY => $found['firstParty'] = $this->none($name, $values, $found['problems']),
                 self::KEEPS_OWN_TRANSACTIONS => $found['keepsOwnTransactions'] = $this->none($name, $values, $found['problems']),
                 DeclareRefusals::class => $found['refusals'] = $this->many(RefusalCode::class, $values, 'refusal code', $found['problems']),
-                AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
+                SetResponseStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
                 CountTarget::class => $found['rateLimitTarget'] = $this->target($values, $found['problems']),
                 RequireIdempotencyKey::class => $found['requiresIdempotencyKey'] = $this->none($name, $values, $found['problems']),
                 ChangesCredentials::class => $found['credentialChange'] = $this->one(CredentialChange::class, $values, 'credential change', $found['problems']),
@@ -817,7 +817,7 @@ final readonly class OperationDeclarations
      * path names no record, or the operation acts on the caller's own records alone: anywhere else it would give
      * every signed-in person another's records. A part of a record names the record of the path above its own
      * part: a word of the path, in the singular, that an id or `current` follows before the part's own word, or a
-     * resource the facts declare a part of a word of the path above ({@see PermissionFacts::PARTS}), or the name
+     * resource the facts declare a part of a word of the path above ({@see PermissionDetails::PARTS}), or the name
      * a route at that record's own address gives it by `resource:`. A part's path ends on its own word, or on its
      * own id after it.
      *
@@ -866,7 +866,7 @@ final readonly class OperationDeclarations
             }
             // The record is (a) a word of the path above, (b) a resource the facts declare a part of such a word, or
             // (c) the name a route at the record's own address gives it by `resource:`.
-            $partOf = PermissionFacts::PARTS[$record] ?? null;
+            $partOf = PermissionDetails::PARTS[$record] ?? null;
             $allowed = in_array($record, $above, true) || ($partOf !== null && in_array($partOf, $wordsAbove, true)) || in_array($record, $named, true);
             if ($own < 1 || ! $allowed) {
                 $problems[] = "declares itself a part of the record {$record}, which is no record its path names above its own part";

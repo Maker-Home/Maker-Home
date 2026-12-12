@@ -13,8 +13,8 @@ use App\Models\MailingLists\ListSubscription;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\MailingLists\MailingListChange;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationSettings;
@@ -38,7 +38,7 @@ final class SignUpTest extends MailingListsTestCase
         $unsubscribed = $this->lists->address();
         $this->app->make(ListSubscriptions::class)->unsubscribe($unsubscribed, null, ListUnsubscribeWay::Link);
         $listed = $this->lists->newAddress();
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($listed, NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Complained, null));
         $before = DB::table('list_subscriptions')->count();
 
         $answers = [];
@@ -96,7 +96,7 @@ final class SignUpTest extends MailingListsTestCase
         $this->settings->set(NotificationSettings::UNCONFIRMED_PER_DAY, 2);
         $address = $this->lists->newAddress();
         $listed = $this->lists->newAddress();
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($listed, NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Complained, null));
         $lists = [$this->lists->subscribed(), $this->lists->subscribed(), $this->lists->subscribed()];
 
         foreach ($lists as $list) {
@@ -174,7 +174,7 @@ final class SignUpTest extends MailingListsTestCase
         $closing = $this->lists->subscribed();
         [, $closingSecret] = $this->lists->signUp($closing);
         $closingToken = $this->exchanged($closingSecret);
-        $this->assertInstanceOf(MailingList::class, $this->app->make(MailingListBook::class)->change($closing, new MailingListChange(openToPublic: false)));
+        $this->assertInstanceOf(MailingList::class, $this->app->make(MailingListRepository::class)->change($closing, new MailingListChange(openToPublic: false)));
         $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $closingToken)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertSame(0, (new ListSubscription)->newQuery()->whereIn('mailing_list_id', [$list->id, $closing->id])->count());
     }

@@ -8,7 +8,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkActOutcome;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +47,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     public function show(Request $request): Response|RedirectResponse
     {
         $facts = $this->flows->openedFacts($request, LinkType::MessageAddress);
-        if (! $facts instanceof LinkFacts) {
+        if (! $facts instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 

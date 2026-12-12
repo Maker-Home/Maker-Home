@@ -13,10 +13,10 @@ use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Events\Event;
 use App\Services\Events\EventAudiences;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Registrations\WaitlistAnswers;
+use App\Services\Registrations\WaitlistResources;
 use App\Services\Registrations\Waitlists;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\RateLimits\RateLimitTarget;
@@ -38,7 +38,7 @@ final readonly class JoinEventWaitlist
 {
     /**
      * @param  Waitlists  $waitlists  Joins it.
-     * @param  WaitlistAnswers  $answers  The answer.
+     * @param  WaitlistResources  $answers  The answer.
      * @param  PersonRepository  $people  The person signed in.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -46,7 +46,7 @@ final readonly class JoinEventWaitlist
      */
     public function __construct(
         private Waitlists $waitlists,
-        private WaitlistAnswers $answers,
+        private WaitlistResources $answers,
         private PersonRepository $people,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -60,7 +60,7 @@ final readonly class JoinEventWaitlist
      * @param  Event  $eventId  The event the path names.
      * @return WaitlistEntry|Refusal A refusal: `permissionMissing` naming `events.event.view` for a draft or
      *                               a private event, to a caller who does not read every event, and
-     *                               `notFound` for it to one who does; `malformed` for
+     *                               `notFound` for it to one who does; `invalidArgument` for
      *                               an address sent by a person signed in, or none sent by a caller nobody
      *                               signed in; `overLimit` past the count of the email typed or the places
      *                               one address holds there; what joining refuses.
@@ -74,10 +74,10 @@ final readonly class JoinEventWaitlist
         $person = $signedIn === null ? null : $this->people->find($signedIn->value);
         $email = $request->email();
         if ($person !== null && $email !== null) {
-            return StandardRefusals::malformed(['email' => 'This is on record already, so it is not sent when signed in.'], 'A signed-in caller sends no address.');
+            return StandardRefusals::invalidArgument(['email' => 'This is on record already, so it is not sent when signed in.'], 'A signed-in caller sends no address.');
         }
         if ($person === null && $email === null) {
-            return StandardRefusals::malformed(['email' => 'An email address is needed, for the messages about your place.'], 'A caller nobody signed in sends the address.');
+            return StandardRefusals::invalidArgument(['email' => 'An email address is needed, for the messages about your place.'], 'A caller nobody signed in sends the address.');
         }
         if ($email !== null) {
             $over = $this->targets->countTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
@@ -85,7 +85,7 @@ final readonly class JoinEventWaitlist
                 return $over->refusal;
             }
         }
-        $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressFacts::of($request)->callerAddress(), $request->pricingLevelId());
+        $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressDetails::of($request)->callerAddress(), $request->pricingLevelId());
 
         return $joined instanceof Refusal ? $joined : $this->answers->of([$joined], $person !== null)[0];
     }

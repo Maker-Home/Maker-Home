@@ -19,7 +19,7 @@ final readonly class CourseDetails
      * @param  string  $id  The course's public id.
      * @param  string  $name  The course's name.
      * @param  string  $description  The course's description, as plain text.
-     * @param  list<PricingLevelFacts>  $pricingLevels  The pricing levels of every class of it, those offered first in their order, then the retired; one offered at least (EVT-43).
+     * @param  list<PricingLevelDetails>  $pricingLevels  The pricing levels of every class of it, those offered first in their order, then the retired; one offered at least (EVT-43).
      * @param  ?int  $lengthSeconds  The length of a meeting of every class of it, in seconds, or null for none.
      * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an instructor, or null for no limit.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it: who it is for and the line for each age band that has one (AGE-4, R570).

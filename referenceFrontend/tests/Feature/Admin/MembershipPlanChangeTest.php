@@ -262,7 +262,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MoneyRefundOrderCreate, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyRefundCreate, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges', 400, self::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
+        $this->api->answer('POST', $path.'/planChanges', 400, self::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
         $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(1000, 'paymentMethod', 600));
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '1000', 'refundCurrency' => 'USD'];
 

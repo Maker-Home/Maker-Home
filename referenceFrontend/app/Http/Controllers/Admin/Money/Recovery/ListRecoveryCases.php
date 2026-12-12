@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Api\RefusalsForPeople;
@@ -33,7 +33,7 @@ use Illuminate\Http\Response;
  * shown its field, sent by its one Apply; then Clear all. An address the reader had to mend is answered
  * with a redirect to the address as mended before anything is read for the bar. A refusal is shown above
  * the rows in the API's words, on a page answered with the status that refusal has on every screen
- * ({@see AdminAnswers::statusOf()}). Each row names the payer, leading to their page, what is affected,
+ * ({@see AdminResponses::statusOf()}). Each row names the payer, leading to their page, what is affected,
  * leading to the case, what is owed, the days overdue from the day it was due, where the case stands, the
  * last message, when its link was last opened, the last contact and the next step. An open row offers Log
  * a contact ({@see ShowLogContact}) and, where it is not held, Send a reminder
@@ -122,6 +122,6 @@ final readonly class ListRecoveryCases
             'today' => $this->days->today(),
             'caseLinks' => $caseLinks,
             'reminderKeys' => $keys,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

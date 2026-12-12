@@ -8,7 +8,7 @@ use App\Http\Requests\Hours\SetHoursRequest;
 use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area;
 use App\Services\Areas\AreaHours;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,11 +21,11 @@ final readonly class SetAreaHours
 {
     /**
      * @param  AreaHours  $hours  The areas' hours.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private AreaHours $hours,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class SetAreaHours
      *
      * @param  SetHoursRequest  $request  The periods.
      * @param  Area  $areaId  The area the path named.
-     * @return AccessArea|Refusal A refusal with code `malformed` naming the period's field at fault for a time
+     * @return AccessArea|Refusal A refusal with code `invalidArgument` naming the period's field at fault for a time
      *                            not as `HH:MM`, a period that does not close after it opens, or two of one
      *                            day that overlap, or `notFound` for an area that is retired.
      */

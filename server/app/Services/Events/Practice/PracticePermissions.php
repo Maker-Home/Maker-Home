@@ -20,12 +20,12 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The permission function as the answer writer asks it of the practice class's records (docs/design.md
- * EVT-48), for a caller given the practice class ({@see PracticeReach}): a record of the practice class is
+ * EVT-48), for a caller given the practice class ({@see PracticeAuthorization}): a record of the practice class is
  * reached by a permission that the relationship `instructor`, or `courseInstructor` for its course, gives, as a
  * class the caller teaches is; a made-up person of it is seen as a student is, by name and profile; and every
  * other question is the permission function's own. So a field an instructor of a real class is shown is shown
  * on the practice class, and no other. It answers the writing of an answer alone, and is never the guard of an
- * act, which the steps of the layer and {@see PracticeReach} are.
+ * act, which the steps of the layer and {@see PracticeAuthorization} are.
  */
 final readonly class PracticePermissions implements Authorizer, PeopleAuthorization, RecordAuthorization
 {
@@ -193,7 +193,7 @@ final readonly class PracticePermissions implements Authorizer, PeopleAuthorizat
     {
         $asked = is_array($permission) ? $permission : [$permission];
         foreach ($asked as $one) {
-            if (PracticeReach::gives($one)) {
+            if (PracticeAuthorization::gives($one)) {
                 return true;
             }
         }

@@ -108,7 +108,7 @@ final class BadgeTest extends PortalTestCase
         $this->signInAsMember();
 
         foreach ([['publicKey' => substr(self::KEY, 0, 42)], ['publicKey' => self::KEY.'A'], ['publicKey' => str_replace('-', '+', self::KEY)], ['publicKey' => 7], []] as $body) {
-            $this->postJson('/portal/badge/enrollments', $body)->assertStatus(400)->assertJsonPath('refused', 'malformed');
+            $this->postJson('/portal/badge/enrollments', $body)->assertStatus(400)->assertJsonPath('refused', 'invalidArgument');
         }
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments'));

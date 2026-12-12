@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
@@ -165,7 +165,7 @@ final readonly class MembershipFixture
      */
     public function day(int $days): string
     {
-        return MembershipFacts::addDays($this->days->today(), $days);
+        return MembershipDetails::addDays($this->days->today(), $days);
     }
 
     /**

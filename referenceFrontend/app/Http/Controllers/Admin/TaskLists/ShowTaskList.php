@@ -8,7 +8,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -56,7 +56,7 @@ final readonly class ShowTaskList
 
     /**
      * @param  CurrentPerson  $access  Who the person is, to assign a task to them, and what they may call.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RecordLinks  $links  Where each task leads.
      * @param  NotEarnedItems  $notEarned  What a task about a registration says, and where it leads.
      * @param  Factory  $views  Blade.
@@ -69,7 +69,7 @@ final readonly class ShowTaskList
      */
     public function __construct(
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RecordLinks $links,
         private NotEarnedItems $notEarned,
         private Factory $views,

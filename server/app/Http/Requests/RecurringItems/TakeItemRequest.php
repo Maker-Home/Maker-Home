@@ -17,7 +17,7 @@ use App\Support\Memberships\Money;
  * item, which says the item, the amount the giver chooses where the price has none, both as its preview
  * takes them ({@see PreviewItemTakeRequest}), and the total the preview answered, which the take charges
  * or is refused. Whether the price is offered, and whether an amount belongs with it, are the operation's
- * to answer, with `unknownReference` and `malformed`.
+ * to answer, with `unknownReference` and `invalidArgument`.
  */
 #[Describes(PreviewItemTakeRequest::PRICE_WORDS, field: 'itemPriceId')]
 #[Describes(PreviewItemTakeRequest::AMOUNT_WORDS, field: 'amount')]

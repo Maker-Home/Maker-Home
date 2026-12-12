@@ -8,7 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Models\People\Person;
 use App\Services\Ledger\AccountInvoicesInclude;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -23,11 +23,11 @@ final readonly class ListPersonInvoices
 {
     /**
      * @param  AccountInvoicesInclude  $invoices  Builds a page, as the include of the account's read does.
-     * @param  PayerSight  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
      */
     public function __construct(
         private AccountInvoicesInclude $invoices,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ListPersonInvoices
      * @param  PagedListRequest  $request  The page, and the caller.
      * @param  Person  $personId  The person the path named.
      * @return Page<LedgerInvoice>|Refusal A refusal with code `permissionMissing` for a person whose money the
-     *                                     caller may not be given, or `malformed` for a cursor this list did
+     *                                     caller may not be given, or `invalidArgument` for a cursor this list did
      *                                     not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal

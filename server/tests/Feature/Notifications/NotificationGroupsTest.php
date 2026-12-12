@@ -121,7 +121,7 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         $roleNotice = $this->batch($subject, [['notificationKey' => RoleNotices::NEEDED_CERTIFICATION_STOPPED, 'etag' => $tag, 'channels' => ['email']]], $asSubject);
 
         $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $roleNotice->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['changes.0.notificationKey']]]);
+        $roleNotice->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['changes.0.notificationKey']]]);
         $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $subject->id)->count());
     }
 

@@ -47,12 +47,12 @@ final readonly class PaymentSearchSource implements SearchSource
 
     /**
      * @param  LedgerReader  $reader  Reads the payments as their list does.
-     * @param  PayerSight  $sight  Whether the caller sees each payer.
+     * @param  PayerVisibility  $sight  Whether the caller sees each payer.
      * @param  Authorizer  $permissions  Whether the caller may list payments.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private Authorizer $permissions,
     ) {}
 
@@ -243,7 +243,7 @@ final readonly class PaymentSearchSource implements SearchSource
 
     /**
      * Whether the caller may list payments, as the list itself answers it: the permission for every record,
-     * and the sight of the money and the name of every payer ({@see PayerSight::forEveryone()}). A caller
+     * and the sight of the money and the name of every payer ({@see PayerVisibility::forEveryone()}). A caller
      * the list refuses is asked nothing, so no count of what the check drops can be read from a page.
      *
      * @param  Caller  $caller  Who asked.

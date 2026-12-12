@@ -7,8 +7,8 @@ namespace App\Services\ClassRequests;
 use App\Enums\Catalogue\Permission;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\People\Person;
-use App\Services\Permissions\RoleHoldings;
-use App\Support\Permissions\PermissionHolding;
+use App\Services\Permissions\RoleGrantReader;
+use App\Support\Permissions\PermissionHolderGrants;
 
 /**
  * The stewards of a class suggestion's area (docs/design.md EVT-17, PRM-5): whoever holds the permission to view
@@ -19,9 +19,9 @@ use App\Support\Permissions\PermissionHolding;
 final readonly class ClassRequestStewards
 {
     /**
-     * @param  RoleHoldings  $holdings  Who holds the permission, and under which limits.
+     * @param  RoleGrantReader  $holdings  Who holds the permission, and under which limits.
      */
-    public function __construct(private RoleHoldings $holdings) {}
+    public function __construct(private RoleGrantReader $holdings) {}
 
     /**
      * The stewards of a request's area, in the order the people were first recorded.
@@ -45,7 +45,7 @@ final readonly class ClassRequestStewards
     {
         $named = array_values(array_filter($requests, static fn (ClassRequest $request): bool => $request->area_id !== null));
         $stewards = [];
-        $limited = $named === [] ? [] : array_values(array_filter($this->holdings->holders(Permission::EventsClassRequestView), static fn (PermissionHolding $holding): bool => $holding->limitedTo !== []));
+        $limited = $named === [] ? [] : array_values(array_filter($this->holdings->holders(Permission::EventsClassRequestView), static fn (PermissionHolderGrants $holding): bool => $holding->limitedTo !== []));
         foreach ($named as $request) {
             $stewards[$request->id] = [];
             foreach ($limited as $holding) {

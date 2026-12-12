@@ -15,8 +15,8 @@ use App\Models\Concerns\KeptAsWritten;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentInMenuColumn;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\Audit\AuditReference;
 use App\Support\WebAddress;
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * version is kept as it was written: never changed, a person's details deleted included, but for a merge of two
  * people moving the person who made it to the person kept (MEM-14). It is never removed but by its own rule: a
  * version nobody has signed and that is not current may be deleted, with its files and its PDF, and a signed one
- * never is (AGR-1). Written and removed only through {@see DocumentBook}.
+ * never is (AGR-1). Written and removed only through {@see DocumentRepository}.
  *
  * @property int $id
  * @property string $public_id
@@ -167,7 +167,7 @@ final class DocumentVersion extends Model implements AgreementManagedRecord, Aud
 
     /**
      * A version may be removed by its own rule: one nobody has signed and that is not current (AGR-1), which
-     * {@see DocumentBook} checks under the document's lock. It stands in place of the trait's answer, which is no.
+     * {@see DocumentRepository} checks under the document's lock. It stands in place of the trait's answer, which is no.
      */
     public static function removableUnderRule(): bool
     {

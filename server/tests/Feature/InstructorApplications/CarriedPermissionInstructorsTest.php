@@ -11,7 +11,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,7 +41,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         [$teacher, $asTeacher] = $this->signedIn(self::ADDING);
         $this->instructor($course, $teacher);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::ADDING);
-        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $this->neededCourse()->public_id));
+        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $this->neededCourse()->public_id));
         [$admin, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $added = $this->people->withSignIn();
 
@@ -50,7 +50,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->add($course, $admin, $asAdmin)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->assertSame(0, $this->holdings($added, $course) + $this->holdings($admin, $course), 'Nobody is added.');
 
-        $this->giveWithin($teacher, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        $this->giveWithin($teacher, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $course->public_id));
         $this->add($course, $added, $asTeacher)->assertStatus(200);
         $this->add($course, $this->people->withSignIn(), $asAdmin)->assertStatus(200);
         $this->assertSame(1, $this->holdings($added, $course));
@@ -83,7 +83,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         [$holder, $asHolder] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->instructor($course, $holder);
         [$limited, $asLimited] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->giveWithin($limited, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
+        $this->giveWithin($limited, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
         [, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
         $this->accept($id, $asHolder)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld')

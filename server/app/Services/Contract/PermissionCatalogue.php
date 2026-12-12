@@ -11,7 +11,7 @@ use App\Http\Middleware\PermissionRoute;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 
 /**
@@ -25,7 +25,7 @@ use App\Support\Permissions\RoutePermission;
  * well declares both; one built in alone declares the mine key alone. A resource's group is the tag of the
  * route that names it by the rule, or the group the facts give it; a verb's permission is drawn in the group of
  * its own operation. The grid a screen draws (rows, cells and extra ticks) is read from the facts
- * ({@see PermissionFacts}): a cell holds only the standard permissions of its column, and every verb a role can
+ * ({@see PermissionDetails}): a cell holds only the standard permissions of its column, and every verb a role can
  * be given is a tick of its row.
  *
  * The generation fails, naming each: a fact for a key no operation declares, for a resource no key is of, or
@@ -65,11 +65,11 @@ final readonly class PermissionCatalogue
 
     /**
      * @param  ContractFrame  $frame  The tags, in order, with the area and the title of each.
-     * @param  PermissionFacts  $facts  The facts no route states.
+     * @param  PermissionDetails  $facts  The facts no route states.
      */
     public function __construct(
         private ContractFrame $frame = new ContractFrame,
-        private PermissionFacts $facts = new PermissionFacts,
+        private PermissionDetails $facts = new PermissionDetails,
     ) {}
 
     /**
@@ -177,8 +177,8 @@ final readonly class PermissionCatalogue
         $this->factProblems($keys, $resources, $problems, $whole);
         foreach ($keys as $key => $entry) {
             foreach ($entry['holders'] as $holder) {
-                if (is_array($holder) && ! isset($this->facts->pairTitles[PermissionFacts::pairOf($holder['forEach'])])) {
-                    $problems[] = "{$key} is built in for the pair ".PermissionFacts::pairOf($holder['forEach']).', which the facts give no title';
+                if (is_array($holder) && ! isset($this->facts->pairTitles[PermissionDetails::pairOf($holder['forEach'])])) {
+                    $problems[] = "{$key} is built in for the pair ".PermissionDetails::pairOf($holder['forEach']).', which the facts give no title';
                 }
             }
         }
@@ -715,7 +715,7 @@ final readonly class PermissionCatalogue
     private function titledHolders(array $holders): array
     {
         return array_map(fn (string|array $holder): string|array => is_string($holder) ? $holder
-            : ['forEach' => $holder['forEach'], 'title' => $this->facts->pairTitles[PermissionFacts::pairOf($holder['forEach'])] ?? ''], $holders);
+            : ['forEach' => $holder['forEach'], 'title' => $this->facts->pairTitles[PermissionDetails::pairOf($holder['forEach'])] ?? ''], $holders);
     }
 
     /**
@@ -771,7 +771,7 @@ final readonly class PermissionCatalogue
             namespace App\\Enums\\Catalogue;
 
             use App\\Services\\Contract\\DeclaredTypes;
-            use App\\Support\\Permissions\\PermissionFacts;
+            use App\\Support\\Permissions\\PermissionDetails;
 
             /**
              * The permission keys (docs/design.md API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
@@ -807,7 +807,7 @@ final readonly class PermissionCatalogue
                  */
                 public function meaning(): string
                 {
-                    return PermissionFacts::MEANINGS[\$this->value] ?? \$this->words();
+                    return PermissionDetails::MEANINGS[\$this->value] ?? \$this->words();
                 }
 
                 /**
@@ -818,7 +818,7 @@ final readonly class PermissionCatalogue
                  */
                 public function mayBeLimitedTo(): array
                 {
-                    return array_map(HoldingLimitType::from(...), PermissionFacts::MARKS[\$this->value]['mayBeLimitedTo'] ?? []);
+                    return array_map(HoldingLimitType::from(...), PermissionDetails::MARKS[\$this->value]['mayBeLimitedTo'] ?? []);
                 }
 
                 /**

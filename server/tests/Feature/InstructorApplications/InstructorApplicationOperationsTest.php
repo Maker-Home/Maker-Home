@@ -66,7 +66,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [$person, $as] = $this->member();
 
         foreach ([['courseId' => $course->public_id], ['courseId' => $course->public_id, 'note' => ''], ['courseId' => $course->public_id, 'note' => str_repeat('a', 2001)], ['courseId' => $course->public_id, 'note' => 'Me.', 'starts' => []]] as $body) {
-            $this->apply($person, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->apply($person, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
     }
@@ -170,7 +170,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
 
         $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
         $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-        $this->decline($theirs, [], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->decline($theirs, [], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->decline($theirs, ['reason' => 'We need a year at the machine.'], $admin)->assertStatus(200)->assertJsonPath('status', 'declined');
 
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationWithdrawn, $mine));

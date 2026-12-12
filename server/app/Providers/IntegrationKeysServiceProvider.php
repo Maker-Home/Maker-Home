@@ -25,10 +25,10 @@ use App\Services\IntegrationKeys\CallerKeyBehindFrontend;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
-use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Services\IntegrationKeys\KeySummaries;
 use App\Services\IntegrationKeys\KeyUnusualUses;
 use App\Services\IntegrationKeys\KeyVolumes;
@@ -38,7 +38,7 @@ use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\Tasks\Facts\GoneQuiet;
 use App\Support\Api\Caller;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\IntegrationKeys\HashedSecretCheck;
@@ -92,7 +92,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->singleton(CallerKeyBehindFrontend::class);
         $this->app->singleton(HashedSecretCheck::class);
         $this->app->singleton(IntegrationKeyPathResolver::class);
-        $this->app->singleton(KeyAnswers::class);
+        $this->app->singleton(KeyResources::class);
         $this->app->singleton(KeySummaries::class);
         $this->app->singleton(KeyUnusualUses::class);
         $this->app->singleton(ResponsiblePerson::class);
@@ -121,7 +121,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
-        $paths->registerResource('integrationKeyId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyAnswers::class)->one($key, $caller)));
+        $paths->registerResource('integrationKeyId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyResources::class)->one($key, $caller)));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
         $this->app->make(NotificationCatalogue::class)->declare(KeySummaries::notification());

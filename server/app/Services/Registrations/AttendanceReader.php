@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\RosterCount;
 use App\Support\Registrations\RegistrationAttendance;
 
@@ -29,12 +29,12 @@ use App\Support\Registrations\RegistrationAttendance;
 final readonly class AttendanceReader implements RosterCounts
 {
     /**
-     * @param  EventBook  $events  Each event's meetings.
+     * @param  EventRepository  $events  Each event's meetings.
      * @param  RegistrationTermsReader  $terms  Each registration's cancellation deadline.
      * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private RegistrationTermsReader $terms,
         private CheckInGuestsPresentColumn $guestsPresent,
     ) {}

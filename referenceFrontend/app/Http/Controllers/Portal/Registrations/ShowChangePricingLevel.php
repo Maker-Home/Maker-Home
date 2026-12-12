@@ -13,8 +13,8 @@ use App\ApiClient\Registration;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -48,7 +48,7 @@ final readonly class ShowChangePricingLevel
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the API refuses the registration or its event.
+     * @param  PortalResponses  $answers  The page when the API refuses the registration or its event.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page Cancel goes back to.
@@ -59,7 +59,7 @@ final readonly class ShowChangePricingLevel
      */
     public function __construct(
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,

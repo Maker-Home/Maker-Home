@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ViolationType;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -50,7 +50,7 @@ final readonly class ShowRecordViolation
      * @param  ViolationPlaces  $places  The areas and tools of Where.
      * @param  OrganizationTime  $time  The organization's time zone, which the moment is typed in.
      * @param  IdempotencyKeys  $keys  The key Record sends, kept across a refusal.
-     * @param  AdminAnswers  $pages  The page when the API refuses the person.
+     * @param  AdminResponses  $pages  The page when the API refuses the person.
      * @param  UrlGenerator  $urls  The person's page, which Back leads to.
      * @param  Factory  $views  Blade.
      */
@@ -61,7 +61,7 @@ final readonly class ShowRecordViolation
         private ViolationPlaces $places,
         private OrganizationTime $time,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

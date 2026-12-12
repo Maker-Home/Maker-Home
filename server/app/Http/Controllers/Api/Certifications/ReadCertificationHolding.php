@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Certifications;
 
 use App\Http\Resources\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationHolding as HoldingRecord;
-use App\Services\Certifications\CertificationAnswers;
+use App\Services\Certifications\CertificationResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadCertificationHolding
 {
     /**
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      */
-    public function __construct(private CertificationAnswers $answers) {}
+    public function __construct(private CertificationResources $answers) {}
 
     /**
      * The holding.

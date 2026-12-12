@@ -16,7 +16,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ResponsiblePerson;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SignInPages\MadeTemporaryPassword;
@@ -58,7 +58,7 @@ final readonly class TemporaryPasswords
      * @param  SignInSessionRepository  $sessions  Ends the person's sessions.
      * @param  SignInLinks  $links  Uses up the person's links.
      * @param  SignInAddressRepository  $signInAddresses  Whether the person has a sign-in address.
-     * @param  RoleHoldings  $holdings  Whether the person is a system admin or holds a role.
+     * @param  RoleGrantReader  $holdings  Whether the person is a system admin or holds a role.
      * @param  ResponsiblePerson  $responsible  Whether the caller names their own record.
      * @param  HookAnnouncer  $hooks  Announces it.
      * @param  RandomSource  $random  Makes it.
@@ -72,7 +72,7 @@ final readonly class TemporaryPasswords
         private SignInSessionRepository $sessions,
         private SignInLinks $links,
         private SignInAddressRepository $signInAddresses,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private ResponsiblePerson $responsible,
         private HookAnnouncer $hooks,
         private RandomSource $random,

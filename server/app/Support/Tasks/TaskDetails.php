@@ -28,44 +28,44 @@ final readonly class TaskDetails
      * @param  PublicId  $recordId  That record's id.
      * @param  ?Person  $person  The person the task is about; null where it is about none.
      * @param  \DateTimeImmutable  $since  Since when the fact has held, as near as the records say.
-     * @param  ?SecurityEventFacts  $securityEvent  What a task of security events holds; null for any other task.
+     * @param  ?SecurityEventDetails  $securityEvent  What a task of security events holds; null for any other task.
      * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other task.
      * @param  bool  $staleBackup  Whether the task is the line the backup watch logged that the backup is stale.
-     * @param  ?TeachingOfferFacts  $teachingOffer  What an offer to teach is for (EVT-18); null for any other task.
-     * @param  ?InstructorApplicationFacts  $instructorApplication  What an instructor application is for (EVT-41); null for any other task.
-     * @param  ?RefundNotMadeFacts  $refundNotMade  What is owed back of a payment whose refund for a canceled event was not made (EVT-8); null for any other task.
-     * @param  ?PersonEarningFacts  $personEarning  What a person earning is (INS-5, INS-6); null for any other task.
-     * @param  ?EventListingFacts  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other task.
-     * @param  ?SourceRollFacts  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other task.
-     * @param  ?UnitToClearFacts  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other task.
+     * @param  ?TeachingOfferDetails  $teachingOffer  What an offer to teach is for (EVT-18); null for any other task.
+     * @param  ?InstructorApplicationDetails  $instructorApplication  What an instructor application is for (EVT-41); null for any other task.
+     * @param  ?RefundNotMadeDetails  $refundNotMade  What is owed back of a payment whose refund for a canceled event was not made (EVT-8); null for any other task.
+     * @param  ?PersonEarningDetails  $personEarning  What a person earning is (INS-5, INS-6); null for any other task.
+     * @param  ?EventListingDetails  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other task.
+     * @param  ?SourceRollDetails  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other task.
+     * @param  ?UnitToClearDetails  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other task.
      * @param  ?string  $title  What the fault or the event is, for a task of a task list that counts repeats; null for any other task.
      * @param  ?FaultGroup  $group  The group of occurrences the task is, on a task list that counts repeats; null for any other task.
-     * @param  ?FirstTermFacts  $firstTerm  The membership whose first term started at the limit, its plan, the course not completed and the day it started (MEM-24); null for any other task.
+     * @param  ?FirstTermDetails  $firstTerm  The membership whose first term started at the limit, its plan, the course not completed and the day it started (MEM-24); null for any other task.
      * @param  ?string  $logFingerprint  For a task of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other task, and for one of a line kept before lines had fingerprints.
-     * @param  ?ViolationReviewFacts  $violationReview  What a task of Violations to review is about (VIO-5); null for any other task.
-     * @param  ?ReimbursementRequestFacts  $reimbursementRequest  What a reimbursement request that waits, or is approved paid out and owed, is (PAY-76); null for any other task.
+     * @param  ?ViolationReviewDetails  $violationReview  What a task of Violations to review is about (VIO-5); null for any other task.
+     * @param  ?ReimbursementRequestDetails  $reimbursementRequest  What a reimbursement request that waits, or is approved paid out and owed, is (PAY-76); null for any other task.
      */
     public function __construct(
         public TaskRecordType $type,
         public PublicId $recordId,
         public ?Person $person,
         public \DateTimeImmutable $since,
-        public ?SecurityEventFacts $securityEvent = null,
+        public ?SecurityEventDetails $securityEvent = null,
         public ?PublicId $pluginId = null,
         public bool $staleBackup = false,
-        public ?TeachingOfferFacts $teachingOffer = null,
-        public ?InstructorApplicationFacts $instructorApplication = null,
-        public ?RefundNotMadeFacts $refundNotMade = null,
-        public ?PersonEarningFacts $personEarning = null,
-        public ?EventListingFacts $eventListing = null,
-        public ?SourceRollFacts $sourceRoll = null,
-        public ?UnitToClearFacts $unitToClear = null,
+        public ?TeachingOfferDetails $teachingOffer = null,
+        public ?InstructorApplicationDetails $instructorApplication = null,
+        public ?RefundNotMadeDetails $refundNotMade = null,
+        public ?PersonEarningDetails $personEarning = null,
+        public ?EventListingDetails $eventListing = null,
+        public ?SourceRollDetails $sourceRoll = null,
+        public ?UnitToClearDetails $unitToClear = null,
         public ?string $title = null,
         public ?FaultGroup $group = null,
         public ?string $logFingerprint = null,
-        public ?FirstTermFacts $firstTerm = null,
-        public ?ViolationReviewFacts $violationReview = null,
-        public ?ReimbursementRequestFacts $reimbursementRequest = null,
+        public ?FirstTermDetails $firstTerm = null,
+        public ?ViolationReviewDetails $violationReview = null,
+        public ?ReimbursementRequestDetails $reimbursementRequest = null,
     ) {}
 
     /**

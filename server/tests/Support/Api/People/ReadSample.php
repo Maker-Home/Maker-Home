@@ -16,8 +16,8 @@ final readonly class ReadSample
      *
      * @param  SampleRecord  $sampleId  The sample the path named.
      */
-    public function __invoke(SampleRecord $sampleId): SampleAnswer
+    public function __invoke(SampleRecord $sampleId): SampleResource
     {
-        return SampleAnswer::of($sampleId);
+        return SampleResource::of($sampleId);
     }
 }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\Client\Request as SentRequest;
 use Tests\Support\InPlace;
@@ -106,7 +106,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/searchEngine';
 
         $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'people'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowSearchEngine::INDEX))->assertOk()->getContent();
 
         $this->assertStringContainsString('The search index is being brought up to date now.</p>', InPlace::part($html, ShowSearchEngine::INDEX));

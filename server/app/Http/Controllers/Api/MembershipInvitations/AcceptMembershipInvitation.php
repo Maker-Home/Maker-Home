@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * person who pays for a membership of their own ends it by accepting: it ends yesterday and the place starts
  * today, what is left of its present term is refunded at once, as far as it can be, to the payment method that
  * paid it, in their own name, and the rest is kept as their credit. They send `refundAmount`, the amount
- * readMembershipInvitation's `ownMembership.refundAmount` showed, and the accept is refused as malformed where
+ * readMembershipInvitation's `ownMembership.refundAmount` showed, and the accept is refused as invalidArgument where
  * that has moved; it is refused while a payment or a refund of that membership is going through. A membership
  * an admin gave them is refused `alreadyMember`, to be ended by an admin first. The payer is told the answer. An
  * invitation is answered once: after that, or a cancel, or its end, its link is refused, and a repeat is
@@ -38,7 +38,7 @@ final readonly class AcceptMembershipInvitation
      *
      * @param  AcceptMembershipInvitationRequest  $request  The date of birth, and the refund shown.
      * @param  InvitationRecord  $membershipInvitationId  The invitation the path named.
-     * @return MembershipInvitation|Refusal A refusal with code `malformed`, `linkRefused`, `ageBandMismatch`,
+     * @return MembershipInvitation|Refusal A refusal with code `invalidArgument`, `linkRefused`, `ageBandMismatch`,
      *                                      `dateOfBirthConflict`, `householdConflict`, `alreadyMember`,
      *                                      `householdFull`, `membershipEnded`, `inChargeElsewhere`,
      *                                      `paymentUnderWay`, `refundUnderWay`, `refundTooLarge`,

@@ -26,7 +26,7 @@ use App\Support\SignIn\FrontendReturnAddresses;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
@@ -55,7 +55,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $started = $this->start($invoice, $plugin, $as)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('checkout.state', 'open')->assertJsonPath('checkout.amount.amount', 2000)->assertJsonPath('checkout.savesMethod', false)
-            ->assertJsonPath('checkout.presentation.type', 'fields')->assertJsonPath('checkout.presentation.hosts.script', [FakePaymentCompany::FIELDS_HOST])
+            ->assertJsonPath('checkout.presentation.type', 'fields')->assertJsonPath('checkout.presentation.hosts.script', [FakePaymentGateway::FIELDS_HOST])
             ->assertJsonPath('checkout.pluginId', $plugin->id->value);
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');
@@ -102,7 +102,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->complete($id, $wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $wrong])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/checkouts/'.$this->unknownId()->value.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/checkouts/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/checkouts/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertNull($this->checkoutOf($id)->completed_at);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
@@ -136,8 +136,8 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $started = $this->start($this->ledgerRows->invoice($payer, [900]), $plugin, $as)->assertStatus(201);
         $id = (string) $started->json('checkout.id');
 
-        $this->complete($id, (string) $started->json('secret'), 'succeeded', ['note' => '4111 1111 1111 1111'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/complete', ['secret' => $started->json('secret'), 'entry' => ['a', 'b']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->complete($id, (string) $started->json('secret'), 'succeeded', ['note' => '4111 1111 1111 1111'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/complete', ['secret' => $started->json('secret'), 'entry' => ['a', 'b']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $checkout = $this->checkoutOf($id);
         $this->assertNull($checkout->completed_at);
@@ -149,14 +149,14 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
     public function test_a_redirect_comes_back_only_to_an_address_a_registered_client_holds(): void
     {
         $this->company->presents = PaymentPresentationType::Redirect;
-        $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentCompany::PAGE_HOST]]);
+        $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentGateway::PAGE_HOST]]);
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
         DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withReauthentications([$host.'/signIn/return'])));
         [$payer, $as] = $this->signedIn();
         $invoice = $this->ledgerRows->invoice($payer, [700]);
         $state = 'state-'.bin2hex(random_bytes(12));
 
-        $this->start($invoice, $plugin, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->start($invoice, $plugin, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->start($invoice, $plugin, $as, ['redirect' => ['returnAddress' => $host.'/checkout/returned', 'cancelAddress' => $host.FrontendReturnAddresses::CHECKOUT_CANCEL_PATH, 'state' => $state]])
             ->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused')->assertJsonPath('error.fields.returnAddress', 'This is not an address a registered client holds.');
         $this->assertSame(0, $this->stored(Checkout::class)->where('person_id', $payer->id)->count());
@@ -212,7 +212,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $this->start($invoice, $plugin, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->unknownId()->value], 'pluginId' => $plugin->id->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->start($this->ledgerRows->invoice($other, [800]), $plugin, $as, ['amount' => 1])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->start($this->ledgerRows->invoice($other, [800]), $plugin, $as, ['amount' => 1])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/save', ['pluginId' => $plugin->id->value], $as)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/replace', ['pluginId' => $plugin->id->value], $as)->assertStatus(403);
 

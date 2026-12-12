@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Enums\Catalogue\SearchGroup;
-use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
+use App\Services\Search\SearchResources;
 use App\Support\Search\SearchDocument;
 
 /**
@@ -98,7 +98,7 @@ final class SearchResultPagesTest extends SearchTestCase
         } while (is_string($cursor) && count($sizes) < 10);
 
         $this->assertSame([40, 40, 40, 40, 40, 40, 10], $sizes);
-        $this->assertSame(array_map(static fn (int $n): string => sprintf('evtDrill%03d', $n), range(1, SearchAnswers::DEEPEST)), $seen, 'The best 250, in order, and no cursor past them.');
+        $this->assertSame(array_map(static fn (int $n): string => sprintf('evtDrill%03d', $n), range(1, SearchResources::DEEPEST)), $seen, 'The best 250, in order, and no cursor past them.');
     }
 
     /**

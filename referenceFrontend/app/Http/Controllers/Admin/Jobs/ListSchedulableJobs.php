@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
@@ -56,6 +56,6 @@ final readonly class ListSchedulableJobs
             'previous' => $list instanceof Refusal || $list->previousCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->previousCursor]),
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs.schedulable'),
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

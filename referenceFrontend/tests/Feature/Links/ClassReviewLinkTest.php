@@ -81,7 +81,7 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_a_refusal_is_drawn_beside_the_question_it_names_with_what_was_typed(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', self::API_REVIEW.'/submit', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['answers.1.words' => 'Write 2,000 characters at most.']));
+        $this->api->answer('POST', self::API_REVIEW.'/submit', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['answers.1.words' => 'Write 2,000 characters at most.']));
 
         $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'comments' => 'text'], 'answers' => ['overall' => '5', 'comments' => 'Too long.']])->assertRedirect(self::PAGE);
 

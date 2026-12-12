@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ClassRequest;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -47,7 +47,7 @@ final readonly class ShowClassRequests
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RequestsList  $requests  The lists' calls to the API.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
      * @param  ClassDemandLinks  $links  Where a person's name leads.
      * @param  UrlGenerator  $urls  The Demand tab, for an address that names no course.
@@ -58,7 +58,7 @@ final readonly class ShowClassRequests
     public function __construct(
         private ApiPool $pool,
         private RequestsList $requests,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private ClassDemandTabs $tabs,
         private ClassDemandLinks $links,
         private UrlGenerator $urls,

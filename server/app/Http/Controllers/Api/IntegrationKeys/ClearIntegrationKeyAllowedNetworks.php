@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\IntegrationKeys;
 use App\Http\Resources\IntegrationKeys\IntegrationKey;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyAnswers;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -23,11 +23,11 @@ final readonly class ClearIntegrationKeyAllowedNetworks
 {
     /**
      * @param  IntegrationKeyService  $keys  Clears the networks.
-     * @param  KeyAnswers  $answers  The key's answer.
+     * @param  KeyResources  $answers  The key's answer.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyAnswers $answers,
+        private KeyResources $answers,
     ) {}
 
     /**

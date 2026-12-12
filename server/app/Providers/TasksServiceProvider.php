@@ -22,11 +22,11 @@ use App\Services\Tasks\Facts\Unreachable;
 use App\Services\Tasks\FaultGroups;
 use App\Services\Tasks\StartingTaskListSeeder;
 use App\Services\Tasks\TaskListPathResolver;
-use App\Services\Tasks\TaskListRecordAnswer;
+use App\Services\Tasks\TaskListRecordResource;
 use App\Services\Tasks\TaskListSettings;
 use App\Services\Tasks\TaskListSummaries;
 use App\Services\Tasks\TaskPathResolver;
-use App\Services\Tasks\TaskRecordAnswer;
+use App\Services\Tasks\TaskRecordResource;
 use App\Services\Tasks\Tasks;
 use App\Services\Tasks\TasksGiven;
 use App\Services\Tasks\TasksReferenceHolder;
@@ -88,8 +88,8 @@ final class TasksServiceProvider extends ServiceProvider
         $this->app->singleton(TasksGiven::class);
         $this->app->singleton(TasksReferenceHolder::class);
         $this->app->singleton(Unreachable::class);
-        $this->app->singleton(TaskListRecordAnswer::class);
-        $this->app->singleton(TaskRecordAnswer::class);
+        $this->app->singleton(TaskListRecordResource::class);
+        $this->app->singleton(TaskRecordResource::class);
     }
 
     /**
@@ -110,8 +110,8 @@ final class TasksServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('taskListKey', fn (): PathRecordResolver => $this->app->make(TaskListPathResolver::class));
         $paths->register('taskId', fn (): PathRecordResolver => $this->app->make(TaskPathResolver::class));
-        $paths->registerResource(TaskListRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskListRecordAnswer::class));
-        $paths->registerResource(TaskRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskRecordAnswer::class));
+        $paths->registerResource(TaskListRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskListRecordResource::class));
+        $paths->registerResource(TaskRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TasksReferenceHolder::class));
         // After the starting roles, which the permissions part's service provider, read first, makes on the same events.
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingTaskLists::class);

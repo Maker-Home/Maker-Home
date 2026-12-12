@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Closures;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Closures\ClosureList;
-use App\Services\Closures\ClosureAnswers;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
+use App\Services\Closures\ClosureResources;
 use App\Support\Refusal;
 
 /**
@@ -16,19 +16,19 @@ use App\Support\Refusal;
 final readonly class ListClosures
 {
     /**
-     * @param  ClosureBook  $closures  The closures.
-     * @param  ClosureAnswers  $answers  The answer for each.
+     * @param  ClosureRepository  $closures  The closures.
+     * @param  ClosureResources  $answers  The answer for each.
      */
     public function __construct(
-        private ClosureBook $closures,
-        private ClosureAnswers $answers,
+        private ClosureRepository $closures,
+        private ClosureResources $answers,
     ) {}
 
     /**
      * One page of the closures.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return ClosureList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ClosureList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ClosureList|Refusal
     {

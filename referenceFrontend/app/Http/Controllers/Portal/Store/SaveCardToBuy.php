@@ -17,9 +17,9 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * to the page that buys the item, with the amount the giver chose, once it is done. Saving where none is saved asks no reauthentication. A refusal goes
  * back to that page in the API's words.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class SaveCardToBuy
 {
     /** The back link's words on the checkout page. */

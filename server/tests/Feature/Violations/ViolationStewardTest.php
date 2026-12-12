@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Violations\Violation;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Violations\ViolationPlace;
 
 /**
@@ -73,7 +73,7 @@ final class ViolationStewardTest extends ViolationsTestCase
     private function steward(Area $area): array
     {
         $steward = $this->staff([Permission::MembersPersonView, Permission::MembersViolationTypeView]);
-        $this->asSomeone(fn (): mixed => $this->grantPermissions($steward, [Permission::MembersViolationView, Permission::MembersViolationCreate, Permission::MembersViolationEdit], new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
+        $this->asSomeone(fn (): mixed => $this->grantPermissions($steward, [Permission::MembersViolationView, Permission::MembersViolationCreate, Permission::MembersViolationEdit], new GrantLimit(HoldingLimitType::Area, $area->public_id)));
 
         return [$steward, $this->signedIn($steward)];
     }

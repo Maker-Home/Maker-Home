@@ -12,7 +12,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterTypeList;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
@@ -87,7 +87,7 @@ final readonly class ShowAttendance
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
      * @param  ClassTimeCard  $classTime  The Class time card.
-     * @param  AdminAnswers  $answers  The page when the event cannot be read.
+     * @param  AdminResponses  $answers  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
@@ -103,7 +103,7 @@ final readonly class ShowAttendance
         private ApiPool $pool,
         private RosterReader $roster,
         private ClassTimeCard $classTime,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,

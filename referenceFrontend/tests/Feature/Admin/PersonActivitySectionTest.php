@@ -340,7 +340,7 @@ final class PersonActivitySectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::ACTIVITY, 400, self::refusal('malformed', 'That page of the activity cannot be read.', ['cursor' => 'The cursor is not one this list gave.']));
+        $this->api->answer('GET', self::ACTIVITY, 400, self::refusal('invalidArgument', 'That page of the activity cannot be read.', ['cursor' => 'The cursor is not one this list gave.']));
 
         $this->get(self::PAGE.'?activityCursor=bad')->assertOk()->assertSeeInOrder(['data-testid="activity"', 'That page of the activity cannot be read.', 'data-testid="history"'], false);
     }

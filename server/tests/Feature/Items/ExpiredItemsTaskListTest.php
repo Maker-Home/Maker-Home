@@ -11,7 +11,7 @@ use App\Models\Items\RecurringItemPeriod;
 use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
@@ -64,10 +64,10 @@ final class ExpiredItemsTaskListTest extends TasksTestCase
         $this->assertSame('recurringItem', $queued[$expired->public_id]->type->value);
         $this->assertSame($expired->holder_person_id, $queued[$expired->public_id]->person?->id);
         $today = $this->app->make(MembershipDays::class)->today();
-        $clearBy = MembershipFacts::addDays($today, -60 + 14 + 1 + 30);
+        $clearBy = MembershipDetails::addDays($today, -60 + 14 + 1 + 30);
         $this->assertSame([$expiredUnit->number, $expiredUnit->location, $clearBy], [$queued[$expired->public_id]->unitToClear?->unitNumber, $queued[$expired->public_id]->unitToClear?->location, $queued[$expired->public_id]->unitToClear?->clearBy]);
-        $this->assertSame(MembershipFacts::addDays($clearBy, 1), $this->app->make(MembershipDays::class)->dayOf($queued[$expired->public_id]->since), 'It is in the list since the day after its clear-by day.');
-        $this->assertSame(MembershipFacts::addDays($today, -35 + 30), $queued[$ended->public_id]->unitToClear?->clearBy, 'One ended as asked in grace is to be cleared by its days to clear after the day it was asked.');
+        $this->assertSame(MembershipDetails::addDays($clearBy, 1), $this->app->make(MembershipDays::class)->dayOf($queued[$expired->public_id]->since), 'It is in the list since the day after its clear-by day.');
+        $this->assertSame(MembershipDetails::addDays($today, -35 + 30), $queued[$ended->public_id]->unitToClear?->clearBy, 'One ended as asked in grace is to be cleared by its days to clear after the day it was asked.');
         $this->assertSame(count($queued), $taskList->reader()->count());
         $this->assertNotNull($taskList->reader()->find($expired->publicId()));
         $this->assertNull($taskList->reader()->find($inGrace->publicId()));
@@ -87,7 +87,7 @@ final class ExpiredItemsTaskListTest extends TasksTestCase
         $this->assertNotNull($taskList->reader()->find($holding->publicId()));
 
         $today = $this->app->make(MembershipDays::class)->today();
-        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => MembershipFacts::addDays($today, -59), 'ends_on' => MembershipFacts::addDays($today, 300), 'invoice_line_id' => null]))->save());
+        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $holding->id, 'starts_on' => MembershipDetails::addDays($today, -59), 'ends_on' => MembershipDetails::addDays($today, 300), 'invoice_line_id' => null]))->save());
 
         $this->assertNull($taskList->reader()->find($holding->publicId()));
     }

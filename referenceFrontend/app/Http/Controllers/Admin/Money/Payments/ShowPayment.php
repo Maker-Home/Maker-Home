@@ -11,7 +11,7 @@ use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AccountingPlugin;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RecordPostings;
 use App\Support\Admin\IdempotencyKeys;
@@ -72,7 +72,7 @@ final readonly class ShowPayment
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the release carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, for Back alone.
@@ -83,7 +83,7 @@ final readonly class ShowPayment
         private ApiPool $pool,
         private CurrentPerson $access,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private Stepping $stepping,
         private UrlGenerator $urls,

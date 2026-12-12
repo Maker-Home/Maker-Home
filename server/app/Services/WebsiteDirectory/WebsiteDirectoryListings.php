@@ -86,7 +86,7 @@ final readonly class WebsiteDirectoryListings
      *
      * @param  Person  $person  The person.
      * @param  ListingChoices  $choices  Their choices.
-     * @return ListingChoices|Refusal The choices as kept; a refusal with code `malformed` naming, by its
+     * @return ListingChoices|Refusal The choices as kept; a refusal with code `invalidArgument` naming, by its
      *                                place in `shownFields`, each field that is not offered in the
      *                                directory or that the person has no value of, and nothing changed;
      *                                `notFound` where the person was merged into another while the call
@@ -106,7 +106,7 @@ final readonly class WebsiteDirectoryListings
                 }
             }
             if ($problems !== []) {
-                return StandardRefusals::malformed($problems);
+                return StandardRefusals::invalidArgument($problems);
             }
             $listing = WebsiteDirectoryListing::query()->where('person_id', $person->id)->first() ?? new WebsiteDirectoryListing(['person_id' => $person->id]);
             $listing->fill(['listed' => $choices->listed, 'show_photo' => $choices->showPhoto, 'show_certifications' => $choices->showCertifications]);
@@ -187,7 +187,7 @@ final readonly class WebsiteDirectoryListings
      *
      * @param  list<string>  $words  The words, each found ignoring case; none for everyone shown.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ShownEntry>|Refusal A refusal with code `malformed` for a cursor this search did not give.
+     * @return Page<ShownEntry>|Refusal A refusal with code `invalidArgument` for a cursor this search did not give.
      */
     public function search(array $words, PageRequest $page): Page|Refusal
     {

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Refunds;
 use App\Http\Requests\Refunds\ListRefundOrdersRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\PaymentReports\RefundOrder;
-use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerListVisibility;
 use App\Services\PaymentReports\RefundOrderList;
 use App\Services\PaymentReports\RefundOrders;
 use App\Support\Api\Caller;
@@ -21,19 +21,19 @@ use App\Support\Refusal;
  * its payer's money and names them whole, so the list is refused to a caller who may not see the money of
  * everyone or does not hold the permission to view people, naming the permission that would show the first it lacks (R129), and the refusal
  * is counted as a security event once the operation's transaction has ended (SEC-10, SEC-28): the one answer
- * {@see PayerListSight} gives it and a record's place in it alike.
+ * {@see PayerListVisibility} gives it and a record's place in it alike.
  */
 final readonly class ListRefundOrders
 {
     /**
      * @param  RefundOrderList  $list  The orders.
      * @param  RefundOrders  $orders  An order as read.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's orders.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's orders.
      */
     public function __construct(
         private RefundOrderList $list,
         private RefundOrders $orders,
-        private PayerListSight $sight,
+        private PayerListVisibility $sight,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ListRefundOrders
      *                                                 who may not see the money of every
      *                                                 payer or the permission to view people, `secondFactorNeeded` where only their roles
      *                                                 would let them and those powers are not live, or
-     *                                                 `malformed` for a cursor this list did not give.
+     *                                                 `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListRefundOrdersRequest $request): Page|Refusal
     {

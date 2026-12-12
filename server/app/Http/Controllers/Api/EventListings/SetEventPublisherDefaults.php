@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\EventListings;
 use App\Http\Requests\EventListings\SetEventPublisherDefaultsRequest;
 use App\Http\Resources\EventListings\EventPublisher;
 use App\Services\EventListings\EventListingPlaces;
-use App\Services\EventListings\EventPublisherDefaultBook;
+use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventListings\EventListingPlace;
 use App\Support\Integrations\InstalledPlugin;
@@ -24,11 +24,11 @@ final readonly class SetEventPublisherDefaults
 {
     /**
      * @param  EventListingPlaces  $places  The places.
-     * @param  EventPublisherDefaultBook  $defaults  The places' defaults.
+     * @param  EventPublisherDefaultRepository  $defaults  The places' defaults.
      */
     public function __construct(
         private EventListingPlaces $places,
-        private EventPublisherDefaultBook $defaults,
+        private EventPublisherDefaultRepository $defaults,
     ) {}
 
     /**

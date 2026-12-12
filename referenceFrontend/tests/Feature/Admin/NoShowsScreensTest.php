@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Http\Controllers\Admin\NoShows\ShowBlock;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -560,7 +560,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
         $this->call('POST', self::PAGE.'/approval', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowBlock::WHOLE);
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
@@ -586,7 +586,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $from = 'http://localhost'.self::PAGE;
 
         $this->call('PUT', self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowBlock::WHOLE);
 
@@ -608,10 +608,10 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptPerson([self::block('active')], [self::noShow(block: null)]);
 
         $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person.'#registrations');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person.'#registrations');
         $excused = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
         $this->call('DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person.'#registrations');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person.'#registrations');
         $cleared = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
         $this->call('PUT', self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Again.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))->assertRedirect($person.'#registrations');
         $refused = InPlace::part((string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent(), NoShowHistory::PART);

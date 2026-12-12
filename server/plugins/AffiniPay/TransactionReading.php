@@ -89,7 +89,7 @@ final readonly class TransactionReading
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  AffiniPaySettings  $settings  The settings, read once for the call.
-     * @return PaymentTransactionPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return PaymentTransactionPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                        `settingsNeeded` for settings not complete, or a key the
      *                                        gateway refused; `unavailable` for a period that ended less
      *                                        than seven days ago, or the gateway not answering the search.
@@ -106,7 +106,7 @@ final readonly class TransactionReading
         }
         $cursor = self::cursorOf($request->page->cursor);
         if ($cursor === null) {
-            return new Refusal(RefusalCode::Malformed, 'That is not a page of the payment gateway\'s transactions.', 'The cursor is not a page number this plugin gave.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That is not a page of the payment gateway\'s transactions.', 'The cursor is not a page number this plugin gave.');
         }
         if ($request->until > $this->clock->now()->modify('-'.self::SETTLED_AFTER_SECONDS.' seconds')) {
             return new Refusal(RefusalCode::Unavailable, 'The payment gateway\'s transactions for a period are read once its payments have settled, a week after it ends.', 'The period ended less than seven days ago.');
@@ -284,9 +284,9 @@ final readonly class TransactionReading
      * The refusal of a search the gateway did not answer: `settingsNeeded` for the key refused or not
      * allowed, `unavailable` for anything else, with the gateway's status and code in its detail.
      *
-     * @param  GatewayAnswer  $answer  Its answer.
+     * @param  GatewayResponse  $answer  Its answer.
      */
-    private function refusal(GatewayAnswer $answer): Refusal
+    private function refusal(GatewayResponse $answer): Refusal
     {
         $this->log->warning('The payment gateway did not answer a search of transactions', ['status' => $answer->status, 'code' => $answer->firstCode()]);
         if ($answer->status === 401 || $answer->status === 403) {

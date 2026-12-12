@@ -33,17 +33,17 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  RoleService  $roles  The roles' lock.
-     * @param  RoleHoldings  $holdings  Which holdings count now.
-     * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after the move.
-     * @param  HoldingUses  $uses  Carries a folded holding's stamp of use.
+     * @param  RoleGrantReader  $holdings  Which holdings count now.
+     * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after the move.
+     * @param  GrantUses  $uses  Carries a folded holding's stamp of use.
      * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      * @param  RoleAnnouncements  $announcements  Announces each holding the kept person is given.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleHoldings $holdings,
-        private HoldingsMemo $memo,
-        private HoldingUses $uses,
+        private RoleGrantReader $holdings,
+        private GrantsMemo $memo,
+        private GrantUses $uses,
         private Authorizer $permissions,
         private RoleAnnouncements $announcements,
     ) {}

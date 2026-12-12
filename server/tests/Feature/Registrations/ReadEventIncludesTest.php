@@ -57,7 +57,7 @@ final class ReadEventIncludesTest extends AttendanceTestCase
 
     public function test_a_name_the_event_does_not_declare_is_malformed(): void
     {
-        $this->read($this->rostered(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
+        $this->read($this->rostered(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['include']]]);
     }
 
     /**

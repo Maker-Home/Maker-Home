@@ -10,7 +10,7 @@ use App\ApiClient\CertificationState;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\OperationPermission;
@@ -51,14 +51,14 @@ final readonly class ShowAddRegistration
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API does not find the person.
+     * @param  AdminResponses  $answers  The page when the API does not find the person.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Who the admin is, and whether they may see a person's certifications.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
         private CurrentPerson $access,

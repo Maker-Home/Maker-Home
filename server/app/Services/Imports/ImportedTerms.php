@@ -41,7 +41,7 @@ use App\Support\Imports\ImportTally;
 use App\Support\Imports\ImportTimeLimit;
 use App\Support\Imports\RecordRefused;
 use App\Support\Imports\RunOutOfTime;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -470,7 +470,7 @@ final readonly class ImportedTerms
     public static function derive(array $dated, string $paidThrough, int $months, ?int $dayOfMonth = null): array
     {
         usort($dated, static fn (array $one, array $other): int => [$other['day'], $other['reference']] <=> [$one['day'], $one['reference']]);
-        $anchor = MembershipFacts::addDays($paidThrough, 1);
+        $anchor = MembershipDetails::addDays($paidThrough, 1);
         $billing = $dayOfMonth === null ? new BillingDay($anchor) : self::billingDay($anchor, $dayOfMonth);
         $back = 0;
         $next = $anchor;
@@ -491,7 +491,7 @@ final readonly class ImportedTerms
             }
             if ($day >= $billing->monthsAfter($anchor, -($back + self::CHAIN_TERMS) * $months)) {
                 $starts = $billing->monthsAfter($anchor, -($back + 1) * $months);
-                $terms[] = [$starts, MembershipFacts::addDays($next, -1)];
+                $terms[] = [$starts, MembershipDetails::addDays($next, -1)];
                 $back++;
                 $next = $starts;
 
@@ -504,7 +504,7 @@ final readonly class ImportedTerms
             $billing = new BillingDay($day);
             $back = 0;
             $next = $day;
-            $terms[] = [$day, MembershipFacts::addDays($billing->monthsAfter($day, $months), -1)];
+            $terms[] = [$day, MembershipDetails::addDays($billing->monthsAfter($day, $months), -1)];
         }
 
         return ['terms' => $terms, 'after' => $after, 'overlaps' => $overlaps, 'apart' => $apart];
@@ -533,9 +533,9 @@ final readonly class ImportedTerms
      */
     private function dayOfMonth(Membership $membership, PeriodSource $mark, string $paidThrough): int
     {
-        $anchor = MembershipFacts::addDays($paidThrough, 1);
+        $anchor = MembershipDetails::addDays($paidThrough, 1);
         $own = (int) substr($anchor, 8, 2);
-        if (substr(MembershipFacts::addDays($anchor, 1), 8, 2) !== '01') {
+        if (substr(MembershipDetails::addDays($anchor, 1), 8, 2) !== '01') {
             return $own;
         }
         $starts = array_values(array_map(strval(...), MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->pluck('starts_on')->all()));

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Roles;
 
 use App\Http\Resources\Roles\Role;
 use App\Models\Permissions\Role as RoleRecord;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleNeeds;
 
 /**
@@ -18,11 +18,11 @@ use App\Services\Permissions\RoleNeeds;
 final readonly class ReadRole
 {
     /**
-     * @param  RoleHoldings  $holdings  The permissions it holds.
+     * @param  RoleGrantReader  $holdings  The permissions it holds.
      * @param  RoleNeeds  $needs  The certifications it needs.
      */
     public function __construct(
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private RoleNeeds $needs,
     ) {}
 

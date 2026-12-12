@@ -12,7 +12,7 @@ use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Container\Attributes\Scoped;
 
@@ -92,7 +92,7 @@ final class ReferralProgram
             try {
                 $answer = $asked->answer();
             } catch (UnexpectedAnswer $failure) {
-                $answer = UnreadableAnswer::of($failure);
+                $answer = UnreadableResponse::of($failure);
             }
             if ($answer instanceof Refusal) {
                 return $this->refusals->forPerson($answer, 'readSetting');

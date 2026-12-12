@@ -7,7 +7,7 @@ namespace App\Services\Items;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Items\RecurringItem;
 use App\Models\Notifications\Message;
-use App\Services\Notifications\MessageAnswers;
+use App\Services\Notifications\MessageResources;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -39,12 +39,12 @@ final readonly class RecurringItemMessages
     private const string HOLDING_ID = "((parameters::jsonb) ->> 'recurringItemId')";
 
     /**
-     * @param  MessageAnswers  $answers  The answers of a page's messages.
+     * @param  MessageResources  $answers  The answers of a page's messages.
      * @param  CursorPager  $pager  Pages a holding's messages.
      */
     public function __construct(
         private CursorPager $pager,
-        private MessageAnswers $answers,
+        private MessageResources $answers,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class RecurringItemMessages
      * @param  RecurringItem  $holding  The holding.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MessageRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecurringItem $holding, PageRequest $page, Caller $caller): Page|Refusal
     {

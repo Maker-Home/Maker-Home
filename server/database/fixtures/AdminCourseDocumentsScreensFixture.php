@@ -10,7 +10,7 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
@@ -36,7 +36,7 @@ final readonly class AdminCourseDocumentsScreensFixture
      * @param  RoleService  $roles  Makes the admin's role.
      * @param  RoleGrantService  $grants  Gives it.
      * @param  CourseFixture  $courses  Makes the course.
-     * @param  DocumentBook  $documents  Makes its documents.
+     * @param  DocumentRepository  $documents  Makes its documents.
      * @param  AttachedDocuments  $attached  Sets the course's list of documents.
      * @param  ConnectionResolverInterface  $connections  The transaction the documents are made and set in. Its default connection is asked at each call.
      */
@@ -46,7 +46,7 @@ final readonly class AdminCourseDocumentsScreensFixture
         private RoleService $roles,
         private RoleGrantService $grants,
         private CourseFixture $courses,
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private AttachedDocuments $attached,
         private ConnectionResolverInterface $connections,
     ) {}

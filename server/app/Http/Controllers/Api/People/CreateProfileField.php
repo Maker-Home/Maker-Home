@@ -26,7 +26,7 @@ final readonly class CreateProfileField
      * Make it.
      *
      * @param  CreateProfileFieldRequest  $request  Its facts.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already, and naming
+     * @return ProfileField|Refusal A refusal with code `invalidArgument` naming `key` for a key taken already, and naming
      *                              `choices`, or the one choice at fault, for choices missing, refused or not fit.
      */
     public function __invoke(CreateProfileFieldRequest $request): ProfileField|Refusal

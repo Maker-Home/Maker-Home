@@ -14,8 +14,8 @@ final readonly class CorrectPersonEarningRequestAmount
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $amount  A count of minor units, at least nothing. Below nothing is refused with malformed.
-     * @param  string  $currency  An ISO 4217 currency code: the line's own, or it is refused with malformed.
+     * @param  int  $amount  A count of minor units, at least nothing. Below nothing is refused with invalidArgument.
+     * @param  string  $currency  An ISO 4217 currency code: the line's own, or it is refused with invalidArgument.
      */
     public function __construct(
         public int $amount,

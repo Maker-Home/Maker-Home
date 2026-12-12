@@ -14,8 +14,8 @@ use App\ApiClient\UnexpectedAnswer;
 use App\Enums\PageReason;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SecondFactorStepPage;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * Anything else draws the step again with its fields empty: a refusal in the server's words above it,
  * and for a sign-in that ran out, or a form that names no step, the page that says to start again.
  */
-#[AnswersWith(PageReason::SignInSecret)]
+#[RespondsWith(PageReason::SignInSecret)]
 final readonly class AnswerSecondFactorStep
 {
     /** What a form that names no step is answered with: the page to start again. */

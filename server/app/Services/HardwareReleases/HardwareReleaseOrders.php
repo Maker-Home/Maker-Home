@@ -197,6 +197,6 @@ final readonly class HardwareReleaseOrders
      */
     private function statedBy(Hardware $piece): ?string
     {
-        return $this->hardware->factsOf([$piece])[$piece->id]->seen?->clientVersion;
+        return $this->hardware->getDetails([$piece])[$piece->id]->seen?->clientVersion;
     }
 }

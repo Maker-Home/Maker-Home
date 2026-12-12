@@ -12,7 +12,7 @@ final class RefusalCodes
 {
     /** @var array<string, int> */
     public const array ROWS = [
-        'malformed' => 400,
+        'invalidArgument' => 400,
         'noCredential' => 401,
         'permissionMissing' => 403,
         'scopeExcludes' => 403,

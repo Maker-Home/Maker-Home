@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\Files\PictureAddresses;
 use App\Support\PublicId;
-use App\Support\Referrals\PersonReferralFacts;
+use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
@@ -54,7 +54,7 @@ final readonly class PersonView
      * @param  ?list<VisibilityClass>  $classesSeen  The classes of their fields the caller sees, read with a page of people; null where they were not.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class, by the answer's property name (EVT-1).
      * @param  list<string>  $withheldInClass  The fields of a class the caller sees that are left out for them all the same, by the answer's property name.
-     * @param  ?PersonReferralFacts  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by; null where they were not read.
+     * @param  ?PersonReferralDetails  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by; null where they were not read.
      */
     public function __construct(
         public Person $person,
@@ -85,7 +85,7 @@ final readonly class PersonView
         public ?string $photoUrl = null,
         public ?array $classesSeen = null,
         public array $seenBeyondClass = [],
-        public ?PersonReferralFacts $referrals = null,
+        public ?PersonReferralDetails $referrals = null,
         public array $withheldInClass = [],
     ) {}
 }

@@ -77,13 +77,13 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
         $address = $this->addressOf($this->people->withSignIn());
 
         $this->pass('linkRequests', ['address' => 'not an address', 'type' => 'signIn'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['address']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['address']]]);
         $this->pass('linkRequests', ['address' => $address, 'type' => 'setUp'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['type']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->pass('linkRequests', ['address' => $address])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn', 'landsAt' => 'https://elsewhere.example.org/signIn/link'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['landsAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['landsAt']]]);
 
         $this->assertSame(0, $this->waitingJobs());
     }

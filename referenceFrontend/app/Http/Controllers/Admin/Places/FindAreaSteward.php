@@ -7,12 +7,12 @@ namespace App\Http\Controllers\Admin\Places;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\AreaStewardRoles;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * draws the form again with the people found under the box, each with Add. Add gives the role
  * ({@see AddAreaSteward}). The area is read with the search (readArea), for its name.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindAreaSteward
 {
     /** The page's title. */
@@ -44,7 +44,7 @@ final readonly class FindAreaSteward
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  AreaStewardRoles  $roles  The roles a steward can be given.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
-     * @param  AdminAnswers  $pages  The page when the API refuses the area or the roles.
+     * @param  AdminResponses  $pages  The page when the API refuses the area or the roles.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -52,7 +52,7 @@ final readonly class FindAreaSteward
         private CurrentPerson $access,
         private AreaStewardRoles $roles,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 
@@ -88,6 +88,6 @@ final readonly class FindAreaSteward
             'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

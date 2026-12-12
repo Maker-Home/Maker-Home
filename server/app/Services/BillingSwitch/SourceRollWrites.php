@@ -233,7 +233,7 @@ final readonly class SourceRollWrites
      * @param  GuardedImportSourcePlugin  $writer  The source, guarded.
      * @param  SourceRollEntry  $entry  Where the person stands, linked to no record of the source.
      * @param  RollWrite  $write  The write, by the email address.
-     * @return RollWrite|Refusal The write to send; a refusal of the source's, or with code `malformed` where
+     * @return RollWrite|Refusal The write to send; a refusal of the source's, or with code `invalidArgument` where
      *                           another person here is linked to the record found.
      */
     private function foundFirst(InstalledPlugin $source, GuardedImportSourcePlugin $writer, SourceRollEntry $entry, RollWrite $write): RollWrite|Refusal
@@ -244,7 +244,7 @@ final readonly class SourceRollWrites
         }
         $other = $this->links->find((int) $source->recordId, ImportLinkType::Person, $found);
         if ($other !== null && $other->person_id !== $entry->person->id) {
-            return new Refusal(RefusalCode::Malformed, 'The record found at the source by this person\'s email address is linked to another person here, so nothing is written to it.', 'Which person the record is is settled by a person, often by merging the two.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The record found at the source by this person\'s email address is linked to another person here, so nothing is written to it.', 'Which person the record is is settled by a person, often by merging the two.');
         }
 
         return match ($write->wanted) {

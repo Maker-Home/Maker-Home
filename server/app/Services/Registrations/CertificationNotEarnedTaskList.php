@@ -50,7 +50,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values($this->taken()->get()->all()));
+        return $this->getDetails(array_values($this->taken()->get()->all()));
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->taken()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getDetails(array_values($this->taken()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -95,7 +95,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
      * @param  list<Registration>  $registrations  The registrations.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $registrations): array
+    private function getDetails(array $registrations): array
     {
         $since = $this->onItsWay->notEarned($registrations);
         // One whose prerequisite class was not passed is the system's to settle: none while its window

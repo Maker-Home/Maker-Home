@@ -13,8 +13,8 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\ClassScheduledNotice;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Events\CourseDetails;
@@ -107,7 +107,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         [, $as] = $this->instructorOf($course);
         $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $as)->assertStatus(201)->json('id');
 
-        $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->where('public_id', $id)->sole(), 'The room is closed.');
+        $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->where('public_id', $id)->sole(), 'The room is closed.');
         $this->sendNotices();
 
         $this->assertSame([], array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['key'] === ClassScheduledNotice::KEY)));

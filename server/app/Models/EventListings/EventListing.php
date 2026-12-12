@@ -13,7 +13,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\EventListings\EventListingBook;
+use App\Services\EventListings\EventListingRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,8 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * its address there, a digest of what was posted, when, and who marked it posted by hand (a person or an
  * integration key; neither for the system), when it was canceled there, whether the place takes it only by
  * hand, the words of the last failure, and the round, which a switch back on raises. Whether it is due,
- * waits or failed is worked out ({@see EventListingBook}), never kept. Written only through
- * {@see EventListingBook}.
+ * waits or failed is worked out ({@see EventListingRepository}), never kept. Written only through
+ * {@see EventListingRepository}.
  *
  * @property int $id
  * @property string $public_id

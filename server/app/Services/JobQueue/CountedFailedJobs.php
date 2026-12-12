@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\JobQueue;
 
 use App\Support\Database\DatabaseFailure;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Failed\CountableFailedJobProvider;
@@ -86,10 +86,10 @@ final class CountedFailedJobs implements CountableFailedJobProvider, FailedJobPr
     {
         $decoded = json_decode($payload, true);
         $uuid = is_array($decoded) && is_string($decoded['uuid'] ?? null) ? $decoded['uuid'] : null;
-        $facts = is_array($decoded) ? QueuedJobFacts::fromPayload($decoded) : null;
+        $facts = is_array($decoded) ? QueuedJobDetails::fromPayload($decoded) : null;
         if ($uuid !== null && $facts !== null && isset($this->failures[$uuid])) {
             [$attempts, $lastError] = $this->failures[$uuid];
-            $decoded[QueuedJobFacts::PAYLOAD_KEY] = $facts->withFailure($attempts, $lastError)->toArray();
+            $decoded[QueuedJobDetails::PAYLOAD_KEY] = $facts->withFailure($attempts, $lastError)->toArray();
             unset($this->failures[$uuid]);
             $payload = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         }

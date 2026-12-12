@@ -19,7 +19,7 @@ use Tests\Support\Roles\GivesPermissions;
 
 /**
  * A list of permissions given whole names each permission once (docs/design.md PRM-1, API-22): a role's and an
- * integration key's list that names one twice is refused as malformed, naming the field, and nothing is made. A
+ * integration key's list that names one twice is refused as invalidArgument, naming the field, and nothing is made. A
  * certification's carried permissions are read by the same rule ({@see PermissionListFields}).
  */
 final class PermissionListTwiceTest extends ApiTestCase
@@ -40,9 +40,9 @@ final class PermissionListTwiceTest extends ApiTestCase
         $keys = DB::table('integration_keys')->count();
 
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Twice', 'permissions' => $twice], $made['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Twice', 'permissions' => $twice], $made['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
 
         $this->assertSame([$roles, $keys], [DB::table('roles')->count(), DB::table('integration_keys')->count()]);
     }

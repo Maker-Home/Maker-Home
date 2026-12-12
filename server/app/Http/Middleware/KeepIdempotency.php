@@ -15,7 +15,7 @@ use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
-use App\Support\Api\StoredAnswer;
+use App\Support\Api\StoredResponse;
 use App\Support\PublicId;
 use Closure;
 use Illuminate\Contracts\Container\Container;
@@ -86,7 +86,7 @@ final readonly class KeepIdempotency
             return $next($request);
         }
         if (preg_match('/'.self::KEY_PATTERN.'/', $key) !== 1) {
-            return new RefusalResponse(StandardRefusals::malformed([self::HEADER => 'An idempotency key is 16 to 128 printable characters.']));
+            return new RefusalResponse(StandardRefusals::invalidArgument([self::HEADER => 'An idempotency key is 16 to 128 printable characters.']));
         }
         $claim = new IdempotencyClaim(
             Caller::of($request)->logName(),
@@ -134,10 +134,10 @@ final readonly class KeepIdempotency
      * and is still given each person it named by a rule of their part, by that rule. A person the call
      * addresses by its path or its body is judged again by the steps before this one.
      *
-     * @param  StoredAnswer  $first  The kept answer.
+     * @param  StoredResponse  $first  The kept answer.
      * @param  Caller  $caller  Who repeats the call.
      */
-    private function stillShown(StoredAnswer $first, Caller $caller): bool
+    private function stillShown(StoredResponse $first, Caller $caller): bool
     {
         foreach ($first->people as $personId => $classes) {
             $id = PublicId::fromText($personId);

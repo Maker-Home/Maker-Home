@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\NoShows;
 use App\Http\Requests\NoShows\AppealNoShowRequest;
 use App\Http\Resources\NoShows\NoShowAppeal;
 use App\Models\Registrations\Registration as RegistrationRecord;
-use App\Services\NoShows\NoShowAppealAnswers;
+use App\Services\NoShows\NoShowAppealResources;
 use App\Services\NoShows\NoShowAppeals;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -24,11 +24,11 @@ final readonly class AppealNoShow
 {
     /**
      * @param  NoShowAppeals  $appeals  Makes it.
-     * @param  NoShowAppealAnswers  $answers  The answer.
+     * @param  NoShowAppealResources  $answers  The answer.
      */
     public function __construct(
         private NoShowAppeals $appeals,
-        private NoShowAppealAnswers $answers,
+        private NoShowAppealResources $answers,
     ) {}
 
     /**

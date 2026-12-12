@@ -9,8 +9,8 @@ use App\ApiClient\IntegrationKey;
 use App\ApiClient\IntegrationKeyState;
 use App\ApiClient\Refusal;
 use App\Enums\Tone;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RegisteredClients;
@@ -79,7 +79,7 @@ final readonly class ShowIntegrationKey
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may change keys.
      * @param  FrontendWiring  $wiring  This site's own key, by its public id.
@@ -91,7 +91,7 @@ final readonly class ShowIntegrationKey
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
         private FrontendWiring $wiring,

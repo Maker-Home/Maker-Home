@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Feedback;
 
 use App\Http\Resources\Feedback\FeedbackReport;
 use App\Models\Feedback\FeedbackReport as FeedbackReportRecord;
-use App\Services\Feedback\FeedbackReportAnswers;
+use App\Services\Feedback\FeedbackReportResources;
 
 /**
  * Read one feedback report (docs/design.md ADM-19): the admin's page of a report, with its message, its
@@ -16,9 +16,9 @@ use App\Services\Feedback\FeedbackReportAnswers;
 final readonly class ReadFeedbackReport
 {
     /**
-     * @param  FeedbackReportAnswers  $answers  The answer.
+     * @param  FeedbackReportResources  $answers  The answer.
      */
-    public function __construct(private FeedbackReportAnswers $answers) {}
+    public function __construct(private FeedbackReportResources $answers) {}
 
     /**
      * Read it.

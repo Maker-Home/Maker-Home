@@ -8,7 +8,7 @@ use App\ApiClient\AccountingBalanceLineList;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AccountingPlugin;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -49,7 +49,7 @@ final readonly class ListAccountingPostings
      * @param  AccountingPostingList  $postings  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  CurrentPerson  $access  Whether the balances may be read.
      * @param  AccountingPlugin  $books  The books' name.
      * @param  RefusalsForPeople  $refusals  A refused read of the balances as the page shows it.
@@ -60,7 +60,7 @@ final readonly class ListAccountingPostings
         private AccountingPostingList $postings,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private CurrentPerson $access,
         private AccountingPlugin $books,
         private RefusalsForPeople $refusals,

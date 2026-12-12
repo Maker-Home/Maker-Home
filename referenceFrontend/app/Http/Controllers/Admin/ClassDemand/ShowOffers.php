@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOffer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
@@ -34,7 +34,7 @@ final readonly class ShowOffers
 {
     /**
      * @param  OffersList  $offers  The list's calls to the API.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
      * @param  ClassDemandLinks  $links  Where a course's, a class's or an instructor's name leads.
      * @param  IdempotencyKeys  $keys  The key each row's forms carry.
@@ -44,7 +44,7 @@ final readonly class ShowOffers
      */
     public function __construct(
         private OffersList $offers,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private ClassDemandTabs $tabs,
         private ClassDemandLinks $links,
         private IdempotencyKeys $keys,

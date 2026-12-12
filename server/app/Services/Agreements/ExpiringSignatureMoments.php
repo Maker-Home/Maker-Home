@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\AgreementsSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -81,7 +81,7 @@ final readonly class ExpiringSignatureMoments
             return 0;
         }
         $now = $this->days->now();
-        $lastDay = MembershipFacts::addDays($this->days->dayOf($now), self::daysAhead($this->settings->integer(AgreementsSettings::EXPIRING_NOTICE_DAYS)));
+        $lastDay = MembershipDetails::addDays($this->days->dayOf($now), self::daysAhead($this->settings->integer(AgreementsSettings::EXPIRING_NOTICE_DAYS)));
         $announced = 0;
         foreach (Document::query()->where('signing', true)->whereNull('retired_at')->whereNotNull('signing_lifetime_days')->orderBy('id')->get() as $agreement) {
             $lifetime = (int) $agreement->signing_lifetime_days;

@@ -17,8 +17,8 @@ final readonly class ReadLinkSubject
      *
      * @param  Person  $personId  The person.
      */
-    public function __invoke(Person $personId): LinkSubjectAnswer
+    public function __invoke(Person $personId): LinkSubjectResource
     {
-        return new LinkSubjectAnswer($personId->publicId());
+        return new LinkSubjectResource($personId->publicId());
     }
 }

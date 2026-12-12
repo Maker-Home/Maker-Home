@@ -53,6 +53,6 @@ final class ListSchedulableJobsTest extends JobsTestCase
             ...array_column((array) $first->json('items'), 'job'),
             ...array_column((array) $second->json('items'), 'job'),
         ]);
-        $this->callOperation('GET', '/api/v1/schedulableJobs?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/schedulableJobs?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 }

@@ -372,7 +372,7 @@ final readonly class Violations
      * @param  PageRequest  $page  The page asked for.
      * @param  bool  $toldOnly  Only those whose type told the person.
      * @param  ?list<int>  $areaKeys  Only those whose place is under these areas; null for every one.
-     * @return Page<Violation>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageOfPerson(Person $person, PageRequest $page, bool $toldOnly, ?array $areaKeys): Page|Refusal
     {
@@ -430,7 +430,7 @@ final readonly class Violations
      * @param  ViolationFilters  $filters  The filters.
      * @param  ?list<int>  $areaKeys  Only those whose place is under these areas; null for every one.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Violation>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(ViolationFilters $filters, ?array $areaKeys, PageRequest $page): Page|Refusal
     {

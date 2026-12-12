@@ -22,7 +22,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Imports\HandLinks;
 use App\Services\Imports\ImportLinkColumns;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
 use App\Support\Integrations\InstalledPlugin;
@@ -108,7 +108,7 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->importFrom($source, false, $this->linked($source, 'f2'));
 
-        $standing = $this->app->make(StandingService::class)->getStatusOnDate($this->linked($source, 'f2'), $this->day(40));
+        $standing = $this->app->make(MembershipStatusService::class)->getStatusOnDate($this->linked($source, 'f2'), $this->day(40));
         $this->assertSame(Standing::Good, $standing->standing, 'The shared membership is brought up to date from the payer\'s record.');
     }
 
@@ -127,7 +127,7 @@ final class ImportWritersTest extends ImportsTestCase
         $memberships = $this->app->make(MembershipRepository::class);
         $read = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->getPaidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
         $this->assertSame([[$this->day(-10), $this->day(5)], [$this->day(-20), $this->day(5)]], array_values($read), 'The span with the old first day is corrected too.');
-        $this->assertNotSame(Standing::Good, $this->app->make(StandingService::class)->getStatusOnDate($this->linked($source, 'e1'), $this->day(40))->standing);
+        $this->assertNotSame(Standing::Good, $this->app->make(MembershipStatusService::class)->getStatusOnDate($this->linked($source, 'e1'), $this->day(40))->standing);
     }
 
     public function test_standing_is_read_by_each_spans_own_day_while_the_corrections_migration_is_pending(): void
@@ -136,7 +136,7 @@ final class ImportWritersTest extends ImportsTestCase
         $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
         $aside = 'membership_period_corrections_aside_'.strtolower($this->ids->next()->value);
         $window = $this->app->make(MigrationWindow::class);
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $memberships = $this->app->make(MembershipRepository::class);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->firstOrFail();
 

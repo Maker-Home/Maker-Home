@@ -15,8 +15,8 @@ use App\Http\Requests\Purchases\StartItemPurchaseRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Items\Item;
 use App\Models\Purchases\Purchase;
-use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemPurchases;
+use App\Services\Items\ItemResources;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
@@ -68,7 +68,7 @@ final readonly class StartItemPurchase
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
      * @param  Purchases  $records  The earlier purchase named.
      * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
-     * @param  ItemAnswers  $items  Whether the caller manages items, as the item's read asks it.
+     * @param  ItemResources  $items  Whether the caller manages items, as the item's read asks it.
      */
     public function __construct(
         private ItemPurchases $purchases,
@@ -78,7 +78,7 @@ final readonly class StartItemPurchase
         private PurchaseCallers $callers,
         private Purchases $records,
         private FailureLimit $failures,
-        private ItemAnswers $items,
+        private ItemResources $items,
     ) {}
 
     /**
@@ -90,7 +90,7 @@ final readonly class StartItemPurchase
      *                                 item not offered, to a caller who may not manage items; `notFound` for
      *                                 any other item not bought so, or for an
      *                                 earlier purchase named with a secret not its own; `unknownReference`
-     *                                 naming `itemPriceId` for a price not the item's or not offered; `malformed` for
+     *                                 naming `itemPriceId` for a price not the item's or not offered; `invalidArgument` for
      *                                 what a caller signed in types, what a caller nobody signed in leaves
      *                                 out, an amount left out or given against the price, or an earlier
      *                                 purchase of another item; `paymentUnderWay` while an earlier
@@ -115,12 +115,12 @@ final readonly class StartItemPurchase
         if ($buyer !== null) {
             $sent = $request->typedFields();
             if ($sent !== []) {
-                return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller buys as themselves and types neither who they are nor an earlier purchase.');
+                return StandardRefusals::invalidArgument(array_fill_keys($sent, 'This is on record already, so it is not sent when signed in.'), 'A signed-in caller buys as themselves and types neither who they are nor an earlier purchase.');
             }
         } else {
             $missing = $request->missingFields();
             if ($missing !== []) {
-                return StandardRefusals::malformed($missing, 'A caller nobody signed in sends name and email.');
+                return StandardRefusals::invalidArgument($missing, 'A caller nobody signed in sends name and email.');
             }
             $name = $request->name();
             $email = $request->email();
@@ -146,7 +146,7 @@ final readonly class StartItemPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Item  $item  The item bought now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a secret
-     *                          not its own, each recorded; `malformed` for a purchase of anything but
+     *                          not its own, each recorded; `invalidArgument` for a purchase of anything but
      *                          this item.
      */
     private function earlier(StartItemPurchaseRequest $request, PurchaseReplacement $replacing, Item $item): Purchase|Refusal
@@ -162,7 +162,7 @@ final readonly class StartItemPurchase
             return $proven;
         }
         if ($purchase->type !== PurchaseType::Item || $purchase->subject_type !== PurchaseSubjectType::Item || $purchase->subject_reference !== $item->public_id) {
-            return StandardRefusals::malformed(['replacementFor.purchaseId' => 'That purchase is not of this item, so it is not replaced.'], 'The purchase replaced is not a purchase of the item the path names.');
+            return StandardRefusals::invalidArgument(['replacementFor.purchaseId' => 'That purchase is not of this item, so it is not replaced.'], 'The purchase replaced is not a purchase of the item the path names.');
         }
 
         return $purchase;

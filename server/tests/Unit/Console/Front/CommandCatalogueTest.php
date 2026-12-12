@@ -9,7 +9,7 @@ use App\Console\Front\CommandCatalogue;
 use App\Console\Front\ProcessOutput;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\RecordingProcessRunner;
 
 final class CommandCatalogueTest extends TestCase
@@ -44,7 +44,7 @@ final class CommandCatalogueTest extends TestCase
     public function test_a_group_lists_its_commands_and_artisan_is_asked_once(): void
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, self::listing())]);
-        $catalogue = new CommandCatalogue(new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, '/checkout'));
+        $catalogue = new CommandCatalogue(new Workplace(new FixedHostDetails(['pdo_pgsql']), $processes, '/checkout'));
 
         $this->assertCount(2, $catalogue->group('lint'));
         $this->assertSame(['config', 'generate-key'], $catalogue->group('config')[0]->words());
@@ -54,7 +54,7 @@ final class CommandCatalogueTest extends TestCase
 
     public function test_artisan_that_cannot_list_is_an_error_that_says_so(): void
     {
-        $catalogue = new CommandCatalogue(new Workplace(new FixedHostFacts(['pdo_pgsql']), new RecordingProcessRunner([], [new ProcessOutput(1, '')]), '/checkout'));
+        $catalogue = new CommandCatalogue(new Workplace(new FixedHostDetails(['pdo_pgsql']), new RecordingProcessRunner([], [new ProcessOutput(1, '')]), '/checkout'));
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('docker compose up -d');
@@ -73,7 +73,7 @@ final class CommandCatalogueTest extends TestCase
      */
     private function catalogue(): CommandCatalogue
     {
-        return new CommandCatalogue(new Workplace(new FixedHostFacts(['pdo_pgsql']), new RecordingProcessRunner([], [new ProcessOutput(0, self::listing())]), '/checkout'));
+        return new CommandCatalogue(new Workplace(new FixedHostDetails(['pdo_pgsql']), new RecordingProcessRunner([], [new ProcessOutput(0, self::listing())]), '/checkout'));
     }
 
     /**

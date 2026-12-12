@@ -49,7 +49,7 @@
 // A press that only shows something (a Preview), its button marked data-mh-shows-only, writes nothing: it
 // is sent without the form's idempotency key, which stays unspent for the press that writes, and its form
 // is free to be sent again once its round ends, whatever parts its answer drew. Its answer is read by its status, as
-// App\Http\Middleware\AnswerModal gives it: 204 with MH-Go at this page is a save, and that page is
+// App\Http\Middleware\RespondToModal gives it: 204 with MH-Go at this page is a save, and that page is
 // fetched; a page at this address is a refusal, drawn from as it is; MH-Go at another page, or a
 // redirect to one, is gone to; a page that holds the dialog that confirms it is you is gone to, so there
 // is one dialog. Every page this script reads for itself carries MH-Target too, so the server keeps what

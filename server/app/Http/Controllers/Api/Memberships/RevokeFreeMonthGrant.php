@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Resources\Memberships\FreeMonthGrant as Answer;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Memberships\FreeMonthGrantAnswers;
+use App\Services\Memberships\FreeMonthGrantResources;
 use App\Services\Memberships\FreeMonthService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -25,12 +25,12 @@ final readonly class RevokeFreeMonthGrant
 {
     /**
      * @param  FreeMonthService  $grants  Takes it back.
-     * @param  FreeMonthGrantAnswers  $answers  The grant as the list gives it.
+     * @param  FreeMonthGrantResources  $answers  The grant as the list gives it.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private FreeMonthService $grants,
-        private FreeMonthGrantAnswers $answers,
+        private FreeMonthGrantResources $answers,
         private ActedByCaller $actors,
     ) {}
 

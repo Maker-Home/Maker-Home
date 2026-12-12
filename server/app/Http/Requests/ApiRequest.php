@@ -121,7 +121,7 @@ abstract class ApiRequest extends FormRequest
     }
 
     /**
-     * Refuse the input, for the exception mapping to answer as malformed.
+     * Refuse the input, for the exception mapping to answer as invalidArgument.
      *
      * @param  Validator  $validator  The failed validation.
      *

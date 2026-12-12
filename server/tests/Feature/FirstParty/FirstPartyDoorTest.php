@@ -28,8 +28,8 @@ use Tests\Support\FirstParty\WithholdingAuthorizer;
  * no key, with a key that does not hold the mark, or whose client is removed, is answered
  * `permissionMissing` naming the mark before a browser's session is opened or anything is counted; a
  * call that states no address of the person, or an address of the frontend that is not its key's own
- * client's, is `malformed` naming the header; a token sent with an operation that takes the key alone
- * is `malformed`; and a call that passes is the system's doing, vouched for by the key.
+ * client's, is `invalidArgument` naming the header; a token sent with an operation that takes the key alone
+ * is `invalidArgument`; and a call that passes is the system's doing, vouched for by the key.
  */
 final class FirstPartyDoorTest extends FirstPartyTestCase
 {
@@ -142,7 +142,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $headers);
 
-        $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame([TrustedCallerAddress::STATED_ADDRESS_HEADER], array_keys((array) $response->json('error.fields')));
     }
 
@@ -160,7 +160,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
         ] as $what => $sent) {
             $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $sent);
 
-            $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame([FirstPartyCall::ORIGIN_HEADER], array_keys((array) $response->json('error.fields')), "An address {$what} is refused.");
             $this->assertNull($response->headers->get(FirstPartyCall::HANDLE_HEADER));
         }
@@ -181,7 +181,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers(more: $signedIn['headers']));
 
-        $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['Authorization'], array_keys((array) $response->json('error.fields')));
     }
 

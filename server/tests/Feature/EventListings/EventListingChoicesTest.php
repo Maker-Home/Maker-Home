@@ -12,9 +12,9 @@ use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
 use App\Services\EventListings\EventListingPlaces;
-use App\Services\EventListings\EventPublisherDefaultBook;
-use App\Services\Events\EventBook;
+use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -61,7 +61,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
 
         $this->assertEquals([$off->id->value => true, $on->id->value => false], $this->postedIn($made));
         $event = $this->eventOf($made);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->publish($event));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->publish($event));
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
         $this->assertSame([1, 0], [$this->callsOf($off, 'post'), $this->callsOf($on, 'post')]);
@@ -102,7 +102,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         [, $admin] = $this->admin();
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$repeats[0]->public_id, ['listingChoices' => [['publisherId' => $publisher->id->value, 'posted' => false]]], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.listingChoices', 'Posted with the first event of its run.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.listingChoices', 'Posted with the first event of its run.');
     }
 
     public function test_a_place_that_is_no_option_of_the_event_is_refused(): void
@@ -163,7 +163,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->assertSame(['notPosted'], array_values(array_unique(array_column((array) $made->json('listings'), 'status'))), 'Before publishing every place is not posted yet.');
         $this->assertSame(array_map(static fn (InstalledPlugin $plugin): string => $plugin->id->value, $this->byName([$sent, $byHand, $down, $off])), array_column(array_column((array) $made->json('listings'), 'publisher'), 'id'));
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->publish($event));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->publish($event));
         $this->announce(HookName::EventPublished, $event);
         $this->assertEquals([$sent->id->value => 'pending', $byHand->id->value => 'pending', $down->id->value => 'pending', $off->id->value => 'notPosted'], $this->statusesIn($this->read($event, $admin)));
         foreach ([$sent, $byHand, $down] as $plugin) {
@@ -180,7 +180,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
                 $this->assertNull($listing['prepared']);
             }
         }
-        $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
+        $this->app->make(EventRepository::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->runJob($this->listing($event, $sent));
         $this->assertSame('canceled', $this->statusesIn($this->read($event, $admin))[$sent->id->value]);
@@ -245,7 +245,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $place = $this->app->make(EventListingPlaces::class)->ofRecord((int) $plugin->recordId);
         $this->assertNotNull($place);
         $this->actors->actingAs(FakeActorContext::person(), function () use ($place, $class, $generalEvent): bool {
-            $this->app->make(EventPublisherDefaultBook::class)->set($place, [EventType::ClassOfCourse->value => $class, EventType::GeneralEvent->value => $generalEvent]);
+            $this->app->make(EventPublisherDefaultRepository::class)->set($place, [EventType::ClassOfCourse->value => $class, EventType::GeneralEvent->value => $generalEvent]);
 
             return true;
         });

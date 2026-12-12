@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Referrals;
 
 use App\Http\Resources\Referrals\Referral as ReferralAnswer;
 use App\Models\Referrals\Referral;
-use App\Services\Referrals\ReferralAnswers;
+use App\Services\Referrals\ReferralResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadReferral
 {
     /**
-     * @param  ReferralAnswers  $answers  The answer.
+     * @param  ReferralResources  $answers  The answer.
      */
-    public function __construct(private ReferralAnswers $answers) {}
+    public function __construct(private ReferralResources $answers) {}
 
     /**
      * The referral.

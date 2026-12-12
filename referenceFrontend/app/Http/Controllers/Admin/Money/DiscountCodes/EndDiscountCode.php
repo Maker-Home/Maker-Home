@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeDiscountCodeRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -33,14 +33,14 @@ final readonly class EndDiscountCode
      * @param  UrlGenerator  $urls  The code's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
-     * @param  AdminAnswers  $pages  Whether the person may change codes.
+     * @param  AdminResponses  $pages  Whether the person may change codes.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Services\Audit\MigrationWindow;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\Notifications\SequenceStepSends;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -74,8 +74,8 @@ final class SequenceStepSendsTest extends NotificationChoicesTestCase
                     DB::statement("ALTER TABLE {$table} RENAME TO {$table}_pending");
                 }
             });
-            $consents = $this->app->make(TextConsentBook::class);
-            $choices = $this->app->make(NotificationPreferenceBook::class);
+            $consents = $this->app->make(TextConsentRepository::class);
+            $choices = $this->app->make(NotificationPreferenceRepository::class);
 
             $this->assertSame([], $sends->waiting(CarbonImmutable::now(), 0, 10));
             $this->assertNull($consents->standing($person));
@@ -86,7 +86,7 @@ final class SequenceStepSendsTest extends NotificationChoicesTestCase
         } finally {
             DB::rollBack();
         }
-        $this->assertNotNull($this->app->make(TextConsentBook::class)->standing($person));
+        $this->assertNotNull($this->app->make(TextConsentRepository::class)->standing($person));
     }
 
     /**

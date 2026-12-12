@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Registrations\ReissuePass;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -70,7 +70,7 @@ final class NewPassTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
 
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
         $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
 
         $this->scriptPage();

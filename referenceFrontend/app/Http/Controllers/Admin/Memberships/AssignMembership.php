@@ -12,10 +12,10 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
  * again are each answered with the first membership and assign no second one (API-4, R64). A payment choice
  * that is neither of the two cannot be sent, and is answered here as the API answers a malformed field.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class AssignMembership
 {
     /** The form's name on its page. */
@@ -65,7 +65,7 @@ final readonly class AssignMembership
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
         $payment = FormInput::text($request, 'withoutCharge');
         if ($payment !== self::PAID && $payment !== self::SPONSORED) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a payment choice that is not in the list.', ['withoutCharge' => 'Choose how it is paid.'], null, null, null, null, null, null, null, null, null, null, null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', 'The frontend could not send a payment choice that is not in the list.', ['withoutCharge' => 'Choose how it is paid.'], null, null, null, null, null, null, null, null, null, null, null, null));
 
             return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
         }

@@ -67,7 +67,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
         foreach ([0, 36526, '365', 1.5] as $days) {
             $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => $days], $as)->assertStatus(400)
-                ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['signatureLifetimeDays']]]);
+                ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['signatureLifetimeDays']]]);
         }
         $this->setSigning($document, ['holdsMemberships' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signatureLifetimeDays']]]);
         $this->setSigning($document, ['signatureLifetimeDays' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['holdsMemberships']]]);

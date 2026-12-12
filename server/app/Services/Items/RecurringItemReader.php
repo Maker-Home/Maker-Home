@@ -22,7 +22,7 @@ use App\Services\People\PersonListing;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Items\RecurringItemFacts;
+use App\Support\Items\RecurringItemDetails;
 use App\Support\Items\RecurringItemFilter;
 use App\Support\Items\RecurringItemView;
 use App\Support\People\PersonFilter;
@@ -141,7 +141,7 @@ final readonly class RecurringItemReader
                 $holding->item_unit_id === null ? null : $units[$holding->item_unit_id],
                 $people[$holding->holder_person_id],
                 $people[$holding->payer_person_id],
-                new RecurringItemFacts($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation, $included[$holding->id] ?? null, $item->clear_days, $holding->ending_asked_at === null ? null : $days->dayOf($holding->ending_asked_at)),
+                new RecurringItemDetails($holding->isUndone(), $holding->ending_asked_at !== null, $release !== null, $paidThrough[$holding->id] ?? null, $item->graceDays(), $item->donation, $included[$holding->id] ?? null, $item->clear_days, $holding->ending_asked_at === null ? null : $days->dayOf($holding->ending_asked_at)),
                 $release,
             );
         }, $holdings);
@@ -310,7 +310,7 @@ final readonly class RecurringItemReader
      *
      * @param  RecurringItemFilter  $filter  What to keep to.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecurringItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecurringItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecurringItemFilter $filter, PageRequest $page): Page|Refusal
     {

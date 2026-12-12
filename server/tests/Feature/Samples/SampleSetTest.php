@@ -48,17 +48,17 @@ use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationRequirements;
 use App\Services\Courses\CourseCertifications;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Services\Items\UnitStates;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Referrals\ReferralStanding;
+use App\Services\Referrals\ReferralStatusService;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Services\ShadowBilling\ShadowComparison;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\PlaceRequirement;
 use App\Support\ActedBy;
@@ -143,7 +143,7 @@ final class SampleSetTest extends SampleSetTestCase
         foreach (ReferralSamples::JOINERS as $joiner) {
             $referred = DB::table('people')->where('legal_name', $joiner['firstName'].' '.SampleSetWords::FAMILY_NAME)->value('id');
             $referral = (new Referral)->newQuery()->where('referred_person_id', $referred)->sole();
-            $view = $this->app->make(ReferralStanding::class)->of([$referral])[$referral->id];
+            $view = $this->app->make(ReferralStatusService::class)->of([$referral])[$referral->id];
             $standings[$joiner['firstName']] = [$view->status->value, $view->detail?->value, $view->reward?->type->value];
         }
 
@@ -572,7 +572,7 @@ final class SampleSetTest extends SampleSetTestCase
         $classes = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $entries)));
 
         $this->assertCount(1, $classes, 'One class has times.');
-        $event = $this->app->make(EventBook::class)->byKeys($classes)[0];
+        $event = $this->app->make(EventRepository::class)->byKeys($classes)[0];
         $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'It is the timed class.');
         $this->assertNotNull($entries[0]->attendance_submitted_at, 'Its attendance is submitted.');
         $ada = $this->person('Ada')->id;
@@ -603,7 +603,7 @@ final class SampleSetTest extends SampleSetTestCase
             $this->assertSame((int) $row->course_id === (int) $submitted->course_id ? ['hourly', null, 'taught'] : ['flat', 'class', null], [$row->type, $row->per, $row->hours]);
         }
         $key = (int) DB::table('events')->whereNotNull('attendance_submitted_at')->where('course_id', $submitted->course_id)->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->value('id');
-        $event = $this->app->make(EventBook::class)->byKeys([$key])[0];
+        $event = $this->app->make(EventRepository::class)->byKeys([$key])[0];
         $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'The class whose attendance is submitted is timed.');
     }
 
@@ -621,7 +621,7 @@ final class SampleSetTest extends SampleSetTestCase
     {
         $standings = $this->app->make(MembershipStatuses::class);
         $ages = $this->app->make(PersonAges::class);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $checked = 0;
         // The sample people's registrations alone: other tests of the run leave registrations of their own.
         $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->pluck('person_id')->all();
@@ -710,7 +710,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_no_two_events_meet_in_one_area(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $byArea = [];
         foreach ($this->managed(null) as $event) {
             if ($event->canceled_at === null) {
@@ -834,7 +834,7 @@ final class SampleSetTest extends SampleSetTestCase
         $building = $areas->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($building);
         $decision = $this->app->make(AccessDecision::class);
-        $ask = static fn (Person $person, Tool|Area $place): AccessAnswer => $decision->decide(new AccessQuestion($person, new \DateTimeImmutable, true, null, AccessCredentialType::Badge, 1, $place));
+        $ask = static fn (Person $person, Tool|Area $place): AccessResult => $decision->decide(new AccessQuestion($person, new \DateTimeImmutable, true, null, AccessCredentialType::Badge, 1, $place));
         $expected = [
             AccessBenchFixture::GOOD_STANDING => [true, [], null],
             AccessBenchFixture::IN_GRACE => [true, [], AccessNotice::PaymentOverdue],

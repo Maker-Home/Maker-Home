@@ -9,7 +9,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseInclude;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Admin\BillingWords;
@@ -77,7 +77,7 @@ final readonly class ShowRecoveryCase
      * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today.
      * @param  IdempotencyKeys  $keys  The keys the note and the reminder carry.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the board the page was opened from.
      * @param  UrlGenerator  $urls  The payer's account, for Back alone.
@@ -87,7 +87,7 @@ final readonly class ShowRecoveryCase
         private CurrentPerson $access,
         private OrganizationDays $days,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private Stepping $stepping,
         private UrlGenerator $urls,

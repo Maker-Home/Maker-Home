@@ -73,7 +73,7 @@ final readonly class GatewayApi
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When its answer is larger than the plugin takes.
      */
-    public function get(string $path, array $query, #[\SensitiveParameter] string $secretKey): GatewayAnswer
+    public function get(string $path, array $query, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
         return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->get($address, $query));
     }
@@ -88,7 +88,7 @@ final readonly class GatewayApi
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When its answer is larger than the plugin takes.
      */
-    public function post(string $path, array $body, #[\SensitiveParameter] string $secretKey): GatewayAnswer
+    public function post(string $path, array $body, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
         return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->asJson()->post($address, $body));
     }
@@ -102,7 +102,7 @@ final readonly class GatewayApi
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When its answer is larger than the plugin takes.
      */
-    public function delete(string $path, #[\SensitiveParameter] string $secretKey): GatewayAnswer
+    public function delete(string $path, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
         return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->delete($address));
     }
@@ -118,7 +118,7 @@ final readonly class GatewayApi
      * @throws PluginFailure When its answer is larger than the plugin takes.
      * @throws \LogicException When the path is not one.
      */
-    private function send(string $path, #[\SensitiveParameter] string $secretKey, \Closure $request): GatewayAnswer
+    private function send(string $path, #[\SensitiveParameter] string $secretKey, \Closure $request): GatewayResponse
     {
         if (preg_match(self::PATH, $path) !== 1) {
             throw new \LogicException('A path of the gateway is segments of letters, digits, dashes and underscores.');
@@ -140,7 +140,7 @@ final readonly class GatewayApi
             throw new PluginFailure('The payment gateway\'s answer was larger than the plugin takes.');
         }
 
-        return GatewayAnswer::of($response->status(), $body);
+        return GatewayResponse::of($response->status(), $body);
     }
 
     /**

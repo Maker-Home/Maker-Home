@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * this page by POST as a person types and reads its rows; with script off it is a GET form, and each search
  * is a page of its own.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindCertificationHolder
 {
     /** The page's title. */
@@ -40,14 +40,14 @@ final readonly class FindCertificationHolder
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page for a refusal of the certification.
+     * @param  AdminResponses  $pages  The page for a refusal of the certification.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -75,6 +75,6 @@ final readonly class FindCertificationHolder
             'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

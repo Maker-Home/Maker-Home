@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\HardwareReleases\HardwareReleases;
 use App\Support\Api\Caller;
-use App\Support\Contract\AnswersFileRange;
+use App\Support\Contract\RespondsWithFileRange;
 use App\Support\Files\StoredFileDownload;
 use App\Support\HardwareReleases\ReleaseVersionInPath;
 use App\Support\Refusal;
@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * anything but the release the calling piece is ordered to run now as not found. It is never stored along
  * the way.
  */
-#[AnswersFileRange]
+#[RespondsWithFileRange]
 final readonly class ReadHardwareReleaseProgram
 {
     /** The one form of range taken: from a byte to the end. */

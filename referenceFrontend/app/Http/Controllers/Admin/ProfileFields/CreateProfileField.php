@@ -14,11 +14,11 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\ProfileFieldWords;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * with no type it offers, or no choice of who sees the field, is refused here, on that field, since the API
  * is not sent a field without one.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateProfileField
 {
     /** The form's name on its page. */
@@ -112,7 +112,7 @@ final readonly class CreateProfileField
      */
     public static function unchosen(string $field = 'visibility', string $words = ProfileFieldWords::CHOOSE_VISIBILITY): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send the field: no '.$field.' was chosen.',
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', 'The frontend could not send the field: no '.$field.' was chosen.',
             [$field => $words], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 }

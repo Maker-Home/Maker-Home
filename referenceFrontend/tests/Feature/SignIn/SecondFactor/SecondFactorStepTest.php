@@ -196,13 +196,13 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_wrong_code_draws_the_step_again_empty_in_the_servers_words_with_a_new_challenge(): void
     {
-        $this->api->answer('POST', self::ANSWER, 400, A::refusal('malformed', 'Check the fields marked.', ['answer' => 'That code is not right. Try again.']));
+        $this->api->answer('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That code is not right. Try again.']));
         $this->api->answer('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode'], true));
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '654321']);
 
         $page->assertStatus(422)->assertSee('data-testid="secondFactorError"', false)->assertSee('That code is not right. Try again.');
-        $page->assertSee('data-code="malformed"', false)->assertSee(self::CHALLENGE);
+        $page->assertSee('data-code="invalidArgument"', false)->assertSee(self::CHALLENGE);
         $page->assertDontSee('value="654321"', false)->assertDontSee('>654321<', false)->assertDontSee('A developer\'s message the page never shows.');
         $this->assertCount(1, $this->api->callsTo('POST', self::BEGIN));
     }

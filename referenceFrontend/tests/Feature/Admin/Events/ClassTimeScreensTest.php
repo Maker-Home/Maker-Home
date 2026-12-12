@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -220,7 +220,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
 
         $this->call('PUT', self::form('cara'), ['etag' => self::ROW_TAG, 'stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::roster());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::roster());
         $this->scriptPage([self::corrected()]);
         $html = (string) $this->get(self::roster(), InPlace::read('classTime'))->assertOk()->getContent();
 
@@ -232,7 +232,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect);
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
-        $this->api->answer('POST', $path, 400, self::refused('malformed', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
+        $this->api->answer('POST', $path, 400, self::refused('invalidArgument', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
 
         $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => self::ROW_TAG, 'startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
 

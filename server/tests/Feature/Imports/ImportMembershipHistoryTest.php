@@ -154,9 +154,9 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $kept = $this->keptOf($source);
         $this->assertSame(['g1:level', 'g2:level', 'g3:other'], array_keys($kept), 'One for each record, placed or not.');
-        $this->assertSame(['g1', 'level', $this->day(20), true, $joined, true], $this->factsOf($kept['g1:level']));
-        $this->assertSame(['g2', 'level', $this->day(-200), false, $this->day(-2000), false], $this->factsOf($kept['g2:level']), 'A record switched off keeps the first day joined too.');
-        $this->assertSame(['g3', 'other', $this->day(5), true, null, null], $this->factsOf($kept['g3:other']), 'A record that is not placed is kept as the source gives it.');
+        $this->assertSame(['g1', 'level', $this->day(20), true, $joined, true], $this->getDetails($kept['g1:level']));
+        $this->assertSame(['g2', 'level', $this->day(-200), false, $this->day(-2000), false], $this->getDetails($kept['g2:level']), 'A record switched off keeps the first day joined too.');
+        $this->assertSame(['g3', 'other', $this->day(5), true, null, null], $this->getDetails($kept['g3:other']), 'A record that is not placed is kept as the source gives it.');
         $this->assertSame(3, DB::table('audit_entries')->where('id', '>', $audit)->where('record_table', 'imported_membership_records')->count(), 'Each is audited.');
         $membership = $this->linkedMembership($source, 'g1:level');
         $this->assertSame([[$this->day(0), $this->day(20)]], $this->spansOf($membership), 'The first day joined is never the first day of a span.');
@@ -166,7 +166,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $audit = (int) DB::table('audit_entries')->max('id');
         $this->importFrom($source);
 
-        $this->assertSame(['g1', 'level', $this->day(20), true, $joined, false], $this->factsOf($this->keptOf($source)['g1:level']), 'A run brings it up to date.');
+        $this->assertSame(['g1', 'level', $this->day(20), true, $joined, false], $this->getDetails($this->keptOf($source)['g1:level']), 'A run brings it up to date.');
         $this->assertSame(1, DB::table('audit_entries')->where('id', '>', $audit)->where('record_table', 'imported_membership_records')->count(), 'Only the record that changed is written.');
         $this->assertSame([[$this->day(0), $this->day(20)]], $this->spansOf($membership), 'Automatic renewal moves no date.');
         $this->assertSame([$this->day(-200), false], [$this->keptOf($source)['g2:level']->paid_through, $this->keptOf($source)['g2:level']->in_force], 'A record the source no longer gives is kept as it was.');
@@ -233,7 +233,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * @param  ImportedMembershipRecord  $row  The kept record.
      * @return list<string|bool|null>
      */
-    private function factsOf(ImportedMembershipRecord $row): array
+    private function getDetails(ImportedMembershipRecord $row): array
     {
         return [$row->person_reference, $row->plan_reference, $row->paid_through, $row->in_force, $row->member_since, $row->renews_automatically];
     }

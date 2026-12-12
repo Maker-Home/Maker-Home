@@ -26,8 +26,8 @@ use Psr\Clock\ClockInterface;
 #[NamedInput('persistentPlaces.*', 'persistentPlaceInput')]
 #[Describes(self::TITLE, field: 'title')]
 #[Describes(AnnouncementText::MARKS, field: 'body', checkedBeyondRules: true)]
-#[Describes('When it is first shown, and sent where it is ticked: a moment not yet passed. Left out, the moment it is posted. A start that has passed is refused with malformed.', field: 'startsAt', checkedBeyondRules: true)]
-#[Describes('When it is no longer shown: a moment after its start and after now, or it is refused with malformed.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes('When it is first shown, and sent where it is ticked: a moment not yet passed. Left out, the moment it is posted. A start that has passed is refused with invalidArgument.', field: 'startsAt', checkedBeyondRules: true)]
+#[Describes('When it is no longer shown: a moment after its start and after now, or it is refused with invalidArgument.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes(self::WEBSITE_VISIBILITY, field: 'websiteVisibility')]
 #[Describes(self::CHANNELS, field: 'channels')]
 #[Describes(self::SHARED_PLACES, field: 'sharedPlaces')]
@@ -67,7 +67,7 @@ final class PostAnnouncementRequest extends ApiRequest
     public const string PERSISTENT_PLUGIN = 'The messaging plugin that keeps the place.';
 
     /** What a persistent place is. */
-    public const string PERSISTENT_PLACE = 'The plugin\'s own id for the place, as listSharedPlaces gives it. The same place twice is refused with malformed; a place the plugin does not list now with a persistentMost is refused with unknownReference.';
+    public const string PERSISTENT_PLACE = 'The plugin\'s own id for the place, as listSharedPlaces gives it. The same place twice is refused with invalidArgument; a place the plugin does not list now with a persistentMost is refused with unknownReference.';
 
     /** What a person is told of an end that does not come after the start. */
     private const string END_BEFORE_START = 'The end must come after the start.';

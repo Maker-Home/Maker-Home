@@ -56,7 +56,7 @@ final class ReadDocumentIncludesTest extends DocumentsTestCase
 
     public function test_a_name_the_document_does_not_declare_is_malformed(): void
     {
-        $this->read($this->documents->agreement(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->read($this->documents->agreement(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

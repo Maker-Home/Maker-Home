@@ -56,7 +56,7 @@ final readonly class TableTaxRule implements TaxRule
             $classKey = $item->givesBackClassKey;
             $rates = array_map(static fn (ChargedTaxRate $charged): array => ['name' => $charged->name, 'rateMillionths' => $charged->rateMillionths], $item->givesBackTaxes);
         } else {
-            $taxes = $this->table->taxesOn($item, $request->onDay);
+            $taxes = $this->table->taxesOn($item, $request->date);
             if ($taxes === null) {
                 return TaxVerdict::denied(PriceDenialReason::NotPriced, "The line names the tax class {$item->taxClassKey}, which the tax table does not hold.");
             }

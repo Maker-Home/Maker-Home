@@ -58,7 +58,7 @@ final readonly class MergedPager
      * @param  \Closure(TItem): string  $keyOf  An item's key within its source.
      * @param  ?int  $count  How many items the sources hold together for this caller, where the caller
      *                       asked for the total; null where it was not counted.
-     * @return Page<TItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<TItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $sources, PageRequest $page, \Closure $momentOf, \Closure $keyOf, ?int $count): Page|Refusal
     {
@@ -67,7 +67,7 @@ final readonly class MergedPager
         if ($page->cursor !== null) {
             $point = $this->open($page->cursor, $ranks);
             if ($point === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
         if ($point !== null && ! $point['forward']) {

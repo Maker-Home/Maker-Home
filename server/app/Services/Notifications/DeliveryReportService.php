@@ -32,14 +32,14 @@ final readonly class DeliveryReportService implements DeliveryReports
     /**
      * @param  ConnectionResolverInterface  $connections  The report's transaction. Its default connection is asked at each call.
      * @param  MessageRecords  $records  The messages.
-     * @param  DoNotSendList  $doNotSend  The do-not-send list.
+     * @param  SuppressionListService  $doNotSend  The do-not-send list.
      * @param  HookAnnouncer  $hooks  Announces what happened to the message.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MessageRecords $records,
-        private DoNotSendList $doNotSend,
+        private SuppressionListService $doNotSend,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
     ) {}

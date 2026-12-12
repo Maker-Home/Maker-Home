@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Controllers\ConfirmLink\RequestReauthenticationLink;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\ConfirmLink\ReauthenticationLinks;
 use App\Support\ConfirmLink\LandingOutcome;
@@ -117,7 +117,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_a_wrong_answer_draws_the_dialog_again_in_the_servers_words_and_the_form_still_waits(): void
     {
         $this->asksAReauthentication();
-        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
+        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
@@ -141,7 +141,7 @@ final class ReauthenticationTest extends AdminTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->asksAReauthentication();
-        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not right.']));
+        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not right.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
@@ -440,7 +440,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', self::ANSWERS, 204);
 
         $this->call('POST', self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $page = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $state = $this->stateDrawnIn($page);
         $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionMissing('admin.done');

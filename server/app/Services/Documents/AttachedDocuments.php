@@ -61,7 +61,7 @@ final readonly class AttachedDocuments
      * Check a list sent for a course or a certification, before anything is written: each id names a document
      * not retired; each document the record does not carry already is one the caller reads or writes, so naming
      * one tells nothing of a document they may not read; and on a certification, for a caller who does not manage
-     * documents, each document it does not carry already is one they write ({@see DocumentBook::mayChange()}).
+     * documents, each document it does not carry already is one they write ({@see DocumentRepository::mayChange()}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<string>  $ids  The public ids sent, in order, each once.

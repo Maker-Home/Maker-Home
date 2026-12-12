@@ -19,7 +19,7 @@ use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
@@ -109,7 +109,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
             'term' => $plan->term->word(),
             'startsOn' => $startsOn,
             'paidThrough' => $paidThrough,
-            'nextDueOn' => $this->dues->nextChargedOf($membership) ?? MembershipFacts::addDays($paidThrough, 1),
+            'nextDueOn' => $this->dues->nextChargedOf($membership) ?? MembershipDetails::addDays($paidThrough, 1),
             'nextBy' => $this->byInvoice->renewsByInvoice($membership) ? 'invoice' : 'charge',
         ]);
     }

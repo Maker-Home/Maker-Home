@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -63,7 +63,7 @@ final class MembersNotSeenReportTest extends ReportsTestCase
     public function test_a_steward_of_some_areas_is_refused(): void
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
-        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new HoldingLimit(HoldingLimitType::Area, $this->place()->public_id));
+        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new GrantLimit(HoldingLimitType::Area, $this->place()->public_id));
 
         $this->callOperation('POST', '/api/v1/reports/membersNotSeen/runs', ['on' => $this->days()->today()], $headers)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');

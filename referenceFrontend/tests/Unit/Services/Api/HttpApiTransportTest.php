@@ -327,7 +327,7 @@ final class HttpApiTransportTest extends TestCase
         $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => "A \xB1 thing"], []);
 
         $this->assertSame(400, $answer->status());
-        $this->assertSame('malformed', $answer->json('error.code'));
+        $this->assertSame('invalidArgument', $answer->json('error.code'));
         $this->assertCount(0, $this->http->recorded());
         $this->assertTrue($this->log->has('info', 'A call held what cannot be sent, so it is not made'));
     }
@@ -339,7 +339,7 @@ final class HttpApiTransportTest extends TestCase
         $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('POST', '/api/v1/things', [], ['name' => 'A thing'], ['Idempotency-Key' => "0123456789abcdef\n0123456789abcdef"]);
 
         $this->assertSame(400, $answer->status());
-        $this->assertSame('malformed', $answer->json('error.code'));
+        $this->assertSame('invalidArgument', $answer->json('error.code'));
         $this->assertCount(0, $this->http->recorded());
     }
 
@@ -1046,7 +1046,7 @@ final class HttpApiTransportTest extends TestCase
 
         $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health', [], ['If-None-Match' => "bad\nvalue"]), $this->call('/api/v1/organization')]);
 
-        $this->assertSame('malformed', $answers[0]->json('error.code'));
+        $this->assertSame('invalidArgument', $answers[0]->json('error.code'));
         $this->assertSame(200, $answers[1]->status());
         $this->assertSame('https://api.example/api/v1/organization', $this->onlySent()->url());
     }

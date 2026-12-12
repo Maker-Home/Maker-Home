@@ -29,7 +29,7 @@ interface SuspensionRepository
      * @param  ActedBy  $by  Who suspends them: a person, or an integration key.
      * @param  ?\DateTimeImmutable  $until  When it ends by itself, after now; null to hold until lifted.
      * @return Suspension|Refusal The suspension made, or a refusal: `alreadySuspended` when one holds
-     *                            now, or `malformed` naming `until` when it is not after now.
+     *                            now, or `invalidArgument` naming `until` when it is not after now.
      *
      * @throws RecordGone When the person, or the person who suspends them, was merged into another.
      */

@@ -12,7 +12,7 @@ use App\Services\CheckoutGuard\CheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\CheckoutGuard\CheckoutPauses;
-use App\Services\CheckoutGuard\CheckoutStateAnswer;
+use App\Services\CheckoutGuard\CheckoutStateResource;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Api\PathRecords;
@@ -54,7 +54,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
         $this->app->singleton(CheckoutChallenges::class);
         $this->app->singleton(CheckoutConditions::class);
         $this->app->singleton(CountingCheckoutGuard::class);
-        $this->app->singleton(CheckoutStateAnswer::class);
+        $this->app->singleton(CheckoutStateResource::class);
     }
 
     /**
@@ -63,7 +63,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(PathRecords::class)->registerResource(CheckoutStateAnswer::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(CheckoutStateResource::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateResource::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CheckoutGuardSettings::declarations() as $declaration) {
             $settings->declare($declaration);

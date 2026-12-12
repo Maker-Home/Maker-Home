@@ -31,7 +31,7 @@ final readonly class NotificationListing
      * One page of the catalogue.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<NotificationEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<NotificationEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {

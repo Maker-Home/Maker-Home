@@ -35,14 +35,14 @@ use Psr\Clock\ClockInterface;
 final readonly class BroadcastSendOrders
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcast, its lists and its places.
+     * @param  BroadcastRepository  $broadcasts  The broadcast, its lists and its places.
      * @param  BroadcastWords  $words  The settings an email needs.
      * @param  MessageTransports  $transports  Whether a transport carries each channel now.
      * @param  ClockInterface  $clock  The time now.
      * @param  Authorizer  $permissions  Whether the caller may send to the broadcast as it stands locked.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private BroadcastWords $words,
         private MessageTransports $transports,
         private ClockInterface $clock,
@@ -60,7 +60,7 @@ final readonly class BroadcastSendOrders
      * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
      * @return Broadcast|Refusal The broadcast; a refusal with code `alreadySent` once its send started;
      *                           `permissionMissing` where the caller may not send to what the broadcast now goes
-     *                           to; `malformed` for a broadcast with no list or no channel, a channel without its
+     *                           to; `invalidArgument` for a broadcast with no list or no channel, a channel without its
      *                           version, a post with no place, or a time that has passed; `inChargeElsewhere`
      *                           for a list the import source is still in charge of; `settingsNeeded` naming each
      *                           setting of the system an email needs that is empty; `channelUnsupported` for a
@@ -135,7 +135,7 @@ final readonly class BroadcastSendOrders
     {
         $status = $broadcast->status();
         if (! in_array($status, [BroadcastStatus::Draft, BroadcastStatus::Scheduled], true)) {
-            return BroadcastBook::alreadySent();
+            return BroadcastRepository::alreadySent();
         }
         $lists = $this->broadcasts->listsOf($broadcast);
         $places = $this->broadcasts->placesOf($broadcast);
@@ -160,7 +160,7 @@ final readonly class BroadcastSendOrders
             $problems['sendAt'] = 'This time has passed.';
         }
         if ($problems !== []) {
-            return StandardRefusals::malformed($problems, 'The broadcast cannot be sent as it is; fields names what is missing.');
+            return StandardRefusals::invalidArgument($problems, 'The broadcast cannot be sent as it is; fields names what is missing.');
         }
         foreach ($lists as $list) {
             if ($list->in_charge === MailingListCharge::Source) {

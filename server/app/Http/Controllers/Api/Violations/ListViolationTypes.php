@@ -26,7 +26,7 @@ final readonly class ListViolationTypes
      * One page of the types.
      *
      * @param  ListViolationTypesRequest  $request  The filter and the page.
-     * @return Page<ViolationType>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ViolationType>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListViolationTypesRequest $request): Page|Refusal
     {

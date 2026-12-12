@@ -20,12 +20,12 @@ final readonly class InstructorApplicationLists
 {
     /**
      * @param  InstructorApplicationReader  $reader  The applications.
-     * @param  InstructorApplicationAnswers  $answers  The answer for each.
+     * @param  InstructorApplicationResources  $answers  The answer for each.
      * @param  Courses  $courses  The course a filter names.
      */
     public function __construct(
         private InstructorApplicationReader $reader,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private Courses $courses,
     ) {}
 
@@ -36,7 +36,7 @@ final readonly class InstructorApplicationLists
      * @param  ?string  $courseId  Only applications for this course; null for any.
      * @param  ?InstructorApplicationStatus  $status  Only applications of this status; null for any.
      * @param  PageRequest  $request  The page.
-     * @return InstructorApplicationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return InstructorApplicationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Person $person, ?string $courseId, ?InstructorApplicationStatus $status, PageRequest $request): InstructorApplicationList|Refusal
     {

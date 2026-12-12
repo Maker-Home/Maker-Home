@@ -43,7 +43,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 use Tests\Support\StaticSettings;
 
@@ -126,8 +126,8 @@ final class ConcurrentPlanChangeRefund
         $app->instance(SettingsReader::class, $given = new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         GivenPaymentPluginUses::giveEveryPluginInUse($given, $app->make(PluginRegistry::class));
-        $company = new FakePaymentCompany;
-        $app->instance(FakePaymentCompany::class, $company);
+        $company = new FakePaymentGateway;
+        $app->instance(FakePaymentGateway::class, $company);
         $act = match ($work) {
             'moveDownNow' => self::movingDown($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
             'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
@@ -308,13 +308,13 @@ final class ConcurrentPlanChangeRefund
      * Work a refund as the worker's job does, the company having given the money back.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentCompany  $company  Its own fake company.
+     * @param  FakePaymentGateway  $company  Its own fake company.
      * @param  string  $orderId  The order's public id.
      * @return \Closure(): string The work, answering what it prints.
      *
      * @throws \RuntimeException When the order is not there.
      */
-    private static function carrying(Application $app, FakePaymentCompany $company, string $orderId): \Closure
+    private static function carrying(Application $app, FakePaymentGateway $company, string $orderId): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         $order = (new RefundOrder)->newQuery()->where('public_id', $orderId)->first() ?? throw new \RuntimeException('No such refund order.');
@@ -404,12 +404,12 @@ final class ConcurrentPlanChangeRefund
      * Work a charge as the worker's job does, the company taking it, or failing it where it holds no method.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentCompany  $company  Its own fake company.
+     * @param  FakePaymentGateway  $company  Its own fake company.
      * @param  string  $chargeId  The charge's public id.
      * @param  string  $token  The token its method has, which the company holds; empty for none.
      * @return \Closure(): string The work, answering what it prints.
      */
-    private static function charging(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
+    private static function charging(Application $app, FakePaymentGateway $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         if ($token !== '') {

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use Illuminate\Http\Response;
 
 /**
@@ -27,11 +27,11 @@ final readonly class DownloadScan
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

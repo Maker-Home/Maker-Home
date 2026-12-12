@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Reauthentication;
 
 use App\Enums\PageReason;
-use App\Services\Admin\ConfirmAnswers;
+use App\Services\Admin\ConfirmResponses;
 use App\Services\Admin\Reauthentications;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Admin\PendingReauthentication;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,16 +19,16 @@ use Symfony\Component\HttpFoundation\Response;
  * page again, so the person reads it with no further press. A wrong answer draws the page with the
  * dialog again. Only a page waits for this address: a form's answer goes to the form's own address.
  */
-#[AnswersWith(PageReason::ConfirmItIsYou)]
+#[RespondsWith(PageReason::ConfirmItIsYou)]
 final readonly class ConfirmPage
 {
     /**
      * @param  Reauthentications  $reauthentications  The page that waits.
-     * @param  ConfirmAnswers  $answers  The pages for an answer not given.
+     * @param  ConfirmResponses  $answers  The pages for an answer not given.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmAnswers $answers,
+        private ConfirmResponses $answers,
     ) {}
 
     /**

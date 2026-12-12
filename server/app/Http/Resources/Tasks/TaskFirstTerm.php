@@ -9,7 +9,7 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\PublicId;
-use App\Support\Tasks\FirstTermFacts;
+use App\Support\Tasks\FirstTermDetails;
 
 /**
  * The membership a task of the list Members without access yet is about, as the API gives it (docs/design.md
@@ -34,9 +34,9 @@ final readonly class TaskFirstTerm
     /**
      * The answer for the membership.
      *
-     * @param  FirstTermFacts  $facts  What the task list found.
+     * @param  FirstTermDetails  $facts  What the task list found.
      */
-    public static function of(FirstTermFacts $facts): self
+    public static function of(FirstTermDetails $facts): self
     {
         return new self($facts->membershipId, $facts->plan, $facts->course, $facts->startedOn);
     }

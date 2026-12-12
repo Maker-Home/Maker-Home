@@ -21,10 +21,10 @@ use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SignedInSession;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -48,7 +48,7 @@ use Illuminate\Http\Request;
  * choice no longer offered, or none where several are, opens nothing, and Donate is drawn again with the
  * ways offered now and what was typed put back.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class GiveDonation
 {
     /** The button of a price with an amount set: its value is the item's id and the price's, as `itemId:priceId`. */
@@ -184,7 +184,7 @@ final readonly class GiveDonation
      */
     private static function notSent(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send the gift: no item, no price, or an amount it cannot read.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOT_SENT, 'The frontend could not send the gift: no item, no price, or an amount it cannot read.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**

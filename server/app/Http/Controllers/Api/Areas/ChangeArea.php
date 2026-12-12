@@ -10,7 +10,7 @@ use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area as AreaRecord;
 use App\Services\Areas\Areas;
 use App\Services\Places\NamedPlaces;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChange;
 use App\Support\Refusal;
@@ -27,12 +27,12 @@ final readonly class ChangeArea
     /**
      * @param  Areas  $areas  The areas.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private Areas $areas,
         private NamedPlaces $places,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

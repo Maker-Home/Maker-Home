@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Support\PublicId;
-use App\Support\Tasks\SourceRollFacts;
+use App\Support\Tasks\SourceRollDetails;
 
 /**
  * What the import source should show of one person a membership this system bills covers, as the API
@@ -38,9 +38,9 @@ final readonly class TaskSourceRoll
     /**
      * The answer for what the source should show.
      *
-     * @param  SourceRollFacts  $facts  What the task list found.
+     * @param  SourceRollDetails  $facts  What the task list found.
      */
-    public static function of(SourceRollFacts $facts): self
+    public static function of(SourceRollDetails $facts): self
     {
         return new self($facts->membershipId, $facts->wanted, $facts->sourcePaidThrough, $facts->paidThroughHere, $facts->judgedBy, $facts->lastWrite === null ? null : TaskSourceRollWrite::of($facts->lastWrite));
     }

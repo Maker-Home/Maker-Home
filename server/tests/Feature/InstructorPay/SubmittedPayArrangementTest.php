@@ -118,7 +118,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
 
         $hourly = ['type' => 'hourly', 'amount' => $this->amount(3000), 'hours' => 'taught'];
         foreach ([[$share($first, 50), $share($second, 30), $share($third, 20)], [$share($first, 100)], [$share($first, 50), $share($first, 50)]] as $refused) {
-            $this->setEvent($event, [...$hourly, 'shares' => $refused], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+            $this->setEvent($event, [...$hourly, 'shares' => $refused], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
         }
         $this->setEvent($event, [...$hourly, 'shares' => [$share($first, 50), $share($third, 50)]], $as)->assertStatus(400)
             ->assertJsonPath('error.fields.shares', 'Shares can only name the instructors this class had when its attendance was submitted.');

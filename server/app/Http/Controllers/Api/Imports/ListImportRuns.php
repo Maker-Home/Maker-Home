@@ -34,7 +34,7 @@ final readonly class ListImportRuns
      * One page of the runs.
      *
      * @param  ListImportRunsRequest  $request  The filters and the page.
-     * @return Page<ImportRun>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ImportRun>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListImportRunsRequest $request): Page|Refusal
     {

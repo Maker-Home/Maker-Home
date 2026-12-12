@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Courses\ShowCourse;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenu;
@@ -51,7 +51,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     private const array FORM_READS = ['GET /api/v1/rosterTypes', 'GET /api/v1/profileFields', 'GET /api/v1/documents'];
 
     /** The header the modal's script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** A course's version tag as {@see course()} answers it, which its forms carry. */
     private const string COURSE_TAG = '"r69a781824cc8105f0dce0d8d8e1d2e2d"';
@@ -391,7 +391,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
         $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowCourse::INSTRUCTORS);
@@ -411,7 +411,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
-        $this->call('DELETE', $page, ['etag' => self::COURSE_TAG], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', $page, ['etag' => self::COURSE_TAG], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowCourse::WHOLE);
@@ -475,7 +475,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $opener = $this->get($page)->assertOk();
         $search = $this->get('/admin/courses/'.A::id('members').'/instructors/new', self::FROM_MODAL)->assertOk();
-        $this->call('PUT', $page.'/instructors/'.A::id('avery'), [], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('PUT', $page.'/instructors/'.A::id('avery'), [], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
 
         $opener->assertSee('data-mh-modal data-mh-target="'.ShowCourse::INSTRUCTORS.'" data-testid="addInstructor">Add an instructor</a>', false);
@@ -959,7 +959,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
-        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
+        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
 
         $this->from('/admin/courses/'.A::id('members'))->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
@@ -1138,7 +1138,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="20.00"/', (string) $form->getContent());
         $form->assertSee('name="drawn[lengthMinutes]" value="90"', false);
         $form->assertSee('scheduled classes keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">Course saved</div>', false);
         $this->assertSame([
             'pricingLevels' => [['id' => PricingLevelAnswers::ID, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'materialsFee' => ['amount' => 0, 'currency' => 'USD']]],

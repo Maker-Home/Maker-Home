@@ -30,7 +30,7 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\NewMembership;
 use App\Support\People\NewPerson;
 use App\Support\Referrals\ReferralSettings;
@@ -211,7 +211,7 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
         $payments = [];
         for ($month = 0; $month < $joiner['months']; $month++) {
             $start = $day->monthsAfter($today, $month);
-            $payments[] = $this->paidTerm($person, $membership, $plan, $start, MembershipFacts::addDays($day->monthsAfter($today, $month + 1), -1), $month === 0 ? LedgerInvoiceType::Joining : LedgerInvoiceType::Renewal);
+            $payments[] = $this->paidTerm($person, $membership, $plan, $start, MembershipDetails::addDays($day->monthsAfter($today, $month + 1), -1), $month === 0 ? LedgerInvoiceType::Joining : LedgerInvoiceType::Renewal);
         }
         $joins->recordReferral($person, $membership, $code, true, 'sample-join-'.$person->public_id);
         if ($joiner['refunded']) {

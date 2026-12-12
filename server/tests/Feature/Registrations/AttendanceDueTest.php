@@ -13,9 +13,9 @@ use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\AttendanceDueAnnouncements;
 use App\Services\Registrations\AttendanceDueNotices;
 use App\Services\Registrations\AttendanceSubmissions;
@@ -84,7 +84,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         sort($expected);
         $this->assertSame($expected, $names, 'Each instructor is told.');
         $first = $this->meetings($class)[0];
-        $this->assertSame($this->app->make(EventBook::class)->rulesOf($class)->title, $targets[0]->parameters['class']);
+        $this->assertSame($this->app->make(EventRepository::class)->rulesOf($class)->title, $targets[0]->parameters['class']);
         $this->assertSame($this->app->make(EventDays::class)->local($first->starts_at)->format('l, F j, Y'), $targets[0]->parameters['day']);
         $this->assertSame('https://members.example.org/portal/teaching/'.$class->public_id, $targets[0]->parameters['link']);
         $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($late)), 'An event nobody teaches tells nobody.');
@@ -112,7 +112,7 @@ final class AttendanceDueTest extends AttendanceTestCase
     {
         $canceled = $this->aClass();
         $this->registered($canceled);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is away.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is away.'));
         $draft = $this->events->event('Draft class', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id], publish: false);
         $nobodyRegisters = $this->events->event('Meetup', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['registration' => EventRegistration::None]);
         $none = $this->aClass();

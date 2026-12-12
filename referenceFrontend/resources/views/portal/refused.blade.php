@@ -1,5 +1,5 @@
 {{--
-    A portal page whose operation the API refused (App\Services\Portal\PortalAnswers): the refusal in the
+    A portal page whose operation the API refused (App\Services\Portal\PortalResponses): the refusal in the
     API's own words, in the portal's layout.
 --}}
 <x-layouts.portal :title="$title">

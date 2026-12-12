@@ -8,8 +8,8 @@ use App\Http\Requests\NoShows\ReadRegistrationBlockNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\NoShows\RegistrationBlock;
-use App\Services\NoShows\RegistrationBlockAnswers;
 use App\Services\NoShows\RegistrationBlockRecords;
+use App\Services\NoShows\RegistrationBlockResources;
 use App\Services\NoShows\RegistrationBlockTerms;
 use App\Support\Api\Caller;
 
@@ -29,12 +29,12 @@ final readonly class ReadRegistrationBlockNeighbors
 {
     /**
      * @param  RegistrationBlockRecords  $records  The list.
-     * @param  RegistrationBlockAnswers  $answers  A neighbor as the list's row reads it.
+     * @param  RegistrationBlockResources  $answers  A neighbor as the list's row reads it.
      * @param  RegistrationBlockTerms  $terms  The moment the statuses are read at.
      */
     public function __construct(
         private RegistrationBlockRecords $records,
-        private RegistrationBlockAnswers $answers,
+        private RegistrationBlockResources $answers,
         private RegistrationBlockTerms $terms,
     ) {}
 

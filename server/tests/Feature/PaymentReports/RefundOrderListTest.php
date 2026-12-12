@@ -68,9 +68,9 @@ final class RefundOrderListTest extends PaymentReportsTestCase
 
         $this->list('', $member)->assertStatus(403)->assertJsonPath('error.permission', 'money.refundOrder.view');
         $this->list('', $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->list('?undeclared=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->list('?state=lapsed,given', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->list('?stuck=yes', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->list('?undeclared=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->list('?state=lapsed,given', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->list('?stuck=yes', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

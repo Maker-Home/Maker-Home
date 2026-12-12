@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Hardware;
 
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 final readonly class ReadHardware
 {
     /**
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      */
-    public function __construct(private HardwareAnswers $answers) {}
+    public function __construct(private HardwareResources $answers) {}
 
     /**
      * The piece.

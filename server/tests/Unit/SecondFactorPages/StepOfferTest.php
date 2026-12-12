@@ -78,7 +78,7 @@ final class StepOfferTest extends TestCase
 
     public function test_an_outcome_is_passed_wrong_or_ended_each_with_its_address(): void
     {
-        $wrongAnswer = new Refusal(RefusalCode::Malformed, 'That code is not right.', 'The code is not right.', ['code' => 'That code is not right.']);
+        $wrongAnswer = new Refusal(RefusalCode::InvalidArgument, 'That code is not right.', 'The code is not right.', ['code' => 'That code is not right.']);
         $ranOut = new Refusal(RefusalCode::SignInRanOut, 'That sign-in has run out.', 'It ran out.');
 
         $passed = StepOutcome::passed(FrontendSignInState::SignedIn, '/signIn/security');

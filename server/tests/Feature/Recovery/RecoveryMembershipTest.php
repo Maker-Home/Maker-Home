@@ -21,7 +21,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -41,7 +41,7 @@ final class RecoveryMembershipTest extends RecoveryTestCase
         $this->travel(20)->days();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks', InvoiceLineType::MembershipTerm, $membership->public_id);
         $case = $this->openCase($invoice, $charge);
-        $graceEnds = MembershipFacts::addDays($this->ledgerRows->day(0), $this->fixtureGraceDays());
+        $graceEnds = MembershipDetails::addDays($this->ledgerRows->day(0), $this->fixtureGraceDays());
 
         $this->travel($this->fixtureGraceDays() - 2)->days();
         $this->runMoments();

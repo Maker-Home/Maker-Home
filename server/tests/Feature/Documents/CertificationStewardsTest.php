@@ -11,7 +11,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Services\Audit\MigrationWindow;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -145,7 +145,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         [, $asCarried] = $this->carriedWithin($course);
         [, $asElsewhere] = $this->stewardOf(HoldingLimitType::Area, $this->newArea()->public_id);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->giveWithin($lapsed['person'], [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView], new HoldingLimit(HoldingLimitType::Area, $area));
+        $this->giveWithin($lapsed['person'], [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView], new GrantLimit(HoldingLimitType::Area, $area));
         [, $asManager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         [, $asMember] = $this->signedIn();
         $every = ['ours', 'twoAreas', 'inMenu', 'loose'];

@@ -9,7 +9,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationInclude;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrationMessages;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormFaults;
@@ -35,7 +35,7 @@ final readonly class ShowAttendanceMessages
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the registration cannot be read.
+     * @param  AdminResponses  $answers  The page when the registration cannot be read.
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You", and whether they may write.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
@@ -45,7 +45,7 @@ final readonly class ShowAttendanceMessages
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,

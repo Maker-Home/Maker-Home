@@ -7,7 +7,7 @@ namespace App\Models\Concerns;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Areas\Area;
 use App\Support\Areas\AreaChain;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 
 /**
  * A record under the limits of the areas of its chain (docs/design.md ACC-29, PRM-5, D284, D285): a
@@ -40,7 +40,7 @@ trait UnderAreaLimit
     /**
      * Whether it is under one of the limits: a limit to an area of its chain.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool
@@ -52,7 +52,7 @@ trait UnderAreaLimit
         $chain = $this->chainKnown !== null && ($this->chainKnown->areas[0] ?? null)?->id === $start->id ? $this->chainKnown : $start->chain();
         foreach ($chain->publicIds() as $areaId) {
             foreach ($limits as $limit) {
-                if ($limit->equals(new HoldingLimit(HoldingLimitType::Area, $areaId))) {
+                if ($limit->equals(new GrantLimit(HoldingLimitType::Area, $areaId))) {
                     return true;
                 }
             }

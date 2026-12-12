@@ -13,9 +13,9 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -34,7 +34,7 @@ use Illuminate\Http\Request;
  * ({@see AmountShown}), and works nothing out: where the server refuses it as `priceChanged`, the page
  * is drawn again from a fresh preview, with the server's words at the top.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class BuyItem
 {
     /**

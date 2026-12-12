@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\MembershipBiller;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -86,6 +86,6 @@ final readonly class ListStorageAtTheStore
             'filtered' => $filters !== [],
             'kept' => $filters,
             'cursor' => $query->get(ListDeclaration::CURSOR),
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

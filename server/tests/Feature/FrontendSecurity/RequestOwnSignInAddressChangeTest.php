@@ -72,9 +72,9 @@ final class RequestOwnSignInAddressChangeTest extends FrontendSecurityTestCase
         $undeclared = $this->callOperation('POST', $path, ['address' => self::newAddress(), 'currentPassword' => self::PASSWORD], $browser['headers']);
         $notAnAddress = $this->callOperation('POST', $path, ['address' => 'not an address'], $browser['headers']);
 
-        $undeclared->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $undeclared->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['currentPassword'], array_keys((array) $undeclared->json('error.fields')));
-        $notAnAddress->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $notAnAddress->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['address'], array_keys((array) $notAnAddress->json('error.fields')));
         $this->assertSame(0, $this->waitingJobs());
     }

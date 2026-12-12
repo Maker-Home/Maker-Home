@@ -10,7 +10,6 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -18,6 +17,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use Illuminate\Contracts\Foundation\Application;
@@ -41,10 +41,10 @@ final class SampleOperations
      *
      * @param  Application  $app  The test's application.
      */
-    public static function register(Application $app): SampleBook
+    public static function register(Application $app): SampleRepository
     {
-        $book = new SampleBook;
-        $app->instance(SampleBook::class, $book);
+        $book = new SampleRepository;
+        $app->instance(SampleRepository::class, $book);
         $app->make(PathRecords::class)->register('sampleId', static fn (): SamplePathResolver => new SamplePathResolver($book));
 
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
@@ -61,7 +61,7 @@ final class SampleOperations
                 CheckScope::using(TokenScope::Everything),
                 KeepIdempotency::class,
                 DeclareRefusals::using(RefusalCode::InChargeElsewhere),
-                AnswerStatus::using(201),
+                SetResponseStatus::using(201),
             ]);
             Route::delete('/samples/{sampleId}', RemoveSample::class)->middleware([
                 CheckPermission::byPath(resource: 'personalToken'),

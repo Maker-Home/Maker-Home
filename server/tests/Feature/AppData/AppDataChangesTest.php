@@ -70,7 +70,7 @@ final class AppDataChangesTest extends AppDataTestCase
         $this->change($person, $client, ['a' => str_repeat('x', ChangeAppDataRequest::MOST_BYTES - 8)], $as)->assertStatus(200);
         $this->assertSame(ChangeAppDataRequest::MOST_BYTES, strlen((string) json_encode($this->read($person, $client, $as)->json('data'))));
 
-        $refused = $this->change($person, $client, ['b' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $refused = $this->change($person, $client, ['b' => 1], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['data'], array_keys((array) $refused->json('error.fields')));
         $this->assertSame(['a'], array_keys((array) $this->read($person, $client, $as)->json('data')));
 
@@ -82,7 +82,7 @@ final class AppDataChangesTest extends AppDataTestCase
         [$person, $as, $client] = $this->throughApp();
 
         foreach (['{}', '{"data":null}', '{"data":[1,2]}', '{"data":"text"}', '{"data":{"a":1},"other":1}'] as $body) {
-            $this->callOperationWithBody('PATCH', $this->path($person, $client), $body, 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationWithBody('PATCH', $this->path($person, $client), $body, 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->assertSame(0, $this->keptAbout($person));
     }
@@ -95,7 +95,7 @@ final class AppDataChangesTest extends AppDataTestCase
         $marker = 'nul'.bin2hex(random_bytes(6));
 
         foreach (['{"data":{"note":"'.$marker.'\\u0000"}}', '{"data":{"'.$marker.'":1e400}}'] as $body) {
-            $refused = $this->callOperationWithBody('PATCH', $this->path($person, $client), $body, 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused = $this->callOperationWithBody('PATCH', $this->path($person, $client), $body, 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['data'], array_keys((array) $refused->json('error.fields')));
             $this->assertStringNotContainsString($marker, (string) $refused->getContent());
         }

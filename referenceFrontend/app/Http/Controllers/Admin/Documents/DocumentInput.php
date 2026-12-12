@@ -194,7 +194,7 @@ final readonly class DocumentInput
      * The new document, as createDocument takes it, with whether it is shown in the menu: its text, or, with
      * Type Link, its web address in place of the text.
      *
-     * @return CreateDocumentRequest|ShownRefusal `malformed`, on the plan, the role or the certification, for
+     * @return CreateDocumentRequest|ShownRefusal `invalidArgument`, on the plan, the role or the certification, for
      *                                            one of them chosen as the audience with none named.
      */
     public function toCreate(): CreateDocumentRequest|ShownRefusal
@@ -215,7 +215,7 @@ final readonly class DocumentInput
      * The new document of a certification, as createCertificationDocument takes it: its title, its text and
      * who can read it.
      *
-     * @return CreateCertificationDocumentRequest|ShownRefusal `malformed`, on the plan, the role or the
+     * @return CreateCertificationDocumentRequest|ShownRefusal `invalidArgument`, on the plan, the role or the
      *                                                         certification, for one of them chosen as the
      *                                                         audience with none named.
      */
@@ -272,7 +272,7 @@ final readonly class DocumentInput
      * audience chosen differs from the document's.
      *
      * @param  Document  $document  The document as it stands.
-     * @return ChangeDocumentRequest|ShownRefusal|null Null where it does not differ; `malformed`, on the plan,
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where it does not differ; `invalidArgument`, on the plan,
      *                                                 the role or the certification, for one of them chosen
      *                                                 with none named.
      */
@@ -303,16 +303,16 @@ final readonly class DocumentInput
         }
         $set = PeopleSetKey::tryFrom($this->audience);
         if ($set === null || ChangeDocumentRequestAudienceSet::tryFrom($set->value) === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Choose who can read the document.', [self::AUDIENCE => 'Choose one of the audiences.']);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose who can read the document.', [self::AUDIENCE => 'Choose one of the audiences.']);
         }
 
         return match ($set) {
             PeopleSetKey::OnPlan => $this->planId !== '' ? [$set, $this->planId]
-                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the plan whose members can read the document.', [self::RECORD_FIELD => 'Choose a plan.']),
+                : new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the plan whose members can read the document.', [self::RECORD_FIELD => 'Choose a plan.']),
             PeopleSetKey::RoleHolders => $this->roleId !== '' ? [$set, $this->roleId]
-                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the role whose holders can read the document.', [self::RECORD_FIELD => 'Choose a role.']),
+                : new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the role whose holders can read the document.', [self::RECORD_FIELD => 'Choose a role.']),
             PeopleSetKey::CertificationHolders => $this->certificationId !== '' ? [$set, $this->certificationId]
-                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the certification whose holders can read the document.', [self::RECORD_FIELD => 'Choose a certification.']),
+                : new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the certification whose holders can read the document.', [self::RECORD_FIELD => 'Choose a certification.']),
             default => [$set, null],
         };
     }

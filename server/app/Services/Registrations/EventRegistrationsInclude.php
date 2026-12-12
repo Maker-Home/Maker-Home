@@ -33,12 +33,12 @@ final readonly class EventRegistrationsInclude implements RecordInclude
 
     /**
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  RegistrationAnswers  $answers  The answer for each.
+     * @param  RegistrationResources  $answers  The answer for each.
      * @param  RosterAuthorization  $reach  Whom the caller is given, and how much of each.
      */
     public function __construct(
         private RegistrationReader $reader,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private RosterAuthorization $reach,
     ) {}
 
@@ -48,7 +48,7 @@ final readonly class EventRegistrationsInclude implements RecordInclude
      * @param  Event  $event  The event.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return RegistrantList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return RegistrantList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Event $event, PageRequest $page, Caller $caller): RegistrantList|Refusal
     {

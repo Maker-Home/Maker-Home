@@ -10,10 +10,10 @@ use App\ApiClient\RenewRecurringItemRequest;
 use App\Enums\PageReason;
 use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * goes back to the form, in the API's words. A recurring item of someone else's is answered by the API as
  * one that does not exist.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class KeepRecurringItem
 {
     /** The name of the form, for a refusal shown on it. */

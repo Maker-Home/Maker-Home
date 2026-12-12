@@ -12,11 +12,11 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Relationships;
+use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -40,7 +40,7 @@ use Illuminate\Http\Request;
  * invoice's page, where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and
  * stepping stay.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class ChargeInvoice
 {
     /** The form's field that carries back the amount the box named for the card ({@see AmountShown}). */

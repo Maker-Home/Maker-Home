@@ -13,7 +13,7 @@ final readonly class PreviewItemTakeRequest
      * The fields, as the contract names them.
      *
      * @param  string  $itemPriceId  The price of the item to take, as the item lists it, which names the item and whether it is paid once or how often it recurs.
-     * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the take is refused with malformed.
+     * @param  int|Omitted  $amount  The amount the giver chooses for each term, a count of minor units of the organization's currency above nothing: given for a price with no amount, and only for one, or the take is refused with invalidArgument.
      */
     public function __construct(
         public string $itemPriceId,

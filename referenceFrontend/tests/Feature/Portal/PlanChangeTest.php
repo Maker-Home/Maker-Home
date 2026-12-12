@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Payments\ShowPayments;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\MembershipWords;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -153,7 +153,7 @@ final class PlanChangeTest extends PortalTestCase
         $this->api->answer('DELETE', self::api().'/planChanges/'.A::id('planchange'), 200, self::membershipAnswer('good'));
 
         $this->call('POST', $remove, [], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/payments');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/payments');
         $this->drawAfresh();
         $this->givePaymentsReads();
         $this->signInAsMember([], [self::membershipAnswer('good')]);

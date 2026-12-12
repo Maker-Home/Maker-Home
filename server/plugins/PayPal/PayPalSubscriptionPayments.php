@@ -68,7 +68,7 @@ final readonly class PayPalSubscriptionPayments
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  PayPalSettings  $settings  The settings.
-     * @return PaymentSubscriptionPaymentPage|Refusal A refusal with code `malformed` for a cursor it did not
+     * @return PaymentSubscriptionPaymentPage|Refusal A refusal with code `invalidArgument` for a cursor it did not
      *                                                give; `settingsNeeded` for a search PayPal does not
      *                                                allow; `unavailable` for settings that are not
      *                                                complete, or PayPal failing the search on its side.
@@ -84,7 +84,7 @@ final readonly class PayPalSubscriptionPayments
         $page = 1;
         if ($request->page->cursor !== null) {
             if (preg_match(self::CURSOR, $request->page->cursor, $found) !== 1 || (int) $found[1] >= count($windows)) {
-                return new Refusal(RefusalCode::Malformed, 'That page is not one this plugin gave.', 'The cursor is not a window and a page of the period.');
+                return new Refusal(RefusalCode::InvalidArgument, 'That page is not one this plugin gave.', 'The cursor is not a window and a page of the period.');
             }
             $window = (int) $found[1];
             $page = (int) $found[2];
@@ -179,9 +179,9 @@ final readonly class PayPalSubscriptionPayments
      * The refusal of a search PayPal refused. Not allowed (401 with a new token, or 403), as PayPal answers
      * a REST app without the search's scope, is for an admin to set; anything else may pass by itself.
      *
-     * @param  PayPalAnswer  $answer  PayPal's answer, which is not a success.
+     * @param  PayPalResponse  $answer  PayPal's answer, which is not a success.
      */
-    private static function refused(PayPalAnswer $answer): Refusal
+    private static function refused(PayPalResponse $answer): Refusal
     {
         $issue = $answer->issue() ?? 'no issue named';
         if ($answer->status === 401 || $answer->status === 403) {

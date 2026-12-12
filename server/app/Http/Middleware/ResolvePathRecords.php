@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\CatalogueEntryInPath;
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
 use App\Models\People\Person;
-use App\Services\Events\Practice\PracticeReach;
+use App\Services\Events\Practice\PracticeAuthorization;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
@@ -44,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the operation's own refusals are reached, so nothing is written. An entry of a fixed catalogue that a path
  * names ({@see CatalogueEntryInPath}) is no record and is not judged, nor is an id the operation's own code reads
  * for the caller ({@see ReadByOperationInPath}). A record billed to a person of its own
- * ({@see PathPersons::getPayerId()}) is judged for that payer as their own record.
+ * ({@see PathPersonIds::getPayerId()}) is judged for that payer as their own record.
  *
  * Every refusal here but an audience's, and an id that names nothing, is counted as a security event against
  * the caller of an operation that is not public (SEC-28): a caller trying record after record is refused each
@@ -52,7 +52,7 @@ use Symfony\Component\HttpFoundation\Response;
  * caller is not in names the set and hides nothing (R168), so it is not counted.
  *
  * An id of the practice class (docs/design.md EVT-48) is no record and is not looked for. A caller it is given
- * ({@see PracticeReach}) is marked ({@see PracticeCall}), with the caller's own person beside it and no other
+ * ({@see PracticeAuthorization}) is marked ({@see PracticeCall}), with the caller's own person beside it and no other
  * record, and refused only as a real class refuses its instructor whose second factor is not live; the step that
  * answers the practice class answers the call. Any other caller, and a practice id beside another record, is
  * answered exactly as an id that names nothing.
@@ -64,14 +64,14 @@ final readonly class ResolvePathRecords
      * @param  OperationDeclarations  $operations  Reads what the operation declares.
      * @param  RefusedPermissions  $refusals  Counts an id that names nothing as a security event.
      * @param  RecordPermissions  $records  Judges each record, and says what an id that names nothing is answered.
-     * @param  PracticeReach  $practice  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $practice  Whether the caller is given the practice class.
      */
     public function __construct(
         private PathRecords $resolvers,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
         private RecordPermissions $records,
-        private PracticeReach $practice,
+        private PracticeAuthorization $practice,
     ) {}
 
     /**

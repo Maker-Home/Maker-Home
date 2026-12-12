@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Messages;
 
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Notifications\Message;
-use App\Services\Notifications\MessageAnswers;
+use App\Services\Notifications\MessageResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ReadMessage
 {
     /**
-     * @param  MessageAnswers  $answers  The answer.
+     * @param  MessageResources  $answers  The answer.
      */
-    public function __construct(private MessageAnswers $answers) {}
+    public function __construct(private MessageResources $answers) {}
 
     /**
      * The message.

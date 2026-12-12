@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Affiliations\ListPersonAffiliations;
 use App\Http\Controllers\Api\Affiliations\ReadAffiliationType;
 use App\Http\Controllers\Api\Affiliations\RecordAffiliation;
 use App\Http\Controllers\Api\Affiliations\RetireAffiliationType;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $manage = [
@@ -47,7 +47,7 @@ Route::post('/affiliationTypes', [CreateAffiliationType::class, '__invoke'])->mi
     KeepIdempotency::class,
     // A type named by an admin's hand is made once, however often the call is sent (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/affiliationTypes/{affiliationTypeId}', [ReadAffiliationType::class, '__invoke'])->middleware($manage);
@@ -71,7 +71,7 @@ Route::post('/people/{personId}/affiliations', [RecordAffiliation::class, '__inv
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::UnknownReference),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/affiliations/{affiliationId}/end', [EndAffiliation::class, '__invoke'])->middleware([

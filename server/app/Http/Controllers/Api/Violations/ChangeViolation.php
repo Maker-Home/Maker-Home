@@ -8,9 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Violations\ChangeViolationRequest;
 use App\Http\Resources\Violations\Violation;
 use App\Models\Violations\Violation as ViolationRecord;
-use App\Services\Violations\ViolationAnswers;
+use App\Services\Violations\ViolationAuthorization;
 use App\Services\Violations\ViolationOwnRecord;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationResources;
 use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,15 +26,15 @@ final readonly class ChangeViolation
 {
     /**
      * @param  Violations  $violations  Changes it.
-     * @param  ViolationReach  $reach  Whether a new place is in a limited caller's reach.
-     * @param  ViolationAnswers  $answers  The answer.
+     * @param  ViolationAuthorization  $reach  Whether a new place is in a limited caller's reach.
+     * @param  ViolationResources  $answers  The answer.
      * @param  ViolationOwnRecord  $own  Whether the violation is the caller's own, or a key's maker's.
      */
     public function __construct(
         private ViolationOwnRecord $own,
         private Violations $violations,
-        private ViolationReach $reach,
-        private ViolationAnswers $answers,
+        private ViolationAuthorization $reach,
+        private ViolationResources $answers,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class ChangeViolation
         $place = null;
         if ($request->placeSent()) {
             if ($request->placeTwice()) {
-                return StandardRefusals::malformed(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
+                return StandardRefusals::invalidArgument(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
             }
             $place = $request->place();
             if ($request->placeUnknown() || ! $this->reach->reachesPlace(Caller::of($request), Permission::MembersViolationEdit, $place)) {

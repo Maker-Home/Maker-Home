@@ -12,7 +12,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  * signed. A document that goes with certifications, need not be signed and is not in the menu is written by those
  * certifications' stewards as well ({@see CertificationStewardedRecord}); which they are is read by the
  * documents part when first asked, never kept in a column. A retired document is kept with its versions and shown to nobody but the admins who manage documents.
- * Written only through {@see DocumentBook}.
+ * Written only through {@see DocumentRepository}.
  *
  * @property int $id
  * @property string $public_id

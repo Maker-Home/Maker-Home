@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Events\CheckInTabletsCard;
 use App\Support\Hardware\TabletWords;
 use Dom\Element;
@@ -92,7 +92,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
 
         $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
         $this->put(self::PAGE.'/checkInTablets/'.A::id('free'))->assertStatus(303)->assertRedirect(self::PAGE);
 
@@ -109,7 +109,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
 
         $this->call('DELETE', self::PAGE.'/checkInTablets/'.A::id('here'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
         $this->delete(self::PAGE.'/checkInTablets/'.A::id('here'))->assertStatus(303)->assertRedirect(self::PAGE);
 

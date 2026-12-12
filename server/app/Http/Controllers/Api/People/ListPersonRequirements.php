@@ -18,9 +18,9 @@ use App\Http\Resources\Requirements\RequirementFrom;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement as RequirementRow;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\CertificationRequirements;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\OnboardingReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -57,7 +57,7 @@ final readonly class ListPersonRequirements
      * @param  CertificationReferences  $references  The certifications the query names, as the caller may grant them.
      * @param  OnboardingReads  $onboarding  Who reads what the onboarding tool grants, and what of it they are shown.
      * @param  CertificationRequirements  $requirements  Each certification's list, and whether the person meets each.
-     * @param  CertificationAnswers  $answers  Each requirement, as its certification's answer names it.
+     * @param  CertificationResources  $answers  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
      * @param  RecordPermissions  $records  The refusal of a caller who reached the person and may do neither, made equal to an id of none's.
      * @param  StudentAuthorization  $students  Whether the caller reaches the person as their instructor.
@@ -67,7 +67,7 @@ final readonly class ListPersonRequirements
         private CertificationReferences $references,
         private OnboardingReads $onboarding,
         private CertificationRequirements $requirements,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ClockInterface $clock,
         private RecordPermissions $records,
         private StudentAuthorization $students,

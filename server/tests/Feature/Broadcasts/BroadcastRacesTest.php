@@ -7,8 +7,8 @@ namespace Tests\Feature\Broadcasts;
 use App\Enums\Catalogue\Permission;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Notifications\Message;
-use App\Services\Broadcasts\BroadcastBook;
 use App\Services\Broadcasts\BroadcastPathResolver;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Broadcasts\BroadcastChange;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -114,7 +114,7 @@ final class BroadcastRacesTest extends BroadcastsTestCase
      */
     private function changedAfterRead(BroadcastChange $change): void
     {
-        $this->app->bind(BroadcastPathResolver::class, fn (): BroadcastChangedAfterRead => new BroadcastChangedAfterRead($this->app->make(BroadcastBook::class), $change));
+        $this->app->bind(BroadcastPathResolver::class, fn (): BroadcastChangedAfterRead => new BroadcastChangedAfterRead($this->app->make(BroadcastRepository::class), $change));
     }
 
     /**

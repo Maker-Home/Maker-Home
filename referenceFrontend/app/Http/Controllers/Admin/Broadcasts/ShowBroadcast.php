@@ -8,8 +8,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\BroadcastStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\WordingVersion;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -79,7 +79,7 @@ final readonly class ShowBroadcast
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
      * @param  CurrentPerson  $person  Whether the person may change broadcasts.
@@ -90,7 +90,7 @@ final readonly class ShowBroadcast
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private AdminFeedback $feedback,
         private IdempotencyKeys $keys,
         private CurrentPerson $person,

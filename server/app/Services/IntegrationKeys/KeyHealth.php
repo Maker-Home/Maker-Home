@@ -7,7 +7,7 @@ namespace App\Services\IntegrationKeys;
 use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
-use App\Support\IntegrationKeys\KeyHealthFacts;
+use App\Support\IntegrationKeys\KeyHealthDetails;
 use App\Support\IntegrationKeys\StatedClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,7 +99,7 @@ final readonly class KeyHealth
      * When each key last called, whether it is quiet now, and what its last stamped call said of itself.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
-     * @return array<int, KeyHealthFacts> By the key's row key.
+     * @return array<int, KeyHealthDetails> By the key's row key.
      */
     public function of(array $keys): array
     {
@@ -117,7 +117,7 @@ final readonly class KeyHealth
         $facts = [];
         foreach ($rows as $row) {
             /** @var object{id: int|string, last_used_at: ?string, quiet: bool|string|null, client_name: ?string, client_version: ?string} $row */
-            $facts[(int) $row->id] = new KeyHealthFacts(
+            $facts[(int) $row->id] = new KeyHealthDetails(
                 $row->last_used_at === null ? null : CarbonImmutable::parse($row->last_used_at)->utc(),
                 $row->quiet === true || $row->quiet === 't',
                 $row->client_name,
@@ -133,9 +133,9 @@ final readonly class KeyHealth
      *
      * @param  IntegrationKey  $key  The key.
      */
-    public function ofOne(IntegrationKey $key): KeyHealthFacts
+    public function ofOne(IntegrationKey $key): KeyHealthDetails
     {
-        return $this->of([$key])[$key->id] ?? new KeyHealthFacts(null, false);
+        return $this->of([$key])[$key->id] ?? new KeyHealthDetails(null, false);
     }
 
     /**

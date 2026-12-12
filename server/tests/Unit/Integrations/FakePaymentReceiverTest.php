@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -29,13 +29,13 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     /** The secret its calls are signed with. */
     private const string SECRET = 'fake-receiver-secret';
 
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
+        $this->company = new FakePaymentGateway;
     }
 
     /**

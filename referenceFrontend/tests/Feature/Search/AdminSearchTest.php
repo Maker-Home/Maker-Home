@@ -328,7 +328,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_words_the_server_refuses_are_shown_with_what_to_change(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 400, A::refusal('malformed', 'Check the fields marked.', ['search' => 'Type eight words at most.']));
+        $this->api->answer('GET', self::GROUPS, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['search' => 'Type eight words at most.']));
 
         $page = $this->get('/admin/search?search=one+two+three+four+five+six+seven+eight+nine');
 

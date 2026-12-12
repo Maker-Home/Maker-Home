@@ -90,7 +90,7 @@ final readonly class DirectorySyncs
      * @param  PageRequest  $page  The page.
      * @param  ?PeopleSetKey  $set  Only those that follow this set; null for any.
      * @param  ?string  $recordId  Only those whose set names this plan or role; null for any.
-     * @return Page<DirectorySync>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<DirectorySync>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?PeopleSetKey $set, ?string $recordId): Page|Refusal
     {

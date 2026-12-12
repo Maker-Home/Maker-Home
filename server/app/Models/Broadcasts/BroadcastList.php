@@ -10,7 +10,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\MailingLists\MailingList;
 use App\Models\People\WritesMoments;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One mailing list a broadcast goes to (docs/design.md MSG-4). Made and removed only through {@see BroadcastBook}.
+ * One mailing list a broadcast goes to (docs/design.md MSG-4). Made and removed only through {@see BroadcastRepository}.
  *
  * @property int $id
  * @property string $public_id

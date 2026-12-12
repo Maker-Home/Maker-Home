@@ -98,7 +98,7 @@ final readonly class SetCourseField
     {
         $field = EditableFieldWords::fromToken($token);
         if ($courseId === null || $field === null || $field[0] === InstructorEditableField::PrivatePhoto) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The press names no course, or no field the step sets.', [], null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', 'The press names no course, or no field the step sets.', [], null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return match ($field[0]) {

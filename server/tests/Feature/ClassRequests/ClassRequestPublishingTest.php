@@ -13,7 +13,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Courses\CourseChange;
 use App\Support\Hooks\HookListeners;
 use Carbon\CarbonImmutable;
@@ -118,7 +118,7 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
         $class = $this->classOf($course);
         $this->app->make(TellClassRequestsOfPublishedClass::class)->handle($this->eventHook(HookName::EventPublished, $class));
         $this->assertSame('scheduled', $this->request($id)->ended_as?->value);
-        $canceled = $this->app->make(EventBook::class)->cancel($class, 'The instructor is ill.');
+        $canceled = $this->app->make(EventRepository::class)->cancel($class, 'The instructor is ill.');
         $this->assertInstanceOf(Event::class, $canceled);
         $listener = $this->app->make(ReopenClassRequestsOfCanceledClass::class);
 
@@ -139,7 +139,7 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
         $first = (string) $this->ask($person, ['courseId' => $course->id], $as)->json('id');
         $class = $this->classOf($course);
         $this->app->make(TellClassRequestsOfPublishedClass::class)->handle($this->eventHook(HookName::EventPublished, $class));
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The room flooded.'));
         $again = (string) $this->ask($person, ['courseId' => $course->id], $as)->assertStatus(201)->json('id');
 
         $this->app->make(ReopenClassRequestsOfCanceledClass::class)->handle($this->eventHook(HookName::EventCanceled, $class));

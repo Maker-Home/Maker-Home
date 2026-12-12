@@ -7,7 +7,7 @@ namespace App\Console\Commands\OneOff;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Models\People\Person;
-use App\Services\Api\IdempotentAnswerSecrets;
+use App\Services\Api\IdempotentResponseSecrets;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Settings\KeyReplacementAdmins;
@@ -55,7 +55,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
 
     /**
      * @param  AuditSensitiveValueSecrets  $keptApart  The values the audit trail keeps apart.
-     * @param  IdempotentAnswerSecrets  $answers  The kept idempotent answers.
+     * @param  IdempotentResponseSecrets  $answers  The kept idempotent answers.
      * @param  AuditPath  $auditPath  Removes a kept-apart value with its entry.
      * @param  ConnectionResolverInterface  $connections  The database, for the removal's transaction.
      * @param  KeyReplacementAdmins  $admins  Whom a removal may be made for: a system admin.
@@ -63,7 +63,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
      */
     public function __construct(
         private readonly AuditSensitiveValueSecrets $keptApart,
-        private readonly IdempotentAnswerSecrets $answers,
+        private readonly IdempotentResponseSecrets $answers,
         private readonly AuditPath $auditPath,
         private readonly ConnectionResolverInterface $connections,
         private readonly KeyReplacementAdmins $admins,

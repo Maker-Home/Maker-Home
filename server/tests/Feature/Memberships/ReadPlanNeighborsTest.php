@@ -130,7 +130,7 @@ final class ReadPlanNeighborsTest extends MembershipsTestCase
             $this->assertSame($read->json('error'), $this->callOperation('GET', '/api/v1/plans/'.$unknown.'/neighbors', headers: $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
         }
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'name'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

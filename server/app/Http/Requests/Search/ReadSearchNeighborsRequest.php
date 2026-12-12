@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Search;
 
 use App\Http\Requests\ApiRequest;
-use App\Services\Search\SearchAnswers;
+use App\Services\Search\SearchResources;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
@@ -31,7 +31,7 @@ final class ReadSearchNeighborsRequest extends ApiRequest
     {
         return [
             ...$this->searchRules(),
-            'at' => ['required', 'integer', 'min:1', 'max:'.SearchAnswers::DEEPEST],
+            'at' => ['required', 'integer', 'min:1', 'max:'.SearchResources::DEEPEST],
         ];
     }
 

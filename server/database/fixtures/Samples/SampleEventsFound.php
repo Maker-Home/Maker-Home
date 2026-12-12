@@ -6,8 +6,8 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\Events\EventState;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
@@ -23,11 +23,11 @@ final readonly class SampleEventsFound
 {
     /**
      * @param  EventLists  $lists  The list of events.
-     * @param  EventBook  $book  Each event's meetings.
+     * @param  EventRepository  $book  Each event's meetings.
      */
     public function __construct(
         private EventLists $lists,
-        private EventBook $book,
+        private EventRepository $book,
     ) {}
 
     /**

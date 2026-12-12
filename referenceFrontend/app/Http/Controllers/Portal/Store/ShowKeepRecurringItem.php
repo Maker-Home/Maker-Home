@@ -14,8 +14,8 @@ use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\PaymentChoice;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -57,7 +57,7 @@ final readonly class ShowKeepRecurringItem
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is asking.
      * @param  RefusalsForPeople  $refusals  A refusal of the saved cards as a person reads it.
-     * @param  PortalAnswers  $answers  The page when the API refuses the recurring item.
+     * @param  PortalResponses  $answers  The page when the API refuses the recurring item.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page Cancel goes back to.
@@ -69,7 +69,7 @@ final readonly class ShowKeepRecurringItem
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,

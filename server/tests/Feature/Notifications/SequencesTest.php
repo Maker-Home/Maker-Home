@@ -14,10 +14,10 @@ use App\Enums\Notifications\Timing;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Models\People\Person;
 use App\Services\Notifications\Destinations;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\Notifications\Sequences;
 use App\Services\Notifications\SequenceStepSends;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -369,7 +369,7 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->start($sequence, $subject);
 
         $this->runSteps();
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->withdraw($person, NotificationTextConsentEnding::Withdrawn));
         $this->travel(3)->days();
         $this->runSteps();
@@ -568,7 +568,7 @@ final class SequencesTest extends NotificationChoicesTestCase
      */
     private function choose(Person $person, NotificationEntry $entry, array $channels): void
     {
-        $book = $this->app->make(NotificationPreferenceBook::class);
+        $book = $this->app->make(NotificationPreferenceRepository::class);
         $choice = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->change($person, $entry, $channels)));
         $this->assertNotInstanceOf(Refusal::class, $choice);
     }

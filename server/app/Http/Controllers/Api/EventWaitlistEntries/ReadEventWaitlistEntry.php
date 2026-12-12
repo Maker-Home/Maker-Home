@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\EventWaitlistEntries;
 
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Registrations\WaitlistAnswers;
+use App\Services\Registrations\WaitlistResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadEventWaitlistEntry
 {
     /**
-     * @param  WaitlistAnswers  $answers  The answer.
+     * @param  WaitlistResources  $answers  The answer.
      */
-    public function __construct(private WaitlistAnswers $answers) {}
+    public function __construct(private WaitlistResources $answers) {}
 
     /**
      * The place.

@@ -44,13 +44,13 @@ final readonly class InvoiceSearchSource implements SearchSource
 
     /**
      * @param  LedgerReader  $reader  Reads the invoices as their list does.
-     * @param  PayerSight  $sight  Whether the caller sees each payer.
+     * @param  PayerVisibility  $sight  Whether the caller sees each payer.
      * @param  Authorizer  $permissions  Whether the caller may list invoices.
      * @param  MembershipDays  $days  The day an invoice was raised, in the organization's time zone.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private Authorizer $permissions,
         private MembershipDays $days,
     ) {}
@@ -195,7 +195,7 @@ final readonly class InvoiceSearchSource implements SearchSource
 
     /**
      * Whether the caller may list invoices, as the list itself answers it: the permission for every record,
-     * and the sight of the money and the name of every payer ({@see PayerSight::forEveryone()}). A caller
+     * and the sight of the money and the name of every payer ({@see PayerVisibility::forEveryone()}). A caller
      * the list refuses is asked nothing, so no count of what the check drops can be read from a page.
      *
      * @param  Caller  $caller  Who asked.

@@ -35,7 +35,6 @@ use App\Http\Controllers\Api\Courses\RemoveCoursePicture;
 use App\Http\Controllers\Api\Courses\RetireCourse;
 use App\Http\Controllers\Api\Courses\SetCoursePicture;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -44,6 +43,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Anyone reads the courses: a visitor those for everyone whole and those for members short, a person the courses
@@ -65,7 +65,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // A course sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Anyone reads a course for everyone, a visitor too; a course for members is read by the people who can come to it.
@@ -174,7 +174,7 @@ Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstruc
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // The roster types a course chooses among: which page its classes' instructors use for each class's people.

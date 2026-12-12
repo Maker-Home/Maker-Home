@@ -14,12 +14,12 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\WebhookSubscription;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\AnswersWith;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -47,7 +47,7 @@ use Illuminate\Http\Response;
  * Every answer keeps where the page was opened from, as the query carries it or, after the dialog, as the
  * form carries it ({@see OpenedFrom::keptOrSent()}).
  */
-#[AnswersWith(PageReason::ShownOnce)]
+#[RespondsWith(PageReason::ShownOnce)]
 final readonly class ChangeWebhookSubscription
 {
     /** The refusal's words where the page that showed a new signing secret was reloaded: the change already stands. */
@@ -55,14 +55,14 @@ final readonly class ChangeWebhookSubscription
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
+     * @param  IntegrationScreenResponses  $answers  Settles a refusal or a reauthentication.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private FormOutcome $outcome,
         private Factory $views,
         private UrlGenerator $urls,
@@ -175,14 +175,14 @@ final readonly class ChangeWebhookSubscription
      * @param  ChangedWebhookSubscription|Refusal  $answer  The answer.
      * @param  string  $webhookSubscriptionId  The subscription's id.
      * @param  Request  $request  The form.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
+     * @param  IntegrationScreenResponses  $answers  Settles a refusal.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.
      */
-    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, Request $request, IntegrationScreenAnswers $answers, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
+    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, Request $request, IntegrationScreenResponses $answers, FormOutcome $outcome, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed = []): View|RedirectResponse
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         if ($answer instanceof Refusal) {

@@ -17,7 +17,7 @@ use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemPurchase;
 use App\Models\People\Person;
-use App\Services\Purchases\SignInGivingPurchases;
+use App\Services\Purchases\SignInGrantingPurchases;
 use App\Support\Ledger\DueItem;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * no link is sent. A visitor's recurring price is refused while its address is on file, as joining refuses
  * one (MEM-4), and while another visitor's purchase that gives the same address a sign-in, a joining or
  * another recurring item, has a charge not yet settled (`paymentUnderWay`), which one lock on that address
- * keeps to one at a time ({@see SignInGivingPurchases}), so two of them paid at once never leave the second
+ * keeps to one at a time ({@see SignInGrantingPurchases}), so two of them paid at once never leave the second
  * buyer with a renewing card and no sign-in. A price paid once takes no lock,
  * looks nothing up and gives no sign-in. A price paid once is one line whose record is the
  * item, and holds nothing. A recurring price makes the recurring item, held and paid for by the buyer and
@@ -58,7 +58,7 @@ final readonly class ItemPurchaseType implements PurchaseType
      * @param  PersonRepository  $people  Puts a visitor on record.
      * @param  SignInAddressRepository  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
      * @param  SetUpLinks  $setUpLinks  That visitor's set-up link.
-     * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a purchase that gives a sign-in.
+     * @param  SignInGrantingPurchases  $signInGiving  The lock and the check of a purchase that gives a sign-in.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -66,7 +66,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         private PersonRepository $people,
         private SignInAddressRepository $signInAddresses,
         private SetUpLinks $setUpLinks,
-        private SignInGivingPurchases $signInGiving,
+        private SignInGrantingPurchases $signInGiving,
         private LoggerInterface $log,
     ) {}
 
@@ -119,7 +119,7 @@ final readonly class ItemPurchaseType implements PurchaseType
 
     /**
      * Take the lock of the address of a visitor's recurring purchase, the one every purchase that gives an
-     * address a sign-in takes ({@see SignInGivingPurchases}); nothing for a price paid once or a buyer on
+     * address a sign-in takes ({@see SignInGrantingPurchases}); nothing for a price paid once or a buyer on
      * record, since an item bought so holds no unit and two of its purchases take nothing else from each
      * other.
      *

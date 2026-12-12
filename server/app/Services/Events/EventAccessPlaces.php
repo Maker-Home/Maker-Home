@@ -69,7 +69,7 @@ final readonly class EventAccessPlaces
      *                             tool not found, or not the caller's to see and not on the record as sent,
      *                             or naming the window or the outside doors changed while the record holds
      *                             a place the caller may not see;
-     *                             `malformed` naming the time of a door kept unlocked longer than the
+     *                             `invalidArgument` naming the time of a door kept unlocked longer than the
      *                             setting allows, but for one kept as the record holds it.
      */
     public function resolve(Caller $caller, EventAccessInput $input, string $prefix, ?EventAccess $onRecord): EventAccess|Refusal
@@ -124,7 +124,7 @@ final readonly class EventAccessPlaces
             if ($line['unlockSeconds'] > $most && ! isset($keptAreas[$line['areaId']])) {
                 $words = 'A door is kept unlocked for at most '.self::hoursAndMinutes($most).'.';
 
-                return new Refusal(RefusalCode::Malformed, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}unlockAreas.{$index}.unlockSeconds" => $words]);
+                return new Refusal(RefusalCode::InvalidArgument, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}unlockAreas.{$index}.unlockSeconds" => $words]);
             }
             $position = array_search($line['areaId'], $input->areaIds, true);
             if ($position === false) {
@@ -137,7 +137,7 @@ final readonly class EventAccessPlaces
             if ($seconds > $most && ! isset($keptTools[$toolKey])) {
                 $words = 'A tool is kept unlocked for at most '.self::hoursAndMinutes($most).'.';
 
-                return new Refusal(RefusalCode::Malformed, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}tools.{$index}.unlockSeconds" => $words]);
+                return new Refusal(RefusalCode::InvalidArgument, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}tools.{$index}.unlockSeconds" => $words]);
             }
             $toolSeconds[$toolKey] = $seconds;
         }

@@ -18,8 +18,8 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\ActedBy;
@@ -59,7 +59,7 @@ final readonly class SampleAdminFixture
      * @param  SignInAddressRepository  $signInAddresses  Gives a person made here their sign-in address.
      * @param  PersonRepository  $people  Makes the person.
      * @param  SystemAdmins  $systemAdmins  Gives the role.
-     * @param  RoleHoldings  $holdings  Who holds it now.
+     * @param  RoleGrantReader  $holdings  Who holds it now.
      * @param  Passwords  $passwords  Checks and sets the password.
      * @param  RoleGrantService  $grants  Gives the second sample sign-in their role.
      * @param  MembershipRepository  $memberships  Assigns their membership.
@@ -76,7 +76,7 @@ final readonly class SampleAdminFixture
         private SignInAddressRepository $signInAddresses,
         private PersonRepository $people,
         private SystemAdmins $systemAdmins,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private Passwords $passwords,
         private RoleGrantService $grants,
         private MembershipRepository $memberships,

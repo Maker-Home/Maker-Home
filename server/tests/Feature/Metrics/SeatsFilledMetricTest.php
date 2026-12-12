@@ -7,8 +7,8 @@ namespace Tests\Feature\Metrics;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventMetrics;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Events\EventSeats;
 use App\Services\Memberships\MembershipDays;
@@ -55,7 +55,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
 
         $this->events->event('No limit', [$category], self::elsewhere(), $monday->modify('+1 day 18 hours'), $this->free());
         $canceled = $this->events->event('Canceled', [$category], self::elsewhere(), $monday->modify('+2 days 18 hours'), [...$this->free(), 'seats' => 8]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'A sample cancel.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'A sample cancel.'));
         $this->events->event('Private', [$category], self::elsewhere(), $monday->modify('+3 days 18 hours'), [...$this->free(), 'seats' => 8, 'private' => true], publish: false);
         $this->events->event('Draft', [$category], self::elsewhere(), $monday->modify('+3 days 18 hours'), [...$this->free(), 'seats' => 8], publish: false);
         $this->events->event('Sunday before', [$category], self::elsewhere(), $monday->modify('-1 minute'), [...$this->free(), 'seats' => 8], minutes: 30);
@@ -177,7 +177,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
      */
     private function openEvent(\DateTimeImmutable $start, int $seats): Event
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create(new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'],

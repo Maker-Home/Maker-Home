@@ -7,7 +7,7 @@ namespace App\Support\Violations;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Models\Files\StoredFile;
 use App\Models\Violations\Violation;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 
 /**
  * A file of a violation as a path names it (docs/design.md VIO-2, VIO-9, PRM-1): judged as its violation is,
@@ -27,7 +27,7 @@ final readonly class ViolationFileInPath implements LimitedRecord
     /**
      * Whether its violation is under the limits.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool

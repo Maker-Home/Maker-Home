@@ -16,13 +16,13 @@ use App\Services\BillingSwitch\AutomaticBillerSwitches;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\BillingSwitch\BillerSwitchReadiness;
-use App\Services\BillingSwitch\BillerSwitchRecordAnswer;
+use App\Services\BillingSwitch\BillerSwitchRecordResource;
 use App\Services\BillingSwitch\BroughtRecurringItems;
 use App\Services\BillingSwitch\SourceOutOfStepTaskList;
 use App\Services\BillingSwitch\SourceRoll;
 use App\Services\BillingSwitch\SourceRollWriteLog;
 use App\Services\BillingSwitch\SourceRollWrites;
-use App\Services\BillingSwitch\SourceStandings;
+use App\Services\BillingSwitch\SourceStatuses;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItemReader;
@@ -56,7 +56,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(SourceStandings::class);
+        $this->app->singleton(SourceStatuses::class);
         $this->app->singleton(BillerSwitchReadiness::class);
         $this->app->singleton(BillerSwitchList::class);
         $this->app->singleton(BillerSwitches::class);
@@ -69,7 +69,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
                 ->newLazyProxy(static fn (): object => $app->make($needed)));
         }
         $this->app->singleton(SourceRollWriteLog::class);
-        $this->app->singleton(BillerSwitchRecordAnswer::class);
+        $this->app->singleton(BillerSwitchRecordResource::class);
         $this->app->singleton(SourceOutOfStepTaskList::class);
         $this->app->singleton(SourceRoll::class);
         $this->app->singleton(AutomaticBillerSwitches::class);
@@ -86,7 +86,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     {
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::SourceOutOfStep, 'Out of step with the source', [TaskListKey::SourceOutOfStep->startingRole()], fn (): TaskListReader => $this->app->make(SourceOutOfStepTaskList::class)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SourceRollWriteLog::class));
-        $this->app->make(PathRecords::class)->registerResource(BillerSwitchRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(BillerSwitchRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(BillerSwitchRecordResource::NAME, fn (): PathRecordResource => $this->app->make(BillerSwitchRecordResource::class));
         foreach (BillingSwitchSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }

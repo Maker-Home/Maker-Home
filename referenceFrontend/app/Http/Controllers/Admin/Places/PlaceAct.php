@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
@@ -47,13 +47,13 @@ final readonly class PlaceAct
     /**
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  The page to go back to.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the part it is drawn in.
      */
     public function __construct(
         private Places $places,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

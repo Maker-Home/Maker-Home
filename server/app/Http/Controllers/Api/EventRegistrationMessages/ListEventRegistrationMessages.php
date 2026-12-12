@@ -32,7 +32,7 @@ final readonly class ListEventRegistrationMessages
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return Page<RegistrationMessage>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RegistrationMessage>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Registration $eventRegistrationId): Page|Refusal
     {

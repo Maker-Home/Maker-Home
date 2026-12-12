@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Reports\ReportPeriodType;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -190,7 +190,7 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $before = MembershipFacts::addDays($query->to, (int) ($query->parameter('days') ?? self::DEFAULT_DAYS));
+        $before = MembershipDetails::addDays($query->to, (int) ($query->parameter('days') ?? self::DEFAULT_DAYS));
         $found = [];
         foreach ($this->holdings->chunks($query->at, false) as $views) {
             foreach ($views as $view) {

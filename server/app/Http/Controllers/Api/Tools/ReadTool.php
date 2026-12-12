@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Tools;
 
 use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadTool
 {
     /**
-     * @param  PlaceAnswers  $answers  The tool's answer.
+     * @param  PlaceResources  $answers  The tool's answer.
      */
-    public function __construct(private PlaceAnswers $answers) {}
+    public function __construct(private PlaceResources $answers) {}
 
     /**
      * The tool.

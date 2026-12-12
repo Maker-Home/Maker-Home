@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
  * its course and is sent none of those, which are its course's. What is left out is filled from the
  * previous event, else left empty.
  */
-#[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with malformed. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
+#[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with invalidArgument. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
 #[Describes('What a general event is, as plain text, every line\'s end kept as a line feed. Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
 #[Describes('The course a class teaches; null for a general event. A class\'s name, text, categories, who can come, whether the agreements of its place are asked, pricing levels, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.', field: 'courseId')]
@@ -55,7 +55,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Its meetings, none overlapping another; each holds the areas it names.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with malformed.', field: 'meetings.*.endsAt')]
+#[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with invalidArgument.', field: 'meetings.*.endsAt')]
 #[Describes(EventFields::MEETING_AREAS_WORDS, field: 'meetings.*.areas')]
 #[Describes(EventFields::MEETING_AREA_ID_WORDS, field: 'meetings.*.areas.*.areaId')]
 #[Describes(EventFields::MEETING_AREA_STARTS_WORDS, field: 'meetings.*.areas.*.startsAt')]

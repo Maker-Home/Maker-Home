@@ -15,8 +15,8 @@ use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\ClassScheduledNotice;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NotificationRoles;
@@ -59,7 +59,7 @@ final readonly class ClassChangedByInstructorNotice
      * @param  NotificationRoles  $roles  Who holds the events role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends them.
-     * @param  EventBook  $events  The class's meetings.
+     * @param  EventRepository  $events  The class's meetings.
      * @param  EventRules  $rules  The class's title.
      * @param  AreaRepository  $areas  The area's name.
      * @param  EventDays  $days  The organization's time of a moment.
@@ -71,7 +71,7 @@ final readonly class ClassChangedByInstructorNotice
         private NotificationRoles $roles,
         private ChannelChoice $channels,
         private Notifier $notifier,
-        private EventBook $events,
+        private EventRepository $events,
         private EventRules $rules,
         private AreaRepository $areas,
         private EventDays $days,

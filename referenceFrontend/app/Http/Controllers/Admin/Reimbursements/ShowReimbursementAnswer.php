@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Reimbursements;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AccountingPlugin;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -68,7 +68,7 @@ final readonly class ShowReimbursementAnswer
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  Where the form goes, and the tab it goes back to.
      * @param  AccountingPlugin  $books  The accounting plugin, whose expense accounts Approve picks from.
@@ -76,7 +76,7 @@ final readonly class ShowReimbursementAnswer
     public function __construct(
         private ApiPool $pool,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private UrlGenerator $urls,
         private AccountingPlugin $books,

@@ -14,7 +14,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
@@ -128,7 +128,7 @@ final class SignedVersionReadersTest extends SignedDocumentsTestCase
         [, $asOther] = $this->signedIn();
         [, $viewAll] = $this->signedIn([Permission::MessagesDocumentView]);
         [$agreement, $file] = $this->agreementSignedBy(null, $signer);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($agreement, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($agreement, ActedBy::system(), null));
         $refused = $this->refusedAlike('permissionMissing');
 
         $this->assertSame(self::SIGNED_GIVEN, $this->reads($agreement, 2, $file, $asSigner), 'What they signed stays theirs to read.');
@@ -166,7 +166,7 @@ final class SignedVersionReadersTest extends SignedDocumentsTestCase
             $this->narrow($agreement, $audience);
         }
         [$file] = $this->documents->file($agreement, 'map.png');
-        $book = $this->app->make(DocumentBook::class);
+        $book = $this->app->make(DocumentRepository::class);
         $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($book->current($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
         if (! $inSet && $audience !== null) {
@@ -190,7 +190,7 @@ final class SignedVersionReadersTest extends SignedDocumentsTestCase
      */
     private function narrow(Document $agreement, PeopleSetChoice $audience): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, $audience), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, $audience), null));
     }
 
     /**

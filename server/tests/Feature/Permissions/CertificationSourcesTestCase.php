@@ -17,11 +17,11 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +72,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
      */
     protected function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null, ?Course $course = null, ?Course $refresher = null): Certification
     {
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts(
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails(
             'Certification '.bin2hex(random_bytes(6)),
             '',
             $area,
@@ -148,7 +148,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
      */
     protected function answers(): PermissionFunction
     {
-        $this->app->make(HoldingsMemo::class)->forget();
+        $this->app->make(GrantsMemo::class)->forget();
 
         return $this->app->make(PermissionFunction::class);
     }

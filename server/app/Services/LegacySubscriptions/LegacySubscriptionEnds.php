@@ -18,7 +18,7 @@ use App\Services\Billing\MembershipDueItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -105,7 +105,7 @@ final readonly class LegacySubscriptionEnds
         if ($subscription->ended_at !== null) {
             return true;
         }
-        if ($this->subscriptions->paidAfter($subscription, $this->days->momentOf(MembershipFacts::addDays($day, 1)))) {
+        if ($this->subscriptions->paidAfter($subscription, $this->days->momentOf(MembershipDetails::addDays($day, 1)))) {
             return new Refusal(RefusalCode::PaidAfterEnd, 'A payment the payment company took after that day is on record, so the subscription did not end then. Check the day at the payment company.', 'A payment received is reported after the day given.');
         }
         $this->end($subscription, $day, ['ended_at' => $this->days->now(), 'ended_on' => $day, 'end_note' => $note], null);

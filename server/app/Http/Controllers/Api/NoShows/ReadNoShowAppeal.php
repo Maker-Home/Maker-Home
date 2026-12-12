@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\NoShows;
 
 use App\Http\Resources\NoShows\NoShowAppeal;
 use App\Models\NoShows\NoShowAppeal as NoShowAppealRecord;
-use App\Services\NoShows\NoShowAppealAnswers;
+use App\Services\NoShows\NoShowAppealResources;
 
 /**
  * Read one appeal of a no-show (docs/design.md EVT-22), for the admin who reads blocks from registering.
@@ -15,9 +15,9 @@ use App\Services\NoShows\NoShowAppealAnswers;
 final readonly class ReadNoShowAppeal
 {
     /**
-     * @param  NoShowAppealAnswers  $answers  The answer.
+     * @param  NoShowAppealResources  $answers  The answer.
      */
-    public function __construct(private NoShowAppealAnswers $answers) {}
+    public function __construct(private NoShowAppealResources $answers) {}
 
     /**
      * The appeal.

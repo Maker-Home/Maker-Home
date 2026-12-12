@@ -28,7 +28,6 @@ use App\Http\Controllers\Api\ClassReviews\ReadCourseClassReviewSummary;
 use App\Http\Controllers\Api\ClassReviews\RemoveClassReviewPicture;
 use App\Http\Controllers\Api\ClassReviews\SubmitClassReview;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -37,6 +36,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // The filter on pictures is taken from a caller who sees every review's pictures, which its code asks.
@@ -67,7 +67,7 @@ Route::post('/classReviews/{classReviewId}/submit', [SubmitClassReview::class, '
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ClassReviewLink),
-    DeclareRefusals::using(RefusalCode::AlreadyAnswered, RefusalCode::ReviewClosed, RefusalCode::Malformed),
+    DeclareRefusals::using(RefusalCode::AlreadyAnswered, RefusalCode::ReviewClosed, RefusalCode::InvalidArgument),
     RequireIfMatch::of('classReviewId'),
 ]);
 // The course's instructors read it as well, through the relationship (PRM-15).
@@ -88,7 +88,7 @@ Route::post('/classReviews/{classReviewId}/pictures', [AddClassReviewPicture::cl
     KeepIdempotency::class,
     // A picture sent twice by one press is added once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Approved or not, to its person, the link, an admin who views every review's pictures, and the instructors of

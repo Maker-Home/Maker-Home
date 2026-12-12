@@ -15,7 +15,7 @@ use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 
 /**
  * The one decider of whether what a line's term is for has ended (docs/design.md PAY-6, PAY-29, MEM-9,
@@ -311,7 +311,7 @@ final readonly class EndedTerms
         $runOut = [];
         foreach ($memberships as $membership) {
             $one = $facts[$membership->id];
-            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->standingOn($today, false) === Standing::Pending && $today > MembershipFacts::addDays($termStartsOn, $one->grace->on($today));
+            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->standingOn($today, false) === Standing::Pending && $today > MembershipDetails::addDays($termStartsOn, $one->grace->on($today));
         }
 
         return $runOut;

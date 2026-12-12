@@ -73,7 +73,7 @@ final readonly class BillingRunRows implements PersonReferenceHolder
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`.
      * @param  PageRequest  $page  The page.
-     * @return Page<BillingRunRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BillingRunRow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function between(string $from, string $to, PageRequest $page): Page|Refusal
     {

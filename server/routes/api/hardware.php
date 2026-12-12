@@ -38,7 +38,6 @@ use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
 use App\Http\Controllers\Api\Hardware\SetHardwareSettings;
 use App\Http\Controllers\Api\Hardware\UnlockHardware;
 use App\Http\Controllers\Api\Hardware\UploadHardwareRelease;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -46,6 +45,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
@@ -61,7 +61,7 @@ Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::LocationFull, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/hardware/{hardwareId}', [ReadHardware::class, '__invoke'])->middleware([
@@ -204,5 +204,5 @@ Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke']
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound, RefusalCode::AddressRefused),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
 ]);

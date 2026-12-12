@@ -74,7 +74,7 @@ final class JoinReferralTest extends JoiningTestCase
         $joiner = $this->peopleAt($body['email'])[0];
         $this->assertSame(0, $this->stored(Referral::class)->where('referred_person_id', $joiner->id)->count());
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $joiner->id)->count(), 'The join is made all the same.');
-        $this->join($plan, $this->visitor(['referralCode' => str_repeat('A', 21)]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, $this->visitor(['referralCode' => str_repeat('A', 21)]))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_join_with_a_code_while_referrals_are_off_writes_nothing(): void

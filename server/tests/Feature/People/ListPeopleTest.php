@@ -87,7 +87,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$first->public_id, $second->public_id], $this->callOperation('GET', $search, headers: $as)->assertStatus(200)->json('items.*.id'), 'The stated order is by display name.');
         $this->assertSame([$second->public_id, $first->public_id], $this->callOperation('GET', $search.'&sort=legalName', headers: $as)->assertStatus(200)->json('items.*.id'));
         $this->assertSame([$first->public_id, $second->public_id], $this->callOperation('GET', $search.'&sort=-legalName', headers: $as)->assertStatus(200)->json('items.*.id'));
-        $this->callOperation('GET', $search.'&sort=name', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', $search.'&sort=name', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_the_legal_name_is_searched_only_where_the_caller_may_search_what_their_record_shows_admins(): void
@@ -151,7 +151,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertNull($second->json('nextCursor'));
         $this->assertSame([$made['Cy']->public_id, $made['Bo']->public_id, $made['Ab']->public_id], $backwards->json('items.*.id'));
         $this->assertSame([$made['Bo']->public_id, $made['Ab']->public_id, $made['Cy']->public_id], $newest->json('items.*.id'));
-        $this->callOperation('GET', $search.'&cursor=notacursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', $search.'&cursor=notacursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_filter_or_an_order_on_a_field_the_caller_may_not_see_is_refused_naming_the_permission(): void
@@ -281,7 +281,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
 
         foreach (['sort=', 'standing=', 'suspended=', 'hasSignIn=%20', 'search=%20%20'] as $query) {
-            $this->callOperation('GET', '/api/v1/people?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('GET', '/api/v1/people?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
     }
 

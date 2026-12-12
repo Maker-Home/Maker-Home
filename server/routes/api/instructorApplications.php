@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\InstructorApplications\ListInstructorApplications;
 use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
 use App\Http\Controllers\Api\InstructorApplications\WithdrawInstructorApplication;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -30,6 +29,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -41,7 +41,7 @@ Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::UnknownReference, RefusalCode::AlreadyInstructor, RefusalCode::AlreadyApplied),
     // A repeat answers the application the first call made, and makes no second one.
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/instructorApplications', [ListPersonInstructorApplications::class, '__invoke'])->middleware([

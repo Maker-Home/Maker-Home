@@ -76,7 +76,7 @@ final readonly class ChangeAnnouncement
         }
         $endsAt = $this->moment($request, AnnouncementInput::ENDS);
         if ($endsAt === null) {
-            $endsAt = new ShownRefusal(RefusalCode::Malformed->value, AnnouncementInput::NO_END, [AnnouncementInput::ENDS => AnnouncementInput::NO_END]);
+            $endsAt = new ShownRefusal(RefusalCode::InvalidArgument->value, AnnouncementInput::NO_END, [AnnouncementInput::ENDS => AnnouncementInput::NO_END]);
         }
         $startsAt = $this->changedStart($request);
         if ($startsAt instanceof ShownRefusal) {

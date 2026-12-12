@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Admin\DirectorySyncs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * carries. The channel and the people in it stay at the chat service, and nobody is added or removed any
  * more. A refusal is drawn at the top of the list, in the API's words.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveDirectorySync
 {
     /** The name its refusal carries, which the list draws inside itself. */
@@ -38,13 +38,13 @@ final readonly class RemoveDirectorySync
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The Directory sync page.
-     * @param  AdminAnswers  $answers  Back to the page, saying it was done.
+     * @param  AdminResponses  $answers  Back to the page, saying it was done.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the list.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

@@ -51,8 +51,8 @@ final readonly class SwitchMembershipBiller
      *                              class the caller may not see of its payer's name and money or its
      *                              holder's name; `notFound` for a membership gone meanwhile; `unavailable` while a billing
      *                              run of the payer holds it; `sourceRecordStale`, `runInProgress`,
-     *                              `sourceStillRenews`, `noSavedMethod` or `malformed` naming `membership`
-     *                              to this system; `malformed` naming `reason` or `membership`,
+     *                              `sourceStillRenews`, `noSavedMethod` or `invalidArgument` naming `membership`
+     *                              to this system; `invalidArgument` naming `reason` or `membership`,
      *                              `sourceRecordStale` or `runInProgress`, back to the source.
      */
     public function __invoke(SwitchMembershipBillerRequest $request, Membership $membershipId): BillerSwitch|Refusal

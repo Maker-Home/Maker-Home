@@ -59,7 +59,7 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
         $this->callOperation('GET', '/api/v1/disputes', headers: $own)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $own)->assertStatus(403)->assertJsonPath('error.permission', 'money.dispute.view');
         $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Mine.'], [...$own, ...$this->key()])->assertStatus(403);
-        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.', 'status' => 'won'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.', 'status' => 'won'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'A note.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 

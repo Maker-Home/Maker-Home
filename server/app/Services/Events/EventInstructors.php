@@ -65,7 +65,7 @@ final readonly class EventInstructors implements Teaching
      *
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  Who teaches it from now, each once, eight at most, in the order sent.
-     * @return true|Refusal A refusal with code `malformed` naming `personIds` for more than eight people,
+     * @return true|Refusal A refusal with code `invalidArgument` naming `personIds` for more than eight people,
      *                      `eventCanceled` for a canceled event, or
      *                      `notCourseInstructor` naming `personIds.N` for each person named newly on a class
      *                      who is not on its course's list of instructors.
@@ -75,11 +75,11 @@ final readonly class EventInstructors implements Teaching
         return $this->connections->connection()->transaction(function () use ($event, $people): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             $wanted = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
             if (count($wanted) > self::MOST) {
-                return StandardRefusals::malformed(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people were named.');
+                return StandardRefusals::invalidArgument(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people were named.');
             }
             $rows = EventInstructor::query()->where('event_id', $locked->id)->orderBy('id')->get()->all();
             $had = array_values(array_map(static fn (EventInstructor $row): int => $row->person_id, $rows));
@@ -115,7 +115,7 @@ final readonly class EventInstructors implements Teaching
      *
      * @param  Event  $event  The event.
      * @param  Person  $person  Who is added.
-     * @return true|Refusal A refusal with code `malformed` naming `personIds` where eight teach it already,
+     * @return true|Refusal A refusal with code `invalidArgument` naming `personIds` where eight teach it already,
      *                      `eventCanceled` for a canceled event, or `notCourseInstructor` naming
      *                      `personIds.0` for a person not on the class's course's list of instructors.
      */
@@ -124,14 +124,14 @@ final readonly class EventInstructors implements Teaching
         return $this->connections->connection()->transaction(function () use ($event, $person): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             $had = array_values(array_map(intval(...), EventInstructor::query()->where('event_id', $locked->id)->pluck('person_id')->all()));
             if (in_array($person->id, $had, true)) {
                 return true;
             }
             if (count($had) >= self::MOST) {
-                return StandardRefusals::malformed(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people would teach it.');
+                return StandardRefusals::invalidArgument(['personIds' => 'An event has at most '.self::MOST.' instructors.'], 'More than '.self::MOST.' people would teach it.');
             }
             $refused = $this->notOnCourseList($locked, [$person], $had);
             if ($refused instanceof Refusal) {

@@ -45,7 +45,7 @@ final readonly class EventRegistrantMessages
      * @param  ConnectionResolverInterface  $connections  The transaction the message is taken in. Its default connection is asked at each call.
      * @param  Authorizer  $permissions  Whether the caller may still message the event's registrants.
      * @param  RecordAuthorization  $reach  Whether the caller writes as an instructor of the event.
-     * @param  EventBook  $events  The event's meetings, which say when its time for messages ends.
+     * @param  EventRepository  $events  The event's meetings, which say when its time for messages ends.
      * @param  RegistrationMessages  $threads  Which threads are open, and writes the message into each.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  PublicIdGenerator  $ids  The send's own id, the origin of a notice with no thread.
@@ -56,7 +56,7 @@ final readonly class EventRegistrantMessages
         private ConnectionResolverInterface $connections,
         private Authorizer $permissions,
         private RecordAuthorization $reach,
-        private EventBook $events,
+        private EventRepository $events,
         private RegistrationMessages $threads,
         private GuardianshipRepository $guardianships,
         private PublicIdGenerator $ids,

@@ -6,9 +6,9 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
 use App\Contracts\People\HouseholdRepository;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -16,7 +16,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Models\People\Household;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -104,13 +104,13 @@ final class PermissionFunctionTest extends PermissionsTestCase
                 $otherRole->retired_at = $now->utc();
                 $otherRole->save();
             });
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
 
             $this->assertNull($otherGrant->fresh()?->ends_at);
             $this->assertRefused('permissionMissing', $this->answers->checkOperation($otherCaller, Permission::MembersPersonListView));
         } finally {
             DB::rollBack();
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
         }
         $this->assertNotNull($grant->fresh());
     }
@@ -257,7 +257,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $young] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         $stranger = $this->person();
-        $many = $this->app->make(VisibleClassesOfMany::class);
+        $many = $this->app->make(BatchVisibility::class);
 
         foreach ([$payer, $adult, $young, $guardian, $minor, $stranger] as $asking) {
             $caller = $this->callerOf($asking);

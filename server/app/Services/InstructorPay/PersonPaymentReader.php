@@ -51,7 +51,7 @@ final readonly class PersonPaymentReader
      * @param  ?string  $paidFrom  The first day paid, `Y-m-d`; null for no first day.
      * @param  ?string  $paidUntil  The last day paid, `Y-m-d`; null for no last day.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<PersonPayment>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonPayment>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?string $personId, ?string $paidFrom, ?string $paidUntil, PageRequest $page): Page|Refusal
     {

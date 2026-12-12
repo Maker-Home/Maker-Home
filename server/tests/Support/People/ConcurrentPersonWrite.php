@@ -16,9 +16,9 @@ use App\Enums\CredentialType;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
-use App\Services\People\PersonMergeAnswer;
+use App\Services\People\PersonMergeResource;
 use App\Services\People\PersonPhotos;
-use App\Services\People\PersonReadAnswer;
+use App\Services\People\PersonReadResource;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
@@ -105,10 +105,10 @@ final class ConcurrentPersonWrite
 
         $person = self::person($values[0]);
         $other = self::person($values[1]);
-        $path = new ResolvedPath([PersonReadAnswer::PARAMETER => $person], [$person->public_id]);
+        $path = new ResolvedPath([PersonReadResource::PARAMETER => $person], [$person->public_id]);
         [$check, $act] = match ($write) {
             'suspend' => [
-                static fn (): ?object => $app->make(PersonReadAnswer::class)->lockAndGet($path, self::caller($values[1], $values[2])),
+                static fn (): ?object => $app->make(PersonReadResource::class)->lockAndGet($path, self::caller($values[1], $values[2])),
                 static function () use ($app, $person, $other): string {
                     $suspended = $app->make(SuspensionRepository::class)->suspend($person, 'Sent beside another write.', ActedBy::person($other));
 
@@ -119,7 +119,7 @@ final class ConcurrentPersonWrite
                 static function () use ($app, $path, $other, $values): ?object {
                     $app->instance('request', Request::create('/', 'POST', ['mergedPersonId' => $other->public_id]));
 
-                    return $app->make(PersonMergeAnswer::class)->lockAndGet($path, self::caller($values[2], $values[3]));
+                    return $app->make(PersonMergeResource::class)->lockAndGet($path, self::caller($values[2], $values[3]));
                 },
                 static function () use ($app, $person, $other, $values): string {
                     $merged = $app->make(PersonMerger::class)->merge($person, $other, null, self::caller($values[2], $values[3]));
@@ -128,7 +128,7 @@ final class ConcurrentPersonWrite
                 },
             ],
             'photo' => [
-                static fn (): ?object => $app->make(PersonReadAnswer::class)->lockAndGet($path, self::caller($values[1], $values[2])),
+                static fn (): ?object => $app->make(PersonReadResource::class)->lockAndGet($path, self::caller($values[1], $values[2])),
                 static function () use ($app, $person): string {
                     $picture = new \SplTempFileObject;
                     $picture->fwrite(self::png());

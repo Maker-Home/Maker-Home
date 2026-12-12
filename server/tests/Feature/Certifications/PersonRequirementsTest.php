@@ -22,10 +22,10 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\PeopleAnswered;
@@ -100,7 +100,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([[
             'certification' => ['id' => $id, 'name' => $name],
             'certifications' => [['id' => $id, 'name' => $name]],
-            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
+            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentRepository::class)->current($agreement)->title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
         ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
         $this->assertSame($signed->public_id, $answer->json('person.id'));
@@ -301,7 +301,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
         $person = $this->people->person();
         $employee = $this->callers->signedIn();
-        $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf('Employee'))->orderBy('id')->first();
+        $role = $this->app->make(RoleGrantReader::class)->inUse()->where('starting_key', StartingRoles::keyOf('Employee'))->orderBy('id')->first();
         $this->assertInstanceOf(Role::class, $role);
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($employee['person'], $role, null, ActedBy::system()));
         $this->app->make(SignInSessionRepository::class)->verifyFactor($employee['session'], SignInFactor::AuthenticatorCode);
@@ -334,10 +334,10 @@ final class PersonRequirementsTest extends CertificationsTestCase
 
         foreach (['empty' => '', 'eleven' => $eleven, 'one twice' => "{$id},{$id}", 'not an id' => 'nothing'] as $what => $ids) {
             $refused = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$ids, headers: $admin['headers']);
-            $this->assertSame([400, 'malformed'], [$refused->getStatusCode(), $refused->json('error.code')], $what);
+            $this->assertSame([400, 'invalidArgument'], [$refused->getStatusCode(), $refused->json('error.code')], $what);
             $this->assertArrayHasKey('certificationId', (array) $refused->json('error.fields'), $what);
         }
-        $both = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$id.'&courseId='.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $both = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$id.'&courseId='.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('courseId', (array) $both->json('error.fields'), 'A course only where no certification is named.');
     }
 
@@ -427,7 +427,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
      */
     private function sign(Document $agreement, Person $person, ?Person $guardian = null): void
     {
-        $version = $this->app->make(DocumentBook::class)->current($agreement);
+        $version = $this->app->make(DocumentRepository::class)->current($agreement);
         $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }

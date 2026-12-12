@@ -38,9 +38,9 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
         $elsewhere = $this->browserSession($person);
         $right = $this->nextCode($setUp['secret']);
 
-        $this->assertSame('malformed', $this->refusal($this->checks->checkCode($session, '000000'))->code->value);
-        $this->assertSame('malformed', $this->refusal($this->checks->checkRecoveryCode($elsewhere, 'not-a-code'))->code->value, 'The free answers cost nothing.');
-        $this->assertSame('malformed', $this->refusal($this->checks->checkCode($session, '000000'))->code->value, 'The first answer past them is still checked.');
+        $this->assertSame('invalidArgument', $this->refusal($this->checks->checkCode($session, '000000'))->code->value);
+        $this->assertSame('invalidArgument', $this->refusal($this->checks->checkRecoveryCode($elsewhere, 'not-a-code'))->code->value, 'The free answers cost nothing.');
+        $this->assertSame('invalidArgument', $this->refusal($this->checks->checkCode($session, '000000'))->code->value, 'The first answer past them is still checked.');
         $waiting = $this->refusal($this->checks->checkCode($elsewhere, $right));
 
         $this->assertSame('overLimit', $waiting->code->value, 'A right code is not checked while a wait runs, from any session.');
@@ -48,7 +48,7 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
         $this->assertNull($this->stored($elsewhere)->authenticator_code_proven_at);
         $this->assertSame(1, DB::table('security_events')->where('counted_by', 'target')->where('subject', 'secondFactor:'.$person->public_id)->count());
         $this->travel(WrongAnswers::FIRST_WAIT_SECONDS + 1)->seconds();
-        $this->assertSame('malformed', $this->refusal($this->checks->checkCode($session, '000000'))->code->value);
+        $this->assertSame('invalidArgument', $this->refusal($this->checks->checkCode($session, '000000'))->code->value);
         $longer = $this->refusal($this->checks->checkCode($session, $right));
         $this->assertSame('overLimit', $longer->code->value);
         $this->assertStringContainsString('2 minutes', $longer->message, 'Each wrong answer past the free ones doubles the wait.');
@@ -104,8 +104,8 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
         $second = $this->checks->checkCode($session, '000000');
         $third = $this->checks->checkCode($session, '000000');
 
-        $this->assertSame('malformed', $this->refusal($second)->code->value, 'The count began again after the right answer.');
-        $this->assertSame('malformed', $this->refusal($third)->code->value, 'The first answer past the free ones is checked.');
+        $this->assertSame('invalidArgument', $this->refusal($second)->code->value, 'The count began again after the right answer.');
+        $this->assertSame('invalidArgument', $this->refusal($third)->code->value, 'The first answer past the free ones is checked.');
         $this->assertSame('overLimit', $this->refusal($this->checks->checkCode($session, '000000'))->code->value);
     }
 
@@ -170,7 +170,7 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
             $this->assertTrue($threw, 'A count, a claim and a challenge\'s use are never written where a rollback would undo them.');
         }
 
-        $this->assertSame('malformed', $this->refusal($this->checks->checkCode($session, '000000'))->code->value, 'Nothing was counted inside.');
+        $this->assertSame('invalidArgument', $this->refusal($this->checks->checkCode($session, '000000'))->code->value, 'Nothing was counted inside.');
         $this->assertSame(10, $this->factors->unusedRecoveryCodes($person));
     }
 
@@ -189,7 +189,7 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
         $again = $this->refusal($this->checks->checkCode($other, $code));
         $this->refusal($this->checks->checkCode($other, '000000'));
 
-        $this->assertSame('malformed', $again->code->value, 'The code stays used in the cache every process shares.');
+        $this->assertSame('invalidArgument', $again->code->value, 'The code stays used in the cache every process shares.');
         $this->assertGreaterThan(0, DB::table('cache')->where('key', 'like', '%secondFactor.codeUsed.%')->count());
         $this->assertSame('overLimit', $this->refusal($this->checks->checkCode($other, '000000'))->code->value, 'The count holds in the database store too.');
     }

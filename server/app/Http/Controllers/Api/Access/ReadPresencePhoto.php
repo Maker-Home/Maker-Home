@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Access;
 
 use App\Models\Files\StoredFile;
 use App\Services\Access\RosterPhotos;
-use App\Support\Api\AnswerWithheld;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -43,7 +43,7 @@ final readonly class ReadPresencePhoto
     {
         $download = $this->photos->download($presencePhotoId, \DateTimeImmutable::createFromInterface($this->clock->now()));
         if ($download instanceof Refusal) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
         }
 
         return $download;

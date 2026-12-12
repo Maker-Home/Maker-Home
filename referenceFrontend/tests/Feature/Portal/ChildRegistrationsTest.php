@@ -8,7 +8,7 @@ use App\Http\Controllers\Portal\Home\AcknowledgeNoShow;
 use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
 use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
 use App\Http\Controllers\Portal\Registrations\ShowChildRegistrations;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Portal\PortalRefusals;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -167,7 +167,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'child', 'personId' => $child], [], [], InPlace::fromModal(url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
 
         $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
@@ -216,7 +216,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $rowTag = $missed['etag'];
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($rowTag).'">', $part, 'Acknowledge carries the tag of the registration\'s row of the list.');
         $this->call('PUT', $action, ['etag' => $rowTag], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow'));
         $this->assertSame($rowTag, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow')[0]['headers']['If-Match'] ?? null);

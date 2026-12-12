@@ -186,7 +186,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @return array<string, bool> By the course's public id, each of those asked.
      */
     #[\Override]
-    public function onlyGrows(array $recordIds): array
+    public function listGrowOnlyRecords(array $recordIds): array
     {
         $answers = array_fill_keys($recordIds, true);
         if ($recordIds === [] || ! $this->removalColumn->isThere()) {

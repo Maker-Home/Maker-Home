@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Middleware\MarkCacheControl;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
@@ -26,11 +26,11 @@ final readonly class ShowDocumentFile
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      */
     public function __construct(
         private ApiClient $api,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
     ) {}
 
     /**

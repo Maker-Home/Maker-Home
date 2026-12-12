@@ -104,7 +104,7 @@ final readonly class SettingsStore
      * One page of every declared setting, in name order.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<SettingView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SettingView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {
@@ -168,7 +168,7 @@ final readonly class SettingsStore
      * @param  SettingDeclaration  $declaration  The setting.
      * @param  string|int|float|bool|array<array-key, mixed>|\stdClass|null  $value  The new value, as sent: a JSON tree, an object as a `\stdClass` ({@see SettingValues::tree()}), so an empty object or one keyed by numbers is stored as the object it is.
      * @param  bool  $keepSecret  Whether the writer asks for it to be stored encrypted.
-     * @return SettingView|Refusal A refusal with code `malformed` naming `value` when the value is not of the setting's type or its part's check refuses it.
+     * @return SettingView|Refusal A refusal with code `invalidArgument` naming `value` when the value is not of the setting's type or its part's check refuses it.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      * @throws \JsonException When a structure holds what JSON cannot write.
@@ -183,7 +183,7 @@ final readonly class SettingsStore
         $this->lockFirst($declaration->name);
         $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
         if ($problem !== null) {
-            return StandardRefusals::malformed(['value' => $problem]);
+            return StandardRefusals::invalidArgument(['value' => $problem]);
         }
         $row = $this->lockedRow($declaration);
 
@@ -197,7 +197,7 @@ final readonly class SettingsStore
      * @param  SettingDeclaration  $declaration  The setting.
      * @param  \stdClass  $patch  The parts to change, as a JSON tree ({@see SettingValues::tree()}); a part set to null is removed.
      * @return SettingView|Refusal A refusal with code `notStructured` for a setting that is not structured,
-     *                             or `malformed` naming `patch` when the part's check refuses the result.
+     *                             or `invalidArgument` naming `patch` when the part's check refuses the result.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait, or its stored secret
      *                           does not decrypt.
@@ -247,7 +247,7 @@ final readonly class SettingsStore
         $json = SettingValues::encodeTree(MergePatch::apply(SettingValues::tree($current), $patch));
         $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
         if ($problem !== null) {
-            return StandardRefusals::malformed(['patch' => $problem]);
+            return StandardRefusals::invalidArgument(['patch' => $problem]);
         }
 
         return $this->store($declaration, $row, $json, false);
@@ -281,7 +281,7 @@ final readonly class SettingsStore
      * @param  SettingDeclaration  $declaration  The setting.
      * @return bool|Refusal Whether a stored value was removed, false when none was stored and nothing is
      *                      written; a refusal with code `keyedSetting` for a setting kept by key, or
-     *                      `malformed` naming `value` for a default its check refuses now.
+     *                      `invalidArgument` naming `value` for a default its check refuses now.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      */
@@ -300,7 +300,7 @@ final readonly class SettingsStore
         // settings checked against each other is never left in a state that setting it would refuse.
         $problem = $this->checks->problem($declaration->name, SettingValues::decode(SettingValues::encodeDefault($declaration)));
         if ($problem !== null) {
-            return StandardRefusals::malformed(['value' => $problem]);
+            return StandardRefusals::invalidArgument(['value' => $problem]);
         }
         $row->delete();
 
@@ -375,7 +375,7 @@ final readonly class SettingsStore
      */
     private function notOfType(SettingDeclaration $declaration): Refusal
     {
-        return StandardRefusals::malformed(['value' => match ($declaration->type) {
+        return StandardRefusals::invalidArgument(['value' => match ($declaration->type) {
             SettingType::Text => 'This setting is text.',
             SettingType::Integer => 'This setting is a whole number.',
             SettingType::Boolean => 'This setting is true or false.',

@@ -37,7 +37,7 @@ final class MigrationCatalogueTest extends TestCase
         $answer = $catalogue->addFolders([sys_get_temp_dir(), 'relative/folder']);
 
         $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
         $this->assertStringContainsString("'relative/folder' is not one", $answer->message);
         $this->assertSame($before, $catalogue->files());
         $this->assertTrue($catalogue->addFolders([sys_get_temp_dir()]));

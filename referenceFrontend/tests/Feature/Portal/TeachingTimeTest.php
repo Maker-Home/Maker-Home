@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\Portal\TeachingTime;
 use App\Services\SignIn\SessionSignInStore;
@@ -233,7 +233,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
 
         $this->call('PUT', self::card().'/start', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.TeachingTime::STARTED.'</div>', $html, 'Start class says so as the notice.');
         $parts = InPlace::parts($html, ShowTeachingCard::TIME);
@@ -250,7 +250,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05')]);
 
         $this->call('PUT', self::card().'/end', [], [], [], InPlace::pressed(ShowTeachingCard::TIME, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::TIME))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.TeachingTime::ENDED.'</div>', $html, 'End class says so as the notice.');
         $parts = InPlace::parts($html, ShowTeachingCard::TIME);

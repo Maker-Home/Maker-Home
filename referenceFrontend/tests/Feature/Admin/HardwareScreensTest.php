@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Controllers\Admin\Hardware\ShowHardware;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
@@ -223,7 +223,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 2', 'notSetUp'));
 
         $this->call('POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'Laser 2', 'notSetUp')]));
         $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
 
@@ -358,7 +358,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.edit', 'system.integrationKey.create', 'system.integrationKey.replace']);
         $legacy = ['state' => 'notSetUp'] + $this->legacy();
         $this->api->answer('GET', '/api/v1/hardware/'.$legacy['id'], 200, $legacy);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['sendTo' => $said]));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['sendTo' => $said]));
         $this->from('/admin/hardware/'.$legacy['id'])->post('/admin/hardware/'.$legacy['id'].'/key', ['sendTo' => '192.0.2.1'])->assertRedirect('/admin/hardware/'.$legacy['id']);
 
         $page = HTMLDocument::createFromString((string) $this->piecePage($legacy)->getContent(), LIBXML_NOERROR);
@@ -477,7 +477,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 200, ['hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
 
         $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => '"r00000000000000000000000000000abc"'], [], [], InPlace::fromModal('http://localhost/admin/hardware/'.$front))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware/'.$front);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware/'.$front);
         $this->api->answer('GET', '/api/v1/hardware/'.$front, 200, $this->piece('front', 'Front door', 'revoked'));
         $page = $this->get('/admin/hardware/'.$front, InPlace::read(ShowHardware::DETAILS))->assertOk();
 
@@ -694,7 +694,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 200, $this->release('r5', '0.5.0'));
 
         $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('makerhome-reader', $bytes)], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware');
 
         $sent = $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0');
         $this->assertCount(1, $sent);
@@ -739,7 +739,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('A reader runs this release. Update it to another first.', $card);
 
         $this->call('DELETE', '/admin/hardware/releases/'.A::id('r5'), [], [], [], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
         $this->assertNull(session(AdminFeedback::DONE));
     }
@@ -760,7 +760,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/hardware/'.$id.'/installRelease', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
 
         $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware/'.$id))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware/'.$id);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware/'.$id);
 
         $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/installRelease');
         $this->assertSame(['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0'], $sent[0]['body']);
@@ -822,7 +822,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $drawn = ['front' => '0.4.0', 'back' => null, 'high' => '0.6.0', 'same' => '0.5', 'stale' => '0.4.0', 'wall' => '0.4.0'];
         $this->call('POST', '/admin/hardware/updates', $this->updateAllForm($drawn), [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware');
 
         $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('front').'/installRelease')[0]['body']);
         $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => null], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('back').'/installRelease')[0]['body']);
@@ -927,7 +927,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', $api, $status, $answer);
 
         $this->call('DELETE', $page, ['etag' => self::TAG], [], [], InPlace::pressed(ShowHardware::DETAILS, 'http://localhost'.$page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', $api, 200, $piece);
         $this->from('http://localhost'.$page)->get($page, InPlace::read(ShowHardware::DETAILS))->assertOk()->assertSee('data-mh-confirm', false);
         $dialog = session(Reauthentications::DIALOG_KEY);

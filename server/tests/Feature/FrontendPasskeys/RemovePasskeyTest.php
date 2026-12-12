@@ -74,7 +74,7 @@ final class RemovePasskeyTest extends FrontendPasskeysTestCase
         $passkey = $this->serverPasskey($browser['person']);
 
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $passkey->public_id), ['confirm' => true], $browser['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.confirm', 'The operation takes no such field.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.confirm', 'The operation takes no such field.');
 
         $this->assertCount(1, $this->factors->passkeysOf($browser['person']));
     }

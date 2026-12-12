@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ChatTransport;
 use App\ApiClient\ChatTransportList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
@@ -40,14 +40,14 @@ final readonly class ShowLinkChatAccount
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the list's refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}

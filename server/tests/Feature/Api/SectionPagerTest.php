@@ -104,7 +104,7 @@ final class SectionPagerTest extends TestCase
         $answer = $this->app->make(SectionPager::class)->page([$this->listed(['q1', 'q2', 'q3'], 'name')], new PageRequest($first->nextCursor, 2, false));
 
         $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
     }
 
     /**

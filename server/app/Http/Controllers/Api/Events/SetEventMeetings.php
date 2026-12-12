@@ -8,7 +8,7 @@ use App\Http\Requests\Events\SetEventMeetingsRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -29,11 +29,11 @@ final readonly class SetEventMeetings
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, moved.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
     ) {}
 
     /**
@@ -42,11 +42,11 @@ final readonly class SetEventMeetings
      * @param  SetEventMeetingsRequest  $request  The meetings, the place, the reason and which events.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
-     *                               `malformed` naming `reason` for a published event moved with none;
+     *                               `invalidArgument` naming `reason` for a published event moved with none;
      *                               `unknownReference` for an area or a meeting not on record;
      *                               `meetingHasAttendance` naming a meeting left out that holds
      *                               attendance; `areaClash`; any of these for another event of the
-     *                               range; `malformed` naming `range` for an event of no run, or a range of
+     *                               range; `invalidArgument` naming `range` for an event of no run, or a range of
      *                               more than 400 events.
      */
     public function __invoke(SetEventMeetingsRequest $request, Event $eventId): CalendarEvent|Refusal

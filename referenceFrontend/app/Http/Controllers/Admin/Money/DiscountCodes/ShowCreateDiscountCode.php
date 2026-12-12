@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiPool;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
@@ -36,7 +36,7 @@ final readonly class ShowCreateDiscountCode
      * @param  ApiPool  $pool  The affiliation types a code may be limited to.
      * @param  OrganizationTime  $organization  The currency amounts are typed in.
      * @param  OrganizationDays  $days  Today, the first day offered.
-     * @param  AdminAnswers  $pages  The page where the organization's currency cannot be read.
+     * @param  AdminResponses  $pages  The page where the organization's currency cannot be read.
      * @param  CurrentPerson  $access  Whether the person may make codes.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
@@ -45,7 +45,7 @@ final readonly class ShowCreateDiscountCode
         private ApiPool $pool,
         private OrganizationTime $organization,
         private OrganizationDays $days,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private CurrentPerson $access,
         private UrlGenerator $urls,
         private Factory $views,

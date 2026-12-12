@@ -42,7 +42,7 @@ final readonly class ListPossibleDuplicates
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<Reference>|Refusal A refusal with code `malformed` for a cursor this list did not give,
+     * @return Page<Reference>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give,
      *                                 or `permissionMissing` or `secondFactorNeeded` for a caller who
      *                                 does not list every person.
      */

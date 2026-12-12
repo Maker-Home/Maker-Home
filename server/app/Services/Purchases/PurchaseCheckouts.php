@@ -74,7 +74,7 @@ final readonly class PurchaseCheckouts
      * @return StartedCheckout|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`,
      *                                 `priceUnavailable` or `currencyRefused` where the price quote refuses
      *                                 to price it without a code that no longer holds, `nothingOwed`,
-     *                                 `agreementNeeded`, what its type answers, `malformed` for a buyer not
+     *                                 `agreementNeeded`, what its type answers, `invalidArgument` for a buyer not
      *                                 on record who asks to save the card, `methodAlreadySaved`,
      *                                 `priceChanged` with what is due where it is not the amount shown,
      *                                 `notFound` for a buyer merged into another person, and each refusal of
@@ -198,7 +198,7 @@ final readonly class PurchaseCheckouts
             return CheckoutMethodSaving::None;
         }
         if ($buyer === null) {
-            return StandardRefusals::malformed(['saveMethod' => 'A card is saved only for a buyer who is signed in.'], 'A buyer not on record has nobody to save a method for.');
+            return StandardRefusals::invalidArgument(['saveMethod' => 'A card is saved only for a buyer who is signed in.'], 'A buyer not on record has nobody to save a method for.');
         }
         if ($hasSaved) {
             return new Refusal(RefusalCode::MethodAlreadySaved, 'A payment method is saved already. Replace it instead.', 'The buyer has a saved method: replace it with replacePaymentMethod, which asks a reauthentication (PAY-46).');

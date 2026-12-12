@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\Permissions\ScopeSubjects;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\Permissions\FixedKeyPermissions;
-use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Permissions\FixedScopeSubjectResolver;
 use Tests\Support\Permissions\ForAudience;
 use Tests\Support\Permissions\SwitchedRolePowers;
 use Tests\Support\Permissions\UnderSubject;
@@ -49,7 +49,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
     private MembershipFixture $memberships;
 
-    private FixedScopeSubjects $subjects;
+    private FixedScopeSubjectResolver $subjects;
 
     #[\Override]
     protected function setUp(): void
@@ -59,8 +59,8 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         }
         parent::setUp();
         $this->memberships = $this->app->make(MembershipFixture::class);
-        $this->subjects = new FixedScopeSubjects;
-        $this->swap(ScopeSubjects::class, $this->subjects);
+        $this->subjects = new FixedScopeSubjectResolver;
+        $this->swap(ScopeSubjectResolver::class, $this->subjects);
         $this->swap(RecordsUnderSubjects::class, new RecordsUnderSubjects);
     }
 
@@ -236,7 +236,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $otherPerson = $this->holder($other);
         $this->assertSame($own, $answers->visibleClasses($scoped, $person->publicId()), 'Of the subject\'s own person it sees what that person sees of their own record.');
         $this->assertSame([], $answers->visibleClasses($scoped, $otherPerson->publicId()), 'Of any other person it sees nothing.');
-        $many = $this->app->make(VisibleClassesOfMany::class)->listVisibleClasses($scoped, [$person, $otherPerson]);
+        $many = $this->app->make(BatchVisibility::class)->listVisibleClasses($scoped, [$person, $otherPerson]);
         $this->assertSame([$person->public_id => $own, $otherPerson->public_id => []], $many, 'Many people at once are answered alike.');
     }
 

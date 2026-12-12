@@ -372,7 +372,7 @@ final readonly class AccountingPostings implements PersonReferenceHolder
      * @param  ?AccountingRecordType  $type  Only records of this type.
      * @param  ?string  $recordId  Only this record.
      * @param  ?int  $personKey  Only this person's.
-     * @return Page<AccountingPostingRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<AccountingPostingRow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?AccountingPostingState $state, ?AccountingRecordType $type, ?string $recordId, ?int $personKey): Page|Refusal
     {

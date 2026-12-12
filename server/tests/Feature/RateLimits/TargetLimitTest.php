@@ -13,7 +13,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\RateLimitSettings;
@@ -97,7 +97,7 @@ final class TargetLimitTest extends RateLimitsTestCase
     private function requestBy(Caller $caller, RateLimitTarget $target): Request
     {
         $request = Request::create('/api/v1/anything', 'POST');
-        (new AddressFacts($this->ownAddress()))->keepOn($request);
+        (new AddressDetails($this->ownAddress()))->keepOn($request);
         $caller->keepOn($request);
         $target->keepOn($request);
 
@@ -113,7 +113,7 @@ final class TargetLimitTest extends RateLimitsTestCase
     private function requestFrom(string $address, ?RateLimitTarget $target = null): Request
     {
         $request = Request::create('/signIn', 'POST');
-        (new AddressFacts($address))->keepOn($request);
+        (new AddressDetails($address))->keepOn($request);
         Caller::nobody()->keepOn($request);
         $target?->keepOn($request);
 

@@ -16,7 +16,7 @@ final readonly class CourseFieldAccess
 {
     /**
      * @param  list<EditableFieldItem>  $items  The fields, each once.
-     * @param  list<HoldingRef>  $holdings  The holdings that gave them, each once.
+     * @param  list<GrantRef>  $holdings  The holdings that gave them, each once.
      * @param  list<string>  $courses  The public ids of the courses they were given through, each once.
      */
     public function __construct(

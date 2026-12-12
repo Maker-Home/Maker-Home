@@ -56,8 +56,8 @@ final class ListMetricsTest extends MetricsTestCase
         $this->assertSame([MembershipMetrics::GRACE, 'sampleSends'], array_keys($this->metricsOf($as, '&key=sampleSends,'.MembershipMetrics::GRACE)), 'Those named, by key.');
         $this->assertSame([], $this->metricsOf($as, '&key=noSuchMetric'), 'An unknown key matches nothing.');
         $this->callOperation('GET', '/api/v1/metrics?key=sampleSends,sampleSends', headers: $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['key']]]);
-        $this->callOperation('GET', '/api/v1/metrics?key=Not-A-Key', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $this->callOperation('GET', '/api/v1/metrics?key=Not-A-Key', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/metrics?unasked=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unasked']]]);
     }
 
@@ -79,7 +79,7 @@ final class ListMetricsTest extends MetricsTestCase
         $next = $this->callOperation('GET', '/api/v1/metrics?limit=1&key=sampleBeta,sampleAlpha&cursor='.urlencode($cursor), headers: $as)->assertStatus(200);
         $this->assertSame(['sampleBeta'], array_column((array) $next->json('items'), 'key'));
         $this->assertNull($next->json('nextCursor'));
-        $this->callOperation('GET', '/api/v1/metrics?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/metrics?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_metric_gives_its_unit_currency_total_period_and_value_before_as_its_source_says(): void

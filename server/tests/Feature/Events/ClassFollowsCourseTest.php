@@ -119,7 +119,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
             ->assertStatus(200)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(6, 13)))->assertJsonPath('meetings.1.endsAt', self::iso($this->at(13, 11)));
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['lengthSeconds' => null], $courses)->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$id.'/meetings', ['meetings' => [$kept, ['startsAt' => self::iso($this->at(20, 10))]], 'place' => ['type' => 'elsewhere', 'words' => 'The lot']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['meetings.1.endsAt' => 'Give its end: its course has no duration to take it from.']);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['meetings.1.endsAt' => 'Give its end: its course has no duration to take it from.']);
         $this->assertSame(2, $this->stored(EventMeeting::class)->where('event_id', $this->stored(Event::class)->where('public_id', $id)->sole()->id)->count());
     }
 

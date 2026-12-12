@@ -10,7 +10,7 @@ use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Services\Integrations\PluginFaults;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Memberships\MembershipDays;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\JobQueue\QueueItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -119,7 +119,7 @@ final class SystemReportsTest extends ReportsTestCase
         $this->assertNotNull($row);
         DB::table('jobs')->where('id', $row->id)->delete();
         $this->app->make(FailedJobProviderInterface::class)->log('database', $queue, (string) $row->payload, new \RuntimeException('The job was told to fail.'));
-        $id = QueuedJobFacts::fromPayload((array) json_decode((string) $row->payload, true))?->id;
+        $id = QueuedJobDetails::fromPayload((array) json_decode((string) $row->payload, true))?->id;
         $item = $this->app->make(JobQueueItems::class)->find((string) $id);
         $this->assertInstanceOf(QueueItem::class, $item);
 

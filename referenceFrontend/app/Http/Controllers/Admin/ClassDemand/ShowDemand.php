@@ -8,7 +8,7 @@ use App\ApiClient\Course;
 use App\ApiClient\CourseDemand;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -35,7 +35,7 @@ use Illuminate\Http\Response;
  * meeting demand, sent by its one Apply, then Clear all. An address the reader had to mend is answered with
  * a redirect to the address as mended before anything is read. A refusal is shown above the rows in the
  * API's words, on a page answered with the status that refusal has on every screen
- * ({@see AdminAnswers::statusOf()}).
+ * ({@see AdminResponses::statusOf()}).
  */
 final readonly class ShowDemand
 {
@@ -43,7 +43,7 @@ final readonly class ShowDemand
      * @param  ClassDemandList  $courses  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page for a person who may open no tab.
+     * @param  AdminResponses  $pages  The page for a person who may open no tab.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
      * @param  ClassDemandLinks  $links  Where a course's or a class's name, and a row's numbers, lead.
@@ -55,7 +55,7 @@ final readonly class ShowDemand
         private ClassDemandList $courses,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private ClassDemandTabs $tabs,
         private ClassDemandLinks $links,
@@ -110,6 +110,6 @@ final readonly class ShowDemand
             'courseLinks' => $this->links->courses($courseIds),
             'classLinks' => $this->links->classes(array_map(static fn (Course $course): ?string => $course->nextClass?->id, $items)),
             'expiring' => $this->expiring->shown(array_map(static fn (Course $course): ?CourseDemand => $course->demand, $items)),
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

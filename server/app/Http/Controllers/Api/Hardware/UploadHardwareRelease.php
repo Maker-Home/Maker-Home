@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Hardware\UploadHardwareReleaseRequest;
 use App\Http\Resources\Hardware\HardwareRelease;
-use App\Services\HardwareReleases\HardwareReleaseAnswers;
+use App\Services\HardwareReleases\HardwareReleaseResources;
 use App\Services\HardwareReleases\HardwareReleases;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -34,12 +34,12 @@ final readonly class UploadHardwareRelease
 {
     /**
      * @param  HardwareReleases  $releases  Keeps the release.
-     * @param  HardwareReleaseAnswers  $answers  The release's answer.
+     * @param  HardwareReleaseResources  $answers  The release's answer.
      * @param  ActedByCaller  $actors  Who uploads it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareReleases $releases,
-        private HardwareReleaseAnswers $answers,
+        private HardwareReleaseResources $answers,
         private ActedByCaller $actors,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class UploadHardwareRelease
      * @param  HardwareType  $hardwareType  The type the path names.
      * @param  ReleaseVersionInPath  $releaseVersion  The version the path names.
      * @return HardwareRelease|Refusal A refusal with code `notFound` for a type that takes no releases,
-     *                                 `malformed` for a version on file for the type, `fileRefused` for a
+     *                                 `invalidArgument` for a version on file for the type, `fileRefused` for a
      *                                 program that is not an ELF file, is too large or is empty,
      *                                 `requestTooLarge` for a body past what one request may carry, and
      *                                 `unavailable` when no storage plugin can take it now or fewer bytes

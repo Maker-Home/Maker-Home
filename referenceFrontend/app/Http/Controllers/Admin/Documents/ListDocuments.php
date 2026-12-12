@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * person who may not manage documents, with the kit's words, or, for one who manages agreements, words
  * that say an agreement is made from a document someone who manages documents creates
  * ({@see self::AGREEMENTS_ONLY}). It opens only for a person whose role reads every document
- * ({@see AdminAnswers::unlessRoleGives()}).
+ * ({@see AdminResponses::unlessRoleGives()}).
  */
 final readonly class ListDocuments
 {
@@ -45,7 +45,7 @@ final readonly class ListDocuments
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -54,7 +54,7 @@ final readonly class ListDocuments
         private ListRegistry $lists,
         private ListBars $bars,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

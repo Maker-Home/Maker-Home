@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Support\Api\CursorPager;
 use App\Support\MailingLists\MailingListChange;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -183,7 +183,7 @@ final class MailingListReadersTest extends MailingListsTestCase
             'retired' => $this->lists->subscribed(),
             'imported' => $this->lists->inSourceCharge(),
         ];
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListBook::class)->change($lists['retired'], new MailingListChange(retire: true)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->change($lists['retired'], new MailingListChange(retire: true)));
 
         return $lists;
     }

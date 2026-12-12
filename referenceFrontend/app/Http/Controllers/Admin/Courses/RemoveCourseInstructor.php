@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,13 +23,13 @@ final readonly class RemoveCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

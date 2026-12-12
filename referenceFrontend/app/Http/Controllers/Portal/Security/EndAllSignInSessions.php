@@ -11,7 +11,7 @@ use App\Contracts\AccessTokens;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * badge's key among it. The server revokes every phone of the person's badge as it ends the sessions
  * (ACC-28, R30), so this asks for no revoke of its own.
  */
-#[AnswersWith(PageReason::SignOut)]
+#[RespondsWith(PageReason::SignOut)]
 final readonly class EndAllSignInSessions
 {
     /**

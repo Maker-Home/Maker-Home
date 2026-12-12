@@ -11,7 +11,7 @@ use App\Enums\SignInRefusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\SignIn\LinkPages;
 use App\Services\SignIn\SignInFlow;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\LocalPath;
 use App\Support\SignIn\LinkPaths;
@@ -38,7 +38,7 @@ use Illuminate\Http\Response;
  * them above its form, which is empty, since nothing typed is kept. A `returnTo` that is not a path on
  * the frontend is not used, and the form is answered as the sign-in page's own.
  */
-#[AnswersWith(PageReason::SignInSecret)]
+#[RespondsWith(PageReason::SignInSecret)]
 final readonly class SignInWithPassword
 {
     /** The name a refusal of the registration panel's sign-in is kept under for the page it goes back to. */

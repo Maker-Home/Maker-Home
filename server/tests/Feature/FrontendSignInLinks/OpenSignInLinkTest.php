@@ -176,7 +176,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 
         $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address), 'type' => 'signIn']);
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER), 'A refused opening keeps no browser.');
         $this->press($this->frontends->handle($this->frontend))->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
     }

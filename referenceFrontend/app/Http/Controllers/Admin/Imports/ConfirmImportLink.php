@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\Imports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\Person;
-use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\AdminResponses;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -28,14 +28,14 @@ final readonly class ConfirmImportLink
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
-     * @param  AdminAnswers  $pages  The one refused page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  AdminResponses  $pages  The one refused page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
-        private AdminAnswers $pages,
+        private IntegrationScreenResponses $answers,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 
@@ -51,7 +51,7 @@ final readonly class ConfirmImportLink
     {
         $sourceReference = FormInput::query($request, 'sourceReference');
         if ($sourceReference === null) {
-            return $this->pages->shownRefusedPage(new ShownRefusal('malformed', 'That link is incomplete. Go to the import run and choose the record from its list.'), 'Link a record');
+            return $this->pages->shownRefusedPage(new ShownRefusal('invalidArgument', 'That link is incomplete. Go to the import run and choose the record from its list.'), 'Link a record');
         }
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {

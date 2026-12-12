@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\CancelRegistrant;
 use App\Http\Controllers\Admin\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -238,7 +238,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $search = $this->get('/admin/events/'.self::EVENT.'/registrations/people?search=Found', InPlace::fromModal($page))->assertOk();
         $this->call('POST', $page.'/registrations/'.A::id('found'), ['reason' => 'Teaches it next time.', 'charge' => 'invoice', 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::REGISTRATIONS))->assertOk()->getContent();
 
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-mh-combobox-act data-testid="registerPerson"', false);

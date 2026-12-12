@@ -147,7 +147,7 @@ final readonly class EventPictures
                     return self::onTheCourse();
                 }
                 if ($locked->canceled_at !== null) {
-                    return EventBook::canceled();
+                    return EventRepository::canceled();
                 }
                 $earlier = $this->recordOf($locked);
                 // A picture not measured is empty or too large, which the stored files refuse below.

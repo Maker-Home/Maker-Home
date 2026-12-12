@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Roles;
 
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Reference;
@@ -14,13 +14,13 @@ use App\Http\Resources\Roles\PersonPermissionList;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Permissions\CertificationSourceAnswers;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\CertificationSourceResources;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\Caller;
 use App\Support\Api\SectionPager;
 use App\Support\Permissions\CertificationGiven;
-use App\Support\Permissions\LimitedGiving;
-use App\Support\Permissions\PersonHoldings;
+use App\Support\Permissions\LimitedGrant;
+use App\Support\Permissions\PersonGrants;
 use App\Support\Refusal;
 
 /**
@@ -30,7 +30,7 @@ use App\Support\Refusal;
  * gives it, until when it counts and its last use, and, for one that only limited holdings give, the
  * records it is limited to; and each permission they
  * hold by being in good standing or in grace, marked so, with no roles where no role gives it, as the
- * permission function answers ({@see StandingPermissions}). A person reads their own, which is how a
+ * permission function answers ({@see StatusPermissions}). A person reads their own, which is how a
  * screen decides what to show. What a relationship to a record gives is not listed: it is
  * answered for each record by the permission function. The list is about the person, so a person whose
  * name the caller may not see is refused, by the API layer (R129).
@@ -38,16 +38,16 @@ use App\Support\Refusal;
 final readonly class ListPersonPermissions
 {
     /**
-     * @param  RoleHoldings  $holdings  What the person's roles give.
-     * @param  StandingPermissions  $standing  What the person holds by their standing.
+     * @param  RoleGrantReader  $holdings  What the person's roles give.
+     * @param  StatusPermissions  $standing  What the person holds by their standing.
      * @param  SectionPager  $pager  Pages the list.
-     * @param  CertificationSourceAnswers  $certifications  The certifications that give each, for the page.
+     * @param  CertificationSourceResources  $certifications  The certifications that give each, for the page.
      */
     public function __construct(
-        private RoleHoldings $holdings,
-        private StandingPermissions $standing,
+        private RoleGrantReader $holdings,
+        private StatusPermissions $standing,
         private SectionPager $pager,
-        private CertificationSourceAnswers $certifications,
+        private CertificationSourceResources $certifications,
     ) {}
 
     /**
@@ -55,7 +55,7 @@ final readonly class ListPersonPermissions
      *
      * @param  Person  $personId  The person the path named.
      * @param  PagedListRequest  $request  The page.
-     * @return PersonPermissionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PersonPermissionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(Person $personId, PagedListRequest $request): PersonPermissionList|Refusal
     {
@@ -92,11 +92,11 @@ final readonly class ListPersonPermissions
     /**
      * The certifications that give a permission everywhere, each with the holding that does.
      *
-     * @param  PersonHoldings  $held  What the person holds.
+     * @param  PersonGrants  $held  What the person holds.
      * @param  Permission  $permission  The permission.
      * @return list<CertificationGiven>
      */
-    private static function certificationsEverywhere(PersonHoldings $held, Permission $permission): array
+    private static function certificationsEverywhere(PersonGrants $held, Permission $permission): array
     {
         $givings = [];
         foreach ($held->certificationsGiving($permission) as $certification) {
@@ -112,7 +112,7 @@ final readonly class ListPersonPermissions
      * The certifications of some limited holdings, each once, in the order first met, with where each
      * gives it.
      *
-     * @param  list<LimitedGiving>  $limited  The limited holdings.
+     * @param  list<LimitedGrant>  $limited  The limited holdings.
      * @return list<CertificationGiven>
      */
     private static function certificationsOf(array $limited): array
@@ -131,7 +131,7 @@ final readonly class ListPersonPermissions
      * The roles of some limited holdings, each once, in the order first met; a certification's is not a
      * role's.
      *
-     * @param  list<LimitedGiving>  $limited  The limited holdings.
+     * @param  list<LimitedGrant>  $limited  The limited holdings.
      * @return list<Reference>
      */
     private static function rolesOf(array $limited): array
@@ -149,7 +149,7 @@ final readonly class ListPersonPermissions
     /**
      * The limits of some limited holdings, each once, in the order first met.
      *
-     * @param  list<LimitedGiving>  $limited  The limited holdings.
+     * @param  list<LimitedGrant>  $limited  The limited holdings.
      * @return list<GivenRoleLimit>
      */
     private static function limitsOf(array $limited): array

@@ -62,7 +62,7 @@ final class DevModeTest extends IntegrationsTestCase
         $refused = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(400);
 
         $this->assertSame(true, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'), 'Every call the plugin makes reads the setting through its context, made from these settings.');
-        $this->assertSame('malformed', $refused->json('error.code'));
+        $this->assertSame('invalidArgument', $refused->json('error.code'));
         $this->assertSame('On this development site the plugin always uses its company\'s test account, so this stays on.', $refused->json('error.fields')['settings.sandbox'] ?? null);
         $this->onMachine(EnvironmentName::Testing);
         $this->assertSame(false, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'), 'What was stored is kept as it was.');

@@ -18,7 +18,7 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
 use App\Support\Api\Caller;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Api\InputRecords;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -124,7 +124,7 @@ final readonly class CheckAccess
             return $outcome;
         }
         if ($outcome->answer->reason() === AccessReason::CredentialUnknown) {
-            FailedAnswer::mark($request);
+            FailedResponse::mark($request);
         }
 
         // Decided where the answer is written, by the type of the hardware the key stands for (ACC-8, SEC-68).

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\TermsGivenBack;
+use App\Contracts\Memberships\RefundedMembershipTerms;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PeriodSource;
 use App\Models\Courses\Course;
@@ -14,7 +14,7 @@ use App\Models\Memberships\Plan;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Ledger\LineTerm;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\MembershipSettings;
 use App\Support\Memberships\WaitingFirstTerm;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,19 +28,19 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * is the start, the term waits. So a waiting first term is a span recorded by `payment` with no last day and
  * no correction, and nothing else is stored for it (P6). It decides nothing and writes nothing: the start is
  * {@see FirstTermStarts}'s. A membership that has ended waits for nothing, nor does a first term refunded or
- * voided whole: its span is taken off as any term given back is ({@see TermsGivenBack}).
+ * voided whole: its span is taken off as any term given back is ({@see RefundedMembershipTerms}).
  */
 final readonly class FirstTerms
 {
     /**
      * @param  SettingsReader  $settings  The limit on the first term's start.
      * @param  MembershipPlans  $plans  The plan each membership is on, whose course its first term waits for.
-     * @param  TermsGivenBack  $givenBack  The first terms refunded or voided whole, which wait for nothing.
+     * @param  RefundedMembershipTerms  $givenBack  The first terms refunded or voided whole, which wait for nothing.
      */
     public function __construct(
         private SettingsReader $settings,
         private MembershipPlans $plans,
-        private TermsGivenBack $givenBack,
+        private RefundedMembershipTerms $givenBack,
     ) {}
 
     /**
@@ -133,13 +133,13 @@ final readonly class FirstTerms
         $back = (new \DateTimeImmutable($paidThrough.' 00:00:00', new \DateTimeZone('UTC')))->modify('+1 day')->modify($plan->term->word() === 'year' ? '-1 year' : '-1 month')->format('Y-m-d');
         $found = [];
         for ($offset = -4; $offset <= 4; $offset++) {
-            $day = MembershipFacts::addDays($back, $offset);
+            $day = MembershipDetails::addDays($back, $offset);
             if ($day >= $coverStartsOn && $this->lastDayFrom($plan, $day) === $paidThrough) {
                 $found[] = $day;
             }
         }
         $limit = $this->limitDays();
-        $limitDay = $limit === null ? null : MembershipFacts::addDays($coverStartsOn, $limit);
+        $limitDay = $limit === null ? null : MembershipDetails::addDays($coverStartsOn, $limit);
 
         return $limitDay !== null && in_array($limitDay, $found, true) ? $limitDay : ($found === [] ? $coverStartsOn : $found[count($found) - 1]);
     }
@@ -225,7 +225,7 @@ final readonly class FirstTerms
             if (isset($waiting[$period->membership_id]) || ! isset($plans[$period->membership_id]) || isset($givenBack[$period->membership_id.'/'.$period->starts_on])) {
                 continue;
             }
-            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_course_id, $limit === null ? null : MembershipFacts::addDays($period->starts_on, $limit));
+            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_course_id, $limit === null ? null : MembershipDetails::addDays($period->starts_on, $limit));
         }
 
         return $waiting;

@@ -40,13 +40,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the named event's first meeting starts; all events are every event of the run. From either, an event that
  * has started, is canceled or holds attendance is left as it is, the event named included. A range of more
  * than {@see MOST_EVENTS} events is refused. Each event of the range is canceled or moved by the rules of one
- * event ({@see EventBook::cancel()}, {@see EventBook::schedule()}), so each announces its own hook, and what
+ * event ({@see EventRepository::cancel()}, {@see EventRepository::schedule()}), so each announces its own hook, and what
  * follows from that hook, every registration canceled and refunded or each person told and keeping the seat,
  * is that hook's, carried out after the commit by the worker. Nothing here moves money or sends a notice.
  *
  * The range is one change: the first refusal of any of its events undoes every event changed before it, and
  * is the answer. Locks are taken in one order: the run's first event and then the event named, which the
- * version check of the call locks before the code runs ({@see EventRecordAnswer}), the order every write
+ * version check of the call locks before the code runs ({@see EventRecordResource}), the order every write
  * that takes two events of one run takes them in; then, in one statement, the other events of the range,
  * lower key first, and any event a repeat added to the run while that statement waited, whose keys are
  * higher; then, for a move, the area. Each event's own act locks its row again, which it holds already.
@@ -71,7 +71,7 @@ final readonly class EventRanges
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the range is changed in. Its default connection is asked at each call.
-     * @param  EventBook  $book  Each event's own cancel and move, and the check of the area.
+     * @param  EventRepository  $book  Each event's own cancel and move, and the check of the area.
      * @param  EventDays  $days  The time now, and a moment's day where the organization is.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
      * @param  AreaRepository  $areas  The areas a move names.
@@ -81,7 +81,7 @@ final readonly class EventRanges
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventBook $book,
+        private EventRepository $book,
         private EventDays $days,
         private MeetingAttendance $attendance,
         private AreaRepository $areas,
@@ -96,7 +96,7 @@ final readonly class EventRanges
      * @param  Event  $event  The event named; it is given the stored values after the change.
      * @param  EventRange  $range  Which events.
      * @param  string  $reason  Why, as people will read it.
-     * @return Event|Refusal A refusal: `eventEnded` for the event named alone, over; `malformed` naming `range`
+     * @return Event|Refusal A refusal: `eventEnded` for the event named alone, over; `invalidArgument` naming `range`
      *                       for an event of no run, or a range of more than {@see MOST_EVENTS} events.
      */
     public function cancel(Event $event, EventRange $range, string $reason): Event|Refusal
@@ -135,11 +135,11 @@ final readonly class EventRanges
      * @param  EventRange  $range  Which events.
      * @param  EventSchedule  $schedule  The event named's meetings, place and reason.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
-     * @return Event|Refusal A refusal as {@see EventBook::schedule()} gives one for any event of the range;
+     * @return Event|Refusal A refusal as {@see EventRepository::schedule()} gives one for any event of the range;
      *                       for an event named that the range leaves as it is, the refusal its own move
      *                       gives (`eventCanceled`, `eventEnded`, `meetingHasAttendance`), or else
-     *                       `malformed` naming `range`; `malformed` naming `range` for an event of no run,
-     *                       or a range of more than {@see MOST_EVENTS} events; `malformed` naming `meetings`
+     *                       `invalidArgument` naming `range`; `invalidArgument` naming `range` for an event of no run,
+     *                       or a range of more than {@see MOST_EVENTS} events; `invalidArgument` naming `meetings`
      *                       for a move the run's repeat cannot be said on.
      */
     public function schedule(Event $event, EventRange $range, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
@@ -215,10 +215,10 @@ final readonly class EventRanges
 
     /**
      * Change the facts of an event, or of a range of its run, with the facts sent: each event of the range is
-     * changed by the rules of one event ({@see EventBook::change()}), so a published one announces its own
+     * changed by the rules of one event ({@see EventRepository::change()}), so a published one announces its own
      * `event.changed` with the fields that changed on it, and a class is refused what is set on its course.
      * What its registrations open, where sent, is then given to each event of the range whole
-     * ({@see EventBook::setAccess()}), written apart from its other facts; sent with no fact, it is set
+     * ({@see EventRepository::setAccess()}), written apart from its other facts; sent with no fact, it is set
      * alone, and the facts as they stand are not judged again. An event named that is canceled is
      * refused as its own change is. One refusal changes no event, neither its facts nor its access.
      *
@@ -234,8 +234,8 @@ final readonly class EventRanges
      *                                                                            read under its lock and `$access`, or
      *                                                                            its refusal; null to give each
      *                                                                            `$access` as it is.
-     * @return Event|Refusal A refusal as {@see EventBook::change()} or {@see EventBook::setAccess()} gives one
-     *                       for any event of the range; `malformed` naming `range` for an event of no run, or
+     * @return Event|Refusal A refusal as {@see EventRepository::change()} or {@see EventRepository::setAccess()} gives one
+     *                       for any event of the range; `invalidArgument` naming `range` for an event of no run, or
      *                       a range of more than {@see MOST_EVENTS} events.
      */
     public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $reaches = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
@@ -278,7 +278,7 @@ final readonly class EventRanges
      * @param  EventRange  $range  Which events.
      * @param  list<Person>  $people  Who teaches each from now, each once, eight at most, in the order sent.
      * @return Event|Refusal A refusal as {@see EventInstructors::set()} gives one for any event of the range;
-     *                       `malformed` naming `range` for an event of no run, or a range of more than
+     *                       `invalidArgument` naming `range` for an event of no run, or a range of more than
      *                       {@see MOST_EVENTS} events.
      */
     public function setInstructors(Event $event, EventRange $range, array $people): Event|Refusal
@@ -302,7 +302,7 @@ final readonly class EventRanges
      * @param  list<EventLinkInput>  $links  The links of each from now, in order, twenty at most.
      * @param  Caller  $caller  Who sets them.
      * @return Event|Refusal A refusal as {@see EventLinks::setBy()} gives one for any event of the range;
-     *                       `malformed` naming `range` for an event of no run, or a range of more than
+     *                       `invalidArgument` naming `range` for an event of no run, or a range of more than
      *                       {@see MOST_EVENTS} events.
      */
     public function setLinks(Event $event, EventRange $range, array $links, Caller $caller): Event|Refusal
@@ -330,7 +330,7 @@ final readonly class EventRanges
             return $this->connections->connection()->transaction(function () use ($event, $range, $act): Event {
                 [, $reached] = $this->lockedRange($event, $range);
                 if ($event->canceled_at !== null) {
-                    throw new EventRangeRefused(EventBook::canceled());
+                    throw new EventRangeRefused(EventRepository::canceled());
                 }
                 foreach ($reached as $one) {
                     $done = $act($one);
@@ -405,7 +405,7 @@ final readonly class EventRanges
      * @param  EventRange  $range  This and following events, or all events.
      * @return array{0: array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>, 1: list<Event>} The run by its events' row keys, and the events of the range to change, lower key first.
      *
-     * @throws EventRangeRefused With code `malformed` naming `range` for an event of no run, or a range of
+     * @throws EventRangeRefused With code `invalidArgument` naming `range` for an event of no run, or a range of
      *                           more than {@see MOST_EVENTS} events.
      */
     private function lockedRange(Event $event, EventRange $range): array
@@ -413,7 +413,7 @@ final readonly class EventRanges
         $first = $event->first_of_run_event_id ?? $event->id;
         $run = $this->runsOf([$first])[$first];
         if (! self::isRun($event, $run)) {
-            throw new EventRangeRefused(StandardRefusals::malformed(['range' => 'This event is not part of a run.']));
+            throw new EventRangeRefused(StandardRefusals::invalidArgument(['range' => 'This event is not part of a run.']));
         }
         $reach = self::atMost($this->reach($event->id, $range, $run));
         $others = array_values(array_diff(array_unique([...$reach, $first]), [$event->id]));
@@ -451,12 +451,12 @@ final readonly class EventRanges
      * @param  list<int>  $reach  The events' row keys.
      * @return list<int> The same keys.
      *
-     * @throws EventRangeRefused With code `malformed` naming `range` for more than {@see MOST_EVENTS} events.
+     * @throws EventRangeRefused With code `invalidArgument` naming `range` for more than {@see MOST_EVENTS} events.
      */
     private static function atMost(array $reach): array
     {
         if (count($reach) > self::MOST_EVENTS) {
-            throw new EventRangeRefused(StandardRefusals::malformed(['range' => 'That would change more than '.self::MOST_EVENTS.' events at once. Choose a later event and This and following events.']));
+            throw new EventRangeRefused(StandardRefusals::invalidArgument(['range' => 'That would change more than '.self::MOST_EVENTS.' events at once. Choose a later event and This and following events.']));
         }
 
         return $reach;
@@ -620,7 +620,7 @@ final readonly class EventRanges
      * @param  list<Event>  $reached  The events the range moves, the event named among them.
      * @return ?string The rule's text; null where the run keeps no rule or no event moves to another day.
      *
-     * @throws EventRangeRefused With code `malformed` naming `meetings` where the run as moved cannot be said.
+     * @throws EventRangeRefused With code `invalidArgument` naming `meetings` where the run as moved cannot be said.
      */
     private function movedRule(Event $event, array $run, EventMeeting $oldFirst, \DateTimeImmutable $newStart, array $reached): ?string
     {
@@ -705,7 +705,7 @@ final readonly class EventRanges
      */
     private static function namedLeft(): Refusal
     {
-        return StandardRefusals::malformed(['range' => 'You can\'t move other events from this one: it has started or has people checked in. Move it alone, or choose the next event and This and following events.']);
+        return StandardRefusals::invalidArgument(['range' => 'You can\'t move other events from this one: it has started or has people checked in. Move it alone, or choose the next event and This and following events.']);
     }
 
     /**
@@ -713,7 +713,7 @@ final readonly class EventRanges
      */
     private static function ruleCannotFollow(): Refusal
     {
-        return StandardRefusals::malformed(['meetings' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
+        return StandardRefusals::invalidArgument(['meetings' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
     }
 
     /**

@@ -31,8 +31,8 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\PresentPayer;
-use App\Support\Memberships\MembershipFacts;
-use App\Support\Recovery\RecoveryCaseFacts;
+use App\Support\Memberships\MembershipDetails;
+use App\Support\Recovery\RecoveryCaseDetails;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
 use App\Support\Recovery\RecoveryRetryKeys;
@@ -55,7 +55,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * never work" and "the payer must act" are retried by nothing but a new saved method (PAY-21, R183). A hold
  * counts while it is in force: not released, and its day, where it has one, not passed (PAY-26).
  *
- * What where a case stands is worked out from is read for many cases at once ({@see factsOf()}), in a
+ * What where a case stands is worked out from is read for many cases at once ({@see getDetails()}), in a
  * fixed number of statements, so a list of cases costs what a few do; only whether a line of an open case
  * has ended is asked of the one decider of an ended term, line by line. Where a case stood at a moment
  * before now is read the same way from the rows on file by then ({@see factsAt()}), in a fixed number of
@@ -260,9 +260,9 @@ final readonly class RecoveryReader
     /**
      * The hold of a case in force on the day of the moment its facts were read at; null for none.
      *
-     * @param  RecoveryCaseFacts  $facts  What was read of the case, now or at a moment.
+     * @param  RecoveryCaseDetails  $facts  What was read of the case, now or at a moment.
      */
-    public function holdInForce(RecoveryCaseFacts $facts): ?RecoveryHold
+    public function holdInForce(RecoveryCaseDetails $facts): ?RecoveryHold
     {
         return $this->inForceOn($facts->unreleasedHold, $this->days->dayOf($facts->at));
     }
@@ -327,16 +327,16 @@ final readonly class RecoveryReader
      * still owe: open, not void, owing something.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @return array<int, RecoveryCaseFacts> By each case's row key.
+     * @return array<int, RecoveryCaseDetails> By each case's row key.
      */
-    public function factsOf(array $cases): array
+    public function getDetails(array $cases): array
     {
         return $this->read($cases, null);
     }
 
     /**
      * What where each of some cases stood at a moment is worked out from (docs/design.md REP-2), as
-     * {@see factsOf()} reads it now, from the rows on file by then alone, in the same fixed number of
+     * {@see getDetails()} reads it now, from the rows on file by then alone, in the same fixed number of
      * statements however many cases there are: its lines added by then, what each owed then
      * ({@see LedgerReader::figures()} at the moment), the charges ordered by then, a charge settled after it
      * read as under way, the hold made and not released by then, a closing made by then, the retries ordered
@@ -347,7 +347,7 @@ final readonly class RecoveryReader
      *
      * @param  list<RecoveryCase>  $cases  The cases, each opened by the moment.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, RecoveryCaseFacts> By each case's row key.
+     * @return array<int, RecoveryCaseDetails> By each case's row key.
      */
     public function factsAt(array $cases, \DateTimeImmutable $at): array
     {
@@ -360,7 +360,7 @@ final readonly class RecoveryReader
      *
      * @param  list<RecoveryCase>  $cases  The cases.
      * @param  ?\DateTimeImmutable  $at  The moment; null for now.
-     * @return array<int, RecoveryCaseFacts> By each case's row key.
+     * @return array<int, RecoveryCaseDetails> By each case's row key.
      */
     private function read(array $cases, ?\DateTimeImmutable $at): array
     {
@@ -453,7 +453,7 @@ final readonly class RecoveryReader
                 $lineEnded = $lineEnded || ($endedLines[$line->id] ?? false);
             }
             $hold = $holds[$case->id] ?? null;
-            $facts[$case->id] = new RecoveryCaseFacts(
+            $facts[$case->id] = new RecoveryCaseDetails(
                 $case,
                 $caseLines,
                 $owed,
@@ -536,7 +536,7 @@ final readonly class RecoveryReader
      */
     public function standing(RecoveryCase $case): RecoveryCaseStanding
     {
-        return $this->standingFrom($this->factsOf([$case])[$case->id]);
+        return $this->standingFrom($this->getDetails([$case])[$case->id]);
     }
 
     /**
@@ -547,7 +547,7 @@ final readonly class RecoveryReader
      */
     public function standingsOf(array $cases): array
     {
-        return array_map($this->standingFrom(...), $this->factsOf($cases));
+        return array_map($this->standingFrom(...), $this->getDetails($cases));
     }
 
     /**
@@ -558,7 +558,7 @@ final readonly class RecoveryReader
      */
     public function isFollowedUp(RecoveryCase $case): bool
     {
-        $facts = $this->factsOf([$case])[$case->id];
+        $facts = $this->getDetails([$case])[$case->id];
 
         return $this->standingFrom($facts)->isOpen() && $this->inForce($facts->unreleasedHold) === null;
     }
@@ -641,7 +641,7 @@ final readonly class RecoveryReader
         if ($cases === []) {
             return [];
         }
-        $facts = $this->factsOf($cases);
+        $facts = $this->getDetails($cases);
         $payers = $this->payersOf($cases);
         $invoiceKeys = [];
         foreach ($facts as $one) {
@@ -687,7 +687,7 @@ final readonly class RecoveryReader
      *
      * @param  Person  $payer  The payer.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecoveryCase>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function casesOf(Person $payer, PageRequest $page): Page|Refusal
     {
@@ -877,9 +877,9 @@ final readonly class RecoveryReader
     /**
      * Where a case stands, from what was read of it, on the day of the moment it was read at.
      *
-     * @param  RecoveryCaseFacts  $facts  What was read of it.
+     * @param  RecoveryCaseDetails  $facts  What was read of it.
      */
-    public function standingFrom(RecoveryCaseFacts $facts): RecoveryCaseStanding
+    public function standingFrom(RecoveryCaseDetails $facts): RecoveryCaseStanding
     {
         $case = $facts->case;
         if ($facts->closure !== null || $facts->allVoid) {
@@ -906,9 +906,9 @@ final readonly class RecoveryReader
      * The day the next retry the schedule makes is due; null where none is to come: the day the case was
      * read on where one is owed then, or the first retry day still ahead of it.
      *
-     * @param  RecoveryCaseFacts  $facts  What was read of the case.
+     * @param  RecoveryCaseDetails  $facts  What was read of the case.
      */
-    private function nextRetryFrom(RecoveryCaseFacts $facts): ?string
+    private function nextRetryFrom(RecoveryCaseDetails $facts): ?string
     {
         $case = $facts->case;
         if (! $this->retriedBySchedule($case, $facts->charges)) {
@@ -967,6 +967,6 @@ final readonly class RecoveryReader
      */
     private function dayAfter(RecoveryCase $case, int $days): string
     {
-        return MembershipFacts::addDays($case->opened_on, $days);
+        return MembershipDetails::addDays($case->opened_on, $days);
     }
 }

@@ -13,7 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Services\RateLimits\SourceLimiter;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Audit\Actor;
 use App\Support\PublicId;
@@ -100,7 +100,7 @@ final class LinkCallerTest extends TestCase
     private function countsFor(RateLimitClass $class, Caller $caller): array
     {
         $request = Request::create('/api/v1/anything');
-        (new AddressFacts('198.51.100.7'))->keepOn($request);
+        (new AddressDetails('198.51.100.7'))->keepOn($request);
         $caller->keepOn($request);
 
         return $this->app->make(SourceLimiter::class)->countsFor($class, $request);

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -57,7 +57,7 @@ final readonly class ShowPlan
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together, for the plan's neighbors.
      * @param  PlanScreen  $screen  Which groups of the form are open to the person.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
@@ -66,7 +66,7 @@ final readonly class ShowPlan
         private CurrentPerson $access,
         private ApiPool $pool,
         private PlanScreen $screen,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,

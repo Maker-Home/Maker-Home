@@ -15,23 +15,23 @@ use App\Support\Events\CalendarFilter;
 
 /**
  * Where the practice class is listed (docs/design.md EVT-48): in the list of events filtered to the caller as
- * instructor, on a span that holds today, for a caller it is given ({@see PracticeReach}), and in no other list.
+ * instructor, on a span that holds today, for a caller it is given ({@see PracticeAuthorization}), and in no other list.
  * The one join point of the practice class in an operation: the list of events adds its row here, on its first
  * page, in its place by its start among the page's rows, and counts it in the total.
  */
 final readonly class PracticeClasses
 {
     /**
-     * @param  PracticeReach  $reach  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $reach  Whether the caller is given the practice class.
      * @param  PracticeState  $states  What the caller pressed on it.
-     * @param  PracticeAnswers  $answers  The class as a list's row answers it.
+     * @param  PracticeResources  $answers  The class as a list's row answers it.
      * @param  PersonRepository  $people  The person who calls, who teaches it.
      * @param  EventDays  $days  Today, where the organization is.
      */
     public function __construct(
-        private PracticeReach $reach,
+        private PracticeAuthorization $reach,
         private PracticeState $states,
-        private PracticeAnswers $answers,
+        private PracticeResources $answers,
         private PersonRepository $people,
         private EventDays $days,
     ) {}

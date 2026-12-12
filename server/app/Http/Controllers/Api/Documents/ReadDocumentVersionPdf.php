@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Documents;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentForAudience;
@@ -24,11 +24,11 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentVersionPdf
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read the version.
+     * @param  DocumentRepository  $book  Whether the caller may read the version.
      * @param  DocumentVersionPdfs  $pdfs  Gives the file.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentVersionPdfs $pdfs,
     ) {}
 

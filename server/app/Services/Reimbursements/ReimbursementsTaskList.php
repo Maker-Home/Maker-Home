@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Events\EventRules;
 use App\Support\PublicId;
-use App\Support\Tasks\ReimbursementRequestFacts;
+use App\Support\Tasks\ReimbursementRequestDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
@@ -42,7 +42,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        $facts = $this->factsOf([...array_values($this->reader->waiting()->get()->all()), ...array_values($this->reader->owed()->get()->all())]);
+        $facts = $this->getDetails([...array_values($this->reader->waiting()->get()->all()), ...array_values($this->reader->owed()->get()->all())]);
         usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
         return $facts;
@@ -67,7 +67,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
     {
         $request = $this->reader->waiting()->where('public_id', $recordId->value)->first() ?? $this->reader->owed()->where('public_id', $recordId->value)->first();
 
-        return $request instanceof ReimbursementRequest ? ($this->factsOf([$request])[0] ?? null) : null;
+        return $request instanceof ReimbursementRequest ? ($this->getDetails([$request])[0] ?? null) : null;
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
      * @param  list<ReimbursementRequest>  $requests  The requests, each waiting or owed.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $requests): array
+    private function getDetails(array $requests): array
     {
         if ($requests === []) {
             return [];
@@ -104,7 +104,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
                 $request->publicId(),
                 $person,
                 $approved === null ? $request->created_at : ($request->ended_at ?? $request->created_at),
-                reimbursementRequest: new ReimbursementRequestFacts(
+                reimbursementRequest: new ReimbursementRequestDetails(
                     $request->event_id === null ? null : ($eventIds[$request->event_id] ?? null),
                     $request->event_id === null ? null : ($titles[$request->event_id] ?? ''),
                     $approved ?? $request->money(),

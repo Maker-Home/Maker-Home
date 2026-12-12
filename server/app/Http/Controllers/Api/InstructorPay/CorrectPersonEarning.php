@@ -8,7 +8,7 @@ use App\Enums\InstructorPay\PersonEarningType;
 use App\Http\Requests\InstructorPay\CorrectPersonEarningRequest;
 use App\Http\Resources\InstructorPay\PersonEarning as Answer;
 use App\Models\InstructorPay\PersonEarning;
-use App\Services\InstructorPay\PersonEarningAnswers;
+use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -33,13 +33,13 @@ final readonly class CorrectPersonEarning
 {
     /**
      * @param  PersonEarnings  $earnings  Records the correction.
-     * @param  PersonEarningAnswers  $answers  The answer.
+     * @param  PersonEarningResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who acts: the person signed in, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records the act writes keep the key yet.
      */
     public function __construct(
         private PersonEarnings $earnings,
-        private PersonEarningAnswers $answers,
+        private PersonEarningResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -49,8 +49,8 @@ final readonly class CorrectPersonEarning
      *
      * @param  CorrectPersonEarningRequest  $request  The figure and the reason.
      * @param  PersonEarning  $personEarningId  The line the path names.
-     * @return Answer|Refusal The correction, or a refusal: `malformed` naming `personEarningId` for a
-     *                        reimbursement line, which is voided and never corrected (PAY-76); `malformed` naming `amount.amount` for a figure
+     * @return Answer|Refusal The correction, or a refusal: `invalidArgument` naming `personEarningId` for a
+     *                        reimbursement line, which is voided and never corrected (PAY-76); `invalidArgument` naming `amount.amount` for a figure
      *                        below nothing, or naming `amount.currency` for a figure in another currency
      *                        than the line's; `noCredential` for a caller who is neither a person on record
      *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
@@ -58,11 +58,11 @@ final readonly class CorrectPersonEarning
     public function __invoke(CorrectPersonEarningRequest $request, PersonEarning $personEarningId): Answer|Refusal
     {
         if ($personEarningId->type === PersonEarningType::Reimbursement) {
-            return StandardRefusals::malformed(['personEarningId' => 'A reimbursement is voided, not corrected.'], 'The line is a reimbursement, which a figure for pay never corrects (PAY-76).');
+            return StandardRefusals::invalidArgument(['personEarningId' => 'A reimbursement is voided, not corrected.'], 'The line is a reimbursement, which a figure for pay never corrects (PAY-76).');
         }
         $amount = $request->amount();
         if ($amount->currency !== $personEarningId->currency) {
-            return StandardRefusals::malformed(['amount.currency' => "The line is in {$personEarningId->currency}."]);
+            return StandardRefusals::invalidArgument(['amount.currency' => "The line is in {$personEarningId->currency}."]);
         }
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {

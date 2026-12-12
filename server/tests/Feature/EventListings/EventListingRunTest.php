@@ -18,11 +18,11 @@ use App\Enums\Integrations\PluginState;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingBook;
 use App\Services\EventListings\EventListingPlaces;
-use App\Services\Events\EventBook;
+use App\Services\EventListings\EventListingRepository;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\EventListings\EventListingPlace;
@@ -125,7 +125,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertSame(1, $this->stored(EventListing::class)->whereIn('event_id', [$event->id, ...array_map(static fn (Event $repeat): int => $repeat->id, $repeats)])->count());
         $this->assertCount(53, $this->lastListing($publisher)->meetings, 'The listing names each date of the run.');
 
-        $this->app->make(EventBook::class)->cancel($repeats[10], 'The room is booked.');
+        $this->app->make(EventRepository::class)->cancel($repeats[10], 'The room is booked.');
         $this->announce(HookName::EventCanceled, $repeats[10]);
         $this->work([$event]);
 
@@ -175,7 +175,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
 
-        $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
+        $this->app->make(EventRepository::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
         $this->announce(HookName::EventCanceled, $event);
@@ -277,7 +277,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
         $this->announce(HookName::EventChanged, $event, ['title']);
         $this->work([$event]);
-        $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
+        $this->app->make(EventRepository::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
 
@@ -324,7 +324,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
         $this->announce(HookName::EventChanged, $event, ['title']);
         $this->work([$event]);
-        $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
+        $this->app->make(EventRepository::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
         $this->announce(HookName::EventCanceled, $event);
@@ -374,7 +374,7 @@ final class EventListingRunTest extends EventListingsTestCase
      */
     private function change(Event $event, EventInput $input): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->change($event, $input));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->change($event, $input));
     }
 
     /**
@@ -395,6 +395,6 @@ final class EventListingRunTest extends EventListingsTestCase
      */
     private function viewAt(Event $event, InstalledPlugin $plugin): EventListingView
     {
-        return $this->app->make(EventListingBook::class)->viewOf($this->listing($event, $plugin));
+        return $this->app->make(EventListingRepository::class)->viewOf($this->listing($event, $plugin));
     }
 }

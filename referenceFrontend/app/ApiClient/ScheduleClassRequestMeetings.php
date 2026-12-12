@@ -12,8 +12,8 @@ final readonly class ScheduleClassRequestMeetings
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with malformed.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed, as one left out where the course states none is.
+     * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with invalidArgument.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with invalidArgument, as one left out where the course states none is.
      * @param  list<ScheduleClassRequestMeetingsAreas>|Omitted  $areas  The areas the meeting is held in, in order, one or more; the first area of the first meeting is the class's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.
      */
     public function __construct(

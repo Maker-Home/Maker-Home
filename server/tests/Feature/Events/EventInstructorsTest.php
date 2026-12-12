@@ -67,8 +67,8 @@ final class EventInstructorsTest extends EventsTestCase
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'Nothing with this id could be found.']);
         $nine = array_map(fn (int $n): string => $this->people->person()->public_id, range(1, 9));
-        $this->callOperationFromRead('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
 
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
@@ -129,7 +129,7 @@ final class EventInstructorsTest extends EventsTestCase
 
         $refused = $this->app->make(EventInstructors::class)->set($event, $nine);
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('malformed', $refused->code->value);
+        $this->assertSame('invalidArgument', $refused->code->value);
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
     }
 

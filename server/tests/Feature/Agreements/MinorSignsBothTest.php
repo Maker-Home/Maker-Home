@@ -12,7 +12,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
@@ -59,7 +59,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $this->sign($agreement, $minor);
         $this->assertSame([true, []], $this->partsOf($minor, $agreement), 'The guardian\'s of version 1 and their own of version 2.');
 
-        $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
+        $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
         $this->book->publish($agreement, 'The third text.', $day);
         $this->assertSame([true, []], $this->partsOf($minor, $agreement), 'Before the day.');
         $this->assertSame($day, $this->signatures->statesOf($minor, [$agreement], $this->now())[0]->signAgainBy);

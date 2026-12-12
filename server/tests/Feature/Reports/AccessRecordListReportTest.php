@@ -27,10 +27,10 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportEngine;
-use App\Services\Reports\ReportRunAnswers;
+use App\Services\Reports\ReportRunResources;
 use App\Services\Reports\ReportSchedules;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
@@ -335,7 +335,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         // The levels give the area's permission with the record's own, so a holder without it for everyone is made here.
         $this->swap(Authorizer::class, new WithheldForEveryRecord($this->app->make(Authorizer::class), [Permission::AccessAreaView]));
         $this->app->forgetInstance(ReportEngine::class);
-        $this->app->forgetInstance(ReportRunAnswers::class);
+        $this->app->forgetInstance(ReportRunResources::class);
         // The route keeps the operation it made for the first read, with the answers of then.
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             $route->flushController();
@@ -352,7 +352,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->swap(Authorizer::class, new WithheldForEveryRecord($this->app->make(Authorizer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
         $this->app->forgetInstance(ReportEngine::class);
-        $this->app->forgetInstance(ReportRunAnswers::class);
+        $this->app->forgetInstance(ReportRunResources::class);
 
         $cells = array_column((array) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202)->json('result.rows.0.cells'), 'value', 'column');
         $this->assertSame([$person->display_name, 'Red', 3], [$cells['name'], $cells['group'], $cells['count']]);
@@ -448,7 +448,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView]);
-        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($person, self::viewing([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }

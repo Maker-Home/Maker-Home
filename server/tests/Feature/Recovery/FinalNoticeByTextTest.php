@@ -24,7 +24,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Notifications\CatalogueNotifier;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryHolds;
@@ -444,7 +444,7 @@ final class FinalNoticeByTextTest extends RecoveryTestCase
      */
     private function consent(Person $person, string $number): void
     {
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
     }

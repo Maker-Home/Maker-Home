@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Recovery;
 use App\Contracts\RandomSource;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryReminders;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -29,12 +29,12 @@ final readonly class SendRecoveryCaseReminder
 
     /**
      * @param  RecoveryReminders  $reminders  Orders it.
-     * @param  RecoveryCaseAnswers  $answers  The case as it stands.
+     * @param  RecoveryCaseResources  $answers  The case as it stands.
      * @param  RandomSource  $random  The reminder's own id.
      */
     public function __construct(
         private RecoveryReminders $reminders,
-        private RecoveryCaseAnswers $answers,
+        private RecoveryCaseResources $answers,
         private RandomSource $random,
     ) {}
 

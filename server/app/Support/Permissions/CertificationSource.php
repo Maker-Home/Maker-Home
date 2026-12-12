@@ -29,8 +29,8 @@ final readonly class CertificationSource
     /**
      * The reference of the holding.
      */
-    public function ref(): HoldingRef
+    public function ref(): GrantRef
     {
-        return HoldingRef::certificationHolding($this->holdingKey);
+        return GrantRef::certificationHolding($this->holdingKey);
     }
 }

@@ -149,7 +149,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $person = $this->people->withSignIn();
         [, $as] = $this->signedIn(person: $person);
 
-        $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'name' => 'Sample Name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
         [$purchaseId, $secret] = $this->bought($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)], $as);
         $this->payFor($purchaseId, $secret);
@@ -204,10 +204,10 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $tote = $this->items->item(yearly: 6000, numbered: false, takenBy: ItemTakenBy::Anyone);
         $before = $this->stored(Purchase::class)->count();
 
-        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'extra' => true]))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->buy($donation, $this->visitor(['itemPriceId' => 'not an id']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
         $this->buy($donation, $this->visitor())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
-        $this->buy($donation, $this->visitor(['term' => 'once']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($donation, $this->visitor(['term' => 'once']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->buy($donation, ['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'name' => 'Sample Giver'])->assertStatus(400)->assertJsonPath('error.fields.email', 'This is asked of a person who is not signed in.');
         $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'email' => 'not an address']))->assertStatus(400);
         $this->buy($donation, $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once), 'amount' => 900]))->assertStatus(400)->assertJsonPath('error.fields.amount', 'Not for this price.');

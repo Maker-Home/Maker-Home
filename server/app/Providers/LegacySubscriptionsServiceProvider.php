@@ -14,11 +14,10 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
-use App\Services\LegacySubscriptions\HeldPaymentRecordAnswer;
+use App\Services\LegacySubscriptions\HeldPaymentRecordResource;
 use App\Services\LegacySubscriptions\HeldPayments;
 use App\Services\LegacySubscriptions\HeldPaymentsTaskList;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
 use App\Services\LegacySubscriptions\LegacySubscriptionComparison;
 use App\Services\LegacySubscriptions\LegacySubscriptionEnds;
@@ -26,9 +25,10 @@ use App\Services\LegacySubscriptions\LegacySubscriptionHold;
 use App\Services\LegacySubscriptions\LegacySubscriptionListing;
 use App\Services\LegacySubscriptions\LegacySubscriptionPathResolver;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
-use App\Services\LegacySubscriptions\LegacySubscriptionRecordAnswer;
+use App\Services\LegacySubscriptions\LegacySubscriptionRecordResource;
 use App\Services\LegacySubscriptions\LegacySubscriptionRefunds;
 use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\LegacySubscriptions\LegacySubscriptionsNotPaid;
 use App\Services\LegacySubscriptions\LegacySubscriptionsReferenceHolder;
@@ -71,7 +71,7 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->singleton(LegacyShadowRows::class);
         $this->app->singleton(LegacySubscriptionReportTaker::class);
         $this->app->singleton(SubscriptionReports::class, LegacySubscriptionReportTaker::class);
-        $this->app->singleton(LegacySubscriptionAnswers::class);
+        $this->app->singleton(LegacySubscriptionResources::class);
         $this->app->singleton(LegacySubscriptionChanges::class);
         $this->app->singleton(LegacySubscriptionListing::class);
         $this->app->singleton(HeldPayments::class);
@@ -81,8 +81,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->singleton(LegacySubscriptionHold::class);
         $this->app->singleton(LegacySubscriptionPathResolver::class);
         $this->app->singleton(LegacySubscriptionsReferenceHolder::class);
-        $this->app->singleton(HeldPaymentRecordAnswer::class);
-        $this->app->singleton(LegacySubscriptionRecordAnswer::class);
+        $this->app->singleton(HeldPaymentRecordResource::class);
+        $this->app->singleton(LegacySubscriptionRecordResource::class);
     }
 
     /**
@@ -100,8 +100,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->make(TaskListDeclarations::class)->addReader(TaskListKey::PaymentsWithNoMember, fn (): TaskListReader => $this->app->make(HeldPaymentsTaskList::class));
         $this->app->make(PathRecords::class)->register('legacySubscriptionId', fn (): PathRecordResolver => $this->app->make(LegacySubscriptionPathResolver::class));
         $this->app->make(PathRecords::class)->register('heldPaymentId', fn (): PathRecordResolver => $this->app->make(HeldPaymentPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(LegacySubscriptionRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(LegacySubscriptionRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerResource(HeldPaymentRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(HeldPaymentRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(LegacySubscriptionRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(LegacySubscriptionRecordResource::class));
+        $this->app->make(PathRecords::class)->registerResource(HeldPaymentRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(HeldPaymentRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LegacySubscriptionsReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(OpenLateLegacySubscriptionCases::class);

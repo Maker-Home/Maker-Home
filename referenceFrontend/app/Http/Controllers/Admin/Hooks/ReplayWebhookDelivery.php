@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -25,12 +25,12 @@ final readonly class ReplayWebhookDelivery
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $answers  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

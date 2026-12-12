@@ -63,7 +63,7 @@ final class ContractGeneratorTest extends TestCase
 
         $this->assertSame('A body, an idempotency key, refusals of its own and a status of its own.', $make['description']);
         $this->assertSame('Read one sketch', $read['summary'], 'The summary ends at the first colon.');
-        $this->assertSame("The one its path names. Its path names a record, as SketchAnswer says.\n\nA sketch nobody may see is not found.", $read['description'], 'Paragraphs stay apart; a class in brackets is left out and one in the text is named short.');
+        $this->assertSame("The one its path names. Its path names a record, as SketchResource says.\n\nA sketch nobody may see is not found.", $read['description'], 'Paragraphs stay apart; a class in brackets is left out and one in the text is named short.');
         $this->assertSame(['tags', 'summary', 'description', 'operationId'], array_slice(array_keys($read), 0, 4));
     }
 
@@ -72,9 +72,9 @@ final class ContractGeneratorTest extends TestCase
         $responses = $this->contract()['paths']['/api/v1/sketches']['post']['responses'];
 
         $this->assertSame(['201', '400', '401', '403', '409', '413', '422', '429', '500', '503'], array_map('strval', array_keys($responses)));
-        $this->assertSame(['$ref' => '#/components/schemas/sketchAnswer'], $responses['201']['content']['application/json']['schema']);
+        $this->assertSame(['$ref' => '#/components/schemas/sketchResource'], $responses['201']['content']['application/json']['schema']);
         $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
-        $this->assertSame(['$ref' => '#/components/responses/malformed'], $responses['400']);
+        $this->assertSame(['$ref' => '#/components/responses/invalidArgument'], $responses['400']);
         $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'reauthenticationNeeded', 'addressBlocked', 'addressNotAllowed', 'roleHolder'], $responses['403']['x-refusalCodes']);
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight', 'takenByAnother'], $responses['409']['x-refusalCodes'], 'The layer\'s refusals are under the operation that can give them.');
         $this->assertSame(['$ref' => '#/components/responses/requestTooLarge'], $responses['413']);
@@ -207,20 +207,20 @@ final class ContractGeneratorTest extends TestCase
                 'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
                 'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
             ],
-        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a nullable person\'s record that is required and written null where it is not given, and the class\'s first sentence.');
+        ], $schemas['sketchResource'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a nullable person\'s record that is required and written null where it is not given, and the class\'s first sentence.');
         $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchType'], 'An enum says what each of its values means.');
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
             'required' => ['items', 'nextCursor', 'previousCursor'],
             'properties' => [
-                'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchAnswer']],
+                'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchResource']],
                 'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
                 'previousCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the page before. Null on the first page.'],
                 'totalSize' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many records the list holds for this caller under the filters sent, at most 10,000. Given only where returnTotalSize is sent, and left out where the count was stopped for its time.'],
                 'totalSizeIsMore' => ['type' => 'boolean', 'description' => 'Whether the count stopped at 10,000 and the list holds more. Given with totalSize.'],
             ],
-        ], $schemas['sketchAnswerList']);
+        ], $schemas['sketchResourceList']);
     }
 
     public function test_a_persons_record_carries_each_fields_visibility_and_requires_only_what_is_always_there(): void

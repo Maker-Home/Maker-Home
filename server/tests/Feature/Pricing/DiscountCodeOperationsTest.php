@@ -61,7 +61,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $six = strtoupper(bin2hex(random_bytes(3)));
 
         $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => substr($six, 0, 5), 'words' => 'Off', 'shareOffMillionths' => 1], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['code']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['code']]]);
         $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => $six, 'words' => 'Off', 'shareOffMillionths' => 1], $as)->assertStatus(201)->assertJsonPath('code', $six);
     }
 
@@ -72,7 +72,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
         foreach (['donation', 'planChangeCredit'] as $type) {
             $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => 'TYPE-'.bin2hex(random_bytes(4)), 'words' => 'Off', 'lineType' => $type, 'shareOffMillionths' => 1], $as)
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         }
         $this->assertSame($before, DB::table('discount_codes')->count());
         $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => 'TYPE-'.bin2hex(random_bytes(4)), 'words' => 'Off', 'lineType' => 'planChangeCharge', 'shareOffMillionths' => 1], $as)->assertStatus(201);
@@ -355,7 +355,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
             ->assertJsonPath('usesAllowed', null)->assertJsonPath('usesPerPerson', 2)->assertJsonPath('endsOn', $this->fixture->day(0))
             ->assertJsonPath('shareOffMillionths', 250000)->assertJsonPath('words', 'A sample discount');
         $this->callOperationFromRead('PATCH', $path, ['shareOffMillionths' => 900000], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shareOffMillionths']]]);
-        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['endsOn' => $this->fixture->day(-1)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
         $this->callOperationFromRead('PATCH', $path, ['forPersonId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('PATCH', $path, ['startsOn' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['startsOn']]]);

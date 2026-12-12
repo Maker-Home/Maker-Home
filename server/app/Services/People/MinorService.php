@@ -93,7 +93,7 @@ final readonly class MinorService implements Minors
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function isUnder18On(AgeOnRecord $age, \DateTimeImmutable $at): bool
+    public function isUnder18OnDate(AgeOnRecord $age, \DateTimeImmutable $at): bool
     {
         $years = $this->ages->getAgeOnDate($age->person, $at);
         if ($years !== null) {
@@ -106,7 +106,7 @@ final readonly class MinorService implements Minors
     /**
      * Narrow to those who may be under 18 now: a date of birth less than 18 years before today, in the
      * organization's days; or none, and a stated age of under 18; or none of either, and a place a plan
-     * gave in a band, whose band {@see isUnder18On()} then judges.
+     * gave in a band, whose band {@see isUnder18OnDate()} then judges.
      *
      * @param  Builder<Person>  $people  The query.
      * @return Builder<Person>
@@ -146,6 +146,6 @@ final readonly class MinorService implements Minors
     #[\Override]
     public function isUnder18(Person $person): bool
     {
-        return $this->isUnder18On($this->getAgeOnRecord($person), $this->clock->now());
+        return $this->isUnder18OnDate($this->getAgeOnRecord($person), $this->clock->now());
     }
 }

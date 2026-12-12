@@ -13,15 +13,15 @@ use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
 use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
 use App\Models\ClassRequests\ClassRequest;
-use App\Services\ClassRequests\ClassRequestAnswers;
-use App\Services\ClassRequests\ClassRequestMessageAnswers;
+use App\Services\ClassRequests\ClassRequestAuthorization;
 use App\Services\ClassRequests\ClassRequestMessageNotices;
+use App\Services\ClassRequests\ClassRequestMessageResources;
 use App\Services\ClassRequests\ClassRequestMessages;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\ClassRequests\ClassRequestPathResolver;
-use App\Services\ClassRequests\ClassRequestReach;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\ClassRequests\ClassRequestReferenceHolder;
+use App\Services\ClassRequests\ClassRequestResources;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\ClassRequests\ClassRequestStewards;
 use App\Services\ClassRequests\ClassSuggestionReceivers;
@@ -29,7 +29,7 @@ use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\Notifications\MessageOrigins;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\ClassRequests\ClassRequestSettings;
@@ -59,13 +59,13 @@ final class ClassRequestsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ClassRequestAnswers::class);
-        $this->app->singleton(ClassRequestMessageAnswers::class);
+        $this->app->singleton(ClassRequestResources::class);
+        $this->app->singleton(ClassRequestMessageResources::class);
         $this->app->singleton(ClassRequestMessageNotices::class);
         $this->app->singleton(ClassRequestMessages::class);
         $this->app->singleton(ClassRequestNotices::class);
         $this->app->singleton(ClassRequestPathResolver::class);
-        $this->app->singleton(ClassRequestReach::class);
+        $this->app->singleton(ClassRequestAuthorization::class);
         $this->app->singleton(ClassRequestReader::class);
         $this->app->singleton(ClassRequestReferenceHolder::class);
         $this->app->singleton(ClassRequestStewards::class);
@@ -82,7 +82,7 @@ final class ClassRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('classRequestId', fn (): PathRecordResolver => $this->app->make(ClassRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('classRequestId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'classRequestId', ClassRequest::class, ListPersonClassRequests::class, fn (ClassRequest $request): ClassRequestAnswer => $this->app->make(ClassRequestAnswers::class)->of([$request])[0]));
+        $this->app->make(PathRecords::class)->registerResource('classRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'classRequestId', ClassRequest::class, ListPersonClassRequests::class, fn (ClassRequest $request): ClassRequestAnswer => $this->app->make(ClassRequestResources::class)->of([$request])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ClassRequestReferenceHolder::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ClassRequestSettings::declarations() as $declaration) {

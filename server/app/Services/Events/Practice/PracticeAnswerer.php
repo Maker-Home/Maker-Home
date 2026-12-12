@@ -28,8 +28,8 @@ use App\Http\Resources\Reimbursements\ReimbursementRequestList;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\People\Person;
 use App\Services\EventChangeRequests\EventChangeRequests;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\CheckInScans;
 use App\Services\Registrations\Completions;
@@ -51,7 +51,7 @@ use Illuminate\Http\Response;
  * The one place the practice class is answered (docs/design.md EVT-48): each operation the teacher card makes
  * on a class, by its id, with the same inputs as on a real class, the input checked by the operation's own form
  * request first. A read answers what was pressed ({@see PracticeState}) in the real resource classes
- * ({@see PracticeAnswers}); a write changes what was pressed, under the lock on the person, and answers as the
+ * ({@see PracticeResources}); a write changes what was pressed, under the lock on the person, and answers as the
  * real operation does, with the real refusal for the same state, in the real words. A write runs no service of
  * the system, touches no record, charges nothing, grants nothing, sends nothing and announces nothing. An
  * operation the card does not make on a class is answered null, which the step that answers the practice class
@@ -78,7 +78,7 @@ final readonly class PracticeAnswerer
 
     /**
      * @param  PracticeState  $states  What each person pressed.
-     * @param  PracticeAnswers  $answers  The records as the API answers them.
+     * @param  PracticeResources  $answers  The records as the API answers them.
      * @param  PracticeWriter  $writer  The check-in a refusal of a second check-in carries.
      * @param  PersonRepository  $people  The person who calls, whom the class names as its instructor.
      * @param  EventDays  $days  Now, and the organization's days.
@@ -88,7 +88,7 @@ final readonly class PracticeAnswerer
      */
     public function __construct(
         private PracticeState $states,
-        private PracticeAnswers $answers,
+        private PracticeResources $answers,
         private PracticeWriter $writer,
         private PersonRepository $people,
         private EventDays $days,
@@ -179,8 +179,8 @@ final readonly class PracticeAnswerer
         return match (true) {
             $parameter === 'eventId' && $id === PracticeIds::EVENT => $this->answers->event($state, $instructor, $this->days->now()),
             $parameter === 'courseId' && $id === PracticeIds::COURSE => $this->answers->course($state),
-            $parameter === 'eventRegistrationId' && $registration !== null && in_array($registration, PracticeAnswers::onRoster($state), true) => $this->answers->registrant($state, $registration),
-            $parameter === 'eventCheckInId' && $checkIn !== null && PracticeAnswers::arrived($state, $checkIn) !== null => $this->answers->checkIn($state, $checkIn),
+            $parameter === 'eventRegistrationId' && $registration !== null && in_array($registration, PracticeResources::onRoster($state), true) => $this->answers->registrant($state, $registration),
+            $parameter === 'eventCheckInId' && $checkIn !== null && PracticeResources::arrived($state, $checkIn) !== null => $this->answers->checkIn($state, $checkIn),
             $parameter === 'eventChangeRequestId' && $change !== null && isset($state['changes'][$change]) => $this->answers->changeRequest($state, $instructor, $change),
             $parameter === 'reimbursementRequestId' && $reimbursement !== null && isset($state['reimbursements'][$reimbursement]) => $this->answers->reimbursement($state, $instructor, $reimbursement),
             default => null,
@@ -367,7 +367,7 @@ final readonly class PracticeAnswerer
         if (PracticeRoster::ofRegistration($registrationId) !== PracticeRoster::PHOTO) {
             return StandardRefusals::notFound();
         }
-        $path = PracticeAnswers::photoPath();
+        $path = PracticeResources::photoPath();
         $bytes = (string) file_get_contents($path);
 
         return new StoredFileDownload(new OpenedFile(PracticeIds::numbered('Photo', 1), StoredFileType::Png, strlen($bytes), hash('sha256', $bytes), new \SplFileObject($path, 'rb'), null), 'rosterPhoto.png');
@@ -383,14 +383,14 @@ final readonly class PracticeAnswerer
     private function checkIn(Person $instructor, Caller $caller, array $input): object
     {
         if (($input['meetingId'] ?? null) !== PracticeIds::MEETING) {
-            return EventBook::unknown('meetingId', 'It names no meeting on record.');
+            return EventRepository::unknown('meetingId', 'It names no meeting on record.');
         }
         $scanned = isset($input['credential']);
         $registrationId = is_string($input['eventRegistrationId'] ?? null) ? $input['eventRegistrationId'] : '';
         $key = null;
         $refusal = null;
         $state = $this->pressed($instructor, function (array $state) use ($scanned, $registrationId, $input, &$key, &$refusal): array {
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $refusal = CheckIns::submitted();
 
                 return $state;
@@ -404,7 +404,7 @@ final readonly class PracticeAnswerer
             }
             $key = $this->onRoster($state, $registrationId);
             if ($key === null) {
-                $refusal = EventBook::unknown('eventRegistrationId', 'It names no registration on record.');
+                $refusal = EventRepository::unknown('eventRegistrationId', 'It names no registration on record.');
 
                 return $state;
             }
@@ -457,10 +457,10 @@ final readonly class PracticeAnswerer
      */
     private function arrive(array $state, string $key, bool $late, ?string $credential): array
     {
-        $marks = PracticeAnswers::marks($state, $key);
+        $marks = PracticeResources::marks($state, $key);
         $now = $this->days->now()->getTimestamp();
-        $signed = PracticeAnswers::stillToSign($state, $key) === [];
-        if (PracticeAnswers::in($state, $key) !== null || (PracticeAnswers::arrived($state, $key) !== null && ! $signed)) {
+        $signed = PracticeResources::stillToSign($state, $key) === [];
+        if (PracticeResources::in($state, $key) !== null || (PracticeResources::arrived($state, $key) !== null && ! $signed)) {
             return [$state, $this->already($state, $key)];
         }
         $marks['arrived'] ??= $now;
@@ -484,7 +484,7 @@ final readonly class PracticeAnswerer
      */
     private function already(array $state, string $key): Refusal
     {
-        $in = PracticeAnswers::in($state, $key);
+        $in = PracticeResources::in($state, $key);
 
         return CheckIns::already($in === null ? null : $this->days->local($in));
     }
@@ -522,15 +522,15 @@ final readonly class PracticeAnswerer
         $key = PracticeRoster::ofCheckIn($checkInId);
         $outcome = null;
         $state = $this->pressed($instructor, function (array $state) use ($key, $input, &$outcome): array {
-            if ($key === null || PracticeAnswers::arrived($state, $key) === null) {
+            if ($key === null || PracticeResources::arrived($state, $key) === null) {
                 return $state;
             }
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $outcome = CheckIns::submitted();
 
                 return $state;
             }
-            $marks = PracticeAnswers::marks($state, $key);
+            $marks = PracticeResources::marks($state, $key);
             foreach (['late', 'leftEarly'] as $field) {
                 if (is_bool($input[$field] ?? null)) {
                     $marks[$field] = $input[$field];
@@ -559,15 +559,15 @@ final readonly class PracticeAnswerer
         $key = PracticeRoster::ofCheckIn($checkInId);
         $outcome = null;
         $this->pressed($instructor, function (array $state) use ($key, &$outcome): array {
-            if ($key === null || PracticeAnswers::arrived($state, $key) === null) {
+            if ($key === null || PracticeResources::arrived($state, $key) === null) {
                 return $state;
             }
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $outcome = CheckIns::submitted();
 
                 return $state;
             }
-            $marks = PracticeAnswers::marks($state, $key);
+            $marks = PracticeResources::marks($state, $key);
             unset($marks['arrived'], $marks['in'], $marks['late'], $marks['leftEarly'], $marks['guestsPresent'], $marks['credential'], $marks['completed']);
             $state['people'][$key] = $marks;
             $outcome = new Response('', 204);
@@ -599,17 +599,17 @@ final readonly class PracticeAnswerer
             if ($key === null) {
                 return $state;
             }
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $refusal = CheckIns::submitted();
 
                 return $state;
             }
-            if ($set && PracticeAnswers::arrived($state, $key) !== null) {
+            if ($set && PracticeResources::arrived($state, $key) !== null) {
                 $refusal = $this->already($state, $key);
 
                 return $state;
             }
-            $state['people'][$key] = [...PracticeAnswers::marks($state, $key), 'noShow' => $set];
+            $state['people'][$key] = [...PracticeResources::marks($state, $key), 'noShow' => $set];
 
             return $state;
         });
@@ -636,17 +636,17 @@ final readonly class PracticeAnswerer
             if ($key === null) {
                 return $state;
             }
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $outcome = CheckIns::submitted();
 
                 return $state;
             }
-            if (PracticeAnswers::in($state, $key) === null) {
+            if (PracticeResources::in($state, $key) === null) {
                 $outcome = Completions::notCheckedIn();
 
                 return $state;
             }
-            $marks = PracticeAnswers::marks($state, $key);
+            $marks = PracticeResources::marks($state, $key);
             unset($marks['completed'], $marks['notCompleted'], $marks['note']);
             $status = CompletionStatus::tryFrom((string) ($input['status'] ?? ''));
             if ($status === CompletionStatus::Completed) {
@@ -678,15 +678,15 @@ final readonly class PracticeAnswerer
         $key = PracticeRoster::ofCheckIn($checkInId);
         $outcome = null;
         $state = $this->pressed($instructor, function (array $state) use ($key, $input, &$outcome): array {
-            if ($key === null || PracticeAnswers::arrived($state, $key) === null) {
+            if ($key === null || PracticeResources::arrived($state, $key) === null) {
                 return $state;
             }
-            if (PracticeAnswers::moment($state['submitted'] ?? null) !== null) {
+            if (PracticeResources::moment($state['submitted'] ?? null) !== null) {
                 $outcome = SignatureRequests::submittedRefusal();
 
                 return $state;
             }
-            if (! PracticeAnswers::waits($state, $key) || PracticeAnswers::stillToSign($state, $key) === []) {
+            if (! PracticeResources::waits($state, $key) || PracticeResources::stillToSign($state, $key) === []) {
                 $outcome = SignatureRequests::notWaiting(PracticeRoster::name($key));
 
                 return $state;
@@ -745,7 +745,7 @@ final readonly class PracticeAnswerer
     private function emailsOver(array $state, string $key): Refusal|RefusalResponse|null
     {
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
-        $sent = (int) (PracticeAnswers::marks($state, $key)['emailed'] ?? 0);
+        $sent = (int) (PracticeResources::marks($state, $key)['emailed'] ?? 0);
         if ($sent + 1 > $perPerson) {
             return SignatureRequestEmails::personOverRefusal(PracticeRoster::name($key));
         }
@@ -779,7 +779,7 @@ final readonly class PracticeAnswerer
      */
     private function emailed(array $state, string $key): array
     {
-        $marks = PracticeAnswers::marks($state, $key);
+        $marks = PracticeResources::marks($state, $key);
         $marks['emailed'] = (int) ($marks['emailed'] ?? 0) + 1;
         $state['people'][$key] = $marks;
         $emails = is_array($state['emails'] ?? null) ? $state['emails'] : [];
@@ -861,7 +861,7 @@ final readonly class PracticeAnswerer
     {
         $outcome = null;
         $state = $this->pressed($instructor, function (array $state) use ($input, &$outcome): array {
-            $pending = PracticeAnswers::pendingChange($state);
+            $pending = PracticeResources::pendingChange($state);
             if ($pending !== null) {
                 $outcome = EventChangeRequests::pendingRefusal($pending['id'], $pending['type']);
 
@@ -922,7 +922,7 @@ final readonly class PracticeAnswerer
     {
         $state = $this->pressed($instructor, static fn (array $state): array => $state);
 
-        return new EventMessageSent(count(PracticeAnswers::onRoster($state)));
+        return new EventMessageSent(count(PracticeResources::onRoster($state)));
     }
 
     /**
@@ -1095,7 +1095,7 @@ final readonly class PracticeAnswerer
     {
         $key = PracticeRoster::ofRegistration($registrationId);
 
-        return $key !== null && in_array($key, PracticeAnswers::onRoster($state), true) ? $key : null;
+        return $key !== null && in_array($key, PracticeResources::onRoster($state), true) ? $key : null;
     }
 
     /**
@@ -1156,11 +1156,11 @@ final readonly class PracticeAnswerer
         foreach (is_array($state['requests'] ?? null) ? $state['requests'] : [] as $number => $request) {
             $key = (string) $request['person'];
             $newest = max([0, ...array_keys(array_filter($state['requests'], static fn (array $one): bool => $one['person'] === $key))]) === $number;
-            if ($request['signedAt'] !== null || ! $newest || ! PracticeAnswers::waits($state, $key)) {
+            if ($request['signedAt'] !== null || ! $newest || ! PracticeResources::waits($state, $key)) {
                 continue;
             }
             $state['requests'][$number]['signedAt'] = $now;
-            $marks = PracticeAnswers::marks($state, $key);
+            $marks = PracticeResources::marks($state, $key);
             $marks['signed'] = true;
             $marks['in'] = $now;
             $state['people'][$key] = $marks;

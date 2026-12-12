@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\Person;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
@@ -34,7 +34,7 @@ final readonly class ShowDateOfBirthForm
 
     /**
      * @param  PortalPerson  $person  Whose date of birth it is.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  UrlGenerator  $urls  The profile and where the form is sent.
      * @param  Factory  $views  Blade.
@@ -43,7 +43,7 @@ final readonly class ShowDateOfBirthForm
      */
     public function __construct(
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,

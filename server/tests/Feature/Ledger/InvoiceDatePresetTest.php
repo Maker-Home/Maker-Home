@@ -67,7 +67,7 @@ final class InvoiceDatePresetTest extends LedgerTestCase
         $from = urlencode($this->app->make(OrganizationDays::class)->startOf());
 
         $this->callOperation('GET', '/api/v1/invoices?raisedPreset=thisMonth&raisedFrom='.$from, headers: $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.raisedPreset', DayRanges::BOTH);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.raisedPreset', DayRanges::BOTH);
         $this->callOperation('GET', '/api/v1/invoices?raisedPreset=thisDay', headers: $as)
             ->assertStatus(400)->assertJsonPath('error.fields.raisedPreset', DayRanges::UNKNOWN);
     }

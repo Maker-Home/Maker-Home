@@ -14,8 +14,8 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -106,7 +106,7 @@ final readonly class ShowItem
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  RefusalsForPeople  $refusals  A card's refusal as a person reads it.
      * @param  ItemFormChoices  $choices  What the fields choose from.
@@ -121,7 +121,7 @@ final readonly class ShowItem
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private ItemFormChoices $choices,

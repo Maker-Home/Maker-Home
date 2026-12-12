@@ -36,14 +36,14 @@ final readonly class CourseEventsInclude implements RecordInclude
 
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventAnswers  $answers  The answer for each.
+     * @param  EventResources  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Who the caller is to the calendar, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      */
     public function __construct(
         private EventLists $lists,
-        private EventAnswers $answers,
+        private EventResources $answers,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private MembershipDays $days,
@@ -56,7 +56,7 @@ final readonly class CourseEventsInclude implements RecordInclude
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling, who reads every event.
      * @param  bool  $stamped  Whether the use of what gives a draft or a private event is stamped (PRM-8), as the list does; the include reads and never writes.
-     * @return CalendarEventList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return CalendarEventList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Course $course, PageRequest $page, Caller $caller, bool $stamped = false): CalendarEventList|Refusal
     {

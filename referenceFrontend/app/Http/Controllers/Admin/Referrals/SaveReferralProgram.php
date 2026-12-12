@@ -116,7 +116,7 @@ final readonly class SaveReferralProgram
             $typed[$setting] = $value;
         }
         if ($faults !== []) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Check the fields marked.', $faults), self::FORM, $form);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Check the fields marked.', $faults), self::FORM, $form);
         }
         if ($typed === []) {
             return $this->outcome->done($request, $this->urls->route('admin.referrals'), 'Nothing changed');

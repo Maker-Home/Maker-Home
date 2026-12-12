@@ -9,7 +9,7 @@ use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\ItemUnit;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -29,13 +29,13 @@ final readonly class ConfirmUnitEmpty
 {
     /**
      * @param  RecurringItems  $holdings  Records the confirming.
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who confirms it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RecurringItems $holdings,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

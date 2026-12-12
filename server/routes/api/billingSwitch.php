@@ -21,7 +21,6 @@ use App\Http\Controllers\Api\BillingSwitch\ListShadowCharges;
 use App\Http\Controllers\Api\BillingSwitch\RecordHandedOverMethods;
 use App\Http\Controllers\Api\BillingSwitch\SwitchMembershipBiller;
 use App\Http\Controllers\Api\BillingSwitch\SwitchRecurringItemBiller;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -29,6 +28,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
@@ -64,7 +64,7 @@ Route::post('/paymentPlugins/{pluginId}/recordHandedOverMethods', [RecordHandedO
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PluginNotOffered),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A row whose payer the caller may not be given, by name and money, is left out of the list (R129).

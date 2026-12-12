@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\Feedback\ReadFeedbackReportScreenshot;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReportVideo;
 use App\Http\Controllers\Api\Feedback\ReopenFeedbackReport;
 use App\Http\Controllers\Api\Feedback\SendFeedbackReport;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -32,6 +31,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Any signed-in person sends one, a number stored an hour; the id the page gave a report is stored once for
@@ -43,7 +43,7 @@ Route::post('/feedbackReports', [SendFeedbackReport::class, '__invoke'])->middle
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ReportVersionUnsupported, RefusalCode::AttachmentTooLarge, RefusalCode::AttachmentRefused),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/feedbackReports', [ListFeedbackReports::class, '__invoke'])->middleware([

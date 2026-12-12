@@ -104,7 +104,7 @@ final readonly class MembershipInvitations
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  MembershipService  $memberships  Holds the membership, and the memberships a person pays for.
-     * @param  StandingService  $standings  Where those stand.
+     * @param  MembershipStatusService  $standings  Where those stand.
      * @param  PlanPlaces  $places  The places a plan has left, and the announcement of a person put on it.
      * @param  PlanPeopleReader  $reader  An invitation with what its answer names.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
@@ -132,7 +132,7 @@ final readonly class MembershipInvitations
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipService $memberships,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private PlanPlaces $places,
         private PlanPeopleReader $reader,
         private MembershipPlans $plans,
@@ -282,7 +282,7 @@ final readonly class MembershipInvitations
      *                                accept ends, an amount of nothing where nothing is; null where none was sent.
      * @return InvitationView|Refusal The invitation as it now stands, naming the membership of their own the
      *                                accept ended; or a refusal with code `linkRefused` for one answered,
-     *                                canceled or run out; `malformed` for no date of birth, or a
+     *                                canceled or run out; `invalidArgument` for no date of birth, or a
      *                                refund that is missing, not what accepting refunds now, or sent where
      *                                nothing ends; `ageBandMismatch`; `dateOfBirthConflict`;
      *                                `householdConflict`; `alreadyMember` for a membership of their own an admin
@@ -299,7 +299,7 @@ final readonly class MembershipInvitations
     public function acceptInvitation(MembershipInvitation $invitation, ?string $dateOfBirth, ?Money $refundAmount = null): InvitationView|Refusal
     {
         if ($dateOfBirth === null) {
-            return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth to accept.'], 'An adult gives their date of birth as they accept (MEM-2, AGE-1).');
+            return StandardRefusals::invalidArgument(['dateOfBirth' => 'Give your date of birth to accept.'], 'An adult gives their date of birth as they accept (MEM-2, AGE-1).');
         }
 
         try {
@@ -532,7 +532,7 @@ final readonly class MembershipInvitations
     {
         $given = \DateTimeImmutable::createFromFormat('!Y-m-d', $dateOfBirth, new \DateTimeZone('UTC'));
         if ($given === false) {
-            return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth as a day.']);
+            return StandardRefusals::invalidArgument(['dateOfBirth' => 'Give your date of birth as a day.']);
         }
         $onRecord = $accepting?->date_of_birth;
         if ($onRecord !== null && $onRecord !== $given->format('Y-m-d')) {
@@ -631,7 +631,7 @@ final readonly class MembershipInvitations
         if ($refundAmount === null || $refundAmount->amount !== $ending->refundAmount->amount || $refundAmount->currency !== $ending->refundAmount->currency) {
             $words = LedgerAmounts::words($ending->refundAmount);
 
-            throw new InvitationAcceptRefused(StandardRefusals::malformed(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what accepting refunds now of the person\'s own membership, as the invitation\'s read answers it (MEM-2, PAY-41).'));
+            throw new InvitationAcceptRefused(StandardRefusals::invalidArgument(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what accepting refunds now of the person\'s own membership, as the invitation\'s read answers it (MEM-2, PAY-41).'));
         }
         $ended = $this->memberships->end($stored, null, self::END_REASON, ActedBy::person($person));
         if ($ended instanceof Refusal) {
@@ -910,6 +910,6 @@ final readonly class MembershipInvitations
      */
     private static function noRefund(): Refusal
     {
-        return StandardRefusals::malformed(['refundAmount' => 'Nothing of yours ends as you answer, so no refund is sent.'], 'refundAmount is sent only to accept where the person pays for a membership of their own (MEM-2).');
+        return StandardRefusals::invalidArgument(['refundAmount' => 'Nothing of yours ends as you answer, so no refund is sent.'], 'refundAmount is sent only to accept where the person pays for a membership of their own (MEM-2).');
     }
 }

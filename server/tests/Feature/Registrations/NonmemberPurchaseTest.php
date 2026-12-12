@@ -17,7 +17,7 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Purchases\Purchases;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\RegistrationLinks;
@@ -221,7 +221,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 
-        $canceled = DB::transaction(fn (): object => $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill'));
+        $canceled = DB::transaction(fn (): object => $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill'));
         $this->assertInstanceOf(Event::class, $canceled);
         $this->work();
 

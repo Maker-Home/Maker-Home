@@ -62,7 +62,7 @@ final readonly class AppDataService
      * @param  Person  $person  The person.
      * @param  Client  $client  The app.
      * @param  \stdClass  $patch  What to change, as a JSON tree.
-     * @return \stdClass|Refusal The object as now kept; a refusal with code `malformed` on `data` where the
+     * @return \stdClass|Refusal The object as now kept; a refusal with code `invalidArgument` on `data` where the
      *                           object once changed would be more than {@see ChangeAppDataRequest::MOST_BYTES}
      *                           bytes as compact JSON, or where the patch holds text with a null character,
      *                           which the database cannot keep, or a number too large to write, and nothing
@@ -72,7 +72,7 @@ final readonly class AppDataService
     public function change(Person $person, Client $client, \stdClass $patch): \stdClass|Refusal
     {
         if (! self::keepable($patch)) {
-            return StandardRefusals::malformed(['data' => 'This holds text with a null character or a number too large to keep.']);
+            return StandardRefusals::invalidArgument(['data' => 'This holds text with a null character or a number too large to keep.']);
         }
 
         return $this->connections->connection()->transaction(static function () use ($person, $client, $patch): \stdClass|Refusal {
@@ -91,7 +91,7 @@ final readonly class AppDataService
             }
             $text = json_encode($changed, self::JSON_FLAGS);
             if (strlen($text) > ChangeAppDataRequest::MOST_BYTES) {
-                return StandardRefusals::malformed(['data' => 'This would make what the app keeps more than '.ChangeAppDataRequest::MOST_BYTES.' bytes of JSON.']);
+                return StandardRefusals::invalidArgument(['data' => 'This would make what the app keeps more than '.ChangeAppDataRequest::MOST_BYTES.' bytes of JSON.']);
             }
             if ($row === null || self::canonical(self::decoded($row->data)) !== self::canonical($changed)) {
                 $row ??= new AppData(['person_id' => $person->id, 'client_id' => $client->public_id]);

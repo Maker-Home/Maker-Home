@@ -18,13 +18,13 @@ use App\Http\Controllers\Api\Jobs\ListScheduledJobRuns;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobs;
 use App\Http\Controllers\Api\Jobs\RemoveScheduledJob;
 use App\Http\Controllers\Api\Jobs\ScheduleJob;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/schedulableJobs', [ListSchedulableJobs::class, '__invoke'])->middleware([
@@ -45,7 +45,7 @@ Route::post('/scheduledJobs', [ScheduleJob::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotSchedulable, RefusalCode::Unavailable),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/scheduledJobs/{scheduledJobId}', [RemoveScheduledJob::class, '__invoke'])->middleware([

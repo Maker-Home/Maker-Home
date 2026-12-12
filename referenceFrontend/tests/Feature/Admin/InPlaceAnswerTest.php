@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 
 /**
  * A form sent in place (public/assets/parts.js), with the header that names the parts its answer
- * redraws, is answered as a form sent from a modal is (App\Http\Middleware\AnswerModal), on a real form,
+ * redraws, is answered as a form sent from a modal is (App\Http\Middleware\RespondToModal), on a real form,
  * assigning a membership: saved, it is `204` with the page to read in `MH-Go`; refused, the redirect
  * stands, so the script reads the page with the refusal beside its form; a reauthentication asked is a
  * `204` to the page under it, which draws the one dialog that confirms it is you, so the script goes
@@ -28,7 +28,7 @@ final class InPlaceAnswerTest extends AdminTestCase
     private const string MEMBERSHIP = 'MemberMemberMember0001';
 
     /** The header the script sends, naming the parts of the page. */
-    private const array IN_PLACE = [AnswerModal::TARGET_HEADER => 'memberships personFacts'];
+    private const array IN_PLACE = [RespondToModal::TARGET_HEADER => 'memberships personFacts'];
 
     /**
      * Sign in an admin who may assign, with the person and the plans the form's page reads.
@@ -57,7 +57,7 @@ final class InPlaceAnswerTest extends AdminTestCase
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
         $this->assertNull(session(AdminFeedback::DONE));
     }
 
@@ -79,7 +79,7 @@ final class InPlaceAnswerTest extends AdminTestCase
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PERSON_PAGE);
+        $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PERSON_PAGE);
         $this->assertNull(session(AdminFeedback::REFUSAL));
         $this->assertNotNull(app(Reauthentications::class)->dialogFor(self::PERSON_PAGE), 'The page MH-Go names draws the one dialog, so the script goes there.');
     }
@@ -90,6 +90,6 @@ final class InPlaceAnswerTest extends AdminTestCase
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled())
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing(AnswerModal::GO_HEADER);
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing(RespondToModal::GO_HEADER);
     }
 }

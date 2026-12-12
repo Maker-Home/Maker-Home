@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Api\ShownRefusal;
@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * Adding and editing in a modal (public/assets/modal.js, <x-modal-page>, <x-confirm-action>,
- * App\Http\Middleware\AnswerModal), on a real form, assigning a membership, and on the component page's
+ * App\Http\Middleware\RespondToModal), on a real form, assigning a membership, and on the component page's
  * sample: the form's page as the script asks for it, and the three answers the script tells apart by
  * their status alone, refused, saved, and a reauthentication asked, which closes the modal so that the one
  * dialog that confirms it is you is drawn over the page under it. A form that holds a sign-in secret is
@@ -33,7 +33,7 @@ final class ModalTest extends AdminTestCase
     private const string MEMBERSHIP = 'MemberMemberMember0001';
 
     /** The header the script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /**
      * Sign in an admin who may assign, with the person and the plans the form's page reads.
@@ -114,7 +114,7 @@ final class ModalTest extends AdminTestCase
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
         $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/memberships'));
     }
@@ -129,7 +129,7 @@ final class ModalTest extends AdminTestCase
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PERSON_PAGE);
+        $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PERSON_PAGE);
         $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
         $dialog = app(Reauthentications::class)->dialogFor(self::PERSON_PAGE);
         $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
@@ -152,7 +152,7 @@ final class ModalTest extends AdminTestCase
         self::assertNothingInline($again);
 
         $saved = $this->post('/components/modal', ['name' => 'A sample', 'kept' => 'week', 'note' => ''], self::FROM_MODAL);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/components/forms');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/components/forms');
         $this->get('/components/forms')->assertOk()->assertSee('Sample saved')
             ->assertSee('data-mh-modal data-mh-page data-testid="openSampleForm"', false)->assertSee('data-testid="sampleConfirm"', false);
     }
@@ -168,7 +168,7 @@ final class ModalTest extends AdminTestCase
     {
         $plain = (string) $this->blade('<x-modal-page title="Change the plan" id="plan" level="2" save="Save the plan" back="/admin/plans/one" action="/admin/plans/one" method="patch"><x-slot:line>For the plan</x-slot:line><input name="name"></x-modal-page>');
         $refused = (string) $this->blade('<x-modal-page title="Change the plan" save="Save the plan" back="/admin/plans/one" action="/admin/plans/one" :refusal="$refusal"><input name="name"></x-modal-page>', [
-            'refusal' => new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give it a name.']),
+            'refusal' => new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give it a name.']),
         ]);
 
         $this->assertStringContainsString('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Change the plan" data-mh-modal-title-id="planTitle" aria-labelledby="planTitle">', $plain);

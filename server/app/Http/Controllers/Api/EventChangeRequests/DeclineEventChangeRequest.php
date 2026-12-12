@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\EventChangeRequests\DeclineEventChangeRequestRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\EventChangeRequests\EventChangeRequest as EventChangeRequestRecord;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -27,14 +27,14 @@ final readonly class DeclineEventChangeRequest
 {
     /**
      * @param  EventChangeRequests  $requests  Declines it.
-     * @param  EventChangeRequestAnswers  $answers  The answer.
+     * @param  EventChangeRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may move or cancel a class.
      * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestAnswers $answers,
+        private EventChangeRequestResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,

@@ -11,7 +11,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -218,7 +218,7 @@ final readonly class KeyAttemptLimits
             return false;
         }
         try {
-            $connection = AddressFacts::of($request)->connectionAddress;
+            $connection = AddressDetails::of($request)->connectionAddress;
         } catch (\LogicException) {
             return false;
         }

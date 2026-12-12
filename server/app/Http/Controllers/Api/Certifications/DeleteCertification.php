@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Certifications;
 
 use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
-use App\Services\Certifications\CertificationAnswers;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\Certifications;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -22,11 +22,11 @@ final readonly class DeleteCertification
 {
     /**
      * @param  Certifications  $certifications  The certifications.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      */
     public function __construct(
         private Certifications $certifications,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
     ) {}
 
     /**

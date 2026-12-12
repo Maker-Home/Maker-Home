@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Events\EventChoices;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -34,7 +34,7 @@ final readonly class ShowAcceptOffer
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OpenRecords  $records  Finds the offer.
      * @param  EventChoices  $choices  The areas to choose from.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press makes no second class.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +42,7 @@ final readonly class ShowAcceptOffer
         private ApiPool $pool,
         private OpenRecords $records,
         private EventChoices $choices,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private IdempotencyKeys $keys,
         private Factory $views,
     ) {}

@@ -51,7 +51,7 @@ final readonly class HardwareList
      * @param  PageRequest  $page  The page.
      * @param  HardwareListFilters  $filters  The filters.
      * @param  Caller  $caller  Who is asking.
-     * @return Page<Hardware>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Hardware>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, HardwareListFilters $filters, Caller $caller): Page|Refusal
     {

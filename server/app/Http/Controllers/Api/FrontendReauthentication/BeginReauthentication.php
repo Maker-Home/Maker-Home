@@ -62,7 +62,7 @@ final readonly class BeginReauthentication
      *
      * @param  BeginReauthenticationRequest  $request  The operation and its path parameters.
      * @return BegunReauthentication|Refusal A refusal with code `noReauthenticationAsked` for an operation that asks none,
-     *                                       `malformed` naming `pathParameters` when they are not exactly that
+     *                                       `invalidArgument` naming `pathParameters` when they are not exactly that
      *                                       operation's, and `signInNeeded` for a person who may no longer sign in.
      *
      * @throws \LogicException When no token came, which the permission step never lets through.

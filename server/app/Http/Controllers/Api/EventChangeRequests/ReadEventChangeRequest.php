@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\EventChangeRequests\EventChangeRequest as EventChangeRequestRecord;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,10 +21,10 @@ use Illuminate\Http\Request;
 final readonly class ReadEventChangeRequest
 {
     /**
-     * @param  EventChangeRequestAnswers  $answers  The answer, and who it is given to.
+     * @param  EventChangeRequestResources  $answers  The answer, and who it is given to.
      * @param  RecordPermissions  $records  Refuses a request the caller did not ask as one that does not exist.
      */
-    public function __construct(private EventChangeRequestAnswers $answers, private RecordPermissions $records) {}
+    public function __construct(private EventChangeRequestResources $answers, private RecordPermissions $records) {}
 
     /**
      * The request.

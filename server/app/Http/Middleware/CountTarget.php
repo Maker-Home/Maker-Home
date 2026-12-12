@@ -9,7 +9,7 @@ use App\Enums\AddressVoucher;
 use App\Enums\Contract\RateLimitTargetType;
 use App\Enums\CredentialType;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\InputDefault;
@@ -179,7 +179,7 @@ final readonly class CountTarget
         if ($caller->personId !== null) {
             return 'caller:person:'.$caller->personId->value;
         }
-        $facts = AddressFacts::of($request);
+        $facts = AddressDetails::of($request);
         if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey) {
             return 'caller:key:'.$caller->integrationKeyId->value;
         }

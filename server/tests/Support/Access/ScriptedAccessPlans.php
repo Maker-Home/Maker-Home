@@ -13,7 +13,7 @@ use App\Support\Memberships\PersonStatus;
 
 /**
  * Plans for a unit test of the decider: the grants the test said, or, until it says, one grant of every
- * area at every hour in the standing the decider was given ({@see ScriptedStandings}) and hands on, so that
+ * area at every hour in the standing the decider was given ({@see ScriptedStatuses}) and hands on, so that
  * a test of the other steps finds step 4 as the standing alone made it. Nothing is kept between questions
  * but each moment asked about.
  */

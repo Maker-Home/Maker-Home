@@ -12,7 +12,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -80,7 +80,7 @@ final class ConcurrentAgreementWrite
         $act = match ($write) {
             'sign' => self::signing($app->make(AgreementRepository::class), $app->make(TestAgreements::class), $app->make(ConnectionInterface::class), self::person($values[0]), $values[1]),
             'publish' => self::publishing($app->make(TestAgreements::class), $values[0]),
-            'clear' => self::clearing($app->make(DocumentBook::class), $app->make(TestAgreements::class), $values[0]),
+            'clear' => self::clearing($app->make(DocumentRepository::class), $app->make(TestAgreements::class), $values[0]),
             'merge' => self::merging($app->make(PersonMerger::class), self::person($values[0]), self::person($values[1])),
             default => throw new \LogicException("No such write: {$write}."),
         };
@@ -142,14 +142,14 @@ final class ConcurrentAgreementWrite
     /**
      * Clear the signing of an agreement, as an admin who manages agreements would.
      *
-     * @param  DocumentBook  $documents  Clears it.
+     * @param  DocumentRepository  $documents  Clears it.
      * @param  TestAgreements  $book  Finds it.
      * @param  string  $documentId  The agreement's document's id.
      * @return \Closure(): string The write, answering `cleared` or the refusal's code.
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function clearing(DocumentBook $documents, TestAgreements $book, string $documentId): \Closure
+    private static function clearing(DocumentRepository $documents, TestAgreements $book, string $documentId): \Closure
     {
         $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
 

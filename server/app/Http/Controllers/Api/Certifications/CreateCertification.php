@@ -7,13 +7,13 @@ namespace App\Http\Controllers\Api\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Resources\Certifications\Certification;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\Certifications;
 use App\Services\Places\NamedPlaces;
 use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 
 /**
@@ -31,14 +31,14 @@ final readonly class CreateCertification
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
      * @param  CertificationReferences  $references  The courses the body names.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      * @param  Requirements  $requirements  Checks the agreements it is to require.
      */
     public function __construct(
         private Certifications $certifications,
         private NamedPlaces $places,
         private CertificationReferences $references,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private Requirements $requirements,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class CreateCertification
             return $requirements;
         }
 
-        return $this->answers->certification($this->certifications->create(new CertificationFacts(
+        return $this->answers->certification($this->certifications->create(new CertificationDetails(
             $request->name(),
             $request->description(),
             $area,

@@ -10,6 +10,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\GrantsCache;
@@ -17,17 +18,16 @@ use App\Contracts\Permissions\KeyOperationAuthorization;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedAuthorization;
 use App\Contracts\Permissions\ListAuthorization;
-use App\Contracts\Permissions\NeededByRoles;
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\Permissions\PeopleAuthorization;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\RoleGrants;
-use App\Contracts\Permissions\ScopeSubjects;
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\RoleRequirements;
+use App\Contracts\Permissions\ScopeSubjectResolver;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\TaughtRecords;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -47,14 +47,14 @@ use App\Services\PeopleSets\Instructors;
 use App\Services\PeopleSets\MembersInGoodStanding;
 use App\Services\PeopleSets\MembersInGoodStandingOrGrace;
 use App\Services\PeopleSets\MembersOnPlan;
+use App\Services\PeopleSets\PeopleStatusReader;
 use App\Services\PeopleSets\RoleHolders;
-use App\Services\PeopleSets\StandingPeopleReader;
-use App\Services\Permissions\CertificationSourceAnswers;
+use App\Services\Permissions\CertificationSourceResources;
 use App\Services\Permissions\CourseListsMemo;
 use App\Services\Permissions\GivenRolePathResolver;
-use App\Services\Permissions\HoldingsMemo;
-use App\Services\Permissions\HoldingUses;
-use App\Services\Permissions\KeyMakerHoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
+use App\Services\Permissions\GrantUses;
+use App\Services\Permissions\KeyMakerGrantsMemo;
 use App\Services\Permissions\NeededCertificationStoppedReceivers;
 use App\Services\Permissions\PeopleMemo;
 use App\Services\Permissions\PermissionFunction;
@@ -63,12 +63,12 @@ use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Permissions\RoleAnnouncements;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleNotices;
 use App\Services\Permissions\RolePathResolver;
-use App\Services\Permissions\RoleRecordAnswer;
+use App\Services\Permissions\RoleRecordResource;
 use App\Services\Permissions\RoleSearchSource;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
@@ -82,9 +82,9 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\PeopleSets\PeopleSets;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimitRecords;
 use App\Support\Permissions\NoKeyPermissions;
-use App\Support\Permissions\NoScopeSubjects;
+use App\Support\Permissions\NoScopeSubjectResolver;
 use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Permissions\ShellAccessSettings;
 use App\Support\Scheduling\SchedulableJobs;
@@ -121,9 +121,9 @@ use Illuminate\Support\ServiceProvider;
  * shell on the server ({@see ShellAccessSettings}).
  *
  * It also holds what later parts add to: the sets of people, with the four it answers itself
- * ({@see PeopleSets}); the records a holding can be limited to, by type ({@see HoldingLimitRecords});
+ * ({@see PeopleSets}); the records a holding can be limited to, by type ({@see GrantLimitRecords});
  * and what is under a scoped token's subject ({@see RecordsUnderSubjects}). The subject of a scoped token
- * is the sign-in part's to bind, and until it does no token has one ({@see NoScopeSubjects}).
+ * is the sign-in part's to bind, and until it does no token has one ({@see NoScopeSubjectResolver}).
  */
 final class PermissionsServiceProvider extends ServiceProvider
 {
@@ -133,49 +133,49 @@ final class PermissionsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(KeyMakerHoldingsMemo::class);
-        $this->app->singleton(HoldingsMemo::class);
-        $this->app->singleton(GrantsCache::class, HoldingsMemo::class);
+        $this->app->singleton(KeyMakerGrantsMemo::class);
+        $this->app->singleton(GrantsMemo::class);
+        $this->app->singleton(GrantsCache::class, GrantsMemo::class);
         $this->app->singleton(CourseListsMemo::class);
         $this->app->singleton(StudentsMemo::class);
         $this->app->singleton(PeopleMemo::class);
-        $this->app->singleton(HoldingUses::class);
-        $this->app->singleton(RoleHoldings::class);
-        $this->app->singleton(RoleGrants::class, RoleHoldings::class);
+        $this->app->singleton(GrantUses::class);
+        $this->app->singleton(RoleGrantReader::class);
+        $this->app->singleton(RoleGrants::class, RoleGrantReader::class);
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);
         $this->app->singleton(RoleAnnouncements::class);
         $this->app->singleton(RoleNeeds::class);
-        $this->app->singleton(NeededByRoles::class, RoleNeeds::class);
+        $this->app->singleton(RoleRequirements::class, RoleNeeds::class);
         $this->app->singleton(SystemAdmins::class, RoleGrantService::class);
         $this->app->singleton(PermissionFunction::class);
         $this->app->singleton(Authorizer::class, PermissionFunction::class);
         $this->app->singleton(FieldsShownByRole::class, PermissionFunction::class);
-        $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
+        $this->app->singleton(BatchVisibility::class, PermissionFunction::class);
         $this->app->singleton(PeopleAuthorization::class, PermissionFunction::class);
         $this->app->singleton(KeyOperationAuthorization::class, PermissionFunction::class);
-        $this->app->singleton(PathPersons::class, PermissionFunction::class);
+        $this->app->singleton(PathPersonIds::class, PermissionFunction::class);
         $this->app->singleton(RecordAuthorization::class, PermissionFunction::class);
         $this->app->singleton(LimitedAuthorization::class, PermissionFunction::class);
         $this->app->singleton(ListAuthorization::class, PermissionFunction::class);
-        $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
+        $this->app->singleton(StatusPermissions::class, PermissionFunction::class);
         $this->app->singleton(TaughtRecords::class, PermissionFunction::class);
         $this->app->singleton(CourseFieldDecider::class, PermissionFunction::class);
         $this->app->singleton(StudentAuthorization::class, PermissionFunction::class);
         // Bound, so the answer writer, which takes it where it may, is given it and asks it of a person read whole.
         $this->app->singleton(PersonReads::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
-        $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);
+        $this->app->singletonIf(ScopeSubjectResolver::class, NoScopeSubjectResolver::class);
         $this->app->singleton(RecordsUnderSubjects::class);
-        $this->app->singleton(HoldingLimitRecords::class);
+        $this->app->singleton(GrantLimitRecords::class);
         $this->app->singleton(PeopleSets::class);
         // The gate answers from the caller the API layer identified, never from Laravel's signed-in user.
         $this->app->extend(GateContract::class, static fn (GateContract $gate): GateContract => $gate->forUser(null));
-        $this->app->singleton(CertificationSourceAnswers::class);
+        $this->app->singleton(CertificationSourceResources::class);
         $this->app->singleton(GivenRolePathResolver::class);
         $this->app->singleton(NeededCertificationStoppedReceivers::class);
         $this->app->singleton(NoKeyPermissions::class);
-        $this->app->singleton(NoScopeSubjects::class);
+        $this->app->singleton(NoScopeSubjectResolver::class);
         $this->app->singleton(PermissionKeyPathResolver::class);
         $this->app->singleton(PersonMentions::class);
         $this->app->singleton(RecordPermissions::class);
@@ -194,8 +194,8 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(MembersInGoodStandingOrGrace::class);
         $this->app->singleton(MembersOnPlan::class);
         $this->app->singleton(RoleHolders::class);
-        $this->app->singleton(StandingPeopleReader::class);
-        $this->app->singleton(RoleRecordAnswer::class);
+        $this->app->singleton(PeopleStatusReader::class);
+        $this->app->singleton(RoleRecordResource::class);
     }
 
     /**
@@ -228,7 +228,7 @@ final class PermissionsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('roleId', fn (): PathRecordResolver => $this->app->make(RolePathResolver::class));
-        $paths->registerResource(RoleRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleRecordAnswer::class));
+        $paths->registerResource(RoleRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleRecordResource::class));
         $paths->register('givenRoleId', fn (): PathRecordResolver => $this->app->make(GivenRolePathResolver::class));
         $paths->register('permissionKey', fn (): PathRecordResolver => $this->app->make(PermissionKeyPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
@@ -259,7 +259,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         });
         // What the makers of keys hold is kept by the key, not by a caller that dies with the request or the
         // job, so it is emptied when either ends, and when anything it was read from changes or is rolled back.
-        $keyMakers = $this->app->make(KeyMakerHoldingsMemo::class);
+        $keyMakers = $this->app->make(KeyMakerGrantsMemo::class);
         $forgetKeyMakers = static function () use ($keyMakers): void {
             $keyMakers->forget();
         };

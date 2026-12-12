@@ -20,7 +20,7 @@ use App\Support\WebsiteDirectory\ListingChoices;
 #[InputDefault('showPhoto', false)]
 #[Describes('Whether certifications show, once they are recorded.', field: 'showCertifications')]
 #[InputDefault('showCertifications', false)]
-#[Describes('The keys of the fields whose values show, each a field offered in the website directory that the person has a value of; any other is refused as malformed naming it. The person\'s other values are not shown, and left out, none is.', field: 'shownFields')]
+#[Describes('The keys of the fields whose values show, each a field offered in the website directory that the person has a value of; any other is refused as invalidArgument naming it. The person\'s other values are not shown, and left out, none is.', field: 'shownFields')]
 #[Example(['listed' => true, 'showPhoto' => true, 'shownFields' => ['skills']])]
 final class ChangeWebsiteDirectoryListingRequest extends ApiRequest
 {

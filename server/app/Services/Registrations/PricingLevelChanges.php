@@ -25,8 +25,8 @@ use App\Models\Purchases\Purchase;
 use App\Models\Registrations\PricingLevelChangeCharge;
 use App\Models\Registrations\PricingLevelChangePurchase;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -35,7 +35,7 @@ use App\Services\Payments\Charger;
 use App\Services\Purchases\Purchases;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
@@ -106,7 +106,7 @@ final readonly class PricingLevelChanges
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  PricingLevelChangeRules  $rules  The one rule, and what a change costs or gives back.
-     * @param  EventBook  $events  An event's rules.
+     * @param  EventRepository  $events  An event's rules.
      * @param  RegistrationReader  $reader  A registration's lines.
      * @param  SeatsTaken  $seats  The seats of each level taken, held ones among them.
      * @param  LedgerReader  $ledgerReader  What each line still owes.
@@ -124,7 +124,7 @@ final readonly class PricingLevelChanges
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PricingLevelChangeRules $rules,
-        private EventBook $events,
+        private EventRepository $events,
         private RegistrationReader $reader,
         private SeatsTaken $seats,
         private LedgerReader $ledgerReader,
@@ -155,7 +155,7 @@ final readonly class PricingLevelChanges
      * @param  string  $callerAddress  The caller's address, which a purchase is counted by.
      * @param  ?Money  $expected  The amount the caller was shown to charge the payer's saved method, their credit taken off; null to open a purchase of the difference instead.
      * @return PricingLevelChanged|Refusal A refusal of {@see decide()}; `unknownReference` naming
-     *                                     `pricingLevelId` for a level the event does not offer; `malformed`
+     *                                     `pricingLevelId` for a level the event does not offer; `invalidArgument`
      *                                     naming it for the level it holds; `pricingLevelSoldOut`;
      *                                     `paymentUnderWay` while a payment for it is going through; what the
      *                                     price quote, the refunds part and the purchases part refuse;
@@ -179,7 +179,7 @@ final readonly class PricingLevelChanges
                     throw new RegistrationRefused(new Refusal(RefusalCode::UnknownReference, 'That option is not offered any more. Choose another.', 'The pricing level named is not one the event offers.', [self::FIELD => 'Not an option of this event.']));
                 }
                 if ($level->key === $stored->pricing_level_id) {
-                    throw new RegistrationRefused(StandardRefusals::malformed([self::FIELD => 'This is the option you have.'], 'The registration holds this pricing level already.'));
+                    throw new RegistrationRefused(StandardRefusals::invalidArgument([self::FIELD => 'This is the option you have.'], 'The registration holds this pricing level already.'));
                 }
                 $underWay = $this->underWayOf($stored);
                 if ($underWay !== null) {
@@ -388,7 +388,7 @@ final readonly class PricingLevelChanges
      *
      * @param  Registration  $stored  The registration, locked.
      * @param  Event  $event  Its event, locked.
-     * @param  PricingLevelFacts  $level  The level it changes to.
+     * @param  PricingLevelDetails  $level  The level it changes to.
      * @param  PricingLevelChangeQuote  $quote  What the change gives back.
      * @param  ActedBy  $by  Who changes it.
      * @param  bool  $byStaff  Whether an admin or an instructor changes it.
@@ -396,7 +396,7 @@ final readonly class PricingLevelChanges
      *
      * @throws RegistrationRefused Where the refunds part refuses, so nothing of the change is written.
      */
-    private function changeNow(Registration $stored, Event $event, PricingLevelFacts $level, PricingLevelChangeQuote $quote, ActedBy $by, bool $byStaff, ?Person $starter): PricingLevelChanged
+    private function changeNow(Registration $stored, Event $event, PricingLevelDetails $level, PricingLevelChangeQuote $quote, ActedBy $by, bool $byStaff, ?Person $starter): PricingLevelChanged
     {
         $stored->pricing_level_id = $level->key;
         if ($quote->seatPrice !== null) {
@@ -423,7 +423,7 @@ final readonly class PricingLevelChanges
      *
      * @param  Registration  $stored  The registration, locked.
      * @param  Event  $event  Its event, locked.
-     * @param  PricingLevelFacts  $level  The level it changes to.
+     * @param  PricingLevelDetails  $level  The level it changes to.
      * @param  PricingLevelChangeQuote  $quote  What the change costs.
      * @param  ActedBy  $by  Who asks it.
      * @param  bool  $byStaff  Whether an admin or an instructor asks it.
@@ -432,7 +432,7 @@ final readonly class PricingLevelChanges
      *
      * @throws RegistrationRefused Where the price quote, the amount shown, the ledger or the charger refuses.
      */
-    private function chargeSaved(Registration $stored, Event $event, PricingLevelFacts $level, PricingLevelChangeQuote $quote, ActedBy $by, bool $byStaff, ?Person $starter, Money $expected): PricingLevelChanged
+    private function chargeSaved(Registration $stored, Event $event, PricingLevelDetails $level, PricingLevelChangeQuote $quote, ActedBy $by, bool $byStaff, ?Person $starter, Money $expected): PricingLevelChanged
     {
         $payer = $this->rules->payerOf($stored, $this->reader->linesOf($stored));
         $priced = $this->quotes->quote(new PriceRequest($quote->toPay, $this->today->today(), $payer->public_id));
@@ -488,7 +488,7 @@ final readonly class PricingLevelChanges
      *
      * @param  Registration  $stored  The registration, locked.
      * @param  Event  $event  Its event, locked.
-     * @param  PricingLevelFacts  $level  The level it changes to.
+     * @param  PricingLevelDetails  $level  The level it changes to.
      * @param  PricingLevelChangeQuote  $quote  What the change costs.
      * @param  bool  $byStaff  Whether an admin or an instructor opens it.
      * @param  ?Person  $starter  The person who opens it; null for a key alone.
@@ -496,7 +496,7 @@ final readonly class PricingLevelChanges
      *
      * @throws RegistrationRefused Where the purchases part refuses.
      */
-    private function openPurchase(Registration $stored, Event $event, PricingLevelFacts $level, PricingLevelChangeQuote $quote, bool $byStaff, ?Person $starter, string $callerAddress): PricingLevelChanged
+    private function openPurchase(Registration $stored, Event $event, PricingLevelDetails $level, PricingLevelChangeQuote $quote, bool $byStaff, ?Person $starter, string $callerAddress): PricingLevelChanged
     {
         $payer = $this->rules->payerOf($stored, $this->reader->linesOf($stored));
         $expiresAt = $this->days->now()->modify('+'.$this->settings->integer(RegistrationSettings::SEAT_HOLD_SECONDS).' seconds');

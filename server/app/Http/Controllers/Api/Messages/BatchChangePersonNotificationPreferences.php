@@ -9,11 +9,11 @@ use App\Http\Resources\Messages\NotificationPreference;
 use App\Http\Resources\Messages\NotificationPreferenceChanges;
 use App\Models\Notifications\NotificationPreference as NotificationPreferenceRecord;
 use App\Models\People\Person;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\Notifications\PersonalNotificationListing;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\RecordTag;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
@@ -33,14 +33,14 @@ use Illuminate\Http\Request;
 final readonly class BatchChangePersonNotificationPreferences
 {
     /**
-     * @param  NotificationPreferenceBook  $book  The choices.
+     * @param  NotificationPreferenceRepository  $book  The choices.
      * @param  PersonalNotificationListing  $listing  The notifications the person chooses for.
-     * @param  AnswerWriter  $writer  The version tag of a choice as the caller is given it.
+     * @param  ResponseWriter  $writer  The version tag of a choice as the caller is given it.
      */
     public function __construct(
-        private NotificationPreferenceBook $book,
+        private NotificationPreferenceRepository $book,
         private PersonalNotificationListing $listing,
-        private AnswerWriter $writer,
+        private ResponseWriter $writer,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class BatchChangePersonNotificationPreferences
      * @return NotificationPreferenceChanges|Refusal A refusal with code `changedSinceRead` for a choice changed since its
      *                                               tag was read; `channelNeeded` for none, of a notification that
      *                                               cannot be switched off; `consentNeeded` for text, by a person
-     *                                               who may not be texted now; `malformed` for a notification the
+     *                                               who may not be texted now; `invalidArgument` for a notification the
      *                                               person does not choose for, one named twice, or a channel the notification does not go on or named twice.
      */
     public function __invoke(BatchChangePersonNotificationPreferencesRequest $request, Person $personId): NotificationPreferenceChanges|Refusal
@@ -67,7 +67,7 @@ final readonly class BatchChangePersonNotificationPreferences
         foreach ($request->changes() as $at => $change) {
             $entry = $listed[$change['notificationKey']] ?? null;
             if ($entry === null || isset($changes[$entry->key])) {
-                return StandardRefusals::malformed(["changes.{$at}.notificationKey" => 'Each notification is one the person chooses for, named once.']);
+                return StandardRefusals::invalidArgument(["changes.{$at}.notificationKey" => 'Each notification is one the person chooses for, named once.']);
             }
             $refusal = $this->staleRefusal($request, $change['etag'], NotificationPreference::of($owner, $entry, $choices[$entry->key] ?? null));
             if ($refusal !== null) {

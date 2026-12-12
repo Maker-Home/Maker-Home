@@ -25,13 +25,13 @@ use App\Http\Controllers\Api\System\ReadSpecification;
 use App\Http\Controllers\Api\System\ReadSystemStatus;
 use App\Http\Controllers\Api\System\RetryJobQueueItem;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', [ReadHealth::class, '__invoke'])->middleware([
@@ -84,7 +84,7 @@ Route::post('/jobQueueItems/{jobQueueItemId}/retry', [RetryJobQueueItem::class, 
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NotRunnable),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/jobQueueItems', [ListJobQueueItems::class, '__invoke'])->middleware([

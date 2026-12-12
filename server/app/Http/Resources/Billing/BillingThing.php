@@ -52,6 +52,6 @@ final readonly class BillingThing
      */
     public static function of(BilledThing $thing, bool $renewsByInvoice, array $renewalHoldReasons): self
     {
-        return new self($thing->type, $thing->forId, $thing->words, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueOn, $thing->nextChargedOn, $renewsByInvoice, $renewalHoldReasons);
+        return new self($thing->type, $thing->forId, $thing->description, $thing->term?->startsOn, $thing->term?->endsOn, $thing->state, $thing->paidThrough, $thing->nextDueDate, $thing->nextChargeDate, $renewsByInvoice, $renewalHoldReasons);
     }
 }

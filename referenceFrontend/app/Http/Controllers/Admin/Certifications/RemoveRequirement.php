@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
 use App\Http\Controllers\Admin\Places\ShowPlace;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
@@ -35,14 +35,14 @@ final readonly class RemoveRequirement
      * @param  Places  $places  The tools and areas.
      * @param  PlaceRequirements  $requirements  What a place requires.
      * @param  UrlGenerator  $urls  The place's page.
-     * @param  AdminAnswers  $answers  On to the place's page once it is done.
+     * @param  AdminResponses  $answers  On to the place's page once it is done.
      * @param  FormOutcome  $outcome  Back to the place's page with the refusal on the Requires card, or on to the dialog.
      */
     public function __construct(
         private Places $places,
         private PlaceRequirements $requirements,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

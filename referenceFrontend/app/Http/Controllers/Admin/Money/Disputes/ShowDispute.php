@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Disputes;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -46,7 +46,7 @@ final readonly class ShowDispute
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of disputes, for Back alone.
@@ -54,7 +54,7 @@ final readonly class ShowDispute
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private Stepping $stepping,
         private UrlGenerator $urls,

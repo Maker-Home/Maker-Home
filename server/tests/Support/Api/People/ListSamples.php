@@ -15,7 +15,7 @@ final readonly class ListSamples
      * A page of the samples: none.
      *
      * @param  ListSamplesRequest  $request  The filters and the page.
-     * @return Page<SampleAnswer>
+     * @return Page<SampleResource>
      */
     public function __invoke(ListSamplesRequest $request): Page
     {

@@ -18,8 +18,8 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Registrations\RegistrationNotices;
@@ -61,7 +61,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $told = $this->sentOf(RegistrationNotices::NOT_EARNED, $resting);
         $this->assertCount(1, $told);
         $days = $this->app->make(EventDays::class);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $deadline = $days->local($submittedAt->modify('+24 hours'))->format('l j F \a\t g:i a');
         $this->assertSame($deadline, $told[0]->parameters['deadline']);
         $this->assertSame($this->courseName($earlierCourse), $told[0]->parameters['course']);
@@ -111,7 +111,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame('system', (string) $entry->actor_type);
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told, 'Told once.');
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $this->assertSame($book->rulesOf($earlier)->title, $told[0]->parameters['earlier']);
         $this->assertSame(PrerequisiteCancelReason::WindowPassed->words($this->courseNameOf($earlier), $book->rulesOf($later)->title), $told[0]->parameters['because']);
         $this->assertSame('By its cancellation policy, $8.00 is being refunded to the card it was paid with.', $told[0]->parameters['givenBack']);
@@ -136,7 +136,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame([], $this->sentOf(RegistrationNotices::NOT_EARNED, $resting), 'No window to tell of.');
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told);
-        $this->assertSame(PrerequisiteCancelReason::NoClass->words($this->courseName($earlierCourse), $this->app->make(EventBook::class)->rulesOf($later)->title), $told[0]->parameters['because']);
+        $this->assertSame(PrerequisiteCancelReason::NoClass->words($this->courseName($earlierCourse), $this->app->make(EventRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
         $this->assertSame('Nothing was paid for it, so there is nothing to refund.', $told[0]->parameters['givenBack']);
     }
 
@@ -158,7 +158,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertNotNull($this->stored(Registration::class)->whereKey($resting->id)->sole()->canceled_at);
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told);
-        $this->assertSame(PrerequisiteCancelReason::TooSoon->words($this->courseName($earlierCourse), $this->app->make(EventBook::class)->rulesOf($later)->title), $told[0]->parameters['because']);
+        $this->assertSame(PrerequisiteCancelReason::TooSoon->words($this->courseName($earlierCourse), $this->app->make(EventRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
     }
 
     public function test_a_cancel_refused_for_a_dispute_leaves_the_registration_standing_as_an_item(): void
@@ -191,7 +191,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->workAfterSubmitting([$resting]);
         $this->travelTo($submittedAt->addHours(2));
         $this->registrations->registered($other, $member);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($other, 'The instructor is away.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($other, 'The instructor is away.'));
 
         $this->travelTo($submittedAt->addHours(25));
         $this->runTheJob();
@@ -231,7 +231,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame([1500, 2000], $amounts, 'Each in full, before its own deadline.');
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $middle);
         $this->assertCount(1, $told);
-        $this->assertSame('The registration for '.$this->app->make(EventBook::class)->rulesOf($thirdClass)->title.', which needed it, was canceled with it. By its cancellation policy, $15.00 is being refunded to the card it was paid with.', $told[0]->parameters['withIt']);
+        $this->assertSame('The registration for '.$this->app->make(EventRepository::class)->rulesOf($thirdClass)->title.', which needed it, was canceled with it. By its cancellation policy, $15.00 is being refunded to the card it was paid with.', $told[0]->parameters['withIt']);
     }
 
     /**

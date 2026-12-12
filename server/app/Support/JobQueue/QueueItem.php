@@ -13,7 +13,7 @@ use App\Enums\JobQueue\JobQueueItemState;
 final readonly class QueueItem
 {
     /**
-     * @param  QueuedJobFacts  $facts  The facts the queue keeps in its payload.
+     * @param  QueuedJobDetails  $facts  The facts the queue keeps in its payload.
      * @param  JobQueueItemState  $state  Where it stands.
      * @param  int  $attempts  The attempts it has had.
      * @param  ?\DateTimeImmutable  $nextAttemptAt  When it is next tried, while it waits.
@@ -22,7 +22,7 @@ final readonly class QueueItem
      * @param  ?string  $failedUuid  Laravel's id of its failed row, while it has one.
      */
     public function __construct(
-        public QueuedJobFacts $facts,
+        public QueuedJobDetails $facts,
         public JobQueueItemState $state,
         public int $attempts,
         public ?\DateTimeImmutable $nextAttemptAt,

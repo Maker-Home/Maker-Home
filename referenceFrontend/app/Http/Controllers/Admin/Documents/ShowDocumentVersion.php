@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentVersion;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Portal\VersionBody;
@@ -40,14 +40,14 @@ final readonly class ShowDocumentVersion
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The version and its document, read together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  UrlGenerator  $urls  The document's page and the versions beside this one.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

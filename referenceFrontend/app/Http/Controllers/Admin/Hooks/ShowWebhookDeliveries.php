@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * before anything is read for the bar. The operation asks for a recent reauthentication: without one the
  * page is drawn under the dialog that confirms it is you, and is opened again once it is given. Any other
  * refusal is shown above the deliveries in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminAnswers::statusOf()}).
+ * refusal has on every screen ({@see AdminResponses::statusOf()}).
  */
 final readonly class ShowWebhookDeliveries
 {
@@ -92,6 +92,6 @@ final readonly class ShowWebhookDeliveries
             'filtered' => array_diff_key($filters, [WebhookDeliveryList::WEBHOOK => true]) !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

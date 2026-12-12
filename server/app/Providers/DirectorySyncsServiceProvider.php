@@ -12,15 +12,15 @@ use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncAnswer;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Models\DirectorySyncs\DirectorySync;
 use App\Services\DirectorySyncs\ChatChannelListing;
-use App\Services\DirectorySyncs\DirectorySyncAnswers;
 use App\Services\DirectorySyncs\DirectorySyncMarks;
 use App\Services\DirectorySyncs\DirectorySyncMemberMarks;
 use App\Services\DirectorySyncs\DirectorySyncPathResolver;
+use App\Services\DirectorySyncs\DirectorySyncResources;
 use App\Services\DirectorySyncs\DirectorySyncRuns;
 use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Services\DirectorySyncs\DirectorySyncsReferenceHolder;
 use App\Services\Integrations\PluginDependents;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\DirectorySyncs\DirectorySyncNotices;
@@ -54,7 +54,7 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ChatChannelListing::class);
-        $this->app->singleton(DirectorySyncAnswers::class);
+        $this->app->singleton(DirectorySyncResources::class);
         $this->app->singleton(DirectorySyncMarks::class);
         $this->app->singleton(DirectorySyncMemberMarks::class);
         $this->app->singleton(DirectorySyncPathResolver::class);
@@ -70,7 +70,7 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('directorySyncId', fn (): PathRecordResolver => $this->app->make(DirectorySyncPathResolver::class));
-        $paths->registerResource('directorySyncId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncAnswer => $this->app->make(DirectorySyncAnswers::class)->one($channel)));
+        $paths->registerResource('directorySyncId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncAnswer => $this->app->make(DirectorySyncResources::class)->one($channel)));
 
         $this->app->make(SettingDeclarations::class)->declare(DirectorySyncSettings::declaration());
         $this->app->make(SettingChecks::class)->add(DirectorySyncSettings::REMOVALS_PER_RUN, SettingChecks::between(1, DirectorySyncSettings::MOST_REMOVALS_PER_RUN));

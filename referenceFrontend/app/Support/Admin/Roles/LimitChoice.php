@@ -90,6 +90,6 @@ final class LimitChoice
      */
     private static function fault(): ShownRefusal
     {
-        return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved: choose what the role is limited to from the list.', [self::FIELD => 'Choose one of the choices.']);
+        return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved: choose what the role is limited to from the list.', [self::FIELD => 'Choose one of the choices.']);
     }
 }

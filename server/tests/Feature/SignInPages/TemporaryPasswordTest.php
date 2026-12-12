@@ -118,7 +118,7 @@ final class TemporaryPasswordTest extends FrontendSignInTestCase
         $this->assertNotNull((new Password)->newQuery()->where('person_id', $person->id)->firstOrFail()->temporary_until, 'It stands still.');
         $answered = $this->signIn($this->addressOf($person), $password);
         $this->callOperation('POST', '/api/v1/frontendSignIns/newPasswords', ['password' => $password, 'openingId' => (string) $answered->json('link.openingId')], $this->through($this->handleOf($answered)))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_through_a_frontend_it_answers_the_link_it_opened_and_the_new_password_signs_in(): void

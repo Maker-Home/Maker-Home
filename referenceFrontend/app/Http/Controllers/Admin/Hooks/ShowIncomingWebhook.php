@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\IncomingWebhook;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -51,7 +51,7 @@ final readonly class ShowIncomingWebhook
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
      * @param  Stepping  $stepping  The way to step through the log the page was opened from.
      * @param  UrlGenerator  $urls  The log, which Back leads to.
@@ -60,7 +60,7 @@ final readonly class ShowIncomingWebhook
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private AdminFeedback $feedback,
         private Stepping $stepping,
         private UrlGenerator $urls,

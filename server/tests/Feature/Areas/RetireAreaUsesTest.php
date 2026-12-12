@@ -19,7 +19,7 @@ use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventMeeting;
 use App\Models\Events\EventMeetingArea;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Courses\CourseChange;
 use App\Support\Events\EventAccess;
 use Carbon\CarbonImmutable;
@@ -87,7 +87,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $draft = $this->event($shop, $this->now->addDays(10), 1, false);
         $past = $this->event($shop, $this->now->addDays(2));
         $canceled = $this->event($shop, $this->now->addDays(12));
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'Called off.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'Called off.'));
         $opening = $this->event($elsewhere, $this->now->addDays(14));
         $this->setAccess($opening, [$shop => 600, $target => 300, $elsewhere => null]);
         $openingShopOnly = $this->event($elsewhere, $this->now->addDays(15));
@@ -454,7 +454,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
      */
     private function setAccess(Event $event, array $areas): null
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, $this->access($areas)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $this->access($areas)));
 
         return null;
     }

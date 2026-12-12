@@ -8,27 +8,27 @@ use App\Contracts\Referrals\PersonReferrals;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Models\Referrals\ReferralCode;
-use App\Support\Referrals\PersonReferralFacts;
+use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * What a person's record says of their referrals (docs/design.md REF-1, REF-4, P6): their code, the counts of
  * the referrals they made by where each stands now, and the referral they joined by with its referrer, each
  * worked out at each read. For a page of people it reads their codes, the referrals they made, the referrals
  * they joined by and those referrers once each, with where every referral stands asked of
- * {@see ReferralStanding} once, so a page costs the same however many referrals its people made.
+ * {@see ReferralStatusService} once, so a page costs the same however many referrals its people made.
  */
 final readonly class PersonReferralService implements PersonReferrals
 {
     /**
-     * @param  ReferralStanding  $standing  Where each referral stands.
+     * @param  ReferralStatusService  $standing  Where each referral stands.
      */
-    public function __construct(private ReferralStanding $standing) {}
+    public function __construct(private ReferralStatusService $standing) {}
 
     /**
      * The facts of each of some people.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, PersonReferralFacts> By the people's row keys, every one given.
+     * @return array<int, PersonReferralDetails> By the people's row keys, every one given.
      */
     #[\Override]
     public function getSummariesByPerson(array $personKeys): array
@@ -57,10 +57,10 @@ final readonly class PersonReferralService implements PersonReferrals
         }
         $facts = [];
         foreach ($personKeys as $key) {
-            $none = PersonReferralFacts::none();
+            $none = PersonReferralDetails::none();
             $referral = $byReferred[$key] ?? null;
             $code = $codes[$key] ?? null;
-            $facts[$key] = new PersonReferralFacts(
+            $facts[$key] = new PersonReferralDetails(
                 is_string($code) ? $code : null,
                 array_replace($none->counts, $counts[$key] ?? []),
                 $referral?->publicId(),

@@ -8,9 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * with a message on record, a test among them, is kept: the API's refusal is said under the page's head, in
  * its words, the page keeping the place it was opened from.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveBroadcast
 {
     /** The form's name on its page. */

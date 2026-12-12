@@ -12,7 +12,7 @@ use App\Models\Events\Event;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Services\ClassDemand\ClassDemand;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ClassDemand\ClassDemandSettings;
@@ -44,7 +44,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
         $missed = $this->classIn($course, 104);
         $canceled = $this->classIn($course, 106);
         $this->classIn($course, 300);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is ill.'));
 
         $this->travel(5)->hours();
         $this->registrations->registered($quick, $this->member());
@@ -106,7 +106,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
         $this->travelTo($start->addHours(24)->addMinutes(30));
         $then = CarbonImmutable::now()->toDateTimeImmutable();
         $this->travel(5)->minutes();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($waited, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($waited, 'The instructor is ill.'));
         $this->classIn($course, 2);
         $this->travelTo($start->addHours(30));
 

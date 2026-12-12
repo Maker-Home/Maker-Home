@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\ClassReviews\ShowClassReview;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Portal\ClassReviewForm;
 use App\Support\Portal\ClassReviewPictureWords;
 use Illuminate\Http\UploadedFile;
@@ -67,7 +67,7 @@ final class ClassReviewTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit', 200, R::answered());
 
         $this->call('POST', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'recommend' => 'yesNo', 'comments' => 'text'], 'answers' => ['overall' => '4', 'recommend' => 'yes', 'comments' => ''], 'quotable' => 'no'],
-            [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+            [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
 
         $sent = $this->api->callsTo('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit')[0];
         $this->assertSame(['answers' => [['key' => 'overall', 'rating' => 4], ['key' => 'recommend', 'yes' => true]], 'quotable' => false], $sent['body']);
@@ -91,7 +91,7 @@ final class ClassReviewTest extends PortalTestCase
         $this->assertStringContainsString(ShowClassReview::WITHDRAW_WORDS, $card);
         $this->api->answer('PATCH', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['quotable' => false]));
 
-        $this->call('PATCH', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG], [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+        $this->call('PATCH', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG], [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/classReviews/'.R::REVIEW)[0];
         $this->assertSame(['quotable' => false], $sent['body']);
@@ -120,10 +120,10 @@ final class ClassReviewTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 201, R::picture('secondPicture'));
 
         $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => $key], [], ['picture' => UploadedFile::fake()->createWithContent('class.png', $bytes)], InPlace::fromModal(url(self::PAGE)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
         $this->api->answer('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), 204, null);
         $this->call('DELETE', self::PAGE.'/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), [], [], [], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
 
         $sent = $this->api->callsTo('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures');
         $this->assertCount(1, $sent);

@@ -26,9 +26,9 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
@@ -85,7 +85,7 @@ use Illuminate\Http\Request;
  * the code and the donation are set on the purchase before its checkout, and the checkout is for the
  * `amountDue` of the last answer ({@see self::withAnotherCard()}).
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class RegisterForEvent
 {
     /** What the panel says once the server has registered everyone and nothing is left to pay. */
@@ -140,7 +140,7 @@ final readonly class RegisterForEvent
         }
         $coming = self::coming($request, $token->person->id);
         if ($coming === []) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
         $walkIn = $this->walkIns->find($eventId);
         $amountSent = FormInput::text($request, MemberSide::AMOUNT_FIELD) !== '';

@@ -11,8 +11,8 @@ use App\Models\Events\EventPicture;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventRules;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
@@ -59,7 +59,7 @@ final readonly class ReadEventPicture
             // A caller who reads every event reads it whole, as its read answers them; only then is that a use.
             || $this->audiences->readsEveryEventInUse($caller);
         if (! $readable) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

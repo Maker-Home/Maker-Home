@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Ledger\LedgerAmounts;
@@ -25,12 +25,12 @@ final readonly class RefundReauthenticationWords
     /**
      * @param  RefundOrders  $orders  The order.
      * @param  Authorizer  $permissions  Whether the person may confirm it.
-     * @param  PayerSight  $sight  Whether they may be given its payer.
+     * @param  PayerVisibility  $sight  Whether they may be given its payer.
      */
     public function __construct(
         private RefundOrders $orders,
         private Authorizer $permissions,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
     ) {}
 
     /**

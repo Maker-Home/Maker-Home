@@ -6,7 +6,7 @@ namespace Tests\Feature\Agreements;
 
 use App\Enums\Catalogue\HookName;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -29,7 +29,7 @@ final class TwoSignAgainRunsAtOnceTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 20));
+        $this->book->publish($agreement, 'The second text.', MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 20));
         $this->travelBack();
         $gate = 'test.gate:signAgain-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(

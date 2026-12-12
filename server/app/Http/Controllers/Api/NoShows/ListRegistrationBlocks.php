@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\NoShows;
 
 use App\Http\Requests\NoShows\ListRegistrationBlocksRequest;
 use App\Http\Resources\NoShows\RegistrationBlock;
-use App\Services\NoShows\RegistrationBlockAnswers;
 use App\Services\NoShows\RegistrationBlockRecords;
+use App\Services\NoShows\RegistrationBlockResources;
 use App\Services\NoShows\RegistrationBlockTerms;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -23,12 +23,12 @@ final readonly class ListRegistrationBlocks
 {
     /**
      * @param  RegistrationBlockRecords  $records  The blocks.
-     * @param  RegistrationBlockAnswers  $answers  The answer for each.
+     * @param  RegistrationBlockResources  $answers  The answer for each.
      * @param  RegistrationBlockTerms  $terms  The moment the statuses are read at.
      */
     public function __construct(
         private RegistrationBlockRecords $records,
-        private RegistrationBlockAnswers $answers,
+        private RegistrationBlockResources $answers,
         private RegistrationBlockTerms $terms,
     ) {}
 
@@ -36,7 +36,7 @@ final readonly class ListRegistrationBlocks
      * One page of the blocks.
      *
      * @param  ListRegistrationBlocksRequest  $request  The filters and the page.
-     * @return Page<RegistrationBlock>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RegistrationBlock>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListRegistrationBlocksRequest $request): Page|Refusal
     {

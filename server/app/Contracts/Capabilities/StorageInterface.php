@@ -29,7 +29,7 @@ interface StorageInterface extends PluginInterface
      * stores nothing again and answers as the first did; with another checksum it replaces it.
      *
      * @param  StorageObject  $object  What to keep, read from its stream's start.
-     * @return StoredObject|Refusal A refusal with code `malformed` for a path that would reach outside its
+     * @return StoredObject|Refusal A refusal with code `invalidArgument` for a path that would reach outside its
      *                              store, `unavailable` when it cannot take it now or the copy cannot be
      *                              made whole.
      */
@@ -39,7 +39,7 @@ interface StorageInterface extends PluginInterface
      * Read a kept object back, as a stream read from its start.
      *
      * @param  StoredObject  $object  The object, as {@see put()} answered it.
-     * @return \SplFileObject|Refusal A refusal with code `notFound` when it no longer holds it, `malformed`
+     * @return \SplFileObject|Refusal A refusal with code `notFound` when it no longer holds it, `invalidArgument`
      *                                for a path outside its store, `unavailable` when it cannot now.
      */
     public function readStream(StoredObject $object): \SplFileObject|Refusal;
@@ -48,7 +48,7 @@ interface StorageInterface extends PluginInterface
      * Whether an object exists in its store.
      *
      * @param  StoredObject  $object  The object.
-     * @return bool|Refusal A refusal with code `malformed` for a path outside its store, `unavailable` when
+     * @return bool|Refusal A refusal with code `invalidArgument` for a path outside its store, `unavailable` when
      *                      it cannot say now.
      */
     public function exists(StoredObject $object): bool|Refusal;
@@ -57,7 +57,7 @@ interface StorageInterface extends PluginInterface
      * Delete a kept object.
      *
      * @param  StoredObject  $object  The object.
-     * @return true|Refusal A refusal with code `notFound` when it no longer holds it, `malformed` for a
+     * @return true|Refusal A refusal with code `notFound` when it no longer holds it, `invalidArgument` for a
      *                      path outside its store, `unavailable` when it cannot now.
      */
     public function delete(StoredObject $object): true|Refusal;

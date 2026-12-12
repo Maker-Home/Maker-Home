@@ -97,7 +97,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
         $this->neighborsOf($clients->personalAccessClient()->public_id, $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->neighborsOf('Unknown'.bin2hex(random_bytes(12)), $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

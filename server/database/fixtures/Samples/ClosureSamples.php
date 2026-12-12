@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\NewClosure;
@@ -35,9 +35,9 @@ final readonly class ClosureSamples implements SampleChapter
     ];
 
     /**
-     * @param  ClosureBook  $closures  Declares each closure.
+     * @param  ClosureRepository  $closures  Declares each closure.
      */
-    public function __construct(private ClosureBook $closures) {}
+    public function __construct(private ClosureRepository $closures) {}
 
     /**
      * The chapter's key.

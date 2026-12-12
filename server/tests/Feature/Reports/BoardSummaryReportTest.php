@@ -22,7 +22,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\Board\BoardSummaryReport;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Memberships\NewMembership;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -164,7 +164,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     public function test_a_steward_kept_to_one_area_is_refused(): void
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $this->ground->area('Area '.$this->unknownId()->value)->id));
+        $this->grantPermissions($person, self::viewing([Area::Access]), new GrantLimit(HoldingLimitType::Area, $this->ground->area('Area '.$this->unknownId()->value)->id));
         $today = $this->app->make(MembershipDays::class)->today();
 
         $this->callOperation('POST', '/api/v1/reports/boardSummary/runs', ['from' => $today, 'to' => $today], $headers)

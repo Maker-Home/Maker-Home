@@ -40,7 +40,7 @@ use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Agreements\SignAgainDueAsked;
 use App\Services\Agreements\SignAgainMoments;
 use App\Services\Agreements\SignatureExpiringAsked;
-use App\Services\Agreements\SignatureRecordAnswer;
+use App\Services\Agreements\SignatureRecordResource;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Agreements\SignerOfSignatureExpiring;
@@ -116,7 +116,7 @@ final class AgreementsServiceProvider extends ServiceProvider
         $this->app->singleton(AgreementReferenceHolder::class);
         $this->app->singleton(ExpiringSignatureMoments::class);
         $this->app->singleton(SignAgainMoments::class);
-        $this->app->singleton(SignatureRecordAnswer::class);
+        $this->app->singleton(SignatureRecordResource::class);
     }
 
     /**
@@ -148,7 +148,7 @@ final class AgreementsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));
-        $paths->registerResource(SignatureRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(SignatureRecordAnswer::class));
+        $paths->registerResource(SignatureRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(SignatureRecordResource::class));
 
         $this->app->make(FilePurposes::class)->declare(SignatureScans::purpose());
         // A scan is the evidence of what was signed on paper, so it is never removed, as its signature is not.

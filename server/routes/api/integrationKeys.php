@@ -27,7 +27,6 @@ use App\Http\Controllers\Api\IntegrationKeys\ReplaceIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\RevokeIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\SetIntegrationKeyAllowedNetworks;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -35,6 +34,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/integrationKeys', [ListIntegrationKeys::class, '__invoke'])->middleware([
@@ -50,7 +50,7 @@ Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middle
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::UnknownReference, RefusalCode::TakenByAnother),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/integrationKeys/current', [ReadCurrentIntegrationKey::class, '__invoke'])->middleware([
@@ -93,7 +93,7 @@ Route::post('/integrationKeys/{integrationKeyId}/replace', [ReplaceIntegrationKe
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::put('/integrationKeys/{integrationKeyId}/allowedNetworks', [SetIntegrationKeyAllowedNetworks::class, '__invoke'])->middleware([

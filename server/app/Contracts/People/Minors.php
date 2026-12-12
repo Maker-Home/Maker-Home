@@ -37,12 +37,12 @@ interface Minors
      * @param  AgeOnRecord  $age  What is on record.
      * @param  \DateTimeImmutable  $at  The moment; for a date of birth only its day in the organization's zone counts.
      */
-    public function isUnder18On(AgeOnRecord $age, \DateTimeImmutable $at): bool;
+    public function isUnder18OnDate(AgeOnRecord $age, \DateTimeImmutable $at): bool;
 
     /**
      * A query of people narrowed, in the same statement, to those who may be under 18 now: under 18 by the
      * date of birth, or with none and an age saved in its place. It may hold some who are not, such as a
-     * person a plan added in an adult's band, so {@see isUnder18On()} decides each of those it finds.
+     * person a plan added in an adult's band, so {@see isUnder18OnDate()} decides each of those it finds.
      *
      * @param  Builder<Person>  $people  The query.
      * @return Builder<Person> The same query, narrowed.

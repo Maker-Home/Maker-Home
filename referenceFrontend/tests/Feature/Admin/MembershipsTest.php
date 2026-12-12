@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Memberships\ShowMembership;
 use App\Http\Controllers\Admin\Memberships\ShowPlan;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\MembershipWords;
@@ -425,7 +425,7 @@ final class MembershipsTest extends AdminTestCase
             'household too large' => [409, 'stillDependedOn', 'This plan cannot cover that household.', [], '1'],
             'no price' => [503, 'priceUnavailable', 'The price cannot be worked out now, so the membership is not assigned.', [], '0'],
             'currency' => [422, 'currencyRefused', 'The plan is not priced in the currency the organization charges in.', [], '0'],
-            'malformed' => [400, 'malformed', 'Some of what you entered is not right.', ['reason' => 'Give a reason for a sponsored membership.'], '1'],
+            'invalidArgument' => [400, 'invalidArgument', 'Some of what you entered is not right.', ['reason' => 'Give a reason for a sponsored membership.'], '1'],
         ];
     }
 
@@ -510,7 +510,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_a_new_plan_refused_goes_back_to_its_page_with_the_refusal_and_what_was_typed(): void
     {
         $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
-        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the plan a name.']));
+        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the plan a name.']));
 
         $this->from('/admin/plans/new')->post('/admin/plans', [
             'name' => ' ', 'price' => ['amount' => '40', 'currency' => 'USD'], 'term' => 'yearly', 'peopleCovered' => '2', 'gracePeriodDays' => '7', 'idempotencyKey' => str_repeat('cd', 16),
@@ -744,7 +744,7 @@ final class MembershipsTest extends AdminTestCase
 
         $before = (string) $this->get($page)->assertOk()->getContent();
         $this->call('POST', $page.'/cancel', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
 
         $this->assertStringContainsString('action="http://localhost'.$page.'/cancel" data-mh-target="'.ShowMembership::FROM_HEAD.'"', InPlace::part($before, 'membershipHead'), 'The box names the parts it redraws.');
@@ -784,7 +784,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
         $this->call('POST', $page.'/keep', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowMembership::FROM_HEAD);
@@ -800,7 +800,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $held = self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]);
-        $this->api->answer('DELETE', $path.'/renewalHold', 400, self::refusal('malformed', 'This renewal could not be resumed. Try again in a minute.'));
+        $this->api->answer('DELETE', $path.'/renewalHold', 400, self::refusal('invalidArgument', 'This renewal could not be resumed. Try again in a minute.'));
         $this->api->answer('GET', $path, 200, $held);
         $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
@@ -809,7 +809,7 @@ final class MembershipsTest extends AdminTestCase
         $refusedPage = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent();
         $refused = InPlace::part($refusedPage, 'membershipHead');
         $this->call('POST', $page.'/resumeRenewal', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="resumeRenewalForm" open="" data-mh-confirm-action-opens="">.*This renewal could not be resumed\. Try again in a minute\.#s', $refused, 'The refusal is drawn in the box, opened again.');
@@ -828,7 +828,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
         $this->call('POST', $page.'/planChanges/ChangeChangeChange0001/remove', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->getContent();
 
         $this->assertStringNotContainsString('data-testid="planChange"', InPlace::part($html, 'membershipState'));

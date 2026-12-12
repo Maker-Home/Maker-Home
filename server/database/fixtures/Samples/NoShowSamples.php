@@ -14,7 +14,7 @@ use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\NoShows\NoShowAcknowledgments;
 use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowExcuses;
@@ -80,7 +80,7 @@ final readonly class NoShowSamples implements SampleChapter
 
     /**
      * @param  Registrations  $registrations  Registers each of them.
-     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventRepository  $book  Each class's meetings.
      * @param  CheckIns  $checkIns  Checks everyone else in.
      * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
      * @param  NoShowLadder  $ladder  Settles each of them.
@@ -91,7 +91,7 @@ final readonly class NoShowSamples implements SampleChapter
      */
     public function __construct(
         private Registrations $registrations,
-        private EventBook $book,
+        private EventRepository $book,
         private CheckIns $checkIns,
         private AttendanceSubmissions $submissions,
         private NoShowLadder $ladder,

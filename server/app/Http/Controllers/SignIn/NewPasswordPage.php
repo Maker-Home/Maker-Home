@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\NewPasswordRequest;
 use App\Services\SignInPages\SignInFlows;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
@@ -56,7 +56,7 @@ final readonly class NewPasswordPage extends SignInPageController
     public function show(Request $request): Response|RedirectResponse
     {
         $facts = $this->flows->openedFacts($request, ...LinkType::SETS_PASSWORD);
-        if (! $facts instanceof LinkFacts) {
+        if (! $facts instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
         if ($facts->stepFirst !== null) {
@@ -82,7 +82,7 @@ final readonly class NewPasswordPage extends SignInPageController
             return $this->onTo($outcome->next);
         }
 
-        return $outcome->code === RefusalCode::Malformed
+        return $outcome->code === RefusalCode::InvalidArgument
             ? $this->backTo(SignInPagesAddresses::NEW_PASSWORD, ['password' => $outcome->message])
             : $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
     }

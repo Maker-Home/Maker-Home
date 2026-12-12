@@ -112,13 +112,13 @@ final readonly class MakePersonalToken
         }
         $areas = array_values(array_filter(FormInput::named($request, self::AREAS), static fn (string $value): bool => $value !== ''));
         if ($areas === []) {
-            return new ShownRefusal('malformed', self::NO_AREA, [self::SCOPES => self::NO_AREA]);
+            return new ShownRefusal('invalidArgument', self::NO_AREA, [self::SCOPES => self::NO_AREA]);
         }
         $chosen = [];
         foreach ([...$areas, ...FormInput::values($request, self::INCLUDE)] as $value) {
             $entry = MakePersonalTokenRequestScopes::tryFrom($value);
             if ($entry === null || $entry === MakePersonalTokenRequestScopes::Everything) {
-                return new ShownRefusal('malformed', 'Choose one of the choices for each area.', [self::SCOPES => 'Choose one of the choices for each area.']);
+                return new ShownRefusal('invalidArgument', 'Choose one of the choices for each area.', [self::SCOPES => 'Choose one of the choices for each area.']);
             }
             $chosen[$entry->value] = $entry;
         }

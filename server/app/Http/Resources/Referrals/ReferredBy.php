@@ -8,7 +8,7 @@ use App\Enums\Referrals\ReferralStatus;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 use App\Support\PublicId;
-use App\Support\Referrals\PersonReferralFacts;
+use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * The referral a person joined by, as the API gives it on their record (docs/design.md REF-1, REF-4): the
@@ -30,9 +30,9 @@ final readonly class ReferredBy
     /**
      * The referral a person joined by; null where they joined by none.
      *
-     * @param  ?PersonReferralFacts  $facts  What their record says of their referrals; null where it was not read.
+     * @param  ?PersonReferralDetails  $facts  What their record says of their referrals; null where it was not read.
      */
-    public static function of(?PersonReferralFacts $facts): ?self
+    public static function of(?PersonReferralDetails $facts): ?self
     {
         if ($facts === null || $facts->referredById === null || $facts->referredStatus === null) {
             return null;

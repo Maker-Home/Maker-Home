@@ -18,7 +18,7 @@ use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\People\PeopleSettings;
@@ -67,7 +67,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
-     * @param  RoleHoldings  $holdings  Whether the person holds a role now.
+     * @param  RoleGrantReader  $holdings  Whether the person holds a role now.
      * @param  SettingsReader  $settings  How long an ID check holds.
      * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
      * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
@@ -81,7 +81,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
         private ClockInterface $clock,
         private NamedLock $locks,
         private StandingPeople $standing,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
         private ResponsiblePerson $responsible,

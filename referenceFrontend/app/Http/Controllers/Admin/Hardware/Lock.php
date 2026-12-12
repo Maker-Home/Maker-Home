@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
@@ -23,13 +23,13 @@ final readonly class Lock
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the piece's page once it is done.
+     * @param  AdminResponses  $answers  On to the piece's page once it is done.
      * @param  UrlGenerator  $urls  The piece's page.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}

@@ -30,7 +30,7 @@ final readonly class ListIdentityChecks
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<IdentityCheck>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<IdentityCheck>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {

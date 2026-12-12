@@ -82,9 +82,9 @@ final class ReportRunsTest extends ReportsTestCase
     {
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['colour' => 'red'], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['colour' => 'red'], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => now()->addDays(2)->format('Y-m-d')], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['on']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['on']]]);
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['standing' => 'nonsense']], $admin)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['parameters']]]);
     }

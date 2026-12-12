@@ -9,7 +9,7 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Announcements\Announcement;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Events\EventDays;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -149,7 +149,7 @@ final class RunLockOrderTest extends EventsTestCase
      */
     private function retireAnnouncementOf(array $eventIds): void
     {
-        $book = $this->app->make(AnnouncementBook::class);
+        $book = $this->app->make(AnnouncementRepository::class);
         $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $eventIds): bool {
             foreach ((new Announcement)->newQuery()->where('title', ConcurrentClosureDeclaration::title($eventIds))->whereNull('retired_at')->get() as $announcement) {
                 $book->retire($announcement);

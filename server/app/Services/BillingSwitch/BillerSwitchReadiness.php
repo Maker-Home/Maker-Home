@@ -14,8 +14,8 @@ use App\Services\Billing\ChargeableMethods;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\Memberships\MembershipDays;
-use App\Support\BillingSwitch\SwitchFacts;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\BillingSwitch\SwitchDetails;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 
 /**
@@ -33,7 +33,7 @@ use App\Support\Refusal;
  * - `noSavedMethod`: its payer, a household's payer for a household's membership, holds no saved method
  *   that can be charged now, unless it renews by invoice, a subscription its payment company runs itself
  *   holds its renewal, or the admin gives a reason (MIG-7);
- * - `malformed` naming `membership`: it has no paid span with a last day, so no billing day can be
+ * - `invalidArgument` naming `membership`: it has no paid span with a last day, so no billing day can be
  *   counted from the day after it.
  *
  * It writes nothing.
@@ -45,7 +45,7 @@ final readonly class BillerSwitchReadiness
 
     /**
      * @param  MembershipStatuses  $standings  Each membership's paid spans.
-     * @param  SourceStandings  $sources  What the import source says of each.
+     * @param  SourceStatuses  $sources  What the import source says of each.
      * @param  ChargeableMethods  $methods  Who holds a saved method that can be charged now.
      * @param  RenewalsByInvoice  $byInvoice  Which renew by invoice.
      * @param  LegacySubscriptions  $subscriptions  Which a subscription at a payment company holds.
@@ -53,7 +53,7 @@ final readonly class BillerSwitchReadiness
      */
     public function __construct(
         private MembershipStatuses $standings,
-        private SourceStandings $sources,
+        private SourceStatuses $sources,
         private ChargeableMethods $methods,
         private RenewalsByInvoice $byInvoice,
         private LegacySubscriptions $subscriptions,
@@ -64,7 +64,7 @@ final readonly class BillerSwitchReadiness
      * What a switch of each membership is decided from, by its row key, in the order given.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, SwitchFacts>
+     * @return array<int, SwitchDetails>
      *
      * @throws \LogicException When a membership's household or payer is not on file, which neither ever leaves.
      */
@@ -91,7 +91,7 @@ final readonly class BillerSwitchReadiness
         $facts = [];
         foreach ($memberships as $membership) {
             $own = $spans[$membership->id];
-            $facts[$membership->id] = new SwitchFacts(
+            $facts[$membership->id] = new SwitchDetails(
                 $membership,
                 $payers[$membership->id],
                 $own->paidThrough(),
@@ -110,11 +110,11 @@ final readonly class BillerSwitchReadiness
      * The refusals a switch of one membership to this system would meet now, in order; empty where it is
      * ready.
      *
-     * @param  SwitchFacts  $facts  What it is decided from.
+     * @param  SwitchDetails  $facts  What it is decided from.
      * @param  ?string  $reason  Why the admin switches it, where they give a reason; null for none.
      * @return list<Refusal>
      */
-    public function refusals(SwitchFacts $facts, ?string $reason): array
+    public function refusals(SwitchDetails $facts, ?string $reason): array
     {
         $refusals = [];
         $brought = $facts->source->lastBroughtAt;
@@ -149,7 +149,7 @@ final readonly class BillerSwitchReadiness
         if (! $facts->hasLastPaidDay) {
             $message = 'You can\'t switch this membership until the source gives the last day it is paid through. Set it there, then refresh it.';
             $refusals[] = new Refusal(
-                RefusalCode::Malformed,
+                RefusalCode::InvalidArgument,
                 $message,
                 'A membership handed over from the import source has a paid span with a last day, and the billing day is the day after it.',
                 ['membership' => $message],
@@ -162,9 +162,9 @@ final readonly class BillerSwitchReadiness
     /**
      * Whether a membership has a paid span and every one of them has a last day.
      *
-     * @param  MembershipFacts  $facts  Its facts.
+     * @param  MembershipDetails  $facts  Its facts.
      */
-    private static function hasLastPaidDay(MembershipFacts $facts): bool
+    private static function hasLastPaidDay(MembershipDetails $facts): bool
     {
         if ($facts->spans === []) {
             return false;

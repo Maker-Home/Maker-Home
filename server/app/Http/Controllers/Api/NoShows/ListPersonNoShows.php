@@ -29,7 +29,7 @@ final readonly class ListPersonNoShows
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<PersonNoShow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonNoShow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {

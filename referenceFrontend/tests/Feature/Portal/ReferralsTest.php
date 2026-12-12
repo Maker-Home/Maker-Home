@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Referrals\ShowReferrals;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\MembershipWords;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -122,7 +122,7 @@ final class ReferralsTest extends PortalTestCase
 
         $this->api->answer('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
         $this->call('PUT', '/portal/referrals/code', [], [], [], InPlace::pressed(ShowReferrals::LINK, url('/portal/referrals')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/referrals'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/referrals'));
         $this->assertCount(1, $this->api->callsTo('PUT', $this->code()));
 
         $this->drawAfresh();

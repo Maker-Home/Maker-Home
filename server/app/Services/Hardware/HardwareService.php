@@ -19,12 +19,12 @@ use App\Services\Access\ToolSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyHealth;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\Hardware\HardwareFacts;
+use App\Support\Hardware\HardwareDetails;
 use App\Support\Hardware\Screen;
-use App\Support\IntegrationKeys\KeyHealthFacts;
+use App\Support\IntegrationKeys\KeyHealthDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -384,7 +384,7 @@ final readonly class HardwareService
         $place = $this->locationOf($hardware);
         $start = $hardware->limitArea();
         $inService = $place === null || $start === null ? $place === null || $place->inService() : $start->chain()->markAt($place) === null;
-        $state = $this->factsOf([$hardware])[$hardware->id]->state;
+        $state = $this->getDetails([$hardware])[$hardware->id]->state;
 
         return CannotUnlockReason::of($hardware, $hardware->typeOf(), $state, $inService);
     }
@@ -505,9 +505,9 @@ final readonly class HardwareService
      * last seen through it, in a fixed number of statements for all of them.
      *
      * @param  list<Hardware>  $hardware  The pieces.
-     * @return array<int, HardwareFacts> By the piece's row key.
+     * @return array<int, HardwareDetails> By the piece's row key.
      */
-    public function factsOf(array $hardware): array
+    public function getDetails(array $hardware): array
     {
         if ($hardware === []) {
             return [];
@@ -543,7 +543,7 @@ final readonly class HardwareService
                 isset($newest[$piece->id]) => HardwareState::Revoked,
                 default => HardwareState::NotSetUp,
             };
-            $facts[$piece->id] = new HardwareFacts($state, $state->hasWorkingKey() ? $key : null, $keySeen);
+            $facts[$piece->id] = new HardwareDetails($state, $state->hasWorkingKey() ? $key : null, $keySeen);
         }
 
         return $facts;
@@ -636,10 +636,10 @@ final readonly class HardwareService
      * the same of the database ({@see offlineCondition()}).
      *
      * @param  IntegrationKey  $working  Its working key.
-     * @param  ?KeyHealthFacts  $seen  When that key was last seen; null where it never was.
+     * @param  ?KeyHealthDetails  $seen  When that key was last seen; null where it never was.
      * @param  CarbonImmutable  $now  The moment.
      */
-    private function isOffline(IntegrationKey $working, ?KeyHealthFacts $seen, CarbonImmutable $now): bool
+    private function isOffline(IntegrationKey $working, ?KeyHealthDetails $seen, CarbonImmutable $now): bool
     {
         if ($working->heartbeat_interval_seconds === null) {
             return false;
@@ -702,7 +702,7 @@ final readonly class HardwareService
      */
     private function isFull(Tool|Area $location): bool
     {
-        return Hardware::query()->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id)->whereNull('retired_at')->count() >= PlaceAnswers::MOST_HARDWARE;
+        return Hardware::query()->where($location instanceof Tool ? 'tool_id' : 'area_id', $location->id)->whereNull('retired_at')->count() >= PlaceResources::MOST_HARDWARE;
     }
 
     /**

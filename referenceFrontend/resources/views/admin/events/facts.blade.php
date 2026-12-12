@@ -12,7 +12,7 @@
     another course's facts are its own; `facts`, a class's course's facts or a general event's own; `private`;
     and `note`. The page draws the sections Who can attend (admin.events.whoCanAttend) and Registration and
     prices (admin.events.registrationAndPrices) itself, with what they share from
-    App\Support\Admin\Events\EventFactsDrawn.
+    App\Support\Admin\Events\EventDetailsDrawn.
 
     $form is the form's name, which its refusal names; $values the value of each field as the page is
     drawn, by its dotted name (empty for none chosen); $courses and $categories the lists the API gave, or
@@ -42,7 +42,7 @@
 @php
     $drawsPart = static fn (string $part): bool => in_array($part, $parts, true);
     $refused = $faults->form === $form && ($typedKept ?? true);
-    $now = \App\Support\Admin\Events\EventFactsDrawn::now(request(), $faults, $form, $typedKept ?? true, $values);
+    $now = \App\Support\Admin\Events\EventDetailsDrawn::now(request(), $faults, $form, $typedKept ?? true, $values);
     $ticked = $refused ? (is_array(old('categoryIds')) ? array_filter(old('categoryIds'), 'is_string') : []) : explode(' ', $values['categoryIds'] ?? '');
     $courseList = $courses instanceof ShownRefusal ? [] : $courses;
     $categoryList = $categories instanceof ShownRefusal ? [] : $categories;
@@ -63,7 +63,7 @@
     $noCourse = EventInput::NO_COURSE;
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
     $isClass = $class !== null;
-    $choice = \App\Support\Admin\Events\EventFactsDrawn::courseChoice($class, $classCourse, $keptCourse, $courseFixed, $courseKnown, $courseLeftLabel, $type, array_map('strval', array_keys($offeredCourses)));
+    $choice = \App\Support\Admin\Events\EventDetailsDrawn::courseChoice($class, $classCourse, $keptCourse, $courseFixed, $courseKnown, $courseLeftLabel, $type, array_map('strval', array_keys($offeredCourses)));
     $classCourseId = $choice['classCourseId'];
     $classPricesWhen = $choice['classPricesWhen'];
     $ownPricesWhen = $choice['ownPricesWhen'];

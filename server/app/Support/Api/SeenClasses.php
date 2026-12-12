@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The visibility classes of each person's fields that one request's caller sees, kept for that caller
- * while their answer is worked out and written ({@see AnswerWriter}): an answer that names one person many
+ * while their answer is worked out and written ({@see ResponseWriter}): an answer that names one person many
  * times, as a list of a person's own records does, asks the permission function once for that person, so
  * a page is written in a fixed number of statements. What an operation asked of a person a record mentions
  * before its answer is written ({@see PersonMentions}) is kept here too, so the answer does not ask it

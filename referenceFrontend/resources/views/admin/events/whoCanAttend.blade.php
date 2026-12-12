@@ -8,7 +8,7 @@
     It draws its fields alone: where it stands, and whether it is shown for the course chosen, is the
     caller's. admin/events/facts.blade.php draws it inside the course's facts or the general event's.
     $form is the form's name, $faults the page's faults, $now the value a field stands at and $fault a
-    field's fault (App\Support\Admin\Events\EventFactsDrawn), and $fromLabel, where not null, says under
+    field's fault (App\Support\Admin\Events\EventDetailsDrawn), and $fromLabel, where not null, says under
     the choice that one left unchosen is the event's it starts from.
 --}}
 @if ($courseFacts !== null)

@@ -14,7 +14,7 @@ use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
@@ -167,28 +167,28 @@ final class PermissionCatalogueTest extends TestCase
     {
         $facts = self::facts();
         $cases = [
-            'the facts\' meanings name members.person.list, which no operation declares' => new PermissionFacts(...[...self::factArguments(), 'meanings' => ['members.person.list' => 'List.']]),
-            'the tick Publish names permissions of two rows: events, people' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
-            'the tick Mine names members.person.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
-            'the second row of people names events.event.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
-            'events.event.publish is a verb a role can be given, on no tick of its row' => new PermissionFacts(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
-            'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionFacts(...[...self::factArguments(), 'columns' => ['members.person.create' => 'approve']]),
-            'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
-            'the second row of people names the resource events.event, which is of the group events' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
-            'the tick Nothing has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
-            'the second row profileFields of events has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
-            'the cell people.delete has a sentence and is not drawn' => new PermissionFacts(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
-            'the resource members.dateOfBirth of members.dateOfBirth.edit has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
-            'two ticks of the row people are named merge' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
-            'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
-            'the facts give the resource members.person a group, which its routes place in people' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
-            'the facts\' groups name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.plan' => 'memberships']]),
-            'the facts\' groups name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'plans', 'members.dateOfBirth' => 'people']]),
-            'the facts\' nouns name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'nouns' => ['members.plan' => 'plans']]),
-            'the facts\' second rows\' resources name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'members.plan'], 'permissions' => ['members.secondFactor.reset']]]]),
-            'the facts\' second rows name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'plans' => ['title' => 'Prices', 'resources' => [], 'permissions' => []]]]),
-            'the facts\' ticks name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'plans', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
-            'the tick Create is of the tag events, and names members.person.create, which is of the group people' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'the facts\' meanings name members.person.list, which no operation declares' => new PermissionDetails(...[...self::factArguments(), 'meanings' => ['members.person.list' => 'List.']]),
+            'the tick Publish names permissions of two rows: events, people' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
+            'the tick Mine names members.person.mine.view, which is built in' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
+            'the second row of people names events.event.mine.view, which is built in' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
+            'events.event.publish is a verb a role can be given, on no tick of its row' => new PermissionDetails(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
+            'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionDetails(...[...self::factArguments(), 'columns' => ['members.person.create' => 'approve']]),
+            'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
+            'the second row of people names the resource events.event, which is of the group events' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the tick Nothing has nothing under it' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
+            'the second row profileFields of events has nothing under it' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
+            'the cell people.delete has a sentence and is not drawn' => new PermissionDetails(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
+            'the resource members.dateOfBirth of members.dateOfBirth.edit has no group: no route names it by its path, and the facts give it none' => new PermissionDetails(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
+            'two ticks of the row people are named merge' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
+            'the facts give the resource members.person a group, which its routes place in people' => new PermissionDetails(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
+            'the facts\' groups name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.plan' => 'memberships']]),
+            'the facts\' groups name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'plans', 'members.dateOfBirth' => 'people']]),
+            'the facts\' nouns name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'nouns' => ['members.plan' => 'plans']]),
+            'the facts\' second rows\' resources name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'members.plan'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the facts\' second rows name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'plans' => ['title' => 'Prices', 'resources' => [], 'permissions' => []]]]),
+            'the facts\' ticks name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'plans', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'the tick Create is of the tag events, and names members.person.create, which is of the group people' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
         ];
         foreach ($cases as $problem => $broken) {
             $this->assertContains($problem, $this->problems($broken, self::operations()));
@@ -204,11 +204,11 @@ final class PermissionCatalogueTest extends TestCase
     /**
      * The problems a generation fails with.
      *
-     * @param  PermissionFacts  $facts  The facts.
+     * @param  PermissionDetails  $facts  The facts.
      * @param  list<OperationDeclaration>  $operations  The operations.
      * @return list<string>
      */
-    private function problems(PermissionFacts $facts, array $operations): array
+    private function problems(PermissionDetails $facts, array $operations): array
     {
         try {
             (new PermissionCatalogue(self::frame(), $facts))->catalogues($operations);
@@ -282,9 +282,9 @@ final class PermissionCatalogueTest extends TestCase
     /**
      * The samples' facts.
      */
-    private static function facts(): PermissionFacts
+    private static function facts(): PermissionDetails
     {
-        return new PermissionFacts(...self::factArguments());
+        return new PermissionDetails(...self::factArguments());
     }
 
     /**

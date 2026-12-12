@@ -26,7 +26,6 @@ use App\Http\Controllers\Api\Purchases\SetPurchaseDiscountCode;
 use App\Http\Controllers\Api\Purchases\SetPurchaseDonation;
 use App\Http\Controllers\Api\Purchases\SignPurchaseAgreement;
 use App\Http\Controllers\Api\Purchases\StartPurchaseCheckout;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -35,6 +34,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Purchases\PurchaseTypes;
 use Illuminate\Support\Facades\Route;
 
@@ -123,6 +123,6 @@ Route::post('/purchases/{purchaseId}/checkouts', [StartPurchaseCheckout::class, 
     KeepIdempotency::class,
     // A repeat sent without a key would begin a second checkout of the same purchase (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

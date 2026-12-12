@@ -323,7 +323,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_a_refusal_of_the_start_is_drawn_in_the_servers_words_with_what_was_typed_kept(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)])]);
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('malformed', 'Check the email address.', ['email' => 'Enter an email address.']));
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('invalidArgument', 'Check the email address.', ['email' => 'Enter an email address.']));
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'not an address'])->assertRedirect('/donate');
         $html = (string) $this->get('/donate')->getContent();

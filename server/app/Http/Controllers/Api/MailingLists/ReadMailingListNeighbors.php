@@ -11,7 +11,7 @@ use App\Http\Requests\MailingLists\ReadMailingListNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -36,13 +36,13 @@ use App\Support\Refusal;
 final readonly class ReadMailingListNeighbors
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
+     * @param  MailingListRepository  $lists  The lists.
      * @param  Authorizer  $permissions  The words a caller is refused the permission to view the lists in.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private MailingListBook $lists,
+        private MailingListRepository $lists,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,

@@ -11,9 +11,9 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Events\EarlyStarts;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -153,12 +153,12 @@ final readonly class TimeEntries
      * @param  ActedBy  $by  Who corrects them: a person, or an integration key.
      * @return EventTimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person
      *                                who does not teach the class and has no entry at the meeting;
-     *                                `eventCanceled`; `malformed` for a stop that is not after its start.
+     *                                `eventCanceled`; `invalidArgument` for a stop that is not after its start.
      */
     public function correct(EventMeeting $meeting, Person $person, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, string $reason, ActedBy $by): EventTimeEntry|Refusal
     {
         if ($startedAt !== null && $stoppedAt !== null && $stoppedAt <= $startedAt) {
-            return StandardRefusals::malformed(['stoppedAt' => 'The end must be after the start.']);
+            return StandardRefusals::invalidArgument(['stoppedAt' => 'The end must be after the start.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($meeting, $person, $startedAt, $stoppedAt, $reason, $by): EventTimeEntry|Refusal {
@@ -172,7 +172,7 @@ final readonly class TimeEntries
                 return StandardRefusals::notFound();
             }
             if ($event->canceled_at !== null) {
-                return EventBook::canceled();
+                return EventRepository::canceled();
             }
             $entry ??= new EventTimeEntry(['meeting_id' => $meeting->id, 'person_id' => $person->id]);
             $entry->started_at = $startedAt === null ? null : CarbonImmutable::instance($startedAt);
@@ -249,7 +249,7 @@ final readonly class TimeEntries
             return new Refusal(RefusalCode::NotTeachingTime, 'This class isn\'t timed, so there is nothing to '.$verb.'.', 'The class is not paid by the hours taught, so no time is taken.');
         }
         if ($event->canceled_at !== null) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
             return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be '.($verb === 'start' ? 'started' : 'ended').'. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');

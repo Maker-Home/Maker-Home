@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Items;
 
 use App\Http\Requests\Items\CreateItemRequest;
 use App\Http\Resources\Items\Item;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,11 +21,11 @@ final readonly class CreateItem
 {
     /**
      * @param  Items  $items  The items.
-     * @param  ItemAnswers  $answers  The answer.
+     * @param  ItemResources  $answers  The answer.
      */
     public function __construct(
         private Items $items,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
     ) {}
 
     /**

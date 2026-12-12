@@ -12,14 +12,14 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventMessageNotices;
+use App\Services\Events\EventRepository;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\Destinations;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageTransports;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +53,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         $account = $this->tieChat($person);
         $entry = $this->app->make(NotificationCatalogue::class)->find(EventMessageNotices::KEY);
         $this->assertNotNull($entry);
-        $chosen = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(NotificationPreferenceBook::class)->change($person, $entry, [Channel::ChatDirectMessage, Channel::Email])));
+        $chosen = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(NotificationPreferenceRepository::class)->change($person, $entry, [Channel::ChatDirectMessage, Channel::Email])));
         $this->assertNotInstanceOf(Refusal::class, $chosen);
         [, $as] = $this->signedIn(person: $teacher);
 
@@ -90,7 +90,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         $event = $this->eventWithAgeLines([], $this->at(10));
         $this->registered($event);
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'The room flooded.'));
 
         $this->message($event, $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
@@ -113,7 +113,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         };
 
         $agree($event, $teacher, true, 'The instructor of a live class');
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($canceled, 'The kiln room is closed.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The kiln room is closed.'));
         $agree($canceled, $other, false, 'A canceled class');
         $meetings = $this->meetings($event);
         $this->travelTo($this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at));

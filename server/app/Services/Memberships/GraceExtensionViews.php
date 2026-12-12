@@ -8,7 +8,7 @@ use App\Models\Memberships\GraceExtension;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Memberships\GraceExtensionView;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 
 /**
  * The extensions of grace in force for a page of memberships, with who made each (docs/design.md PAY-26):
@@ -28,9 +28,9 @@ final readonly class GraceExtensionViews
 
     /**
      * The extension in force on a day for each of some memberships, as their facts decide it
-     * ({@see MembershipFacts::extensionInForceOn()}).
+     * ({@see MembershipDetails::extensionInForceOn()}).
      *
-     * @param  array<int, MembershipFacts>  $facts  The memberships' facts, by their row keys.
+     * @param  array<int, MembershipDetails>  $facts  The memberships' facts, by their row keys.
      * @param  string  $day  The day, `Y-m-d`.
      * @return array<int, GraceExtensionView> By the membership's row key; one with none in force is left out.
      */

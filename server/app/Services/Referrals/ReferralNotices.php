@@ -45,12 +45,12 @@ final readonly class ReferralNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  SettingsReader  $settings  Whether it is enabled, the organization's name and the frontend's address.
-     * @param  ReferralStanding  $standing  The reward the referral gave.
+     * @param  ReferralStatusService  $standing  The reward the referral gave.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
-        private ReferralStanding $standing,
+        private ReferralStatusService $standing,
     ) {}
 
     /**

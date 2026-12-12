@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Feedback;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Feedback\SendFeedbackReportRequest;
 use App\Http\Resources\Feedback\FeedbackReport;
-use App\Services\Feedback\FeedbackReportAnswers;
+use App\Services\Feedback\FeedbackReportResources;
 use App\Services\Feedback\FeedbackReports;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -28,19 +28,19 @@ final readonly class SendFeedbackReport
     /**
      * @param  PersonRepository  $people  The person who sends it.
      * @param  FeedbackReports  $reports  Stores it.
-     * @param  FeedbackReportAnswers  $answers  The answer.
+     * @param  FeedbackReportResources  $answers  The answer.
      */
     public function __construct(
         private PersonRepository $people,
         private FeedbackReports $reports,
-        private FeedbackReportAnswers $answers,
+        private FeedbackReportResources $answers,
     ) {}
 
     /**
      * Store it.
      *
      * @param  SendFeedbackReportRequest  $request  The report and its files.
-     * @return FeedbackReport|Refusal A refusal with code `malformed` naming the field of the report at fault;
+     * @return FeedbackReport|Refusal A refusal with code `invalidArgument` naming the field of the report at fault;
      *                                `reportVersionUnsupported` for a report of another version of the
      *                                protocol; `attachmentTooLarge` or `attachmentRefused`, naming
      *                                `screenshot` or `video`, for a file too large or of a type a report does

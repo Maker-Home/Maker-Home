@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * will send. The code is for the client the frontend's key names, so no client is sent.
  */
 #[Describes('One of the return addresses the key\'s client registered, exactly as registered. The exchange at the token address names it again.', field: 'redirectUri')]
-#[Describes('The PKCE challenge: the SHA-256 digest of the verifier the exchange will send, base64url-encoded with no padding. A value that is not such a digest is refused as malformed, naming this field.', field: 'codeChallenge')]
+#[Describes('The PKCE challenge: the SHA-256 digest of the verifier the exchange will send, base64url-encoded with no padding. A value that is not such a digest is refused as invalidArgument, naming this field.', field: 'codeChallenge')]
 #[Example(['redirectUri' => 'https://frontend.example.org/signIn/return', 'codeChallenge' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'])]
 final class IssueSignInCodeRequest extends ApiRequest
 {

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Violations\ViolationThreshold;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
-use App\Support\Tasks\ViolationReviewFacts;
+use App\Support\Tasks\ViolationReviewDetails;
 
 /**
  * What a task of Violations to review is about (docs/design.md VIO-5): the person's points now, the threshold
@@ -31,9 +31,9 @@ final readonly class TaskViolationReview
     /**
      * The answer for what the task list found.
      *
-     * @param  ViolationReviewFacts  $facts  The facts.
+     * @param  ViolationReviewDetails  $facts  The facts.
      */
-    public static function of(ViolationReviewFacts $facts): self
+    public static function of(ViolationReviewDetails $facts): self
     {
         return new self($facts->points, $facts->threshold, Reference::byId($facts->typeId, $facts->typeName), $facts->occurredAt);
     }

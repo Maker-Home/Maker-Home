@@ -68,7 +68,7 @@ final class ReadItemUnitNeighborsTest extends ItemsTestCase
         $this->assertSame($none->json('error'), $this->neighborsOf($item->public_id, $foreign->public_id, $as)->assertStatus(404)->json('error'), 'A unit of another item is answered as an id that names nothing.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
             $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units/'.$unit->public_id."/neighbors?{$field}={$value}", headers: $as)
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

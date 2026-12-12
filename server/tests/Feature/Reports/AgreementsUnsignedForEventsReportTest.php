@@ -10,8 +10,8 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
-use App\Services\Events\EventBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Documents\DocumentChange;
@@ -81,11 +81,11 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $nonmember = $this->unsignedPerson('Nonmember Example');
         $this->registered($asking, $member);
         $this->registered($asking, $nonmember);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->placeAgreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($this->placeAgreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
 
         $this->assertSame([$member->public_id], array_column($this->rowsOf($this->runReport([], $this->viewer()), [$member, $nonmember]), 'personId'), 'An agreement for members gives a row for a member alone.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
-        $this->app->make(DocumentBook::class)->change($this->placeAgreement, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($this->placeAgreement, new DocumentChange(true, null), null);
     }
 
     public function test_a_class_asking_its_area_s_agreement_and_its_course_s_document_gives_a_row_for_each_still_to_sign(): void
@@ -131,7 +131,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $canceledEvent = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $ofCanceled = $this->unsignedPerson('Canceled Event Example');
         $this->registered($canceledEvent, $ofCanceled);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceledEvent, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceledEvent, 'The room is closed.'));
         [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView]);
         $unpaid = $this->unsignedPerson('Unpaid Example');
         $this->assertNull($this->registrations->byAdmin($this->roomyEvent(2500), $unpaid, $admin, false)->confirmed_at);
@@ -196,7 +196,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
      */
     private function roomyEvent(int $price = 0): Event
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $input = new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money($price), $this->money($price), null, null)],
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked'],

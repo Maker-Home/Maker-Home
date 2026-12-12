@@ -10,7 +10,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
 use App\Models\Tools\Tool;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One tool that a registration for an event opens, with whether it waits for an instructor
- * (docs/design.md EVT-34). A tool is named once on each. Written only through {@see EventBook}.
+ * (docs/design.md EVT-34). A tool is named once on each. Written only through {@see EventRepository}.
  *
  * @property int $id
  * @property string $public_id

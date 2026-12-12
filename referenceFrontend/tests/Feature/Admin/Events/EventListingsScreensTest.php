@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Events\ListingWords;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -347,7 +347,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
         $form = $this->get(self::PAGE.'/listings/'.self::CALENDAR.'/posting')->assertOk();
         $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::LISTINGS))->assertOk()->getContent();
         $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ''])->assertRedirect(self::PAGE);
 
@@ -400,7 +400,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $drawn = [self::CHANNEL => ['class' => '1', 'generalEvent' => '0'], self::CALENDAR => ['class' => '0', 'generalEvent' => '1'], self::BOARD => ['class' => '1', 'generalEvent' => '1']];
         $tags = [self::CHANNEL => '"r00000000000000000000000000000001"', self::CALENDAR => '"r00000000000000000000000000000002"', self::BOARD => '"r00000000000000000000000000000003"'];
         $this->call('PUT', '/admin/events/postingDefaults', ['etag' => $tags, 'drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '1'], self::CALENDAR => ['generalEvent' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/events'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/events');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/events');
 
         $this->assertStringContainsString('href="http://localhost/admin/events/postingDefaults" data-mh-modal data-mh-target="listResults" data-testid="postingDefaults">'.ListingWords::DEFAULTS.'</a>', $list);
         $form->assertSee(ListingWords::DEFAULTS_LINE)->assertSeeInOrder(['Sample channel', ListingWords::CLASSES, ListingWords::GENERAL_EVENTS, 'Sample calendar', 'Sample board']);

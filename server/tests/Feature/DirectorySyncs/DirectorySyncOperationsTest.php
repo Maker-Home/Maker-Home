@@ -219,7 +219,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertNull($seen[$places[0]]);
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->json('items'), 'A filter by a plugin of none keeps nothing.');
-        $this->callOperation('GET', '/api/v1/chatChannels?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/chatChannels?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/chatChannels', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->fake->down = true;
         $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$chat->id->value, headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
@@ -245,7 +245,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertArrayNotHasKey($poster->id->value, $listed);
         $this->assertArrayNotHasKey($off->id->value, $listed);
 
-        $this->callOperation('GET', '/api/v1/directorySyncTransports?cursor=notACursor', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/directorySyncTransports?cursor=notACursor', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/directorySyncTransports', headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
             ->assertJsonPath('error.permission', 'messages.directorySync.view');
     }

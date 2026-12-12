@@ -319,7 +319,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $smaller->public_id, 'takesEffect' => $way, 'effectiveOn' => $today]), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $yearly->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today]), $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $yearly->public_id, 'takesEffect' => 'later', 'effectiveOn' => $today]), $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
 
         $this->assertSame($ledger, $this->ledgerCounts(), 'Nothing moves on the ledger.');
@@ -351,9 +351,9 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             ->assertJsonPath('price.lines.0.total.amount', -$credit)->assertJsonPath('price.lines.1.total.amount', $charge)->assertJsonPath('price.total.amount', $due)
             ->assertJsonPath('renewalPrice.amount', 1500);
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $smaller->public_id, 'effectiveOn' => $renewalDay]), $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['takesEffect']]]);
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $today]), $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['effectiveOn']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['effectiveOn']]]);
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $renewalDay]), $admin);
 
         $made->assertStatus(202)->assertJsonPath('state', 'scheduled')->assertJsonPath('effectiveOn', $renewalDay)->assertJsonPath('chargeId', null)->assertJsonPath('invoiceId', null);
@@ -505,7 +505,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
                 $items = array_map(fn (DueItem $item): DueItem => $item->type !== InvoiceLineType::PlanChangeCharge || $item->forId === $this->membershipId ? $item
                     : new DueItem($item->type, $item->forId, $item->words, new Money($item->amount->amount + 100, $item->amount->currency), $item->term, $item->taxClassKey, $item->givesBackTaxes, $item->givesBackClassKey, $item->givesBackLineId, $item->classOfType), $request->items);
 
-                return $this->inner->quote(new PriceRequest($items, $request->onDay, $request->payerPersonId, $request->code, $request->order));
+                return $this->inner->quote(new PriceRequest($items, $request->date, $request->payerPersonId, $request->code, $request->order));
             }
         });
         $this->app->forgetInstance(MembershipPlanChanges::class);
@@ -530,7 +530,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $smaller = $this->planOf(PlanTerm::Monthly, 1500);
         $body = ['planId' => $smaller->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => MembershipTermDays::after($last, 1)];
 
-        $this->callOperationFromRead('POST', $this->changes($membership), $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->callOperationFromRead('POST', $this->changes($membership), $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->callOperationFromRead('POST', $this->changes($membership), [...$body, 'expectedTotal' => ['amount' => 100, 'currency' => self::CURRENCY]], $admin)
             ->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 0);
         $this->callOperationFromRead('POST', $this->changes($membership), ['planId' => $smaller->public_id, 'takesEffect' => 'now', 'effectiveOn' => $today, 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY], 'expectedTotal' => ['amount' => 1, 'currency' => self::CURRENCY]], $admin)
@@ -699,7 +699,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $onIt = $this->app->make(MembershipPlans::class)->now($membership);
         $hidden = $this->hiddenPlan();
 
-        $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $onIt->public_id], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['planId']]]);
+        $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $onIt->public_id], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['planId']]]);
         $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $hidden->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $hidden->public_id, 'note' => 'More, please.'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['note']]]);

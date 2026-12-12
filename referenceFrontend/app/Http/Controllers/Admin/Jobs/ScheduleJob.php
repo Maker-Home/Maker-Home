@@ -12,7 +12,7 @@ use App\ApiClient\Schedule;
 use App\ApiClient\ScheduleJobRequest;
 use App\Contracts\ProvenAction;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -35,7 +35,7 @@ final readonly class ScheduleJob implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  OrganizationTime  $time  The zone a time to run is typed in.
      * @param  ClockInterface  $clock  Now, for running it now.
@@ -43,7 +43,7 @@ final readonly class ScheduleJob implements ProvenAction
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private ClockInterface $clock,
@@ -105,7 +105,7 @@ final readonly class ScheduleJob implements ProvenAction
     {
         $schedule = Schedule::tryFrom(is_string($data['schedule'] ?? null) ? $data['schedule'] : '');
         if ($schedule === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled. Choose when the job runs.', ['schedule' => 'Choose when the job runs.']);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was scheduled. Choose when the job runs.', ['schedule' => 'Choose when the job runs.']);
         }
         $runAt = is_string($data['runAt'] ?? null) ? new \DateTimeImmutable($data['runAt']) : null;
         $parameters = is_array($data['parameters'] ?? null) ? $data['parameters'] : [];

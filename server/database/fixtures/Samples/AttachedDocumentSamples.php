@@ -18,7 +18,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\CertificationDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentWriting;
@@ -65,7 +65,7 @@ final readonly class AttachedDocumentSamples
 
     /**
      * @param  CertificationDocuments  $fromCertification  Makes a document from a certification, as its steward does.
-     * @param  DocumentBook  $documents  Makes the handout.
+     * @param  DocumentRepository  $documents  Makes the handout.
      * @param  AttachedDocuments  $attached  What each record carries already, and the course's list.
      * @param  Certifications  $certifications  The certification, by its name.
      * @param  Courses  $courses  The course that carries the handout.
@@ -77,7 +77,7 @@ final readonly class AttachedDocumentSamples
      */
     public function __construct(
         private CertificationDocuments $fromCertification,
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private AttachedDocuments $attached,
         private Certifications $certifications,
         private Courses $courses,

@@ -133,7 +133,7 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_password_set_or_refused_is_kept_nowhere_and_never_put_back(): void
     {
         $api = $this->scripted()
-            ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 400, A::refusal('malformed', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']))
+            ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 400, A::refusal('invalidArgument', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']))
             ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 200, ['state' => 'signedIn']);
         $this->withAResetLinkOpen();
 

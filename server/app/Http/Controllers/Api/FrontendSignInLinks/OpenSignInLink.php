@@ -9,7 +9,7 @@ use App\Http\Requests\FrontendSignInLinks\OpenSignInLinkRequest;
 use App\Http\Resources\FrontendSignInLinks\OpenedSignInLink;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Refusal;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\LinkOpened;
 
 /**
@@ -53,6 +53,6 @@ final readonly class OpenSignInLink
         }
         $facts = $this->flows->openedFacts($request, $opened->type);
 
-        return $facts instanceof LinkFacts ? OpenedSignInLink::of($facts, $opened->openingId) : $facts;
+        return $facts instanceof LinkDetails ? OpenedSignInLink::of($facts, $opened->openingId) : $facts;
     }
 }

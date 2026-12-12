@@ -144,7 +144,7 @@ final class FormInput
      * @param  Request  $request  The form.
      * @param  string  $field  The field's name, as the operation names it, which a refusal marks.
      * @param  string  $sentence  What the refusal says, for the person: what the field holds.
-     * @return int|ShownRefusal|null Null for an empty field; `malformed`, marking the field, for one that
+     * @return int|ShownRefusal|null Null for an empty field; `invalidArgument`, marking the field, for one that
      *                               is not a whole number.
      */
     public static function wholeNumber(Request $request, string $field, string $sentence): int|ShownRefusal|null
@@ -156,7 +156,7 @@ final class FormInput
 
         return preg_match('/^[0-9]{1,18}$/', $value) === 1
             ? (int) $value
-            : new ShownRefusal(RefusalCode::Malformed->value, $sentence, [$field => 'Give a whole number, or leave it empty.']);
+            : new ShownRefusal(RefusalCode::InvalidArgument->value, $sentence, [$field => 'Give a whole number, or leave it empty.']);
     }
 
     /**

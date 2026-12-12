@@ -44,7 +44,7 @@ final class SignOutFrontendBrowserTest extends FrontendSignInTestCase
 
         $refused = $this->callOperation('POST', self::SIGN_OUTS, ['everywhere' => true], $this->through($signedIn['handle']));
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNull($this->stored($signedIn['session'])->ended_at);
     }
 }

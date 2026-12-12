@@ -10,9 +10,9 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
  * drew: on to the new type's page; a refusal, a name taken already among them, goes back to the new type's page
  * in the API's words, with what was typed. A person who may not make types is refused before anything is sent.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateViolationType
 {
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Kit\Repeater;
 use App\Support\SignIn\TokenGrant;
@@ -158,7 +158,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
 
         $this->call('POST', self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood and glue', 'method' => 'credit'], [], [
             'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT)]],
-        ], InPlace::fromModal(self::card()))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        ], InPlace::fromModal(self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
 
         $call = $this->api->callsTo('POST', self::theirs())[0];
         $this->assertSame(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'credit', 'receiptsBase64' => [base64_encode(self::RECEIPT)], 'eventId' => A::id(self::CLASS_WORD)], $call['body'], 'The form names the class it was opened from.');
@@ -231,7 +231,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/reimbursementRequests/'.A::id('waits'), 200, $this->request('waits', ['state' => 'withdrawn']));
 
         $this->call('DELETE', self::card('/reimbursements/'.A::id('waits')), ['etag' => '"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"'], [], [], InPlace::pressed(ShowTeachingCard::REIMBURSEMENTS, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
 
         $this->assertSame('"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"', $this->api->callsTo('DELETE', '/api/v1/reimbursementRequests/'.A::id('waits'))[0]['headers']['If-Match'] ?? null);
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());

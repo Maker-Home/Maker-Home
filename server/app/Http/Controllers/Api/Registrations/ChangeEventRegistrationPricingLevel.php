@@ -21,10 +21,10 @@ use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\PaymentsReader;
 use App\Services\Registrations\PricingLevelChangeRules;
 use App\Services\Registrations\PricingLevelChanges;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\ActedBy;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
@@ -64,7 +64,7 @@ final readonly class ChangeEventRegistrationPricingLevel
 
     /**
      * @param  PricingLevelChanges  $changes  Changes it.
-     * @param  RegistrationAnswers  $answers  The registration as it stands, and whether the caller changes it as an admin or an instructor.
+     * @param  RegistrationResources  $answers  The registration as it stands, and whether the caller changes it as an admin or an instructor.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
      * @param  PricingLevelChangeRules  $rules  Who pays the registration.
      * @param  RegistrationReader  $reader  The registration's lines.
@@ -75,7 +75,7 @@ final readonly class ChangeEventRegistrationPricingLevel
      */
     public function __construct(
         private PricingLevelChanges $changes,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private ActedByCaller $actors,
         private PricingLevelChangeRules $rules,
         private RegistrationReader $reader,
@@ -96,7 +96,7 @@ final readonly class ChangeEventRegistrationPricingLevel
      *                                                it; `pricingLevelChangeClosed` for a person after the
      *                                                time; `attendanceSubmitted` for an admin or an
      *                                                instructor once attendance is submitted;
-     *                                                `unknownReference` for a level not offered; `malformed`
+     *                                                `unknownReference` for a level not offered; `invalidArgument`
      *                                                for the level it holds; `pricingLevelSoldOut`;
      *                                                `paymentUnderWay`; `priceChanged` where what the
      *                                                saved method would be charged is not expectedTotal;
@@ -121,7 +121,7 @@ final readonly class ChangeEventRegistrationPricingLevel
         if ($mayCharge !== null) {
             return $mayCharge;
         }
-        $changed = $this->changes->change($eventRegistrationId, $request->pricingLevelId(), $by, $byStaff, $by->person, AddressFacts::of($request)->callerAddress(), $expected);
+        $changed = $this->changes->change($eventRegistrationId, $request->pricingLevelId(), $by, $byStaff, $by->person, AddressDetails::of($request)->callerAddress(), $expected);
         if ($changed instanceof Refusal) {
             return $changed;
         }

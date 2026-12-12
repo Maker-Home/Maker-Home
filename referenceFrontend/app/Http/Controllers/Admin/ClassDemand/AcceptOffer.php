@@ -15,11 +15,11 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Events\EventInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * ({@see EventInput::DOUBLE_BOOKING}), as the admin's event form does. The browser then lands on the
  * draft class that was made. A refusal goes back where it was sent from, in the server's words.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class AcceptOffer
 {
     /** The choice of the start that says it is typed. */
@@ -116,7 +116,7 @@ final readonly class AcceptOffer
             $faults = [...$faults, ...$areas->fields];
         }
         if ($faults !== [] || ! $starts instanceof \DateTimeImmutable || $ends instanceof ShownRefusal || $areas instanceof ShownRefusal) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: the start is missing or a moment is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: the start is missing or a moment is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return new AcceptTeachingOfferRequest(

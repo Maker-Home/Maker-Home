@@ -105,7 +105,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $path, [...$body, 'amount' => ['amount' => 100, 'currency' => 'EUR']], [...$as, ...$this->key()])->assertJsonPath('error.code', 'currencyRefused');
         $this->callOperationFromRead('POST', $path, [...$body, 'givenBackOn' => $this->ledgerRows->day(1)], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenBackOn']]]);
-        $this->callOperationFromRead('POST', $path, [...$body, 'lines' => []], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, [...$body, 'lines' => []], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 

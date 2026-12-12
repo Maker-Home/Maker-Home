@@ -16,7 +16,7 @@ use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Testing\TestResponse;
@@ -91,7 +91,7 @@ abstract class CertificationsTestCase extends AreasTestCase
     protected function limited(HoldingLimitType $type, string $recordId, ?array $permissions = null, bool $seesPeople = true): array
     {
         $signedIn = $this->callers->admin();
-        $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::Certifications]), new HoldingLimit($type, $recordId));
+        $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::Certifications]), new GrantLimit($type, $recordId));
         if ($seesPeople) {
             $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView, Permission::MembersPersonListView]);
         }

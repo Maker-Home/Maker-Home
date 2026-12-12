@@ -15,7 +15,7 @@ use App\Enums\RefusalType;
 enum RefusalCode: string
 {
     /** The request does not match this specification. fields names what is at fault. */
-    case Malformed = 'malformed';
+    case InvalidArgument = 'invalidArgument';
 
     /** No credential was sent, or it is unknown, ended or run out. */
     case NoCredential = 'noCredential';
@@ -1147,7 +1147,7 @@ enum RefusalCode: string
     public function type(): RefusalType
     {
         return match ($this) {
-            self::Malformed => RefusalType::Malformed,
+            self::InvalidArgument => RefusalType::InvalidArgument,
             self::NoCredential => RefusalType::NoCredential,
             self::PermissionMissing,
             self::ScopeExcludes,
@@ -1304,7 +1304,7 @@ enum RefusalCode: string
             // The recovery part.
             self::CaseNotOpen => RefusalType::Conflict,
             // The API layer.
-            self::IdempotencyKeyNeeded => RefusalType::Malformed,
+            self::IdempotencyKeyNeeded => RefusalType::InvalidArgument,
             self::IfMatchNeeded => RefusalType::PreconditionRequired,
             self::ChangedSinceRead => RefusalType::PreconditionFailed,
             // The incoming webhooks part.
@@ -1451,7 +1451,7 @@ enum RefusalCode: string
             // The referrals part.
             self::ReferralsOff => RefusalType::Rule,
             // The feedback part.
-            self::ReportVersionUnsupported => RefusalType::Malformed,
+            self::ReportVersionUnsupported => RefusalType::InvalidArgument,
             self::AttachmentTooLarge => RefusalType::TooLarge,
             self::AttachmentRefused => RefusalType::Rule,
             self::ReportClosed => RefusalType::Conflict,

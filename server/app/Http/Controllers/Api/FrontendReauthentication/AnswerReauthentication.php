@@ -26,7 +26,7 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * counted before it is checked and stays counted when the call is refused, so the operation keeps its
  * own transactions. A reauthentication given by password gives the browser's session a new handle, which the
  * answer carries; one given with a second factor keeps it, and a second press of the same answer within
- * seconds is answered as the first, checking nothing again. A wrong answer is `malformed` naming
+ * seconds is answered as the first, checking nothing again. A wrong answer is `invalidArgument` naming
  * `answer`, in the words of the way it came, since the person chose the way and naming it tells nobody
  * anything, or `passwordInUse` for the password in use.
  * Every rule of it is {@see Reauthenticating}'s.
@@ -51,7 +51,7 @@ final readonly class AnswerReauthentication
      *
      * @param  AnswerReauthenticationRequest  $request  The way, the answer and the password in use.
      * @param  AskedReauthentication  $reauthenticationId  The reauthentication the path named, which the caller's session asked for.
-     * @return RefusalResponse|Refusal|null Null once it is given; otherwise a refusal with code `malformed`
+     * @return RefusalResponse|Refusal|null Null once it is given; otherwise a refusal with code `invalidArgument`
      *                                      for a wrong answer, `overLimit` while guesses are held,
      *                                      `passwordTooShort` for a right password shorter than the
      *                                      account now asks, `secondFactorNeeded` for a password from a

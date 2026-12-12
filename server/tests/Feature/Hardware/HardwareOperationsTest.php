@@ -186,16 +186,16 @@ final class HardwareOperationsTest extends HardwareTestCase
         }
         $this->assertSame([$retired['id']], array_values(array_intersect($ids('retired=true'), $mine)), 'A retired piece is asked by the filter of the retired.');
         $this->assertNotContains($retired['id'], $ids(''), 'And left out where it is not.');
-        $this->callOperation('GET', '/api/v1/hardware?state=retired', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/hardware?state=retired', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $both = array_values(array_intersect($ids('state=online,offline'), $mine));
         sort($both);
         $expected = [$online['id'], $offline['id']];
         sort($expected);
         $this->assertSame($expected, $both, 'Several states are taken with a comma between.');
         $this->assertContains($online['id'], $ids('type=reader'));
-        $this->callOperation('GET', '/api/v1/hardware?state=gone', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/hardware?state=online,', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/hardware?quiet=true', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/hardware?state=gone', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/hardware?state=online,', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/hardware?quiet=true', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_revoking_its_key_stops_it_at_once_and_setting_up_again_brings_it_back(): void
@@ -236,13 +236,13 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Laser 3');
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Laser 3'], $admin['headers'])->assertStatus(200);
-        $this->callOperationFromRead('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['name' => '   '], $admin['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', $path, ['type' => 'reader'], $admin['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', $path, [], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'lamp'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'place' => 'x'], $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 4', 'type' => 'reader', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(1, $this->hardwareEntries($reader['id'], 'updated'), 'The name, once.');
     }

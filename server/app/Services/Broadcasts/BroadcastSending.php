@@ -12,7 +12,7 @@ use App\Jobs\Broadcasts\SendBroadcastMessage;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\TextHours;
 use App\Support\Broadcasts\BroadcastRecipient;
@@ -67,7 +67,7 @@ final readonly class BroadcastSending
 
     /**
      * @param  NamedLock  $locks  The run's lock.
-     * @param  BroadcastBook  $broadcasts  The sends due and under way.
+     * @param  BroadcastRepository  $broadcasts  The sends due and under way.
      * @param  BroadcastAudience  $audience  Who a send goes to.
      * @param  BroadcastRecipients  $recipients  A send's recipients.
      * @param  BroadcastResults  $results  Whether a send's messages still wait.
@@ -78,11 +78,11 @@ final readonly class BroadcastSending
      * @param  ConnectionResolverInterface  $connections  The transaction a message and its job are written in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
-     * @param  AnnouncementBook  $announcements  Stops the send of an announcement that has ended.
+     * @param  AnnouncementRepository  $announcements  Stops the send of an announcement that has ended.
      */
     public function __construct(
         private NamedLock $locks,
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private BroadcastAudience $audience,
         private BroadcastRecipients $recipients,
         private BroadcastResults $results,
@@ -93,7 +93,7 @@ final readonly class BroadcastSending
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private AnnouncementBook $announcements,
+        private AnnouncementRepository $announcements,
     ) {}
 
     /**

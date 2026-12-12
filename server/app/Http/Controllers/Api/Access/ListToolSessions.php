@@ -12,8 +12,8 @@ use App\Http\Requests\Access\ListToolSessionsRequest;
 use App\Http\Resources\Access\ToolSessionList;
 use App\Models\People\Person;
 use App\Services\Access\AccessRecords;
-use App\Services\Access\ToolSessionAnswers;
 use App\Services\Access\ToolSessionFilters;
+use App\Services\Access\ToolSessionResources;
 use App\Services\Access\ToolSessions;
 use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
@@ -38,7 +38,7 @@ final readonly class ListToolSessions
 {
     /**
      * @param  ToolSessions  $sessions  The sessions.
-     * @param  ToolSessionAnswers  $answers  Their answers.
+     * @param  ToolSessionResources  $answers  Their answers.
      * @param  AccessRecords  $records  What the caller's limits reach.
      * @param  PersonRepository  $people  A person a filter names.
      * @param  Authorizer  $permissions  Whether the caller may view tools anywhere.
@@ -49,7 +49,7 @@ final readonly class ListToolSessions
      */
     public function __construct(
         private ToolSessions $sessions,
-        private ToolSessionAnswers $answers,
+        private ToolSessionResources $answers,
         private AccessRecords $records,
         private PersonRepository $people,
         private Authorizer $permissions,
@@ -66,7 +66,7 @@ final readonly class ListToolSessions
      * @return ToolSessionList|Refusal A refusal with code `permissionMissing` for a filter on a tool from a
      *                                 caller who may view no tool, naming `access.tool.view`, `secondFactorNeeded`
      *                                 where only their roles would let them and those powers are not
-     *                                 live, or `malformed` for a cursor this list did not give.
+     *                                 live, or `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListToolSessionsRequest $request): ToolSessionList|Refusal
     {

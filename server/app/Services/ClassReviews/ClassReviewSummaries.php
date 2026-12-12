@@ -31,12 +31,12 @@ use App\Support\ClassReviews\ClassReviewSettings;
 final readonly class ClassReviewSummaries
 {
     /**
-     * @param  ClassReviewAnswers  $answers  Each class named with its first meeting.
+     * @param  ClassReviewResources  $answers  Each class named with its first meeting.
      * @param  SettingsReader  $settings  The fewest answered reviews a class needs.
      * @param  ClassReviewPictures  $pictures  The pictures of the reviews.
      */
     public function __construct(
-        private ClassReviewAnswers $answers,
+        private ClassReviewResources $answers,
         private SettingsReader $settings,
         private ClassReviewPictures $pictures,
     ) {}

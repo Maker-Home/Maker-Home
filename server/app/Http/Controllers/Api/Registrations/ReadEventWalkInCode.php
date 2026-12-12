@@ -8,9 +8,9 @@ use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
 use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
 use App\Models\Registrations\EventWalkInCode;
-use App\Services\Registrations\EventWalkInCodeAnswers;
+use App\Services\Registrations\EventWalkInCodeResources;
 use App\Services\Registrations\EventWalkInCodes;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -31,12 +31,12 @@ final readonly class ReadEventWalkInCode
 {
     /**
      * @param  EventWalkInCodes  $codes  The secret's check.
-     * @param  EventWalkInCodeAnswers  $answers  The answer.
+     * @param  EventWalkInCodeResources  $answers  The answer.
      * @param  PersonRepository  $people  The caller signed in.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeAnswers $answers,
+        private EventWalkInCodeResources $answers,
         private PersonRepository $people,
     ) {}
 
@@ -49,7 +49,7 @@ final readonly class ReadEventWalkInCode
      */
     public function __invoke(ReadEventWalkInCodeRequest $request, EventWalkInCode $eventWalkInCodeId): EventWalkInCodeAnswer|Refusal
     {
-        $proven = $this->codes->proven($eventWalkInCodeId, $request->secret(), AddressFacts::of($request)->callerAddress());
+        $proven = $this->codes->proven($eventWalkInCodeId, $request->secret(), AddressDetails::of($request)->callerAddress());
 
         if ($proven instanceof Refusal) {
             return $proven;

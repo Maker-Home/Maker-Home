@@ -10,7 +10,7 @@ use App\Models\Ledger\Payment;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -31,13 +31,13 @@ final readonly class ReleasePaymentCredit
      * @param  Ledger  $ledger  Writes the release.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PaymentAnswers $answers,
+        private PaymentResources $answers,
     ) {}
 
     /**

@@ -10,7 +10,7 @@ use App\Http\Requests\Courses\ReadCourseNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Courses\Course;
-use App\Services\Courses\CourseListSight;
+use App\Services\Courses\CourseListVisibility;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
 use App\Support\Api\Neighbors;
@@ -31,13 +31,13 @@ final readonly class ReadCourseNeighbors
 {
     /**
      * @param  Courses  $courses  The list.
-     * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
+     * @param  CourseListVisibility  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
      * @param  EventCategoryRepository  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
-        private CourseListSight $sight,
+        private CourseListVisibility $sight,
         private PersonRepository $people,
         private EventCategoryRepository $categories,
     ) {}

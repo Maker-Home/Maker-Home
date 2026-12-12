@@ -8,7 +8,7 @@ use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseState;
 use App\Enums\PageReason;
 use App\Services\Purchases\PurchaseSessions;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
  * forgotten by it: the browser goes back to its page. A purchase this session did not start is the page
  * that says so.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class FinishWithJoining
 {
     /**

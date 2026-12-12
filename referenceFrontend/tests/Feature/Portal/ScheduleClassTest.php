@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -138,7 +138,7 @@ final class ScheduleClassTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
         $this->call('POST', '/portal/teaching/schedule', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/classes'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
     }
 
     public function test_a_course_without_a_length_sends_the_end_typed(): void
@@ -171,7 +171,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_another_refusal_is_shown_in_the_servers_words_at_its_field(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
+        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
 

@@ -44,7 +44,7 @@ final readonly class SavedCards
      * One page of the cards saved in the account.
      *
      * @param  PaymentPageRequest  $request  Which page: its cursor is the page's number, as the page before gave it.
-     * @return PaymentMethodPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return PaymentMethodPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                   `unavailable` when the gateway cannot be asked now.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
@@ -58,7 +58,7 @@ final readonly class SavedCards
             return $refused;
         }
         if ($request->cursor !== null && (preg_match('/^[1-9]\d{0,5}$/', $request->cursor) !== 1)) {
-            return new Refusal(RefusalCode::Malformed, 'That is not a place in the list of saved cards.', 'The cursor is not a page number this plugin gave.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That is not a place in the list of saved cards.', 'The cursor is not a page number this plugin gave.');
         }
         $page = $request->cursor === null ? 1 : (int) $request->cursor;
         $size = min($request->limit, self::PAGE_SIZE_MAX);

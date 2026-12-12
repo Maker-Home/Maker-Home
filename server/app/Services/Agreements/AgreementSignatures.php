@@ -779,7 +779,7 @@ final readonly class AgreementSignatures implements AgreementRepository
      */
     private function isMinor(AgeOnRecord $age, \DateTimeImmutable $at): bool
     {
-        return $this->minors->isUnder18On($age, $at);
+        return $this->minors->isUnder18OnDate($age, $at);
     }
 
     /**

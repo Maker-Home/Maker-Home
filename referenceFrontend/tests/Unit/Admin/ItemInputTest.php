@@ -71,7 +71,7 @@ final class ItemInputTest extends TestCase
         foreach ($cases as $field => $fields) {
             $refused = self::form($fields)->toCreate();
             $this->assertInstanceOf(Refusal::class, $refused, $field);
-            $this->assertSame('malformed', $refused->error->code);
+            $this->assertSame('invalidArgument', $refused->error->code);
             $this->assertArrayHasKey($field, (array) $refused->error->fields, $field);
         }
     }

@@ -48,7 +48,7 @@ final readonly class ListItemWaitlistEntries
      * @return ItemWaitlistEntryList|Refusal A refusal with code `permissionMissing` for a filter from a
      *                                       caller who does not see every person's account,
      *                                       `secondFactorNeeded` where only their roles would let them
-     *                                       and those powers are not live, or `malformed` for a cursor
+     *                                       and those powers are not live, or `invalidArgument` for a cursor
      *                                       this list did not give.
      */
     public function __invoke(ListItemWaitlistEntriesRequest $request, Item $itemId): ItemWaitlistEntryList|Refusal

@@ -10,8 +10,8 @@ use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
 use App\Services\Broadcasts\BroadcastRecipients;
-use App\Services\MailingLists\SubscriptionAnswers;
 use App\Services\MailingLists\SubscriptionChoices;
+use App\Services\MailingLists\SubscriptionResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -27,13 +27,13 @@ use App\Support\Refusal;
 final readonly class ChangeAddressSubscriptions
 {
     /**
-     * @param  SubscriptionAnswers  $answers  The address and its lists.
+     * @param  SubscriptionResources  $answers  The address and its lists.
      * @param  SubscriptionChoices  $choices  Makes the choices.
      * @param  SinglePurposeLinkRepository  $links  The link the token was exchanged from.
      * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left names (MSG-4).
      */
     public function __construct(
-        private SubscriptionAnswers $answers,
+        private SubscriptionResources $answers,
         private SubscriptionChoices $choices,
         private SinglePurposeLinkRepository $links,
         private BroadcastRecipients $recipients,

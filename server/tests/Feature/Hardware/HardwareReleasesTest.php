@@ -327,7 +327,7 @@ final class HardwareReleasesTest extends TestCase
         $refused = $this->app->make(HardwareReleases::class)->add(HardwareType::Reader, '0.4', $this->program(ReleaseFixture::program()), ActedBy::person($this->person));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         $this->assertSame($files, DB::table('stored_files')->where('purpose', HardwareReleases::PURPOSE)->count(), 'Nothing of the refused upload is kept.');
         $this->assertSame(1, DB::table('hardware_releases')->where('hardware_type', 'reader')->where('comparable_version', '0.4')->count());
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\RateLimits\FailureSamples;
 
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Refusal;
 
 /**
@@ -19,7 +19,7 @@ final class FailureScript
     /** @var ?\Closure(): void What the operation does first, before it answers; null for nothing. */
     public ?\Closure $first = null;
 
-    /** Whether the operation marks its answer as a failure ({@see FailedAnswer}). */
+    /** Whether the operation marks its answer as a failure ({@see FailedResponse}). */
     public bool $mark = false;
 
     /** How many times the operation's own code ran. */

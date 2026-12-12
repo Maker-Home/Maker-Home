@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\GrantsCache;
-use App\Contracts\Permissions\NeededByRoles;
+use App\Contracts\Permissions\RoleRequirements;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
@@ -23,7 +23,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
@@ -66,7 +66,7 @@ final readonly class Certifications
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
      * @param  GrantsCache  $cache  Forgets what callers' holdings gave, after a change.
      * @param  AttachedDocuments  $documents  Writes the documents one carries.
-     * @param  NeededByRoles  $neededBy  The role in use that needs one, which keeps it from deletion and its change to a system admin.
+     * @param  RoleRequirements  $neededBy  The role in use that needs one, which keeps it from deletion and its change to a system admin.
      * @param  CertificationRequirements  $requirements  Writes what a person must have before one is granted to them.
      */
     public function __construct(
@@ -78,16 +78,16 @@ final readonly class Certifications
         private RoleService $roles,
         private GrantsCache $cache,
         private AttachedDocuments $documents,
-        private NeededByRoles $neededBy,
+        private RoleRequirements $neededBy,
         private CertificationRequirements $requirements,
     ) {}
 
     /**
      * Define a certification. The caller has its actor set.
      *
-     * @param  CertificationFacts  $facts  What it is.
+     * @param  CertificationDetails  $facts  What it is.
      */
-    public function create(CertificationFacts $facts): Certification
+    public function create(CertificationDetails $facts): Certification
     {
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
@@ -135,7 +135,7 @@ final readonly class Certifications
      *                               for one deleted, `permissionMissing` naming `system.globalAdmin` for a
      *                               change of how long one that carries permissions, or that a role in use
      *                               needs (PRM-7), lasts or how it is earned, by a caller who does not hold it, `limitNotAllowed` for no area
-     *                               on one whose permissions reach its area, `malformed` naming `courseId` for a course that
+     *                               on one whose permissions reach its area, `invalidArgument` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
      *                               course, while a course names it for its teachers (CERT-11), or
@@ -176,7 +176,7 @@ final readonly class Certifications
                 $locked->area_id = $change->area?->id;
             }
             if ($change->changesCourse && $change->course !== null && CourseRequiredCertification::query()->where('course_id', $change->course->id)->where('certification_id', $locked->id)->exists()) {
-                return StandardRefusals::malformed(['courseId' => 'That course requires this certification, so it cannot also grant it.'], 'courseId names a course that requires this certification before registering.');
+                return StandardRefusals::invalidArgument(['courseId' => 'That course requires this certification, so it cannot also grant it.'], 'courseId names a course that requires this certification before registering.');
             }
             $teachers = $this->teachersCourseOf($locked->id);
             foreach (['courseId' => $change->changesCourse ? $change->course : null, 'refresherCourseId' => $change->changesRefresherCourse ? $change->refresherCourse : null] as $field => $named) {
@@ -404,14 +404,14 @@ final readonly class Certifications
      * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
      *
-     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?CertificationAuthorization  $reach  Only those a caller's limits reach; null for every certification.
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
      * @param  bool  $retired  Only those deleted; false for only those not deleted.
      * @return Builder<Certification>
      */
-    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
+    public function listQuery(?CertificationAuthorization $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
     {
         $query = $this->reached($reach);
         $retired ? $query->whereNotNull('certifications.retired_at') : $query->whereNull('certifications.retired_at');
@@ -437,10 +437,10 @@ final readonly class Certifications
      * The certifications a caller's limits reach, deleted ones included: the one query the list reads, and
      * the search's lines read again, so a search finds what the list gives.
      *
-     * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?CertificationAuthorization  $reach  Only those a caller's limits reach; null for every certification.
      * @return Builder<Certification>
      */
-    public function reached(?CertificationReach $reach): Builder
+    public function reached(?CertificationAuthorization $reach): Builder
     {
         $query = Certification::query();
         if ($reach !== null) {

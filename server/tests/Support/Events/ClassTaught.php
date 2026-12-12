@@ -10,8 +10,8 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventPlaceInput;
 use Database\Fixtures\EventFixture;
 use Psr\Clock\ClockInterface;
@@ -28,7 +28,7 @@ final readonly class ClassTaught
      * @param  EventInstructors  $instructors  Names who teaches it.
      * @param  CourseInstructors  $courseInstructors  Puts them on its course's list of instructors first.
      * @param  ClockInterface  $clock  The time now, for its start.
-     * @param  EventBook  $book  Cancels a class.
+     * @param  EventRepository  $book  Cancels a class.
      */
     public function __construct(
         private SetUpForEvents $ground,
@@ -36,7 +36,7 @@ final readonly class ClassTaught
         private EventInstructors $instructors,
         private CourseInstructors $courseInstructors,
         private ClockInterface $clock,
-        private EventBook $book,
+        private EventRepository $book,
     ) {}
 
     /**

@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +44,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
         [$holder, $asHolder] = $this->signedIn(self::TAKING);
         $this->assertInstanceOf(CertificationHolding::class, DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($holder, $this->locked($certification), GrantMethod::Hand, ActedBy::system(), null)));
         [$limited, $asLimited] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
-        $this->giveWithin($limited, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
+        $this->giveWithin($limited, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
         [$byRole, $asByRole] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::AccessAreaView]);
 
         $this->mark($registration, $asHolder)->assertStatus(200);

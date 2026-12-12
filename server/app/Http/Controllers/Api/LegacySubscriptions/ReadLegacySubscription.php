@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\LegacySubscriptions;
 
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use Illuminate\Http\Request;
 
 /**
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ReadLegacySubscription
 {
     /**
-     * @param  LegacySubscriptionAnswers  $answers  The subscription as it stands.
+     * @param  LegacySubscriptionResources  $answers  The subscription as it stands.
      */
-    public function __construct(private LegacySubscriptionAnswers $answers) {}
+    public function __construct(private LegacySubscriptionResources $answers) {}
 
     /**
      * The subscription.

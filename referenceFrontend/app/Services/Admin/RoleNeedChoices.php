@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Roles\RoleNeeds;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -40,7 +40,7 @@ final readonly class RoleNeedChoices
         try {
             $certifications = $this->pool->listCertifications(limit: RoleNeeds::READ)->answer();
         } catch (UnexpectedAnswer $failure) {
-            $certifications = UnreadableAnswer::of($failure);
+            $certifications = UnreadableResponse::of($failure);
         }
 
         return $certifications instanceof Refusal

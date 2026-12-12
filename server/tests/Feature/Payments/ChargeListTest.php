@@ -74,9 +74,9 @@ final class ChargeListTest extends PaymentsTestCase
 
         $this->list('', $member)->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.view');
         $this->list('', $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->list('?undeclared=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->list('?state=pending,taken', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->list('?stuck=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->list('?undeclared=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->list('?state=pending,taken', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->list('?stuck=1', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

@@ -58,13 +58,13 @@ final readonly class ClassReviewPictures
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the pictures.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  ClassReviewStanding  $standing  When a review closes.
+     * @param  ClassReviewStatus  $standing  When a review closes.
      * @param  ClockInterface  $clock  The moment now.
      */
     public function __construct(
         private StoredFiles $files,
         private ConnectionResolverInterface $connections,
-        private ClassReviewStanding $standing,
+        private ClassReviewStatus $standing,
         private ClockInterface $clock,
     ) {}
 

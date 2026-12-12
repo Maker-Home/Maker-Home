@@ -20,7 +20,7 @@ final readonly class RecoveryReportCase
 {
     /**
      * @param  RecoveryCase  $case  The case.
-     * @param  RecoveryCaseFacts  $facts  What where it stood was worked out from, at the moment.
+     * @param  RecoveryCaseDetails  $facts  What where it stood was worked out from, at the moment.
      * @param  RecoveryCaseStanding  $standing  Where it stood at the moment.
      * @param  int  $failed  What its lines owed when it opened, in minor units.
      * @param  ?CarbonImmutable  $recoveredAt  When its last line came to owe nothing, for a case recovered by the moment; null otherwise.
@@ -29,7 +29,7 @@ final readonly class RecoveryReportCase
      */
     public function __construct(
         public RecoveryCase $case,
-        public RecoveryCaseFacts $facts,
+        public RecoveryCaseDetails $facts,
         public RecoveryCaseStanding $standing,
         public int $failed,
         public ?CarbonImmutable $recoveredAt,

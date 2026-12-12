@@ -15,7 +15,6 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\People\ReadPerson;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -25,6 +24,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractFrame;
 use App\Support\Permissions\RoutePermission;
@@ -52,7 +52,7 @@ final class OperationDeclarationsTest extends TestCase
             CheckScope::using(TokenScope::Everything),
             KeepIdempotency::class,
             DeclareRefusals::using(RefusalCode::RoleHolder),
-            AnswerStatus::using(202),
+            SetResponseStatus::using(202),
         ]));
 
         $this->assertSame('readSample', $declaration->operationId);
@@ -241,7 +241,7 @@ final class OperationDeclarationsTest extends TestCase
     {
         $problems = $this->problems([
             CheckPermission::class.':members.nothing', RateLimit::using(RateLimitClass::Admin), RateLimit::using(RateLimitClass::Admin),
-            CheckReauthentication::class.':sometimes', CheckScope::using(TokenScope::Everything), DeclareRefusals::class.':noSuchCode', AnswerStatus::using(200),
+            CheckReauthentication::class.':sometimes', CheckScope::using(TokenScope::Everything), DeclareRefusals::class.':noSuchCode', SetResponseStatus::using(200),
         ]);
 
         $this->assertContains('declares its permission in no form of the rule: members.nothing', $problems);

@@ -9,8 +9,8 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentFiles;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentFileName;
 use App\Support\Documents\DocumentWriting;
@@ -31,12 +31,12 @@ final readonly class DocumentFixture
     public const string PNG = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR";
 
     /**
-     * @param  DocumentBook  $book  The documents.
+     * @param  DocumentRepository  $book  The documents.
      * @param  DocumentFiles  $files  Their files.
      * @param  RandomSource  $random  The tail of every title.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentFiles $files,
         private RandomSource $random,
     ) {}

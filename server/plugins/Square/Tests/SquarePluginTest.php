@@ -143,7 +143,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         foreach ([$cheaper, $unnamed, $noId] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([], $this->harness->square->requests(), 'Square is asked nothing for a checkout that is not one begun.');
     }
@@ -212,7 +212,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $again = $plugin->completeCheckout($this->completion($plugin, $second, PaymentOutcome::Succeeded, null, ['sourceId' => $token]));
 
         $this->assertInstanceOf(Refusal::class, $again);
-        $this->assertSame(RefusalCode::Malformed, $again->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $again->code);
         $this->assertSame(0, $this->timesTaken($second->referenceId));
     }
 
@@ -228,7 +228,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $bare = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'Dues', ['checkout' => $begun->entry['checkout'], 'note' => 'nothing'], $begun->providerReference));
 
         $this->assertInstanceOf(Refusal::class, $bare);
-        $this->assertSame(RefusalCode::Malformed, $bare->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $bare->code);
         $this->assertSame([], $this->harness->square->requests());
     }
 

@@ -14,7 +14,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventsForMembers;
@@ -151,7 +151,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
 
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null));
 

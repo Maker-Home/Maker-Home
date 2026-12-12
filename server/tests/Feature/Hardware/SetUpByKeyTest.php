@@ -13,7 +13,7 @@ use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\MigrationWindow;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\SecondFactorPages\QrCodeSvg;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +107,7 @@ final class SetUpByKeyTest extends HardwareTestCase
             $this->setUpWithKey($admin['headers'], $id)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.hardwareId', 'Nothing with this id could be found.');
         }
         $this->assertSame(0, $this->keysOf($retired['id']));
-        $this->setUpWithKey($admin['headers'], 'not-an-id')->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->setUpWithKey($admin['headers'], 'not-an-id')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_piece_with_a_working_key_is_refused_another_and_takes_one_once_that_key_is_revoked_or_past_its_end(): void
@@ -167,7 +167,7 @@ final class SetUpByKeyTest extends HardwareTestCase
     private function steward(string $areaId): array
     {
         $steward = $this->admin(self::everyPermissionOf([Area::System]));
-        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $steward['headers'];
     }

@@ -11,13 +11,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
 use App\Enums\EnvironmentName;
 use App\Enums\LogContextKey;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\RefusalResponse;
 use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Refusal;
-use App\Support\Stage\FixtureAnswer;
 use App\Support\Stage\FixtureCaller;
+use App\Support\Stage\FixtureResult;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as Context;
@@ -69,7 +69,7 @@ final readonly class RunFixture
         $body = $request->json()->all();
         $arguments = $body['arguments'] ?? [];
         if (! is_array($arguments) || array_diff(array_keys($body), ['arguments']) !== []) {
-            return new RefusalResponse(new Refusal(RefusalCode::Malformed, 'The fixture was called wrongly.', 'The body is {"arguments": {...}}, the arguments by name.'));
+            return new RefusalResponse(new Refusal(RefusalCode::InvalidArgument, 'The fixture was called wrongly.', 'The body is {"arguments": {...}}, the arguments by name.'));
         }
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $actor = new Actor(
@@ -78,9 +78,9 @@ final readonly class RunFixture
             CredentialType::None,
             is_string($requestId) ? $requestId : null,
             cause: self::CAUSE,
-            connectionAddress: AddressFacts::of($request)->connectionAddress,
+            connectionAddress: AddressDetails::of($request)->connectionAddress,
         );
-        $answer = $this->actors->actingAs($actor, fn (): FixtureAnswer|Refusal => $this->fixtures->call($fixture, $method, $arguments));
+        $answer = $this->actors->actingAs($actor, fn (): FixtureResult|Refusal => $this->fixtures->call($fixture, $method, $arguments));
 
         return $answer instanceof Refusal ? new RefusalResponse($answer) : new JsonResponse(['made' => $answer->made]);
     }

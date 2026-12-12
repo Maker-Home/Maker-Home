@@ -10,7 +10,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\People\Person;
 use App\Services\Files\StoredFiles;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Services\HardwareReleases\HardwareReleases;
 use App\Support\ActedBy;
@@ -60,7 +60,7 @@ final class TwoReleaseActsAtOnceTest extends HardwareTestCase
         $this->settings = new StaticSettings($values);
         $this->swap(SettingsReader::class, $this->settings);
         BuildingNetwork::allowLoopback($this->address);
-        foreach ([StoredFiles::class, HardwareService::class, HardwareAnswers::class] as $reads) {
+        foreach ([StoredFiles::class, HardwareService::class, HardwareResources::class] as $reads) {
             $this->app->forgetInstance($reads);
         }
         $this->useLocalStorageRoot();
@@ -111,7 +111,7 @@ final class TwoReleaseActsAtOnceTest extends HardwareTestCase
 
             sort($outcomes);
             $made = $this->stored(HardwareRelease::class)->where('hardware_type', 'reader')->where('version', $version)->sole();
-            $this->assertSame(['made '.$made->public_id, 'malformed'], $outcomes, 'One program is kept, round '.$round.'.');
+            $this->assertSame(['made '.$made->public_id, 'invalidArgument'], $outcomes, 'One program is kept, round '.$round.'.');
         }
     }
 

@@ -68,7 +68,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
+        $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('invalidArgument', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
         $form = self::PAGE;

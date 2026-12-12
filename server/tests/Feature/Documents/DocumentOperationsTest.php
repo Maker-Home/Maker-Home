@@ -18,7 +18,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
@@ -88,7 +88,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_the_instructors_or_a_course_s_completers(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null)));
+        $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null)));
         $body = ['title' => 'For holders', 'body' => 'Text.'];
         $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
         $unknown = $made(['set' => 'nobodyAtAll'])->assertStatus(400);

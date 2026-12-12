@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Payments\ReadPaymentNeighbors;
 use App\Http\Controllers\Api\Payments\RecordOutsidePayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
 use App\Http\Controllers\Api\Payments\SetPaymentProviderReference;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
@@ -80,7 +80,7 @@ Route::post('/invoices/{invoiceId}/payments', [RecordOutsidePayment::class, '__i
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/payments/{paymentId}/releaseCredit', [ReleasePaymentCredit::class, '__invoke'])->middleware([

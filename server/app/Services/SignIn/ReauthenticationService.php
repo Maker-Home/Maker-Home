@@ -216,7 +216,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
         $wanted = $names;
         sort($wanted);
         if ($given !== $wanted) {
-            return StandardRefusals::malformed(['pathParameters' => 'These are the path parameters of the operation, by name: '.($names === [] ? 'none' : implode(', ', $names)).'.']);
+            return StandardRefusals::invalidArgument(['pathParameters' => 'These are the path parameters of the operation, by name: '.($names === [] ? 'none' : implode(', ', $names)).'.']);
         }
         $client = $returnAddress === null || $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
         if ($returnAddress !== null && (! $client instanceof Client || ! in_array($returnAddress, $client->redirect_uris, true))) {

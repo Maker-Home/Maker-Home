@@ -22,14 +22,14 @@ use App\Services\NoShows\BlockedRegistrationNotices;
 use App\Services\NoShows\DecidingAdmin;
 use App\Services\NoShows\NoShowAcknowledgments;
 use App\Services\NoShows\NoShowAnnouncementsTable;
-use App\Services\NoShows\NoShowAppealAnswers;
 use App\Services\NoShows\NoShowAppealLinks;
 use App\Services\NoShows\NoShowAppealNotices;
 use App\Services\NoShows\NoShowAppealPathResolver;
-use App\Services\NoShows\NoShowAppealRecordAnswer;
+use App\Services\NoShows\NoShowAppealRecordResource;
+use App\Services\NoShows\NoShowAppealResources;
 use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowAppealsTable;
-use App\Services\NoShows\NoShowAppealStandings;
+use App\Services\NoShows\NoShowAppealStatusService;
 use App\Services\NoShows\NoShowExcuses;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\NoShowNotices;
@@ -39,14 +39,14 @@ use App\Services\NoShows\NoShowsTable;
 use App\Services\NoShows\NoShowsTaskList;
 use App\Services\NoShows\PersonNoShowHistory;
 use App\Services\NoShows\PersonNoShowsInclude;
-use App\Services\NoShows\RegistrationBlockAnswers;
 use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\NoShows\RegistrationBlockEndAnnouncements;
 use App\Services\NoShows\RegistrationBlockNotices;
 use App\Services\NoShows\RegistrationBlockPathResolver;
 use App\Services\NoShows\RegistrationBlockReader;
-use App\Services\NoShows\RegistrationBlockRecordAnswer;
+use App\Services\NoShows\RegistrationBlockRecordResource;
 use App\Services\NoShows\RegistrationBlockRecords;
+use App\Services\NoShows\RegistrationBlockResources;
 use App\Services\NoShows\RegistrationBlockTerms;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
@@ -93,11 +93,11 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->singleton(BlockedRegistrationNotices::class);
         $this->app->singleton(DecidingAdmin::class);
         $this->app->singleton(NoShowAcknowledgments::class);
-        $this->app->singleton(NoShowAppealAnswers::class);
+        $this->app->singleton(NoShowAppealResources::class);
         $this->app->singleton(NoShowAppealLinks::class);
         $this->app->singleton(NoShowAppealNotices::class);
         $this->app->singleton(NoShowAppealPathResolver::class);
-        $this->app->singleton(NoShowAppealStandings::class);
+        $this->app->singleton(NoShowAppealStatusService::class);
         $this->app->singleton(NoShowAppeals::class);
         $this->app->singleton(NoShowExcuses::class);
         $this->app->singleton(NoShowLadder::class);
@@ -106,7 +106,7 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->singleton(NoShowsTaskList::class);
         $this->app->singleton(PersonNoShowHistory::class);
         $this->app->singleton(PersonNoShowsInclude::class);
-        $this->app->singleton(RegistrationBlockAnswers::class);
+        $this->app->singleton(RegistrationBlockResources::class);
         $this->app->singleton(RegistrationBlockDecisions::class);
         $this->app->singleton(RegistrationBlockEndAnnouncements::class);
         $this->app->singleton(RegistrationBlockNotices::class);
@@ -115,9 +115,9 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->singleton(RegistrationBlockRecords::class);
         $this->app->singleton(RegistrationBlockTerms::class);
         $this->app->singleton(NoShowAnnouncementsTable::class);
-        $this->app->singleton(NoShowAppealRecordAnswer::class);
+        $this->app->singleton(NoShowAppealRecordResource::class);
         $this->app->singleton(NoShowSettling::class);
-        $this->app->singleton(RegistrationBlockRecordAnswer::class);
+        $this->app->singleton(RegistrationBlockRecordResource::class);
     }
 
     /**
@@ -137,8 +137,8 @@ final class NoShowsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('registrationBlockId', fn (): PathRecordResolver => $this->app->make(RegistrationBlockPathResolver::class));
         $this->app->make(PathRecords::class)->register('noShowAppealId', fn (): PathRecordResolver => $this->app->make(NoShowAppealPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(RegistrationBlockRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RegistrationBlockRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerResource(NoShowAppealRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(NoShowAppealRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RegistrationBlockRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RegistrationBlockRecordResource::class));
+        $this->app->make(PathRecords::class)->registerResource(NoShowAppealRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(NoShowAppealRecordResource::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::NoShow, fn (string $id): ?LinkSubject => $this->app->make(NoShowAppealLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::NoShowAppeal, fn (string $id): bool => $this->app->make(NoShowAppealLinks::class)->stands($id));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NoShowReferenceHolder::class));

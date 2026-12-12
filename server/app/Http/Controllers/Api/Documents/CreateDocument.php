@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\CreateDocumentRequest;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
-use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Documents\DocumentResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -20,14 +20,14 @@ use App\Support\Refusal;
 final readonly class CreateDocument
 {
     /**
-     * @param  DocumentBook  $book  The documents.
+     * @param  DocumentRepository  $book  The documents.
      * @param  DocumentAuthors  $authors  Who is making it.
-     * @param  DocumentAnswers  $answers  The answer.
+     * @param  DocumentResources  $answers  The answer.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentAuthors $authors,
-        private DocumentAnswers $answers,
+        private DocumentResources $answers,
     ) {}
 
     /**

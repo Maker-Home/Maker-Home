@@ -30,7 +30,7 @@ final class FailureResponse extends JsonResponse
                     'devMessage' => $unavailable ? 'The server is down for maintenance.' : 'The server failed unexpectedly. The request ID of this response finds it in the log.',
                     'fields' => (object) [],
                 ],
-            ], AnswerWriter::JSON_FLAGS),
+            ], ResponseWriter::JSON_FLAGS),
             RefusalResponse::statusOf($code->type()),
             [],
             0,

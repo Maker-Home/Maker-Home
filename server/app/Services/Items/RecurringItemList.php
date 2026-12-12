@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Items\RecurringItem;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -50,7 +50,7 @@ final readonly class RecurringItemList
      * @param  Authorizer  $permissions  Whether the caller sees a class of everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
-     * @param  PersonListSight  $people  Whether the caller's words reach a holder's legal name and email address.
+     * @param  PersonListVisibility  $people  Whether the caller's words reach a holder's legal name and email address.
      * @param  CursorPager  $pager  A holding's neighbors.
      */
     public function __construct(
@@ -59,7 +59,7 @@ final readonly class RecurringItemList
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
-        private PersonListSight $people,
+        private PersonListVisibility $people,
         private CursorPager $pager,
     ) {}
 
@@ -71,7 +71,7 @@ final readonly class RecurringItemList
      * @param  PageRequest  $page  The page.
      * @return Page<RecurringItem>|Refusal A refusal: `permissionMissing` for a filter from a caller who does not
      *                                     see every holder's account, or `secondFactorNeeded` where only their
-     *                                     roles would let them and those powers are not live; `malformed` for a cursor this
+     *                                     roles would let them and those powers are not live; `invalidArgument` for a cursor this
      *                                     list did not give.
      */
     public function page(RecurringItemListFilters $filters, Caller $caller, PageRequest $page): Page|Refusal

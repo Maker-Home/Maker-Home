@@ -9,11 +9,11 @@ use App\ApiClient\ImportRun;
 use App\ApiClient\Plugin;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\AdminResponses;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -30,20 +30,20 @@ use Illuminate\Http\Response;
  * leads to the confirm that names them before anything is sent ({@see ConfirmImportLink}). A search the
  * API refuses is shown under the box, which stays, under the status that fits the refusal.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindPersonToLink
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  A refused read of the run as a page.
-     * @param  AdminAnswers  $pages  The one refused page.
+     * @param  IntegrationScreenResponses  $answers  A refused read of the run as a page.
+     * @param  AdminResponses  $pages  The one refused page.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
-        private AdminAnswers $pages,
+        private IntegrationScreenResponses $answers,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -59,7 +59,7 @@ final readonly class FindPersonToLink
     {
         $sourceReference = FormInput::query($request, 'sourceReference');
         if ($sourceReference === null) {
-            return $this->pages->shownRefusedPage(new ShownRefusal('malformed', 'That link is incomplete. Go to the import run and choose the record from its list.'), 'Link a record');
+            return $this->pages->shownRefusedPage(new ShownRefusal('invalidArgument', 'That link is incomplete. Go to the import run and choose the record from its list.'), 'Link a record');
         }
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {
@@ -76,7 +76,7 @@ final readonly class FindPersonToLink
             'words' => $words->text,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 
     /**

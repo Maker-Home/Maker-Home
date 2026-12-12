@@ -12,7 +12,7 @@ use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventChangeRequests\EventChangeRequests;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use App\Support\Refusal;
@@ -73,7 +73,7 @@ final class ConcurrentChangeRequestApproval
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
         $request = $act === 'ask' ? null : ($app->make(EventChangeRequestReader::class)->find($requestId) ?? throw new \RuntimeException('No such request.'));
-        $event = $eventId === '' ? null : ($app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such class.'));
+        $event = $eventId === '' ? null : ($app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such class.'));
         $requests = $app->make(EventChangeRequests::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -86,7 +86,7 @@ final class ConcurrentChangeRequestApproval
             'approve' => $requests->approve($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), false),
             'decline' => $requests->decline($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), 'Another class holds the area then.'),
             'withdraw' => $requests->withdraw($request ?? throw new \RuntimeException('No request.'), $admin),
-            'cancel' => $app->make(EventBook::class)->cancel($event ?? throw new \RuntimeException('No class.'), 'The room flooded.'),
+            'cancel' => $app->make(EventRepository::class)->cancel($event ?? throw new \RuntimeException('No class.'), 'The room flooded.'),
             'ask' => $requests->request($event ?? throw new \RuntimeException('No class.'), $admin, new EventChangeRequestAsk(EventChangeRequestType::Cancel, 'The room flooded.')),
             default => throw new \RuntimeException('No such act.'),
         };

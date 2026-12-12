@@ -17,8 +17,8 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Services\Permissions\RoleGrantService;
@@ -279,7 +279,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         }
         $this->teach($submitted, [$named]);
         $this->teach($canceled, [$named]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
         $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $submitted->id)->sole()->ends_at->addMinute());
         $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
 

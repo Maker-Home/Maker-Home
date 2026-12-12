@@ -7,7 +7,7 @@ namespace Tests\Feature\Api;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Services\Certifications\Certifications;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Events\EventPlaceInput;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
@@ -217,7 +217,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
     private function grantingCourse(): string
     {
         $course = $this->app->make(CourseFixture::class)->forMembers();
-        $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
+        $this->app->make(Certifications::class)->create(new CertificationDetails('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
 
         return $course->public_id;
     }

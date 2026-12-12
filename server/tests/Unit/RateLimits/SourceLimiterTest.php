@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Services\RateLimits\SourceLimiter;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\RateLimits\RateLimitSettings;
@@ -87,7 +87,7 @@ final class SourceLimiterTest extends TestCase
     public function test_a_call_that_is_not_an_operation_has_no_caller_and_is_counted_by_address(): void
     {
         $request = Request::create('/signIn');
-        (new AddressFacts('203.0.113.9'))->keepOn($request);
+        (new AddressDetails('203.0.113.9'))->keepOn($request);
 
         $this->assertSame([[CountedBy::Address, '203.0.113.9', 10]], $this->app->make(SourceLimiter::class)->countsFor(RateLimitClass::SignIn, $request));
     }
@@ -104,7 +104,7 @@ final class SourceLimiterTest extends TestCase
     private function countsFor(RateLimitClass $class, Caller $caller, string $address = '198.51.100.7', ?RateLimitTarget $target = null): array
     {
         $request = Request::create('/api/v1/anything');
-        (new AddressFacts($address))->keepOn($request);
+        (new AddressDetails($address))->keepOn($request);
         $caller->keepOn($request);
         $target?->keepOn($request);
 

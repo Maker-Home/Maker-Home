@@ -73,7 +73,7 @@ final readonly class FrontendCodes
      * @return IssuedSignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in
      *                                  to a live sign-in session; `returnAddressRefused` when the client is
      *                                  removed or not a registered one, or the address is not exactly one
-     *                                  it registered; `malformed` naming `codeChallenge` when the challenge
+     *                                  it registered; `invalidArgument` naming `codeChallenge` when the challenge
      *                                  is not one made with S256.
      */
     public function issue(Client $client, string $returnAddress, string $codeChallenge): IssuedSignInCode|Refusal
@@ -108,7 +108,7 @@ final readonly class FrontendCodes
             return self::returnAddressRefused('The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.');
         }
         if (! self::isS256($codeChallenge)) {
-            return StandardRefusals::malformed(['codeChallenge' => 'A challenge is the SHA-256 digest of the verifier, base64url-encoded with no padding: 43 characters.']);
+            return StandardRefusals::invalidArgument(['codeChallenge' => 'A challenge is the SHA-256 digest of the verifier, base64url-encoded with no padding: 43 characters.']);
         }
 
         $code = $this->code($session, $client, $returnAddress, $codeChallenge);

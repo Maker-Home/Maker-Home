@@ -10,7 +10,7 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
 use App\Support\SignIn\LinkSubject;
@@ -46,13 +46,13 @@ final readonly class RegistrationLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  EventBook  $events  Whether an event has ended.
+     * @param  EventRepository  $events  Whether an event has ended.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private RegistrationReader $reader,
-        private EventBook $events,
+        private EventRepository $events,
         private SettingsReader $settings,
     ) {}
 

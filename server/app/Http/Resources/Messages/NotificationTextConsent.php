@@ -9,7 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\Person;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
@@ -50,9 +50,9 @@ final readonly class NotificationTextConsent implements PersonRecordResource
      * The answer for a person's consent as it stands now, as its read gives it.
      *
      * @param  Person  $person  Whose it is.
-     * @param  TextConsentBook  $consents  The wording in force and the person's consent.
+     * @param  TextConsentRepository  $consents  The wording in force and the person's consent.
      */
-    public static function read(Person $person, TextConsentBook $consents): self
+    public static function read(Person $person, TextConsentRepository $consents): self
     {
         return self::of($person->publicId(), $consents->wording(), $consents->wordingVersion(), $consents->standing($person), $consents->findNumber($person) !== null);
     }

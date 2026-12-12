@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\DeclareClosureRequest;
 use App\Http\Resources\Closures\Closure;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Closures\ClosureAnswers;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
+use App\Services\Closures\ClosureResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -33,15 +33,15 @@ use App\Support\Refusal;
 final readonly class DeclareClosure
 {
     /**
-     * @param  ClosureBook  $closures  Declares it.
-     * @param  ClosureAnswers  $answers  The answer.
+     * @param  ClosureRepository  $closures  Declares it.
+     * @param  ClosureResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declares it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
-        private ClosureBook $closures,
-        private ClosureAnswers $answers,
+        private ClosureRepository $closures,
+        private ClosureResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
@@ -53,7 +53,7 @@ final readonly class DeclareClosure
      * @param  DeclareClosureRequest  $request  The period, the reason, the announcement and the events.
      * @return Closure|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
      *                         `permissionMissing` for a caller without the permission an
-     *                         announcement asks; `malformed` for a period that does not end after it
+     *                         announcement asks; `invalidArgument` for a period that does not end after it
      *                         starts or is longer than 366 days, an event named twice, or an event with no
      *                         instructor on record to ask; `unknownReference` naming `events.N.eventId`
      *                         for an event that is not published, is canceled already or has no meeting

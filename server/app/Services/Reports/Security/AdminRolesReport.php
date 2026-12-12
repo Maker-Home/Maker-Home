@@ -19,17 +19,17 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\MailingLists\MailingList;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\CertificationSources;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money;
 use App\Support\Permissions\GivenRoleView;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
@@ -59,7 +59,7 @@ use App\Support\Reports\ReportRowValues;
  * (an area or the courses it is the instructor certification of, by their names now), the day it was
  * first granted, the last day it counts, and when what it carries last allowed the person something.
  * Whether a holding counts, what it carries, its last day and its last use are the holdings' answers
- * ({@see CertificationAnswers::holdingAnswers()}), and where it gives is what the certification gives
+ * ({@see CertificationResources::holdingAnswers()}), and where it gives is what the certification gives
  * ({@see CertificationSources::givingsOfEach()}); none is worked out here. A column, Source, tells a role's
  * row from a certification's. A certification that carries nothing is in no row. A certification's row is
  * given only to a reader who holds the permission that views holdings for every record, as the list of
@@ -80,17 +80,17 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * @param  RoleGrantService  $grants  The holdings that count now and those stopped by training, with their roles, holders, needs and last use.
      * @param  MembershipDays  $days  The day of each moment.
      * @param  CertificationHoldings  $holdings  The list of holdings' own query.
-     * @param  CertificationStandings  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
      * @param  CertificationSources  $sources  Which certifications carry permissions, and where each gives them.
-     * @param  CertificationAnswers  $answers  Each holding as the list answers it: whether it counts, what it carries, its last day and its last use.
+     * @param  CertificationResources  $answers  Each holding as the list answers it: whether it counts, what it carries, its last day and its last use.
      */
     public function __construct(
         private RoleGrantService $grants,
         private MembershipDays $days,
         private CertificationHoldings $holdings,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private CertificationSources $sources,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
     ) {}
 
     /**
@@ -355,7 +355,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * The row of one holding of a certification.
      *
      * @param  HoldingAnswer  $answer  The holding as the list answers it.
-     * @param  list<HoldingLimit>  $limits  Where its certification gives what it carries; none for everywhere.
+     * @param  list<GrantLimit>  $limits  Where its certification gives what it carries; none for everywhere.
      * @param  array<string, array<string, string>>  $names  The names of the records the batch's certifications are limited to ({@see namesOf()}).
      */
     private function certificationRowOf(HoldingAnswer $answer, array $limits, array $names): ReportRowValues
@@ -398,7 +398,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * none for one given everywhere.
      *
      * @param  array<int, list<PermissionGrant>>  $givings  What each certification gives, by its row key.
-     * @return array<int, list<HoldingLimit>> By the certification's row key.
+     * @return array<int, list<GrantLimit>> By the certification's row key.
      */
     private static function limitsOf(array $givings): array
     {
@@ -442,8 +442,8 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     private function rowOf(GivenRoleView $view, array $names): ReportRowValues
     {
         $limitOf = $view->grant->limit();
-        $limitedTo = $limitOf instanceof HoldingLimit ? $limitOf->type : null;
-        $name = $limitOf instanceof HoldingLimit ? $names[$limitOf->type->value][$limitOf->recordId] ?? null : null;
+        $limitedTo = $limitOf instanceof GrantLimit ? $limitOf->type : null;
+        $name = $limitOf instanceof GrantLimit ? $names[$limitOf->type->value][$limitOf->recordId] ?? null : null;
         $unmet = $view->needs === null ? [] : $view->needs->unmet;
         $due = $view->needs === null ? [] : $view->needs->stopsOnCertifications;
         $days = array_values(array_filter(array_map(static fn (UnmetNeed $need): ?string => $need->since, $unmet), static fn (?string $day): bool => $day !== null));
@@ -495,7 +495,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         $limits = [];
         foreach ($views as $view) {
             $limit = $view->grant->limit();
-            if ($limit instanceof HoldingLimit) {
+            if ($limit instanceof GrantLimit) {
                 $limits[] = $limit;
             }
         }
@@ -506,7 +506,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     /**
      * The names of the records some limits name, read once for each type.
      *
-     * @param  list<HoldingLimit>  $limits  The limits.
+     * @param  list<GrantLimit>  $limits  The limits.
      * @return array<string, array<string, string>> Each record's name by its public id, by the type's value.
      */
     private static function namesOf(array $limits): array

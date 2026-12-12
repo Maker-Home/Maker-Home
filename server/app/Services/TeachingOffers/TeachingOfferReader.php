@@ -79,7 +79,7 @@ final readonly class TeachingOfferReader
      * @param  ?int  $eventKey  Only offers naming this class; null for any.
      * @param  ?TeachingOfferStatus  $status  Only offers of this status; null for any.
      * @param  PageRequest  $page  The page.
-     * @return Page<TeachingOffer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<TeachingOffer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Person $person, ?int $courseKey, ?int $eventKey, ?TeachingOfferStatus $status, PageRequest $page): Page|Refusal
     {

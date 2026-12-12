@@ -153,7 +153,7 @@ final readonly class ChangeSetting
             }
             if (! $tree instanceof \stdClass && ! (is_array($tree) && array_is_list($tree))) {
                 return new ShownRefusal(
-                    RefusalCode::Malformed->value,
+                    RefusalCode::InvalidArgument->value,
                     'Nothing was saved. The value must be written in JSON.',
                     ['value' => 'Write it in JSON, such as {"name": "value"} or ["one", "two"].'],
                 );
@@ -240,7 +240,7 @@ final readonly class ChangeSetting
         }
         if ($wasSecret && $text === '' && ! $clear) {
             return new ShownRefusal(
-                RefusalCode::Malformed->value,
+                RefusalCode::InvalidArgument->value,
                 'Nothing was changed. The secret is the same as before. Type a new value to replace it.',
                 ['value' => 'Type the new value. If you leave this empty, the current value stays.'],
             );
@@ -287,7 +287,7 @@ final readonly class ChangeSetting
         $decoded = json_decode($patch);
         if (! $decoded instanceof \stdClass || get_object_vars($decoded) === []) {
             return new ShownRefusal(
-                RefusalCode::Malformed->value,
+                RefusalCode::InvalidArgument->value,
                 'Nothing was changed. Write the entries to change in JSON, inside { }.',
                 ['patch' => 'Write at least one entry in JSON, such as {"name": "value"}.'],
             );

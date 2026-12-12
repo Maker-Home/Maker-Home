@@ -36,7 +36,7 @@ final readonly class ListDirectorySyncTransports
      * One page of the chat transports.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<DirectorySyncTransport>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<DirectorySyncTransport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

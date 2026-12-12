@@ -40,13 +40,13 @@ final readonly class HardwarePlaces
      * @param  HardwareLocationType  $type  The type of place.
      * @param  string  $id  Its id as sent.
      * @param  string  $field  The field of the body that holds the location, for a refusal's fields.
-     * @return Tool|Area|Refusal A refusal with code `malformed` for a type of place the hardware's type
+     * @return Tool|Area|Refusal A refusal with code `invalidArgument` for a type of place the hardware's type
      *                           does not allow, or `unknownReference` for a place not found.
      */
     public function target(Caller $caller, HardwareType $hardwareType, HardwareLocationType $type, string $id, string $field): Tool|Area|Refusal
     {
         if (! in_array($type, $hardwareType->locationTypes(), true)) {
-            return StandardRefusals::malformed([$field.'type' => 'This type of hardware cannot be located at a '.$type->value.'.']);
+            return StandardRefusals::invalidArgument([$field.'type' => 'This type of hardware cannot be located at a '.$type->value.'.']);
         }
 
         return $type === HardwareLocationType::Tool

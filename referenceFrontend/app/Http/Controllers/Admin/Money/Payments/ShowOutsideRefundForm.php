@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -39,7 +39,7 @@ final readonly class ShowOutsideRefundForm
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -47,7 +47,7 @@ final readonly class ShowOutsideRefundForm
         private ApiPool $pool,
         private ApiClient $api,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

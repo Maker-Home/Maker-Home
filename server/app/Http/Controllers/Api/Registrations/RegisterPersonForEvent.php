@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\PersonReads;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
@@ -40,7 +40,7 @@ final readonly class RegisterPersonForEvent
      * @param  PersonRepository  $people  The caller and the person.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  Registrations  $registrations  Registers them.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  IntegrationKeyService  $keys  The key that calls, where no person does.
      * @param  KeyColumns  $keyColumns  Whether a registration keeps the key that registered it yet.
      */
@@ -48,7 +48,7 @@ final readonly class RegisterPersonForEvent
         private PersonRepository $people,
         private PersonReads $reads,
         private Registrations $registrations,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private IntegrationKeyService $keys,
         private KeyColumns $keyColumns,
     ) {}

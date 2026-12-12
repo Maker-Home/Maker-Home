@@ -93,7 +93,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$payer->public_id.'/paymentMethods/'.$method->public_id, headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/charges/'.$this->unknownId()->value, headers: $other)->assertStatus(403);
         [, $own] = $this->signedIn(person: $payer);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/pay', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/pay', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id.'?full=1', headers: $own)->assertStatus(400);
 
         $this->assertSame($jobs, $this->waiting(), 'Nothing was ordered.');

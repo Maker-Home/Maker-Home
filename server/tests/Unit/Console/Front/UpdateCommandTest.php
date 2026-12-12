@@ -10,7 +10,7 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\GoBuildingProcessRunner;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
@@ -72,7 +72,7 @@ final class UpdateCommandTest extends TestCase
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, 'local')]);
 
-        $this->assertSame(0, $this->update($processes, new FixedHostFacts([], null))->run());
+        $this->assertSame(0, $this->update($processes, new FixedHostDetails([], null))->run());
         $this->assertSame([
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git pull --ff-only',
@@ -295,10 +295,10 @@ final class UpdateCommandTest extends TestCase
         file_put_contents($file, "# a comment\nMH_ENVIRONMENT=local\nMH_DB=makerhome\nMH_ENVIRONMENT=\"production\"\n");
         $processes = new RecordingProcessRunner;
 
-        $this->assertSame('production', (new Workplace(new FixedHostFacts, $processes, $this->checkout, true, $file))->productionEnvironment(), 'The last assignment counts, unquoted.');
-        $this->assertNull((new Workplace(new FixedHostFacts, $processes, $this->checkout, true, $this->checkout.'/none.env'))->productionEnvironment(), 'A file that cannot be read names none, which is production.');
+        $this->assertSame('production', (new Workplace(new FixedHostDetails, $processes, $this->checkout, true, $file))->productionEnvironment(), 'The last assignment counts, unquoted.');
+        $this->assertNull((new Workplace(new FixedHostDetails, $processes, $this->checkout, true, $this->checkout.'/none.env'))->productionEnvironment(), 'A file that cannot be read names none, which is production.');
         file_put_contents($file, "MH_ENVIRONMENT=local\n");
-        $this->assertSame(0, $this->update($processes, new FixedHostFacts([], '1000:1000'), null, true, $file)->run());
+        $this->assertSame(0, $this->update($processes, new FixedHostDetails([], '1000:1000'), null, true, $file)->run());
         $this->assertSame('git pull --ff-only', $processes->commandLines()[0], 'A host whose file says local updates as a developer\'s machine, asking nothing first.');
     }
 
@@ -663,9 +663,9 @@ final class UpdateCommandTest extends TestCase
         $processes = new RecordingProcessRunner;
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--force']));
-        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for=0PersonIdForTheUpdate1']));
-        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--backup', '--backup']));
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--force']));
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--for=0PersonIdForTheUpdate1']));
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--backup', '--backup']));
         $this->assertSame([], $processes->commandLines());
         $this->assertStringContainsString('nothing was done', $terminal->errors());
     }
@@ -697,7 +697,7 @@ final class UpdateCommandTest extends TestCase
     public function test_where_the_servers_php_names_no_environment_the_update_is_production_whatever_the_fronts_shell_says(): void
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, '')]);
-        $host = new FixedHostFacts(['pdo_pgsql'], null, false, ['MH_ENVIRONMENT' => 'local']);
+        $host = new FixedHostDetails(['pdo_pgsql'], null, false, ['MH_ENVIRONMENT' => 'local']);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, $host, $terminal)->run());
@@ -709,7 +709,7 @@ final class UpdateCommandTest extends TestCase
         $processes = new RecordingProcessRunner([], [new ProcessOutput(1, '')]);
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run());
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run());
         $this->assertSame(['php -r echo (string) getenv("MH_ENVIRONMENT");'], $processes->commandLines());
         $this->assertStringContainsString('nothing was done', $terminal->errors());
     }
@@ -719,7 +719,7 @@ final class UpdateCommandTest extends TestCase
         $processes = new RecordingProcessRunner([0, 1], [new ProcessOutput(0, 'local')]);
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run());
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run());
         $this->assertCount(3, $processes->runs(), 'The environment asked, the pull, the failed install, and nothing after.');
         $this->assertStringContainsString('the migrations were not run', $terminal->errors());
     }
@@ -849,22 +849,22 @@ final class UpdateCommandTest extends TestCase
      * @param  ?string  $account  The account as `<uid>:<gid>`.
      * @param  string  $accountName  The account's name, as the record names it.
      */
-    private static function host(array $extensions, ?string $account = '1000:1000', string $accountName = 'admin as makerhome'): FixedHostFacts
+    private static function host(array $extensions, ?string $account = '1000:1000', string $accountName = 'admin as makerhome'): FixedHostDetails
     {
-        return new FixedHostFacts($extensions, $account, false, [], 'app1', $accountName);
+        return new FixedHostDetails($extensions, $account, false, [], 'app1', $accountName);
     }
 
     /**
      * The update over a pretend host, at a fixed moment.
      *
      * @param  ProcessRunner  $processes  The pretend runner.
-     * @param  FixedHostFacts  $host  The pretend host.
+     * @param  FixedHostDetails  $host  The pretend host.
      * @param  ?MemoryTerminal  $terminal  Where it writes.
      * @param  bool  $productionHost  Whether the pretend host runs production's containers.
      * @param  ?string  $environmentFile  The pretend host's environment file; the checkout's, which says production, when null.
      * @param  ?string  $cameraReaderUnit  The camera barcode reader's pretend user unit; one never there when null.
      */
-    private function update(ProcessRunner $processes, FixedHostFacts $host, ?MemoryTerminal $terminal = null, bool $productionHost = false, ?string $environmentFile = null, ?string $cameraReaderUnit = null): UpdateCommand
+    private function update(ProcessRunner $processes, FixedHostDetails $host, ?MemoryTerminal $terminal = null, bool $productionHost = false, ?string $environmentFile = null, ?string $cameraReaderUnit = null): UpdateCommand
     {
         $workplace = new Workplace($host, $processes, $this->checkout, $productionHost, $environmentFile ?? $this->checkout.'/makerhome.env');
 

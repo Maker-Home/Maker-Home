@@ -142,7 +142,7 @@ final class HardwareHookTest extends HardwareTestCase
         $this->report($reader['key'], null)->assertStatus(204);
         $this->assertNull($this->subscriptionOf($piece)->address);
 
-        $this->report($reader['key'], 80)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->report($reader['key'], 80)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->report($reader['key'], 8437)->assertStatus(204);
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
         $this->report($reader['key'], 8437)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');

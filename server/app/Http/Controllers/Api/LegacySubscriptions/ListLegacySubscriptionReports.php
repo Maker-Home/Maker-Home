@@ -29,7 +29,7 @@ final readonly class ListLegacySubscriptionReports
      *
      * @param  PagedListRequest  $request  The page.
      * @param  LegacySubscription  $legacySubscriptionId  The subscription the path named.
-     * @return Page<LegacySubscriptionReport>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<LegacySubscriptionReport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, LegacySubscription $legacySubscriptionId): Page|Refusal
     {

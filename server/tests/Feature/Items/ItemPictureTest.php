@@ -161,7 +161,7 @@ final class ItemPictureTest extends PersonProfileTestCase
         $this->assertSame([$ids[2], $ids[0], $ids[1]], array_column((array) $changed->json('pictures'), 'id'));
         foreach ([[$ids[0], $ids[1]], [$ids[0], $ids[1], $ids[2], $other], [$ids[0], $ids[1], $other], [$ids[0], $ids[0], $ids[1]], []] as $wrong) {
             $this->callOperationFromRead('PATCH', $this->path($item), ['pictureIds' => $wrong, 'name' => 'Not kept'], $this->admin)
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pictureIds']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pictureIds']]]);
         }
         $read = $this->callOperation('GET', $this->path($item))->assertStatus(200);
         $this->assertSame([$ids[2], $ids[0], $ids[1]], array_column((array) $read->json('pictures'), 'id'), 'A wrong list changes nothing.');

@@ -44,9 +44,9 @@ final class PurchaseOperationsTest extends PurchasesTestCase
 
         $this->callOperation('GET', '/api/v1/purchases/'.$id.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/purchases/'.$this->unknownId()->value.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/purchases/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/purchases/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/cancel', ['secret' => $wrong])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $started->secret, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $started->secret, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->read($started)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $id)->assertJsonPath('state', 'open')->assertJsonPath('type', 'eventRegistration')
@@ -73,7 +73,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->read($started)->assertJsonPath('agreements.0.documentId', $agreement->public_id)->assertJsonPath('agreements.0.signed', false)->assertJsonPath('agreements.0.required', true);
         $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.code', 'agreementNeeded')->assertJsonPath('error.fields.'.$agreement->public_id, 'This agreement is to be read and signed first.');
         $this->sign($started, $agreement->public_id, $version->number + 1)->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
-        $this->sign($started, 'noSuchAgreement', 1)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->sign($started, 'noSuchAgreement', 1)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->freezeSecond();
         $signedAt = now()->toImmutable();
         $this->sign($started, $agreement->public_id, $version->number)->assertStatus(200)->assertJsonPath('agreements.0.signed', true);
@@ -175,7 +175,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->pay($seat);
         $other = $this->stored(Person::class)->whereKey($this->stand($seat)->buyer_person_id)->sole();
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($other), 'A seat saves no card.');
-        $this->startCheckout($this->purchases->made([2000]), ['saveMethod' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->startCheckout($this->purchases->made([2000]), ['saveMethod' => true])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         [$member] = $this->signedIn();
         $kept = $this->savedFake($member, $this->plugin);

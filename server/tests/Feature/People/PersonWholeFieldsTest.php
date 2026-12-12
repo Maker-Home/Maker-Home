@@ -15,7 +15,7 @@ use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Services\People\ProfileFields;
 use App\Support\People\NewProfileField;
 use App\Support\People\ProfileFieldValueToSet;
@@ -212,7 +212,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->read($person, $lookUp)->assertStatus(200)->assertJsonPath('mayBeTexted', false);
 
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
 

@@ -8,7 +8,7 @@ use App\Contracts\Events\CourseInstructorList;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,13 +33,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that count, and today.
-     * @param  CertificationStandings  $standings  The rule of a holding that counts, as a condition of a query.
+     * @param  CertificationStatuses  $standings  The rule of a holding that counts, as a condition of a query.
      * @param  ConnectionResolverInterface  $connections  The courses a person teaches, read in one statement. Its default connection is asked at each call.
      * @param  CourseActiveInstructorsTable  $table  Whether who is active for each course is kept yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private ConnectionResolverInterface $connections,
         private CourseActiveInstructorsTable $table,
     ) {}

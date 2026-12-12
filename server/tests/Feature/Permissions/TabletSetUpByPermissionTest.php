@@ -13,7 +13,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\Api\Caller;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Support\Once;
 use Tests\Feature\Hardware\HardwareTestCase;
 
@@ -92,7 +92,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
     private function steward(string $areaId, array $events): array
     {
         $steward = $this->admin([Permission::SystemIntegrationKeyCreate, ...$events]);
-        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $steward['headers'];
     }

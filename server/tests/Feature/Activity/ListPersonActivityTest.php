@@ -325,7 +325,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $this->callOperation('GET', $this->activityOf($person).'?since=yesterday', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['since']]]);
         foreach (['types=door', 'types=scan,', 'types=scan%20message', 'limit=51', 'limit=0'] as $query) {
-            $this->callOperation('GET', $this->activityOf($person).'?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('GET', $this->activityOf($person).'?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->callOperation('GET', $this->activityOf($person).'?cursor=notOneThisListGave', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $this->activityOf($person).'?limit=50&types=scan,message', headers: $as)->assertStatus(200);

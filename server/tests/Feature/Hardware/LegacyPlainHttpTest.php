@@ -93,7 +93,7 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $this->clearNetworks($legacy['keyId']);
         $this->assertRefused($this->emptyCheck($this->withKey($legacy['key'])), 'A key whose networks were cleared, from outside the building.');
         $this->onPlainListener();
-        $this->emptyCheck($this->withKey($legacy['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->emptyCheck($this->withKey($legacy['key']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         BuildingNetwork::set([]);
         $this->assertRefused($this->emptyCheck($this->withKey($legacy['key'])), 'An empty building network.');
     }
@@ -196,11 +196,11 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         PlainHttpSetting::noneLeft();
 
-        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.value', 'You can\'t turn this on until a piece of legacy hardware is added.');
+        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.value', 'You can\'t turn this on until a piece of legacy hardware is added.');
 
         $retired = $this->legacyReader($manager['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $manager['headers'])->assertStatus(200);
-        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->turnOn($admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         // A piece added, with no key yet, is in use: it is set up after, by a key sent to it (HW-4).
         $this->addLegacyReader($manager['headers']);
@@ -272,14 +272,14 @@ final class LegacyPlainHttpTest extends AreasTestCase
     {
         $manager = $this->manager();
         $toolId = $this->tool($manager['headers']);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door', 'type' => 'legacyReader', 'location' => ['type' => 'tool', 'id' => $toolId]], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door', 'type' => 'legacyReader', 'location' => ['type' => 'tool', 'id' => $toolId]], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Door', 'type' => 'legacyReader', 'credentialTypes' => ['badge']], $manager['headers'])->assertStatus(400)->assertJsonPath('error.fields.credentialTypes', 'This type of hardware can\'t read that type of credential.');
         $legacy = $this->legacyReader($manager['headers']);
         $this->callOperation('GET', '/api/v1/hardware/'.$legacy['id'], headers: $manager['headers'])->assertStatus(200)->assertJsonPath('credentialTypes', ['accessCard']);
 
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard', 'classPass']], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard', 'classPass']], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard']], $manager['headers'])->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationWithBody('PUT', '/api/v1/hardwareTypes/legacyReader/releases/1.0.0', 'program', 'application/octet-stream', $this->admin(self::everyPermissionOf([Area::Access]))['headers'])->assertStatus(404);
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$legacy['id'].'/unlock', ['seconds' => 600], $manager['headers'])->assertStatus(200);
     }

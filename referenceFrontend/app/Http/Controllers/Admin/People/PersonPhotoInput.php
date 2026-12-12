@@ -110,7 +110,7 @@ final readonly class PersonPhotoInput
     {
         $words = $this->notArrived ?? ($this->bytes !== '' && $this->remove ? self::PHOTO_OR_REMOVE : null);
 
-        return $words === null ? null : new Refusal(new RefusalError(RefusalCode::Malformed->value, $words, 'The frontend did not send the form: a photo did not arrive, or a photo was chosen and its removal ticked.',
+        return $words === null ? null : new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, $words, 'The frontend did not send the form: a photo did not arrive, or a photo was chosen and its removal ticked.',
             [$this->field => $words], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
@@ -145,7 +145,7 @@ final readonly class PersonPhotoInput
     public function sendChosen(string $personId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|array|null
     {
         if ($this->lost) {
-            return $this->beside(new ShownRefusal(RefusalCode::Malformed->value, $this->again()));
+            return $this->beside(new ShownRefusal(RefusalCode::InvalidArgument->value, $this->again()));
         }
         if ($this->bytes !== '' && $this->field === self::PRIVATE_PHOTO_FIELD) {
             $set = $api->setPersonPrivatePhoto($personId, $this->bytes, $etag);

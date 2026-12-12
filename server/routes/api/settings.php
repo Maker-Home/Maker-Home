@@ -22,13 +22,13 @@ use App\Http\Controllers\Api\Settings\ReadSettingNeighbors;
 use App\Http\Controllers\Api\Settings\RemoveOrganizationLogo;
 use App\Http\Controllers\Api\Settings\SetOrganizationLogo;
 use App\Http\Controllers\Api\Settings\SetSetting;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/settings', [ListSettings::class, '__invoke'])->middleware([
@@ -97,6 +97,6 @@ Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::Unavailable),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

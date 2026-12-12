@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Join;
 
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
  * redirect (301) to the purchase's own page, which sends the person on to what is still to sign, by the
  * document's id. It calls nothing: the page it leads to reads the purchase as it does for any address.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class MovedJoiningAgreement
 {
     /** What an old key looks like at most, short enough never to be read as a document's id. */

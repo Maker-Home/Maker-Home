@@ -38,7 +38,7 @@ final readonly class ChangeAppData
      * @param  Person  $personId  The person the path names.
      * @param  PersonClient  $clientId  The app the path names, as the person has it.
      * @return AppData|Refusal A refusal where the call comes through another app, the one an app that does
-     *                         not exist is answered; `malformed` on `data` where the object once changed
+     *                         not exist is answered; `invalidArgument` on `data` where the object once changed
      *                         would be over its size; `notFound` where the person was merged or the app
      *                         removed while the call waited.
      */

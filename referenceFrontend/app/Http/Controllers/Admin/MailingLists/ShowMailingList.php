@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\MailingListCharge;
 use App\ApiClient\MailingListType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -58,7 +58,7 @@ final readonly class ShowMailingList
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The words of each set of people.
      * @param  RefusalsForPeople  $refusals  A refused read of the recipients, as the card shows it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -68,7 +68,7 @@ final readonly class ShowMailingList
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private MailingListChoices $choices,
         private RefusalsForPeople $refusals,
         private Stepping $stepping,

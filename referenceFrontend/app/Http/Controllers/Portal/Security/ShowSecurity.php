@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Portal\Security;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Services\SignIn\TokenChoices;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
@@ -43,7 +43,7 @@ final readonly class ShowSecurity
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose sessions these are.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  TokenChoices  $choices  What a token can do, offered and in words.
@@ -51,7 +51,7 @@ final readonly class ShowSecurity
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private Factory $views,
         private TokenChoices $choices,

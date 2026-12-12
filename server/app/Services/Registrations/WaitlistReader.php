@@ -300,7 +300,7 @@ final readonly class WaitlistReader
      * @param  ?WaitlistEntryState  $state  Only places in this state; null for all.
      * @param  list<int>  $closedEventKeys  The events of the list that no longer take registrations.
      * @param  PageRequest  $page  The page.
-     * @return Page<EventWaitlistEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<EventWaitlistEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Event $event, ?Person $person, ?WaitlistEntryState $state, array $closedEventKeys, PageRequest $page): Page|Refusal
     {

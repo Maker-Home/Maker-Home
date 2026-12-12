@@ -14,7 +14,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -111,7 +111,7 @@ final class RefresherHoldersTest extends WaitlistTestCase
         $refresherCourse = $courses->record($facts->id);
         $this->assertInstanceOf(Course::class, $granting);
         $this->assertInstanceOf(Course::class, $refresherCourse);
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample refreshed '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::RefresherCourse], $granting, $refresherCourse));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample refreshed '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::RefresherCourse], $granting, $refresherCourse));
 
         return ['certification' => $certification, 'event' => $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10)), 'granting' => $granting];
     }

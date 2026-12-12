@@ -9,7 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\ReportRun;
 use App\ApiClient\ReportRunState;
 use App\ApiClient\SavedView;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -46,7 +46,7 @@ final readonly class ShowReport
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ReportViews  $views  The caller's saved views.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $pages  Blade.
      */
@@ -54,7 +54,7 @@ final readonly class ShowReport
         private CurrentPerson $access,
         private ApiPool $pool,
         private ReportViews $views,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
         private Factory $pages,
     ) {}

@@ -125,7 +125,7 @@ final readonly class SignSignatureRequest
             self::NAME_FIELD => $name === '' ? self::NO_NAME : null,
         ]);
         if ($faults !== []) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, (string) reset($faults), $faults, null), $form, $page);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, (string) reset($faults), $faults, null), $form, $page);
         }
         $version = FormInput::text($request, self::VERSION_FIELD);
         $signed = $credential->api->signSignatureRequestAgreement(

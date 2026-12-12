@@ -13,7 +13,7 @@ use App\ApiClient\PreviewNotificationRequest;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\NotificationVersions;
@@ -35,13 +35,13 @@ final readonly class PreviewNotification
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  A refusal sent back to the page.
+     * @param  IntegrationScreenResponses  $answers  A refusal sent back to the page.
      * @param  FormOutcome  $outcome  Keeps the preview for the page, and draws the form again.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -57,7 +57,7 @@ final readonly class PreviewNotification
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'previewVersion') ?? '');
         if ($version === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to preview.'), $page);
+            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to preview.'), $page);
         }
         $wording = ChangeNotification::wordingSent($request->request->all());
         $typed = $wording[NotificationVersions::field($version)] ?? null;

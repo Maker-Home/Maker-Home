@@ -217,7 +217,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', self::API, 400, self::refused('malformed', $words, ['title' => $words]));
+        $this->api->answer('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['title' => $words]));
         $this->api->answer('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses']['classSeat'] = 'supplies';
@@ -380,7 +380,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptGeneral();
         $words = 'Give a whole number of minutes from 0 to 120.';
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('PATCH', self::API, 400, self::refused('malformed', $words, ['access.startsBeforeSeconds' => $words]));
+        $this->api->answer('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['access.startsBeforeSeconds' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
@@ -402,7 +402,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
         ]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', $words, ['note' => $words]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', $words, ['note' => $words]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'), 'This event is chosen at first.');
 

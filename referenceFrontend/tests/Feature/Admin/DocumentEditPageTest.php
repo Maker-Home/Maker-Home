@@ -234,7 +234,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED]));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('malformed', 'A text holds no control character.', ['body' => 'Remove the control character.']));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'A text holds no control character.', ['body' => 'Remove the control character.']));
 
         $this->patch(self::page(), self::sent(['body' => 'Typed with no plan.', 'audience' => 'onPlan', 'planId' => '']))->assertRedirect(self::page());
         $early = (string) $this->get(self::page())->assertSee('Choose the plan whose members can read the document.')->getContent();

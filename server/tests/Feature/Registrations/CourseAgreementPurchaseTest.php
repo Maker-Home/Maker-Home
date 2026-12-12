@@ -14,7 +14,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Documents\DocumentChange;
@@ -97,7 +97,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
             $this->assertIsArray($one);
             $this->callOperation('POST', '/api/v1/purchases/'.$keptId.'/agreementSignatures', ['secret' => $keptSecret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $keptBody['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         }
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($shopRules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($shopRules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $documentsOf = static fn (TestResponse $started): array => array_column((array) $started->json('purchase.agreements'), 'documentId');
 
         $this->assertSame([$this->placeAgreement->public_id], $documentsOf($this->buy($event, $this->nonmember())->assertStatus(201)), 'A visitor is not asked the members\' agreement.');
@@ -108,7 +108,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $buyer = $this->stored(Person::class)->whereKey($this->purchase($keptId)->buyer_person_id)->sole();
         $this->assertSame([$this->placeAgreement->id], $this->stored(DocumentVersion::class)->whereKey($this->stored(AgreementSignature::class)->where('person_id', $buyer->id)->pluck('document_version_id')->all())->pluck('document_id')->map(intval(...))->all(), 'The signature kept of the narrowed agreement is not recorded, and the purchase completes.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
-        $this->app->make(DocumentBook::class)->change($shopRules, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($shopRules, new DocumentChange(true, null), null);
     }
 
     /**

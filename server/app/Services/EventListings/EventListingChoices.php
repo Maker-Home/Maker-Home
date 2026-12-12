@@ -26,12 +26,12 @@ final readonly class EventListingChoices
 {
     /**
      * @param  EventListingPlaces  $places  The places an event can be posted to now.
-     * @param  EventListingBook  $book  The listings, their one writer.
+     * @param  EventListingRepository  $book  The listings, their one writer.
      * @param  Dispatcher  $jobs  Pushes the job of a listing whose choice changed.
      */
     public function __construct(
         private EventListingPlaces $places,
-        private EventListingBook $book,
+        private EventListingRepository $book,
         private Dispatcher $jobs,
     ) {}
 
@@ -51,13 +51,13 @@ final readonly class EventListingChoices
      *
      * @param  ?Event  $event  The event, read under its lock; null for a new event.
      * @param  list<ListingChoice>  $choices  The choices sent.
-     * @return ?Refusal A refusal: `malformed` naming `listingChoices` for a repeat; `unknownReference` naming
+     * @return ?Refusal A refusal: `invalidArgument` naming `listingChoices` for a repeat; `unknownReference` naming
      *                  the choice whose place is no option of the event.
      */
     public function refusal(?Event $event, array $choices): ?Refusal
     {
         if ($event?->first_of_run_event_id !== null) {
-            return StandardRefusals::malformed(['listingChoices' => 'Posted with the first event of its run.'], 'A repeat is posted with the first event of its run.');
+            return StandardRefusals::invalidArgument(['listingChoices' => 'Posted with the first event of its run.'], 'A repeat is posted with the first event of its run.');
         }
         $options = $this->options($event);
         foreach ($choices as $index => $choice) {

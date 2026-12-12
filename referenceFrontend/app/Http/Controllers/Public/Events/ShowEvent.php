@@ -10,7 +10,7 @@ use App\ApiClient\EventWalkInCodeStatus;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -157,7 +157,7 @@ final readonly class ShowEvent
         ];
         $code = $this->walkInCode($request, $eventId, $signedIn);
         if ($code instanceof ShownRefusal) {
-            return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminAnswers::statusOf($code));
+            return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminResponses::statusOf($code));
         }
         $answer = $code->event ?? $this->pool->readEvent($eventId)->answer();
         if ($answer instanceof Refusal) {
@@ -165,7 +165,7 @@ final readonly class ShowEvent
 
             return match ($shown->knownCode()) {
                 RefusalCode::NotFound => throw new NotFoundHttpException,
-                default => new Response($this->views->make('public.events.refused', [...$page, 'refusal' => $shown])->render(), AdminAnswers::statusOf($shown)),
+                default => new Response($this->views->make('public.events.refused', [...$page, 'refusal' => $shown])->render(), AdminResponses::statusOf($shown)),
             };
         }
         $faults = FormFaults::fromSession($this->flashed);

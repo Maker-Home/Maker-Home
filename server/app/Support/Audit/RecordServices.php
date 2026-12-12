@@ -6,7 +6,7 @@ namespace App\Support\Audit;
 
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditPath;
-use App\Services\Audit\ChangedRecordsSeam;
+use App\Services\Audit\ChangedRecordsDispatcher;
 use App\Support\PublicIdGenerator;
 
 /**
@@ -21,12 +21,12 @@ final readonly class RecordServices
      * @param  AuditPath  $auditPath  Collects each save's entry.
      * @param  AuditChainWriter  $chainWriter  Writes the collected entries at commit.
      * @param  PublicIdGenerator  $publicIds  Makes each new record's public id.
-     * @param  ChangedRecordsSeam  $changedRecords  Tells listeners, at commit, which records changed.
+     * @param  ChangedRecordsDispatcher  $changedRecords  Tells listeners, at commit, which records changed.
      */
     public function __construct(
         public AuditPath $auditPath,
         public AuditChainWriter $chainWriter,
         public PublicIdGenerator $publicIds,
-        public ChangedRecordsSeam $changedRecords,
+        public ChangedRecordsDispatcher $changedRecords,
     ) {}
 }

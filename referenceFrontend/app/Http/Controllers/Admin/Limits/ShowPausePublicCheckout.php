@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Limits;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
@@ -28,14 +28,14 @@ final readonly class ShowPausePublicCheckout
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  The refusal of the form's last sending.
-     * @param  AdminAnswers  $answers  The page when the API refuses the read.
+     * @param  AdminResponses  $answers  The page when the API refuses the read.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
         private AdminFeedback $feedback,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
     ) {}
 
     /**

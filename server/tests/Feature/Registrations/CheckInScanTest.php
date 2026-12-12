@@ -462,9 +462,9 @@ final class CheckInScanTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
 
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'eventRegistrationId' => $registration->public_id, 'credential' => 'a code'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'credential' => 'a code', 'late' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'eventRegistrationId' => $registration->public_id, 'credential' => 'a code'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'credential' => 'a code', 'late' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_nothing_of_what_was_scanned_is_in_any_table_log_line_or_answer(): void

@@ -17,8 +17,8 @@ use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Support\Api\Caller;
 use App\Support\Events\SeatsTaken;
@@ -61,7 +61,7 @@ final readonly class CheckInScans
      * @param  ClassPasses  $passes  The registration a pass is for.
      * @param  RosterAuthorization  $reach  Whose people the caller is given.
      * @param  Authorizer  $permissions  Whether the caller reads every event.
-     * @param  EventBook  $events  An event's seats, as its rules read them.
+     * @param  EventRepository  $events  An event's seats, as its rules read them.
      * @param  SeatsTaken  $taken  The seats taken.
      * @param  RegistrationChecks  $checks  Whether registering for the class is open now.
      */
@@ -72,7 +72,7 @@ final readonly class CheckInScans
         private ClassPasses $passes,
         private RosterAuthorization $reach,
         private Authorizer $permissions,
-        private EventBook $events,
+        private EventRepository $events,
         private SeatsTaken $taken,
         private RegistrationChecks $checks,
     ) {}

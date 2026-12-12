@@ -156,7 +156,7 @@ final readonly class ItemUnits
      * @param  array<int, UnitStateView>  $states  Where each unit of the item stands today, by its row key, as
      *                                             {@see UnitStates::of()} gives it; read only where the filter
      *                                             names states.
-     * @return Page<ItemUnit>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ItemUnit>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Item $item, PageRequest $page, ItemUnitFilter $filter, array $states): Page|Refusal
     {

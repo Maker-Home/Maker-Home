@@ -32,7 +32,7 @@ final readonly class ChargeList
      * @param  list<PaymentsChargeState>  $states  Only charges that stand in one of these; none for every state.
      * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Charge>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Charge>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $states, ?bool $stuck, PageRequest $page): Page|Refusal
     {

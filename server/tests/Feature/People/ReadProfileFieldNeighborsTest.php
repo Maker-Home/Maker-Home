@@ -94,7 +94,7 @@ final class ReadProfileFieldNeighborsTest extends PersonProfileTestCase
             $this->assertSame($changed->json('error'), $placed->json('error'), "{$key}: refused as every operation on a field refuses it.");
         }
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $name => $value) {
-            $this->callOperation('GET', '/api/v1/profileFields/'.$field->key."/neighbors?{$name}={$value}", headers: $manager)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$name]]]);
+            $this->callOperation('GET', '/api/v1/profileFields/'.$field->key."/neighbors?{$name}={$value}", headers: $manager)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$name]]]);
         }
     }
 

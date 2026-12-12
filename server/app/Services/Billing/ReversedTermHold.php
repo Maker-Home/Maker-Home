@@ -16,7 +16,7 @@ use App\Models\Memberships\Membership;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundedTerms;
 use App\Support\Ledger\LineFigures;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -74,7 +74,7 @@ final readonly class ReversedTermHold implements RenewalHold
         foreach ($memberships as $membership) {
             $paidThrough = $facts[$membership->id]->paidThrough();
             if ($paidThrough !== null) {
-                $nextTerms[$membership->public_id] = MembershipFacts::addDays($paidThrough, 1);
+                $nextTerms[$membership->public_id] = MembershipDetails::addDays($paidThrough, 1);
             }
         }
         if ($nextTerms === []) {

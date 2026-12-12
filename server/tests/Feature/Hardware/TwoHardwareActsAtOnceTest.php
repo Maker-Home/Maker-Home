@@ -70,7 +70,7 @@ final class TwoHardwareActsAtOnceTest extends HardwareTestCase
             $outcomes = $this->together([[ConcurrentHardwareAct::RETIRE, $legacy['id']], [ConcurrentHardwareAct::TURN_ON_PLAIN_HTTP, $legacy['id']]]);
 
             sort($outcomes);
-            $this->assertContains($outcomes, [['done', 'done'], ['done', 'malformed']], 'Round '.$round.'.');
+            $this->assertContains($outcomes, [['done', 'done'], ['done', 'invalidArgument']], 'Round '.$round.'.');
             $settings = $this->app->make(SettingsStore::class);
             $this->assertFalse($settings->storedValue($settings->declared(HardwareSettings::PLAIN_HTTP_ENABLED) ?? throw new \LogicException('Declared.')), 'It ends off, round '.$round.'.');
         }

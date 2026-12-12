@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * mend is answered with a redirect to the address as mended before anything is read. Each payer the caller
  * may be given leads to their billing page, where a membership is set to be billed by invoice, or a
  * renewal on hold is resumed. A refusal is shown above the rows in the API's words, on a page answered
- * with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}). It makes one call.
+ * with the status that refusal has on every screen ({@see AdminResponses::statusOf()}). It makes one call.
  */
 final readonly class ListUpcomingRenewals
 {
@@ -76,6 +76,6 @@ final readonly class ListUpcomingRenewals
             'from' => $from,
             'until' => $until,
             'byDefault' => $query->get('datePreset') === null && ($query->get('from') === null || $query->get('until') === null),
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

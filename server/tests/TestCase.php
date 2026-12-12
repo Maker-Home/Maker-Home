@@ -11,7 +11,7 @@ use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
@@ -247,7 +247,7 @@ abstract class TestCase extends LaravelTestCase
     {
         $stored = (new Event)->newQuery()->whereKey($event->id)->firstOrFail();
 
-        return $this->app->make(EventBook::class)->firstAreasOf([$stored])[$stored->id] ?? null;
+        return $this->app->make(EventRepository::class)->firstAreasOf([$stored])[$stored->id] ?? null;
     }
 
     /**

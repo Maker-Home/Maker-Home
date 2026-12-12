@@ -13,7 +13,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Permissions\GivenPermissions;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
@@ -30,11 +30,11 @@ trait GivesPermissions
      *
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  The permissions the role holds.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      *
      * @throws \LogicException When the role cannot be given.
      */
-    protected function givePermissions(Person $person, array $permissions, ?HoldingLimit $limit = null): Role
+    protected function givePermissions(Person $person, array $permissions, ?GrantLimit $limit = null): Role
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions));
         $this->grantRole($person, $role, $limit);
@@ -47,11 +47,11 @@ trait GivesPermissions
      *
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  The permissions the role holds.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      *
      * @throws \LogicException When the role cannot be given.
      */
-    protected function grantPermissions(Person $person, array $permissions, ?HoldingLimit $limit = null): RoleGrant
+    protected function grantPermissions(Person $person, array $permissions, ?GrantLimit $limit = null): RoleGrant
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions));
 
@@ -64,11 +64,11 @@ trait GivesPermissions
      *
      * @param  Person  $person  The person.
      * @param  string  $startingKey  The role's starting key, such as `membership` or `systemAdmin`.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      *
      * @throws \LogicException When no starting role has the key, or the role cannot be given.
      */
-    protected function grantStartingRole(Person $person, string $startingKey, ?HoldingLimit $limit = null): RoleGrant
+    protected function grantStartingRole(Person $person, string $startingKey, ?GrantLimit $limit = null): RoleGrant
     {
         $role = (new Role)->newQuery()->where('starting_key', $startingKey)->first();
         if (! $role instanceof Role) {
@@ -83,11 +83,11 @@ trait GivesPermissions
      * the two marks of a frontend's key.
      *
      * @param  Person  $person  The person.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      *
      * @throws \LogicException When the role cannot be given.
      */
-    protected function giveEveryPermission(Person $person, ?HoldingLimit $limit = null): Role
+    protected function giveEveryPermission(Person $person, ?GrantLimit $limit = null): Role
     {
         return $this->givePermissions($person, self::everyPermissionARoleCanBeGiven(), $limit);
     }
@@ -110,11 +110,11 @@ trait GivesPermissions
      *
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      *
      * @throws \LogicException When the role cannot be given.
      */
-    private function grantRole(Person $person, Role $role, ?HoldingLimit $limit): RoleGrant
+    private function grantRole(Person $person, Role $role, ?GrantLimit $limit): RoleGrant
     {
         $given = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), $limit);
         if ($given instanceof Refusal) {

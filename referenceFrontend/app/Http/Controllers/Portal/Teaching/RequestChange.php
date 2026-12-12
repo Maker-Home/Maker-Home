@@ -111,7 +111,7 @@ final readonly class RequestChange
     {
         $reason = FormInput::text($request, 'reason');
         if ($reason === '') {
-            return self::malformed(['reason' => 'Give the reason.']);
+            return self::invalidArgument(['reason' => 'Give the reason.']);
         }
 
         return new RequestEventChangeRequest(EventChangeRequestType::Cancel, $reason);
@@ -148,7 +148,7 @@ final readonly class RequestChange
             $faults['reason'] = 'Give the reason.';
         }
         if ($faults !== []) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
 
         return new RequestEventChangeRequest(
@@ -215,8 +215,8 @@ final readonly class RequestChange
      *
      * @param  array<string, string>  $faults  What is wrong with each field.
      */
-    private static function malformed(array $faults): Refusal
+    private static function invalidArgument(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 }

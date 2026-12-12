@@ -49,7 +49,7 @@ final readonly class ViolationTypeInput
             'countsForDays' => $days === null ? 'Enter a whole number of days from 1 to 3650.' : null,
         ]);
         if ($points === null || $days === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Points and days are whole numbers.', $faults);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Points and days are whole numbers.', $faults);
         }
 
         return new self(

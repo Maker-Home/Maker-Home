@@ -8,7 +8,7 @@ use App\Http\Requests\Areas\SetAreaRequirementsRequest;
 use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area;
 use App\Services\Access\PlaceRequirements;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -24,11 +24,11 @@ final readonly class SetAreaRequirements
 {
     /**
      * @param  PlaceRequirements  $requirements  What tools and areas require.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private PlaceRequirements $requirements,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

@@ -65,7 +65,7 @@ final class ReadSpecificationTest extends SystemTestCase
         $this->assertStringContainsString('<code>secret</code>', $setSetting);
         $this->assertStringContainsString('<code>isSet</code>', $setSetting);
         $this->assertStringContainsString('<code>updatedAt</code>', $setSetting);
-        $this->assertStringContainsString('malformed', $setSetting);
+        $this->assertStringContainsString('invalidArgument', $setSetting);
         $this->assertStringContainsString('id="catalogue-refusalCodes"', $page);
         $this->assertStringContainsString('<code>/oauth/authorize</code>', $page);
 

@@ -9,7 +9,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Support\Certifications\CertificationChange;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -49,7 +49,7 @@ final class CourseChannelRemovalOptionTest extends CertificationsTestCase
             $this->app->forgetInstance(Certifications::class);
             $certifications = $this->app->make(Certifications::class);
 
-            $made = $certifications->create(new CertificationFacts('Sample pending '.$this->ids->next()->value, '', null, null, 30, 30, [], null, null, true));
+            $made = $certifications->create(new CertificationDetails('Sample pending '.$this->ids->next()->value, '', null, null, 30, 30, [], null, null, true));
             $changed = $certifications->change($made, new CertificationChange(description: 'Changed.', removesFromCourseChannel: true));
             $this->assertInstanceOf(Certification::class, $changed);
             $this->callOperation('GET', '/api/v1/certifications/'.$made->public_id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', false)->assertJsonPath('description', 'Changed.');

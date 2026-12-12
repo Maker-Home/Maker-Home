@@ -80,7 +80,7 @@
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Http\Controllers\Admin\Events\RemoveEventPicture')
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
-@use('App\Support\Admin\Events\EventFactsDrawn')
+@use('App\Support\Admin\Events\EventDetailsDrawn')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\Events\TermsForm')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -142,7 +142,7 @@
             }
         }
         $offeredCourseIds = array_map(static fn ($offered): string => $offered->id, $courses instanceof ShownRefusal ? [] : $courses);
-        $choice = EventFactsDrawn::courseChoice($fromClass, $classCourse, null, false, $classCourse !== null, $courseLeftLabel, $type, $offeredCourseIds);
+        $choice = EventDetailsDrawn::courseChoice($fromClass, $classCourse, null, false, $classCourse !== null, $courseLeftLabel, $type, $offeredCourseIds);
         $courseFacts = $fromClass ?? ($classCourse instanceof Course ? $classCourse : null);
         $courseFactsId = $fromClass?->course?->id ?? ($classCourse instanceof Course ? $classCourse->id : null);
         $factsArguments = [
@@ -227,7 +227,7 @@
         if ($event->course !== null && ! in_array($event->course->id, $offeredCourseIds, true)) {
             $offeredCourseIds[] = $event->course->id;
         }
-        $choice = EventFactsDrawn::courseChoice($isClass ? $event : null, $classCourse, $event->course, $published, false, null, $isClass ? EventInput::CLASS_TYPE : '', $offeredCourseIds);
+        $choice = EventDetailsDrawn::courseChoice($isClass ? $event : null, $classCourse, $event->course, $published, false, null, $isClass ? EventInput::CLASS_TYPE : '', $offeredCourseIds);
         $courseFacts = $isClass ? $event : null;
         $courseFactsId = $event->course?->id;
         $factsArguments = [
@@ -257,8 +257,8 @@
             }
         }
     }
-    // What the sections Who can attend and Registration and prices share with Details (App\Support\Admin\Events\EventFactsDrawn).
-    $now = EventFactsDrawn::now(request(), $faults, $form, $typedKept, $values);
+    // What the sections Who can attend and Registration and prices share with Details (App\Support\Admin\Events\EventDetailsDrawn).
+    $now = EventDetailsDrawn::now(request(), $faults, $form, $typedKept, $values);
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
 @endphp
 <x-layouts.admin :title="$title">

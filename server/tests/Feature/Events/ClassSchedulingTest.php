@@ -249,7 +249,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $before = $this->stored(Event::class)->count();
 
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]], ['startsAt' => self::iso($this->at(-1)), 'areas' => [['areaId' => $area->id]]]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings.1.startsAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings.1.startsAt']]]);
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $this->ground->area('Old shop', retired: true)->id]]]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.areaId']]]);
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]]], 'price' => 0], $as)->assertStatus(400);
@@ -277,11 +277,11 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $length = (int) $course->lengthSeconds;
         $this->assertSame(10800, $length, 'The fixture\'s course is three hours long.');
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+60 days')), 'areas' => [['areaId' => $area]]]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['meetings.0.endsAt' => "A meeting of {$course->name} is 3 hours long."]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['meetings.0.endsAt' => "A meeting of {$course->name} is 3 hours long."]);
         $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours +1 minute')), 'areas' => [['areaId' => $area]]]]], $asOpen)
             ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'A meeting of a class you schedule is at most twelve hours long.']);
         $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day)), 'areas' => [['areaId' => $area]]], range(2, 14))], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(366)), 'areas' => [['areaId' => $area]]]]], $as)
             ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
         $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is made past a bound.');

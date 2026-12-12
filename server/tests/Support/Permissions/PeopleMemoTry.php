@@ -10,7 +10,7 @@ use App\Support\Api\Caller;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
 use Tests\Support\Api\People\ChangeSampleRequest;
-use Tests\Support\Api\People\RunAgainAnswer;
+use Tests\Support\Api\People\RunAgainResource;
 
 /**
  * An operation that exists only in the tests: each try asks the memo of the people the permission function
@@ -37,7 +37,7 @@ final class PeopleMemoTry
      *
      * @throws \PDOException On the first try.
      */
-    public function __invoke(ChangeSampleRequest $input, PeopleMemo $memo, Container $container): RunAgainAnswer
+    public function __invoke(ChangeSampleRequest $input, PeopleMemo $memo, Container $container): RunAgainResource
     {
         $run = ++$this->runs;
         $found = $this->people[$run - 1] ?? null;
@@ -49,6 +49,6 @@ final class PeopleMemoTry
             throw $failure;
         }
 
-        return new RunAgainAnswer($input->name(), $run);
+        return new RunAgainResource($input->name(), $run);
     }
 }

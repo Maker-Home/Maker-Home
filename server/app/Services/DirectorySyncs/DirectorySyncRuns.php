@@ -171,7 +171,7 @@ final readonly class DirectorySyncRuns
             return $problem;
         }
 
-        return $this->sets->onlyGrows($channel->peopleSet()) ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel, $this->sets->left($channel->peopleSet()));
+        return $this->sets->isGrowOnly($channel->peopleSet()) ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel, $this->sets->left($channel->peopleSet()));
     }
 
     /**

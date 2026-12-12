@@ -9,7 +9,7 @@ use App\Http\Requests\Reports\CreateSavedViewRequest;
 use App\Http\Resources\Reports\SavedView;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportEngine;
-use App\Services\Reports\SavedViewAnswers;
+use App\Services\Reports\SavedViewResources;
 use App\Services\Reports\SavedViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -26,13 +26,13 @@ final readonly class CreateSavedView
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  ReportEngine  $engine  Whether the caller may run the report.
-     * @param  SavedViewAnswers  $answers  The view as the caller is given it.
+     * @param  SavedViewResources  $answers  The view as the caller is given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
-        private SavedViewAnswers $answers,
+        private SavedViewResources $answers,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class CreateSavedView
      *
      * @param  CreateSavedViewRequest  $request  The report, the name, the parameters, the order and whether it is shared.
      * @return SavedView|Refusal `unknownReference` for a report the catalogue does not hold; as running
-     *                           the report; `malformed` for parameters or an order it does not take; or
+     *                           the report; `invalidArgument` for parameters or an order it does not take; or
      *                           `savedViewNameTaken`.
      */
     public function __invoke(CreateSavedViewRequest $request): SavedView|Refusal

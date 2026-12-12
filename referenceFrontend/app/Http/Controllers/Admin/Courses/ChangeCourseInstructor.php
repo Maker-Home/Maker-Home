@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeCourseInstructorRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
@@ -33,13 +33,13 @@ final readonly class ChangeCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class ChangeCourseInstructor
         };
         $backTo = CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId]));
         if ($active === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is teaching or paused.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
+            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose whether the instructor is teaching or paused.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

@@ -91,7 +91,7 @@ final class ReadPluginNeighborsTest extends PluginListsTestCase
 
         $this->assertSame([null, null, null, $this->walkedTotal($viewer, '&state=off'), false], [$left->json('previous'), $left->json('next'), $left->json('place'), $left->json('totalSize'), $left->json('inList')], 'A plugin the filter leaves out has no place.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'state' => 'closing'] as $field => $value) {
-            $this->neighborsOf($on, $viewer, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->neighborsOf($on, $viewer, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

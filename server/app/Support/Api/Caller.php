@@ -158,9 +158,9 @@ final readonly class Caller
      * the address of the visitor it calls for (a frontend's key, {@see AddressVoucher::FrontendKey}), which
      * stands for that visitor.
      *
-     * @param  AddressFacts  $facts  Where the call came from, and who vouched for its address.
+     * @param  AddressDetails  $facts  Where the call came from, and who vouched for its address.
      */
-    public function isSomebody(AddressFacts $facts): bool
+    public function isSomebody(AddressDetails $facts): bool
     {
         if ($this->signedInPersonId() !== null) {
             return true;

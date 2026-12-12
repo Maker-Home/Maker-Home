@@ -32,7 +32,7 @@ final readonly class ChangeTaxClass
      *
      * @param  ChangeTaxClassRequest  $request  The name, whether it is taxed and the advice.
      * @param  TaxClassInPath  $taxClassKey  The class the path names.
-     * @return TaxClass|Refusal A refusal: `malformed` naming `advisedBy` for a taxed class with nobody's
+     * @return TaxClass|Refusal A refusal: `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                          advice; `taxRateNeeded` for a class switched to taxed that holds no rate.
      */
     public function __invoke(ChangeTaxClassRequest $request, TaxClassInPath $taxClassKey): TaxClass|Refusal

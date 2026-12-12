@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ReportRuns;
 
-use App\Services\Reports\ReportRunAnswers;
+use App\Services\Reports\ReportRunResources;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ExportPersonalReportRun
 {
     /**
-     * @param  ReportRunAnswers  $answers  Exports the run.
+     * @param  ReportRunResources  $answers  Exports the run.
      */
-    public function __construct(private ReportRunAnswers $answers) {}
+    public function __construct(private ReportRunResources $answers) {}
 
     /**
      * The file.

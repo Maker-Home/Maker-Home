@@ -239,7 +239,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('malformed', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
+        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('invalidArgument', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
 
         $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'A name far too long?', 'ranges' => '203.0.113.7'] + $drawn)->assertRedirect('/admin/keys/'.$keyId);
         $html = (string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent();

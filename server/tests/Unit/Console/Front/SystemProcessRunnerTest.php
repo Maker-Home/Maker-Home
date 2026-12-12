@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front;
 
 use App\Console\Front\ProcessOutput;
-use App\Console\Front\SystemHostFacts;
+use App\Console\Front\SystemHostDetails;
 use App\Console\Front\SystemProcessRunner;
 use PHPUnit\Framework\TestCase;
 
@@ -91,7 +91,7 @@ final class SystemProcessRunnerTest extends TestCase
 
     public function test_the_host_facts_are_this_phps_and_this_processs(): void
     {
-        $host = new SystemHostFacts(['MH_PROBE' => 'given', 'MH_EMPTY' => '']);
+        $host = new SystemHostDetails(['MH_PROBE' => 'given', 'MH_EMPTY' => '']);
 
         $this->assertTrue($host->hasExtension('json'));
         $this->assertFalse($host->hasExtension('noSuchExtension'));

@@ -21,10 +21,10 @@ use App\Enums\People\PersonInclude;
 use App\Http\Controllers\Api\Clients\ReadClient;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
-use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
 use App\Http\Middleware\SignIn\LimitTokenAddress;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
+use App\Http\Middleware\SignIn\RespondInOAuthTerms;
 use App\Http\Middleware\SignInPages\StartPagesSession;
 use App\Http\Resources\SignIn\Client as ClientAnswer;
 use App\Jobs\SignIn\PurgeOAuthRows;
@@ -55,8 +55,8 @@ use App\Services\SignIn\SignInSessionProvider;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignIn\SignInSessionsInclude;
 use App\Services\SignIn\TokenAddressLimiter;
-use App\Services\SignIn\TokenScopeSubjects;
-use App\Support\Api\LockedRowAnswer;
+use App\Services\SignIn\TokenScopeSubjectResolver;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
@@ -185,7 +185,7 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(SignInSessionProvider::class);
         $this->app->singleton(SignInSessionsInclude::class);
         $this->app->singleton(TokenAddressLimiter::class);
-        $this->app->singleton(TokenScopeSubjects::class);
+        $this->app->singleton(TokenScopeSubjectResolver::class);
     }
 
     /**
@@ -216,7 +216,7 @@ final class SignInServiceProvider extends ServiceProvider
         $paths->register('signInSessionId', fn (): PathRecordResolver => $this->app->make(SignInSessionPathResolver::class));
         $paths->register('personalTokenId', fn (): PathRecordResolver => $this->app->make(PersonalTokenPathResolver::class));
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
-        $paths->registerResource('clientId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
+        $paths->registerResource('clientId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(SignInSession::class);
@@ -297,7 +297,7 @@ final class SignInServiceProvider extends ServiceProvider
      * address, before a browser session is opened for it; the token address by the address of the browser
      * a frontend's key states, or else the connection's ({@see LimitTokenAddress}), and then in one
      * transaction, as the system. Both answer in OAuth's
-     * terms through the global step that comes first ({@see AnswerInOAuthTerms}).
+     * terms through the global step that comes first ({@see RespondInOAuthTerms}).
      */
     private function registerAddresses(): void
     {

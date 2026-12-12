@@ -134,16 +134,16 @@ final class ClientGeneratorTest extends TestCase
         foreach ($client as $name => $text) {
             $this->assertNotSame([], token_get_all($text, TOKEN_PARSE), "{$name} parses.");
         }
-        $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchAnswer|Refusal', $client['ApiClient.php']);
-        $this->assertStringContainsString('public function listSketches(?SketchType $type = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SketchAnswerList|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchResource|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function listSketches(?SketchType $type = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SketchResourceList|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function receiveSketchNotice(string $body, string $contentType): true|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public string|null|Omitted $note = Omitted::Field,', $client['MakeSketchRequest.php']);
         $this->assertStringContainsString('public SketchPlaceInput|Omitted $place = Omitted::Field,', $client['MakeSketchRequest.php'], 'A named input is one class wherever it is sent.');
         $this->assertArrayNotHasKey('MakeSketchRequestPlace.php', $client);
-        $this->assertStringContainsString('public ?SketchOwner $owner,', $client['SketchAnswer.php']);
+        $this->assertStringContainsString('public ?SketchOwner $owner,', $client['SketchResource.php']);
         $this->assertStringContainsString("case Draft = 'draft';", $client['SketchType.php']);
         $this->assertStringContainsString("\$query['shared'] = \$shared ? 'true' : 'false';", $client['ApiClient.php'], 'A query boolean as the contract writes it.');
-        $this->assertStringContainsString('public SketchType|string $type,', $client['SketchAnswer.php'], 'An answer keeps a value it does not know.');
+        $this->assertStringContainsString('public SketchType|string $type,', $client['SketchResource.php'], 'An answer keeps a value it does not know.');
         $this->assertStringContainsString('type: Decode::case(SketchType::class, Decode::asString(Decode::field($data, \'type\'))),', $client['MakeSketchRequest.php']);
     }
 
@@ -157,9 +157,9 @@ final class ClientGeneratorTest extends TestCase
 
         $pool = $client['ApiPool.php'];
         $this->assertStringContainsString("    /**\n     * List the sketches.\n", $pool, 'A pool method carries the client method\'s document.');
-        $this->assertStringContainsString("     * @return PendingCall<SketchAnswerList>\n     */\n    public function listSketches(?SketchType \$type = null, ?string \$search = null, ?bool \$shared = null, ?string \$cursor = null, ?int \$limit = null, ?bool \$returnTotalSize = null): PendingCall\n", $pool);
+        $this->assertStringContainsString("     * @return PendingCall<SketchResourceList>\n     */\n    public function listSketches(?SketchType \$type = null, ?string \$search = null, ?bool \$shared = null, ?string \$cursor = null, ?int \$limit = null, ?bool \$returnTotalSize = null): PendingCall\n", $pool);
         $this->assertStringContainsString("            \$query['shared'] = \$shared ? 'true' : 'false';", $pool, 'The query is built by the client method\'s own lines.');
-        $this->assertStringContainsString('static fn (Response $response): SketchAnswerList => SketchAnswerList::fromArray(Decode::asObject($response->object())), $this);', $pool);
+        $this->assertStringContainsString('static fn (Response $response): SketchResourceList => SketchResourceList::fromArray(Decode::asObject($response->object())), $this);', $pool);
         $this->assertStringNotContainsString('function makeSketch(', $pool, 'A write has no pool method.');
         $this->assertStringNotContainsString('function receiveSketchNotice(', $pool);
         $this->assertStringNotContainsString('function listSketches(', $firstParty['ApiPool.php'], 'A first-party read has none.');

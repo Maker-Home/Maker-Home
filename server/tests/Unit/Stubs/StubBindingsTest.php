@@ -49,7 +49,7 @@ use Tests\TestCase;
 final class StubBindingsTest extends TestCase
 {
     /** Each seam's contract. */
-    private const array SEAMS = [
+    private const array STUBS = [
         CheckoutGuard::class,
         SinglePurposeLinkRepository::class,
         PriceQuotes::class,
@@ -61,7 +61,7 @@ final class StubBindingsTest extends TestCase
 
     public function test_the_application_boots_with_every_seam_bound_once_to_an_implementation_of_its_contract(): void
     {
-        foreach (self::SEAMS as $seam) {
+        foreach (self::STUBS as $seam) {
             $this->assertInstanceOf($seam, $this->app->make($seam), $seam);
             $this->assertSame($this->app->make($seam), $this->app->make($seam), $seam);
         }

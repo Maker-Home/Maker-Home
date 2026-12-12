@@ -7,17 +7,17 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Permissions\HoldingType;
+use App\Enums\Permissions\GrantType;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
-use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\GrantUses;
 use App\Services\RateLimits\AfterTransactions;
-use App\Support\Api\AnswerWriter;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\Contract\ShownWith;
-use App\Support\Permissions\HoldingRef;
+use App\Support\Permissions\GrantRef;
 use App\Support\PublicIdGenerator;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
@@ -63,14 +63,14 @@ final class RoleUsesTest extends PermissionsTestCase
         $grant = $this->give($holder, $role);
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
-        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
+        $this->freshUses()->stamp($holder->publicId(), [GrantRef::roleGrant($grant->id)]);
 
         $this->travelTo($start->copy()->addMinutes(59));
-        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
+        $this->freshUses()->stamp($holder->publicId(), [GrantRef::roleGrant($grant->id)]);
         $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant), 'A process that never stamped it still leaves a stamp under an hour old.');
 
         $this->travelTo($start->copy()->addMinutes(61));
-        $this->freshUses()->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
+        $this->freshUses()->stamp($holder->publicId(), [GrantRef::roleGrant($grant->id)]);
         $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant));
     }
 
@@ -89,8 +89,8 @@ final class RoleUsesTest extends PermissionsTestCase
             // The stamp is written once the transaction commits, so the table is still missing then.
             $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $grant, $tag): AuditedThing {
                 $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
-                $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
-                $read = $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]);
+                $uses->stamp($holder->publicId(), [GrantRef::roleGrant($grant->id)]);
+                $read = $uses->lastUsedAt(GrantType::RoleGrant, [$grant->id]);
                 $uses->carry($grant->id, $grant->id);
                 $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);
                 self::assertSame([], $read);
@@ -102,8 +102,8 @@ final class RoleUsesTest extends PermissionsTestCase
         }
 
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->count());
-        $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
-        $this->assertSame([], $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]), 'Once missing, this process asks no more.');
+        $uses->stamp($holder->publicId(), [GrantRef::roleGrant($grant->id)]);
+        $this->assertSame([], $uses->lastUsedAt(GrantType::RoleGrant, [$grant->id]), 'Once missing, this process asks no more.');
         $this->assertNull($this->lastUsed($grant));
     }
 
@@ -140,7 +140,7 @@ final class RoleUsesTest extends PermissionsTestCase
 
         // A holding of no record: its stamp fails at the database once the transaction has committed.
         $answered = DB::transaction(static function () use ($uses, $holder, &$ranBehind): string {
-            $uses->stamp($holder->publicId(), [HoldingRef::certificationHolding(PHP_INT_MAX)]);
+            $uses->stamp($holder->publicId(), [GrantRef::certificationHolding(PHP_INT_MAX)]);
             DB::afterCommit(static function () use (&$ranBehind): void {
                 $ranBehind = true;
             });
@@ -220,8 +220,8 @@ final class RoleUsesTest extends PermissionsTestCase
         $unstamped = $this->person();
         $unstampedGrant = $this->give($unstamped, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
 
-        $this->assertSame(['note' => 'Counted'], (new AnswerWriter($answers))->fields($counted, $this->callerOf($stamped)));
-        $this->assertSame(['note' => 'Not counted'], (new AnswerWriter($answers))->fields($notCounted, $this->callerOf($unstamped)));
+        $this->assertSame(['note' => 'Counted'], (new ResponseWriter($answers))->fields($counted, $this->callerOf($stamped)));
+        $this->assertSame(['note' => 'Not counted'], (new ResponseWriter($answers))->fields($notCounted, $this->callerOf($unstamped)));
 
         $this->assertNotNull($this->lastUsed($stampedGrant), 'A field only the permission shows is a use of the role that gives it.');
         $this->assertNull($this->lastUsed($unstampedGrant), 'A field declared no use is given without stamping the role.');
@@ -246,7 +246,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $caller = $this->callerOf($holder);
         $seen = $this->app->make(SeenClasses::class);
 
-        $this->assertSame(['first' => 'Not counted', 'second' => 'Counted'], (new AnswerWriter($answers, seen: $seen))->fields($both, $caller));
+        $this->assertSame(['first' => 'Not counted', 'second' => 'Counted'], (new ResponseWriter($answers, seen: $seen))->fields($both, $caller));
 
         $this->assertNotNull($this->lastUsed($grant), 'The answer kept without a stamp does not serve the question that stamps.');
     }
@@ -256,9 +256,9 @@ final class RoleUsesTest extends PermissionsTestCase
      *
      * @param  ?LoggerInterface  $log  Where it logs; null for the application's log.
      */
-    private function freshUses(?LoggerInterface $log = null): HoldingUses
+    private function freshUses(?LoggerInterface $log = null): GrantUses
     {
-        return new HoldingUses(
+        return new GrantUses(
             $this->app->make(WorkingStore::class),
             $this->app->make(ClockInterface::class),
             $this->app->make(ConnectionResolverInterface::class),

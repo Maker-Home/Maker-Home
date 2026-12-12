@@ -65,9 +65,9 @@ final class AgainLayerTest extends AgainTestCase
         $begun = $this->begin($browser, ['step' => 'signIn']);
         $given = $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->nextCode($browser['secret']), 'personId' => $browser['person']->public_id]);
 
-        $begun->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $begun->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['step'], array_keys((array) $begun->json('error.fields')));
-        $given->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $given->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['personId'], array_keys((array) $given->json('error.fields')));
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
     }

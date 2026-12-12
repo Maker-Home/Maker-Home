@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassRequests;
 use App\Http\Requests\ClassRequests\RequestClassRequest;
 use App\Http\Resources\ClassRequests\ClassRequest;
 use App\Models\People\Person;
-use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestResources;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\Events\EventAudiences;
 use App\Support\Api\Caller;
@@ -24,12 +24,12 @@ final readonly class RequestClass
 {
     /**
      * @param  ClassRequests  $requests  Makes the request.
-     * @param  ClassRequestAnswers  $answers  The answer.
+     * @param  ClassRequestResources  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestAnswers $answers,
+        private ClassRequestResources $answers,
         private EventAudiences $audiences,
     ) {}
 

@@ -107,9 +107,9 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $wrong = $this->codeFor((string) $begun->json('secret')) === '000000' ? '111111' : '000000';
 
         $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $wrong])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['code']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['code']]]);
         $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $wrong])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $held = $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))]);
 

@@ -93,7 +93,7 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
 
         $answer = $this->callOperation('POST', self::PASSWORDS, ['address' => $this->addressOf($person), 'password' => self::PASSWORD, 'remember' => true], $this->through());
 
-        $answer->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $answer->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['remember'], array_keys((array) $answer->json('error.fields')));
         $this->assertSame(0, $this->hasher->checks, 'No password is checked.');
         $this->assertSame([], $this->openSessionsOf($person));

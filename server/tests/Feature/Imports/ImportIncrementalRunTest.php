@@ -33,7 +33,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * An incremental import run (docs/design.md MIG-3, MIG-6): it reads what changed at the source since the
@@ -49,7 +49,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     /** A plan's price for one term, as the fixture makes it. */
     private const int PRICE = 2500;
 
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     private CarbonImmutable $old;
 
@@ -57,8 +57,8 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
-        $this->swap(FakePaymentCompany::class, $this->company);
+        $this->company = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->company);
         $this->old = CarbonImmutable::now()->subDays(5);
     }
 
@@ -139,7 +139,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $source = $this->changesSource();
         $this->held->hold($source->name(), self::changed(self::personRecord('p1', 'Ash Sample'), $this->old));
         $full = $this->importFrom($source);
-        $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::Malformed, 'The source could not read that.', 'Refused.'));
+        $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::InvalidArgument, 'The source could not read that.', 'Refused.'));
 
         $failed = $this->incremental($source);
         $next = $this->incremental($source);

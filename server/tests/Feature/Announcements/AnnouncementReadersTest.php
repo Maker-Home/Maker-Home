@@ -9,7 +9,7 @@ use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Refusal;
@@ -165,7 +165,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
      */
     private function fiveAnnouncements(array $admin): array
     {
-        $book = $this->app->make(AnnouncementBook::class);
+        $book = $this->app->make(AnnouncementRepository::class);
         $now = $this->now();
         $ended = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(
             new AnnouncementWriting('Notice ended', 'It ran last week.', $now->subDays(9), $now->subDays(2), AnnouncementWebsiteVisibility::Everyone, [], []),

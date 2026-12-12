@@ -85,7 +85,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_an_address_the_api_refuses_comes_back_marked_on_the_form(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('malformed', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $answer = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn']);
 

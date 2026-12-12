@@ -9,7 +9,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\OnboardingSignatureRequests;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\OnboardingAgreements;
 use App\Support\Portal\OnboardingFrom;
@@ -34,7 +34,7 @@ final readonly class ShowEmailLink
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $answers  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
@@ -42,7 +42,7 @@ final readonly class ShowEmailLink
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Factory $views,

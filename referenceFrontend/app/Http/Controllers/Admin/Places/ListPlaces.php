@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Places;
 use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
 use App\Support\Admin\AreaTree;
@@ -50,7 +50,7 @@ final readonly class ListPlaces
      * @param  ListRegistry  $lists  The registered lists, the tools' among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -60,7 +60,7 @@ final readonly class ListPlaces
         private ListRegistry $lists,
         private ListBars $bars,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

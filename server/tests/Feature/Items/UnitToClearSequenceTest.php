@@ -19,7 +19,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\SequenceStepSends;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -52,7 +52,7 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
             $claims = $this->claimsOf($holding);
             $this->assertCount(1, $claims, 'Started once for one last paid day.');
             $anchor = DB::table('notification_step_sends')->where('sequence_key', RecurringItemNotices::UNIT_TO_CLEAR)->where('subject_id', $claims[0])->where('step', 0)->value('anchor_at');
-            $this->assertEquals($days->startOf(MembershipFacts::addDays($today, $clearIn)), CarbonImmutable::parse((string) $anchor));
+            $this->assertEquals($days->startOf(MembershipDetails::addDays($today, $clearIn)), CarbonImmutable::parse((string) $anchor));
         }
     }
 
@@ -61,16 +61,16 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
         $holder = $this->people->withSignIn();
         $item = $this->items->item();
         $this->holdings->brought($holder, $this->items->term($item, PlanTerm::Yearly), $this->items->unit($item), -20);
-        $clearBy = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 25);
+        $clearBy = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 25);
         $this->realNotifier();
 
         $this->announce();
         $this->runSteps();
         $atOnce = $this->toldTo($holder);
-        $this->travelTo(CarbonImmutable::parse(MembershipFacts::addDays($clearBy, -8).' 12:00:00'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($clearBy, -8).' 12:00:00'));
         $this->runSteps();
         $notYet = $this->toldTo($holder);
-        $this->travelTo(CarbonImmutable::parse(MembershipFacts::addDays($clearBy, -7).' 12:00:00'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($clearBy, -7).' 12:00:00'));
         $this->runSteps();
         $weekBefore = $this->toldTo($holder);
         $this->travelTo(CarbonImmutable::parse($clearBy.' 12:00:00'));
@@ -93,9 +93,9 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
         $this->runSteps();
         $this->assertSame(1, $this->toldTo($renewer));
 
-        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $renewed->id, 'starts_on' => MembershipFacts::addDays($today, -19), 'ends_on' => MembershipFacts::addDays($today, 30), 'invoice_line_id' => null]))->save());
+        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $renewed->id, 'starts_on' => MembershipDetails::addDays($today, -19), 'ends_on' => MembershipDetails::addDays($today, 30), 'invoice_line_id' => null]))->save());
         DB::transaction(fn (): object => $this->app->make(RecurringItems::class)->confirmEmpty($emptied, ActedBy::system(), null));
-        $this->travelTo(CarbonImmutable::parse(MembershipFacts::addDays($today, 18).' 12:00:00'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($today, 18).' 12:00:00'));
         $this->runSteps();
 
         $sends = $this->app->make(SequenceStepSends::class);
@@ -103,7 +103,7 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
         $this->assertSame(['sent', 'stopped'], $sends->statesOf(RecurringItemNotices::UNIT_TO_CLEAR, $this->claimsOf($confirmed)[0]), 'Confirmed empty, it tells nothing more.');
         $this->assertSame(1, $this->toldTo($renewer));
 
-        $this->travelTo(CarbonImmutable::parse(MembershipFacts::addDays($today, 30 + 16).' 12:00:00'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($today, 30 + 16).' 12:00:00'));
         $this->announce();
         $this->runSteps();
         $this->assertCount(2, $this->claimsOf($renewed), 'Expired again, it is a new clearing.');

@@ -14,9 +14,6 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
-use App\Http\Middleware\AnswerPracticeClass;
-use App\Http\Middleware\AnswerStatus;
-use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
 use App\Http\Middleware\CheckPermission;
@@ -29,12 +26,15 @@ use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepRequestMemo;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
+use App\Http\Middleware\RespondToPracticeClass;
+use App\Http\Middleware\SetResponseStatus;
 use App\Http\Middleware\WrapInTransaction;
 use App\Services\Audit\WorkingStore;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
@@ -49,9 +49,9 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\RateLimiter;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
-use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\SampleRepository;
 use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
@@ -63,7 +63,7 @@ use Tests\Support\MemoryLogger;
  */
 final class PipelineTest extends ApiTestCase
 {
-    private SampleBook $book;
+    private SampleRepository $book;
 
     private ScriptedCallerIdentifier $callers;
 
@@ -139,11 +139,11 @@ final class PipelineTest extends ApiTestCase
              * Never reached.
              *
              * @param  Request  $request  The request.
-             * @param  AddressFacts  $connection  The connection.
+             * @param  AddressDetails  $connection  The connection.
              * @param  Caller  $caller  The caller.
              */
             #[\Override]
-            public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+            public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails
             {
                 return $connection;
             }
@@ -213,7 +213,7 @@ final class PipelineTest extends ApiTestCase
         $this->reauthentications->given = true;
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name', 'extra' => 1], $this->as('memberToken'))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['extra']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['extra']]]);
         $this->callOperation('POST', $this->samplePath().'/changes?extra=1', ['name' => 'New Name'], $this->as('memberToken'))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['extra']]]);
         $this->permissions->hold($this->memberId, Permission::MembersPersonView);
@@ -420,8 +420,8 @@ final class PipelineTest extends ApiTestCase
 
         $this->assertSame([
             KeepRequestMemo::class, IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, CheckPlainHttpCaller::class, RateLimit::class, CheckScope::class, CheckPermission::class,
-            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, AnswerPracticeClass::class, KeepIdempotency::class,
-            CheckReauthentication::class, WrapInTransaction::class, AnswerUnknownInputIds::class, DeclareRefusals::class, AnswerStatus::class,
+            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, RespondToPracticeClass::class, KeepIdempotency::class,
+            CheckReauthentication::class, WrapInTransaction::class, RefuseUnknownInputIds::class, DeclareRefusals::class, SetResponseStatus::class,
         ], $classes);
     }
 

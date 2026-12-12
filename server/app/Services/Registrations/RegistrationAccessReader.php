@@ -15,8 +15,8 @@ use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Events\EventAccess;
@@ -41,11 +41,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class RegistrationAccessReader implements AccessRegistrations
 {
     /**
-     * @param  EventBook  $events  The events, what they open and their meetings.
+     * @param  EventRepository  $events  The events, what they open and their meetings.
      * @param  LedgerReader  $ledger  What was paid of a registration's lines and given back.
      * @param  EventInstructors  $instructors  Who teaches each class.
      */
-    public function __construct(private EventBook $events, private LedgerReader $ledger, private EventInstructors $instructors) {}
+    public function __construct(private EventRepository $events, private LedgerReader $ledger, private EventInstructors $instructors) {}
 
     /**
      * The registration a class pass is for, whatever state it is in.

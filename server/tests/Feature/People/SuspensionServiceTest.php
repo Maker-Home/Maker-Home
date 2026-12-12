@@ -150,7 +150,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         foreach ([$start, $start->subMinute()] as $until) {
             $answer = $this->suspensions->suspend($person, 'Too late.', ActedBy::person($admin), $until);
             $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Malformed, $answer->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
             $this->assertArrayHasKey('until', $answer->fields);
         }
 

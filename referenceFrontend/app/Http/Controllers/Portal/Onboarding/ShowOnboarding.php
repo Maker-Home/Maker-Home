@@ -22,7 +22,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Combobox;
 use App\Support\Kit\NoPermission;
@@ -70,7 +70,7 @@ use Illuminate\Http\Response;
  * More redraws Waiting with the next rows added, and a scan redraws the panel, whose answer line says why
  * a code was refused.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class ShowOnboarding
 {
     /** The page's title. */

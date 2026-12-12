@@ -11,8 +11,8 @@ use App\Http\Requests\Metrics\ListMetricsRequest;
 use App\Models\People\Person;
 use App\Services\Metrics\MetricSources;
 use App\Services\Permissions\RoleGrantService;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantLimitRecords;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Reports\ReportsTestCase;
@@ -43,11 +43,11 @@ abstract class MetricsTestCase extends ReportsTestCase
     protected function giveLimited(Person $person, array $permissions): void
     {
         $listId = $this->ids->next()->value;
-        $records = new HoldingLimitRecords;
+        $records = new GrantLimitRecords;
         $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
-        $this->swap(HoldingLimitRecords::class, $records);
+        $this->swap(GrantLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
-        $this->grantPermissions($person, $permissions, new HoldingLimit(HoldingLimitType::MailingList, $listId));
+        $this->grantPermissions($person, $permissions, new GrantLimit(HoldingLimitType::MailingList, $listId));
     }
 
     /**

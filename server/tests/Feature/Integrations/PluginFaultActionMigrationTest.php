@@ -23,7 +23,7 @@ final class PluginFaultActionMigrationTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePlugin());
         $rows = [
             'messageTransportInterface.send: It threw RuntimeException.' => ['messageTransportInterface.send', 'It threw RuntimeException.'],
-            'paymentInterface.refund: It refused with code malformed. Its words: held back.' => ['paymentInterface.refund', 'It refused with code malformed. Its words: held back.'],
+            'paymentInterface.refund: It refused with code invalidArgument. Its words: held back.' => ['paymentInterface.refund', 'It refused with code invalidArgument. Its words: held back.'],
             'It took 31.0 seconds, past the limit of 30.' => ['', 'It took 31.0 seconds, past the limit of 30.'],
         ];
         $window = $this->app->make(MigrationWindow::class);

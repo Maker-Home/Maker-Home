@@ -113,7 +113,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertSame($read('/api/v1/billingRuns?from='.$days->day(-6).'&until='.$days->day()), $read('/api/v1/billingRuns?datePreset=last7Days'));
         $this->callOperation('GET', '/api/v1/billingRuns', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['from', 'until']]]);
         $this->callOperation('GET', '/api/v1/upcomingRenewals?datePreset=thisYear', headers: $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.ListUpcomingRenewalsRequest::MOST_DAYS.' days or fewer.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.ListUpcomingRenewalsRequest::MOST_DAYS.' days or fewer.');
     }
 
     public function test_people_are_filtered_by_their_saved_method_only_with_the_permission_to_view_it(): void
@@ -165,7 +165,7 @@ final class BillingReadsTest extends BillingTestCase
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView->value);
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?savedMethod=none', headers: $blind)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $blind)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $listing = $this->app->make(PersonListing::class);
         $one = $this->statementsOf(fn (): mixed => $listing->page(new PersonFilter(words: [$tag, 'None'], savedMethod: SavedMethodFilter::None), new PageRequest));

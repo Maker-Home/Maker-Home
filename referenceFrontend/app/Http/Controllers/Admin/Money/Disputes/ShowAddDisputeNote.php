@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Disputes;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -26,14 +26,14 @@ final readonly class ShowAddDisputeNote
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may add a note, so Save is drawn disabled where they may not.
      */
     public function __construct(
         private ApiPool $pool,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private CurrentPerson $access,
     ) {}

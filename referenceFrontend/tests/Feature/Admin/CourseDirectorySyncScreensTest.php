@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard;
 use App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListAddress;
@@ -181,7 +181,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
 
         $card = InPlace::part((string) $this->get($page)->assertOk()->getContent(), CourseDirectorySyncCard::PART);
         $this->call('DELETE', '/admin/directorySyncs/'.A::id('laser'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'laser-cutting', 'courseId' => A::id('course')], [], [], InPlace::pressed(CourseDirectorySyncCard::PART, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(CourseDirectorySyncCard::PART))->assertOk()->getContent();
 
         $this->assertStringContainsString('Stop syncing laser-cutting?', $card);

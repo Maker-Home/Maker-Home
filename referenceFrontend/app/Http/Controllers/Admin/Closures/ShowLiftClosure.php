@@ -9,8 +9,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ClosureState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Announcements\AnnouncementTransports;
 use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\CurrentPerson;
@@ -51,7 +51,7 @@ final readonly class ShowLiftClosure
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
@@ -61,7 +61,7 @@ final readonly class ShowLiftClosure
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private AnnouncementTransports $transports,
         private IdempotencyKeys $keys,
         private ClosurePermission $permission,

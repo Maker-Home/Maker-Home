@@ -65,7 +65,7 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice($payer, [500]);
 
         $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors", headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
-        $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

@@ -217,7 +217,7 @@ final readonly class ChangeCourse
      * chosen is asked for again.
      *
      * @param  Request  $request  The form's request.
-     * @param  Refusal  $refused  The refusal, `malformed` on its field.
+     * @param  Refusal  $refused  The refusal, `invalidArgument` on its field.
      * @param  string  $operation  The operation it would have gone to.
      * @param  string  $form  The course's page, which is its form.
      * @param  CoursePictureInput  $picture  The picture part.

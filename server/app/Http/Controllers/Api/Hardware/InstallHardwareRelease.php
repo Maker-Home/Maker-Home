@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Http\Requests\Hardware\InstallHardwareReleaseRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -31,12 +31,12 @@ final readonly class InstallHardwareRelease
 {
     /**
      * @param  HardwareReleaseOrders  $orders  Makes the order.
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      * @param  ActedByCaller  $actors  Who orders it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareReleaseOrders $orders,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
         private ActedByCaller $actors,
     ) {}
 

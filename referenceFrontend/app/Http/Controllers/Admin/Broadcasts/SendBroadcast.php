@@ -69,10 +69,10 @@ final readonly class SendBroadcast
         $when = FormInput::text($request, 'when');
         $press = FormInput::sent($request, 'press') ?? self::NOW;
         if (! in_array($when, [self::NOW, self::LATER], true)) {
-            return $this->back($request, $window, new ShownRefusal(RefusalCode::Malformed->value, 'Choose when to send it.', ['when' => 'Choose Now or At a set time.']));
+            return $this->back($request, $window, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose when to send it.', ['when' => 'Choose Now or At a set time.']));
         }
         if ($press !== $when) {
-            return $this->back($request, $window, new ShownRefusal(RefusalCode::Malformed->value, $when === self::NOW ? 'Press Send now to send it now.' : 'Press Schedule to send it at the time you chose.'));
+            return $this->back($request, $window, new ShownRefusal(RefusalCode::InvalidArgument->value, $when === self::NOW ? 'Press Send now to send it now.' : 'Press Schedule to send it at the time you chose.'));
         }
         $sendAt = null;
         if ($when === self::LATER) {
@@ -81,7 +81,7 @@ final readonly class SendBroadcast
                 return $this->back($request, $window, $sendAt);
             }
             if ($sendAt === null) {
-                return $this->back($request, $window, new ShownRefusal(RefusalCode::Malformed->value, 'Give the date and time to send it at.', ['sendAt' => 'Give a date and a time.']));
+                return $this->back($request, $window, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Give the date and time to send it at.', ['sendAt' => 'Give a date and a time.']));
             }
         }
         $etag = RecordTags::sent($request);

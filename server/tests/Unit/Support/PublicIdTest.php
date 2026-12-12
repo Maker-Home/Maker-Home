@@ -70,8 +70,8 @@ final class PublicIdTest extends TestCase
         foreach (['', 'short', str_repeat('a', 23), str_repeat('-', 22), str_repeat('a', 21)."\n", str_repeat('a', 22)."\n"] as $text) {
             $answer = PublicId::fromText($text);
             $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Malformed, $answer->code);
-            $this->assertSame(RefusalType::Malformed, $answer->type());
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
+            $this->assertSame(RefusalType::InvalidArgument, $answer->type());
         }
     }
 }

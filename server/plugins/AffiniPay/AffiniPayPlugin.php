@@ -246,11 +246,11 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         }
         $id = self::checkoutId($completion->referenceId, $completion->amount, $completion->saveMethod, $secretKey);
         if ($completion->providerReference !== $id || ($completion->entry[self::CHECKOUT_KEY] ?? null) !== $id) {
-            return new Refusal(RefusalCode::Malformed, 'That card entry is not for this checkout. Begin the checkout again.', 'The plugin completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That card entry is not for this checkout. Begin the checkout again.', 'The plugin completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
         $token = $completion->entry['token'] ?? null;
         if (! is_string($token) || preg_match(self::GATEWAY_ID, $token) !== 1) {
-            return new Refusal(RefusalCode::Malformed, 'The card fields gave nothing to pay with.', 'The entry holds no one-time token of the gateway\'s form under token.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The card fields gave nothing to pay with.', 'The entry holds no one-time token of the gateway\'s form under token.');
         }
         $claim = 'completing:'.hash('sha256', $completion->referenceId);
         if (! $completion->saveMethod) {
@@ -1027,14 +1027,14 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * unavailable and is asked again.
      *
      * @param  PaymentRefundRequest  $request  The refund asked.
-     * @param  GatewayAnswer  $answer  The gateway's refusal.
+     * @param  GatewayResponse  $answer  The gateway's refusal.
      * @param  string  $secretKey  The account's secret key.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When it cannot be read, so whether the refund was made is not known.
      * @throws PluginNonsense When what it answers is not the charge.
      */
-    private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayAnswer $answer, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
+    private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayResponse $answer, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
     {
         $charge = $this->transaction($request->chargeProviderReference, $secretKey);
         if (is_array($charge) && in_array($charge['status'] ?? null, ['VOIDED', 'FAILED'], true)) {
@@ -1060,9 +1060,9 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * until an admin corrects the account, a key refused or a currency it does not take.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayAnswer  $answer  Its answer.
+     * @param  GatewayResponse  $answer  Its answer.
      */
-    private function unavailable(string $what, GatewayAnswer $answer): Refusal
+    private function unavailable(string $what, GatewayResponse $answer): Refusal
     {
         $context = ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()];
         if ($answer->status === 401 || $answer->hasCode(...self::CURRENCY_FAULT)) {
@@ -1086,11 +1086,11 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * failure, or an answer that cannot be read, leaves the outcome unknown.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayAnswer  $answer  Its answer.
+     * @param  GatewayResponse  $answer  Its answer.
      *
      * @throws PluginFailure When the outcome is not known.
      */
-    private function refusedOrUnknown(string $what, GatewayAnswer $answer): Refusal
+    private function refusedOrUnknown(string $what, GatewayResponse $answer): Refusal
     {
         if ($answer->status === 401 || ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode(...self::REFUSED_BEFORE_ACTING))) {
             return $this->unavailable($what, $answer);
@@ -1104,9 +1104,9 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * no fault of the payer's: logged as an error, for an admin to correct the account.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayAnswer  $answer  Its answer.
+     * @param  GatewayResponse  $answer  Its answer.
      */
-    private function setupFault(string $what, GatewayAnswer $answer): Refusal
+    private function setupFault(string $what, GatewayResponse $answer): Refusal
     {
         $this->log->error('The payment gateway refused a call for the merchant account\'s setup', ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()]);
 
@@ -1117,9 +1117,9 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * The decline an answer carries: a refusal at 400 to 499 whose code says why a charge or a refund was
      * refused; null for any other.
      *
-     * @param  GatewayAnswer  $answer  The answer.
+     * @param  GatewayResponse  $answer  The answer.
      */
-    private static function declineOf(GatewayAnswer $answer): ?string
+    private static function declineOf(GatewayResponse $answer): ?string
     {
         if ($answer->status < 400 || $answer->status >= 500) {
             return null;
@@ -1198,9 +1198,9 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * Whether an answer is the gateway's own that it has no such thing: a 404 whose body names
      * `resource_not_found`. A 404 of anything else, an edge or a proxy, says nothing of the gateway.
      *
-     * @param  GatewayAnswer  $answer  The answer.
+     * @param  GatewayResponse  $answer  The answer.
      */
-    private static function notFound(GatewayAnswer $answer): bool
+    private static function notFound(GatewayResponse $answer): bool
     {
         return $answer->status === 404 && $answer->hasCode('resource_not_found');
     }
@@ -1254,7 +1254,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private static function entryUsed(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'The card entry was already used or has expired. Enter the card again.', 'The gateway has no method under the one-time token: it was used, or its five minutes ran out.');
+        return new Refusal(RefusalCode::InvalidArgument, 'The card entry was already used or has expired. Enter the card again.', 'The gateway has no method under the one-time token: it was used, or its five minutes ran out.');
     }
 
     /**

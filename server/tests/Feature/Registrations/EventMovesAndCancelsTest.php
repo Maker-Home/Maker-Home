@@ -12,7 +12,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -48,7 +48,7 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $mine = $this->registrations->registered($event, $first)->registrations[0];
         $theirs = $this->registrations->registered($event, $second)->registrations[0];
         $this->work();
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $canceled = $book->cancel($event, 'The instructor is ill.');
         $this->assertInstanceOf(Event::class, $canceled);
         $hook = $this->hook(HookName::EventCanceled, $event, [], $admin->public_id);
@@ -83,7 +83,7 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $newStart = CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $area = $this->ground->area();
         $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'), [new MeetingAreaInput($area->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted'));
         $this->assertInstanceOf(Event::class, $moved);

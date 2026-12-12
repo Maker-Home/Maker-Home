@@ -17,9 +17,9 @@ use App\Support\Notifications\NotificationEntry;
 final readonly class RecordedNotificationPreferences implements NotificationPreferences
 {
     /**
-     * @param  NotificationPreferenceBook  $book  The recorded choices.
+     * @param  NotificationPreferenceRepository  $book  The recorded choices.
      */
-    public function __construct(private NotificationPreferenceBook $book) {}
+    public function __construct(private NotificationPreferenceRepository $book) {}
 
     /**
      * Whether the person wants the notification: yes unless they switched it off.

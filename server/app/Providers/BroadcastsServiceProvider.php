@@ -12,14 +12,14 @@ use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastAnswer;
 use App\Jobs\Broadcasts\SendDueBroadcasts;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastAnswers;
 use App\Services\Broadcasts\BroadcastAudience;
-use App\Services\Broadcasts\BroadcastBook;
 use App\Services\Broadcasts\BroadcastHandOver;
 use App\Services\Broadcasts\BroadcastPathResolver;
 use App\Services\Broadcasts\BroadcastPreviews;
 use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\Broadcasts\BroadcastReferenceHolder;
+use App\Services\Broadcasts\BroadcastRepository;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Services\Broadcasts\BroadcastResults;
 use App\Services\Broadcasts\BroadcastSending;
 use App\Services\Broadcasts\BroadcastSendOrders;
@@ -27,7 +27,7 @@ use App\Services\Broadcasts\BroadcastTests;
 use App\Services\Broadcasts\BroadcastWords;
 use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\Caller;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Broadcasts\OneClickAddresses;
@@ -53,9 +53,9 @@ final class BroadcastsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(OneClickAddresses::class, static fn (): OneClickAddresses => new OneClickAddresses((string) config('app.url')));
-        $this->app->singleton(BroadcastAnswers::class);
+        $this->app->singleton(BroadcastResources::class);
         $this->app->singleton(BroadcastAudience::class);
-        $this->app->singleton(BroadcastBook::class);
+        $this->app->singleton(BroadcastRepository::class);
         $this->app->singleton(BroadcastHandOver::class);
         $this->app->singleton(BroadcastPathResolver::class);
         $this->app->singleton(BroadcastPreviews::class);
@@ -74,10 +74,10 @@ final class BroadcastsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Who each message of a broadcast is from, for the one list of messages (MSG-8).
-        $this->app->make(MessageOrigins::class)->addForBroadcasts(fn (): MessageOriginReader => $this->app->make(BroadcastBook::class));
+        $this->app->make(MessageOrigins::class)->addForBroadcasts(fn (): MessageOriginReader => $this->app->make(BroadcastRepository::class));
         $paths = $this->app->make(PathRecords::class);
         $paths->register('broadcastId', fn (): PathRecordResolver => $this->app->make(BroadcastPathResolver::class));
-        $paths->registerResource('broadcastId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'broadcastId', Broadcast::class, ReadBroadcast::class, fn (Broadcast $broadcast, Caller $caller): BroadcastAnswer => $this->app->make(BroadcastAnswers::class)->one($broadcast, $caller)));
+        $paths->registerResource('broadcastId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'broadcastId', Broadcast::class, ReadBroadcast::class, fn (Broadcast $broadcast, Caller $caller): BroadcastAnswer => $this->app->make(BroadcastResources::class)->one($broadcast, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(BroadcastReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(SendDueBroadcasts::class);

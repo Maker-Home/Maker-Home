@@ -10,7 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RegisteredClients;
 use App\Services\Api\RefusalsForPeople;
@@ -71,7 +71,7 @@ final readonly class ListIntegrationKeys
      * @param  IntegrationKeyList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  RegisteredClients  $clients  The names of the clients the keys serve.
      * @param  CurrentPerson  $access  Whether the person may make a key, and whether people's tokens are read.
      * @param  Factory  $views  Blade.
@@ -83,7 +83,7 @@ final readonly class ListIntegrationKeys
         private IntegrationKeyList $list,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RegisteredClients $clients,
         private CurrentPerson $access,
         private Factory $views,

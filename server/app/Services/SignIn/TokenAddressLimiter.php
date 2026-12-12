@@ -14,7 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
 use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\SourceLimiter;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\RefusalResponse;
@@ -98,7 +98,7 @@ final readonly class TokenAddressLimiter
      *
      * @param  Request  $request  The call, whose connection the layer has read.
      * @return ?RefusalResponse The answer when the call goes no further: `noCredential` for a key that is
-     *                          not live, `malformed` for a stated address that is not one, `addressBlocked`
+     *                          not live, `invalidArgument` for a stated address that is not one, `addressBlocked`
      *                          for a blocked one, and `overLimit` with `Retry-After` for a key that is not
      *                          live from an address past the sign-in class's number of failures; null when
      *                          it may go on to the library.
@@ -133,7 +133,7 @@ final readonly class TokenAddressLimiter
         if ($status === 200) {
             return $answer;
         }
-        $facts = AddressFacts::of($request);
+        $facts = AddressDetails::of($request);
         $address = $facts->callerAddress();
         $error = self::errorOf($answer);
         $refusedClient = $status === 401 && $error === self::INVALID_CLIENT;
@@ -160,9 +160,9 @@ final readonly class TokenAddressLimiter
      *
      * @param  Request  $request  The call.
      */
-    private function addressOf(Request $request): AddressFacts|RefusalResponse
+    private function addressOf(Request $request): AddressDetails|RefusalResponse
     {
-        $connection = AddressFacts::of($request);
+        $connection = AddressDetails::of($request);
         if (! $request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
             return $connection;
         }

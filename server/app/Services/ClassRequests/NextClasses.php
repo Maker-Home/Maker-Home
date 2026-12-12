@@ -6,7 +6,7 @@ namespace App\Services\ClassRequests;
 
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Models\Courses\Course;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 
 /**
  * The next class of each of some courses (docs/design.md EVT-17, CERT-8): its coming class that starts
@@ -18,11 +18,11 @@ final readonly class NextClasses
 {
     /**
      * @param  ClassRequestReader  $classes  Each course's coming class.
-     * @param  EventBook  $events  The classes' meetings.
+     * @param  EventRepository  $events  The classes' meetings.
      */
     public function __construct(
         private ClassRequestReader $classes,
-        private EventBook $events,
+        private EventRepository $events,
     ) {}
 
     /**

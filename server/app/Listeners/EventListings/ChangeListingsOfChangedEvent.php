@@ -7,8 +7,8 @@ namespace App\Listeners\EventListings;
 use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Jobs\EventListings\PostEventListing;
-use App\Services\EventListings\EventListingBook;
-use App\Services\Events\EventBook;
+use App\Services\EventListings\EventListingRepository;
+use App\Services\Events\EventRepository;
 use App\Support\Hooks\HookAnnouncement;
 use Illuminate\Contracts\Bus\Dispatcher;
 
@@ -23,13 +23,13 @@ final readonly class ChangeListingsOfChangedEvent implements HookListener
     public const HookName HOOK = HookName::EventChanged;
 
     /**
-     * @param  EventBook  $events  Finds the event.
-     * @param  EventListingBook  $listings  The run's listings.
+     * @param  EventRepository  $events  Finds the event.
+     * @param  EventListingRepository  $listings  The run's listings.
      * @param  Dispatcher  $jobs  Pushes each listing's job.
      */
     public function __construct(
-        private EventBook $events,
-        private EventListingBook $listings,
+        private EventRepository $events,
+        private EventListingRepository $listings,
         private Dispatcher $jobs,
     ) {}
 

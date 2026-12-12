@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -45,7 +45,7 @@ final class UnlockDecisionTest extends TestCase
     {
         parent::setUp();
         $this->parts = new ScriptedStepsFiveAndSix;
-        $this->decision = new AccessDecision(new ScriptedStandings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...$this->parts->parts());
+        $this->decision = new AccessDecision(new ScriptedStatuses, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...$this->parts->parts());
         $this->opens = new \DateTimeImmutable('@1000000');
         $this->door = $this->area(self::DOOR, null);
     }

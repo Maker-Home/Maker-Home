@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Limits;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PausePublicCheckoutRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -31,14 +31,14 @@ final readonly class PausePublicCheckout
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the public checkout page.
+     * @param  AdminResponses  $answers  On to the public checkout page.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,

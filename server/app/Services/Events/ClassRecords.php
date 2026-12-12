@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * onto the copies ({@see PricingLevels::recordOnClass()}), so a later change of the course's levels reaches
  * none of it (EVT-43, P6).
  *
- * It records in three places: a cancel, in its transaction ({@see EventBook::cancel()}); a change of a
+ * It records in three places: a cancel, in its transaction ({@see EventRepository::cancel()}); a change of a
  * course, which first records every class of it that is over ({@see recordOverOf()}), so that a change
  * never reaches one; and the scheduled job, a batch at a time ({@see recordSomeOver()}). A class recorded
  * already is left as it is, so each is safe to run again. A general event has no course and no record: it

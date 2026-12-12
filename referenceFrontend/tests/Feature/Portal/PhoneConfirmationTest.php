@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Notifications\BeginPhoneConfirmation;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Illuminate\Session\Store;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -208,10 +208,10 @@ final class PhoneConfirmationTest extends PortalTestCase
         $this->api->answer('POST', $this->person().'/phoneConfirmations/answer', 200, self::confirmation(true));
         $go = 'http://localhost'.self::PAGE;
 
-        $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('d', 32)], [AnswerModal::HEADER => '1'])
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $go);
-        $this->post('/portal/notifications/texts/confirmations/answers', ['code' => self::CODE], [AnswerModal::HEADER => '1'])
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $go);
+        $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('d', 32)], [RespondToModal::HEADER => '1'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $go);
+        $this->post('/portal/notifications/texts/confirmations/answers', ['code' => self::CODE], [RespondToModal::HEADER => '1'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $go);
     }
 
     public function test_agreeing_forgets_the_steps_so_the_form_starts_again(): void

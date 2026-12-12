@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Events;
 
 use App\Services\Events\ClassRecords;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Events\PricingLevels;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * An event's prices, materials fee, length and seats are read in one place (docs/design.md EVT-1, EVT-2,
  * EVT-6, P6): a class's are its course's until it records what it ran at, so a read of an event's eight
- * columns anywhere but the reader ({@see EventRules}), the writers ({@see EventBook}, {@see ClassRecords})
+ * columns anywhere but the reader ({@see EventRules}), the writers ({@see EventRepository}, {@see ClassRecords})
  * and the calendar's `free` filter ({@see EventLists}) would answer a class with nothing, or with its
  * course's where it ran at its own. The model declares them, the courses part names its own columns
  * of the same names on a course, and the prices are a pricing level's, which its own reader and writer
@@ -29,14 +29,14 @@ final class PricesAndSeatsReadOnceTest extends TestCase
     private const array ALLOWED = [
         'Models/Events/Event.php',
         'Services/Events/EventRules.php',
-        'Services/Events/EventBook.php',
+        'Services/Events/EventRepository.php',
         'Services/Events/EventLists.php',
         // The writer of a class's record of what it ran at, which the reader answers from then on.
         'Services/Events/ClassRecords.php',
         // A course's own columns, which every class of it reads through the courses part.
         'Models/Courses/Course.php',
         'Services/Courses/Courses.php',
-        'Services/Courses/CourseAnswers.php',
+        'Services/Courses/CourseResources.php',
         // A pricing level's own columns, which every event and course reads through its one reader (EVT-43).
         'Models/Events/PricingLevel.php',
         'Services/Events/PricingLevels.php',

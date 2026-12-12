@@ -28,11 +28,11 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
 {
     /**
      * @param  SignatureRequests  $requests  The requests.
-     * @param  SignatureRequestAnswers  $answers  The answer of each.
+     * @param  SignatureRequestResources  $answers  The answer of each.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<SignatureRequestAnswer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignatureRequestAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {

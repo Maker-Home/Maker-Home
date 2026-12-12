@@ -200,7 +200,7 @@ final class SquareReadingTest extends TestCase
         $this->assertSame('1:', $page->nextCursor, 'A cursor is the place reached, a colon and Square\'s own cursor there.');
         foreach ([$made, $past] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertInstanceOf(Refusal::class, $lapsed);
         $this->assertSame(RefusalCode::Unavailable, $lapsed->code, 'A cursor Square no longer takes begins the period again.');

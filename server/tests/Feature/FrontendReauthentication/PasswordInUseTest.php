@@ -35,7 +35,7 @@ final class PasswordInUseTest extends FrontendReauthenticationTestCase
 
         $this->assertTrue($begun->json('passwordInUse'), 'Beginning says the password in use is asked.');
         foreach ([$none, $wrong] as $refused) {
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame([Reauthenticating::PASSWORD_IN_USE_FIELD], array_keys((array) $refused->json('error.fields')));
         }
         $this->assertSame(count($codes), $unused, 'The recovery code is not spent while the password in use is missing or wrong.');

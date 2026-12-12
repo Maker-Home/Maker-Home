@@ -29,9 +29,9 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PlanPeopleSection;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalRecurring;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -39,7 +39,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Portal\FreeMonthWords;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -153,7 +153,7 @@ final readonly class ShowPayments
      * @param  PortalRecurring  $recurring  The person's recurring items, which the card Recurring draws.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose payments these are.
-     * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
+     * @param  PortalResponses  $answers  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each form sends once.
      * @param  Session  $session  What the last form left.
@@ -167,7 +167,7 @@ final readonly class ShowPayments
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -202,7 +202,7 @@ final readonly class ShowPayments
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
         $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
         $memberships = $this->person->memberships();
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         $toPay = array_values(array_filter($invoiceItems, self::owedOn(...)));
         $plan = $told !== null && $told->freeMonthsLeft > 0 ? $this->pool->readPlan($told->plan->id)->answer() : null;
         $offered = $this->starts->offered($this->api);
@@ -219,7 +219,7 @@ final readonly class ShowPayments
             'dues' => $method === null ? [] : $this->dues($toPay),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'readAccount') : null,
             'membership' => $told,
-            'standing' => StandingWords::sentence($told),
+            'standing' => StatusWords::sentence($told),
             'freeMonths' => $told === null || $told->freeMonthsLeft === 0 ? null : FreeMonthWords::left($told->freeMonthsLeft, $plan === null || $plan instanceof Refusal ? null : $plan->term,
                 $account instanceof Refusal ? null : FreeMonthWords::renewsOn($account->things, $told->id), 'your'),
             'membershipRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'readPerson') : null,

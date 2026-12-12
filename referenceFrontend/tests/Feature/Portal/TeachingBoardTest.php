@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Classes\ShowClasses;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -369,7 +369,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->get('/portal/teaching/applications/new')->assertOk()->assertSeeText('Give a date and a time you can teach.');
 
         $typed = $this->now->modify('+400 days')->setTime(18, 0)->format('Y-m-d\TH:i');
-        $this->api->answer('POST', $this->offersPath(), 400, A::refusal('malformed', 'A date is more than a year ahead.', ['starts.0' => 'Give a date within a year.']));
+        $this->api->answer('POST', $this->offersPath(), 400, A::refusal('invalidArgument', 'A date is more than a year ahead.', ['starts.0' => 'Give a date within a year.']));
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('o', 32), 'pick' => 'offerCourse-'.A::id('laser'), 'starts' => [$typed, ''], 'note' => 'Weekends.'])->assertRedirect($back);
         $this->scriptForm($laser);
 
@@ -425,7 +425,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
 
         $this->call('PATCH', '/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'], [], [], InPlace::pressed(ShowClasses::BOARD, url('/portal/classes')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::BOARD))->assertOk()->getContent();

@@ -35,7 +35,7 @@ use App\Support\Events\AgeLines;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventCategoryDetails;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\StatedTerms;
 use App\Support\Events\WhoCanCome;
@@ -121,9 +121,9 @@ final readonly class Courses implements CourseRepository
      * @param  NewCourse  $course  Its facts.
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
-     *                        currency than the organization's; `malformed` naming a level's name missing
+     *                        currency than the organization's; `invalidArgument` naming a level's name missing
      *                        where it has several, or given twice; `ageBandUnknown` for a line of an age that starts no band;
-     *                        `malformed` naming `seats` where the course and a level both have a number;
+     *                        `invalidArgument` naming `seats` where the course and a level both have a number;
      *                        `unknownReference` naming `categoryIds` for a category not on record or retired,
      *                        or `rosterType` for a roster type that is not declared.
      */
@@ -193,7 +193,7 @@ final readonly class Courses implements CourseRepository
      * @param  CourseChange  $change  What changes.
      * @param  ?EventAccess  $access  What a class's registrations open from now, whole, its places found; null where it was not sent.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price of a level that is in another
-     *                        currency than the organization's; `malformed` naming a level's name missing
+     *                        currency than the organization's; `invalidArgument` naming a level's name missing
      *                        where it has several, or given twice; `unknownReference` naming a level's id
      *                        that is not one of the course's; `ageBandUnknown` for a line of an age that starts no band;
      *                        `unknownReference` naming `categoryIds` for a category not on record, or
@@ -225,7 +225,7 @@ final readonly class Courses implements CourseRepository
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
             $needed = $this->neededPriceCleared($stored, $change)
-                ?? PricingLevels::bothLimitsRefusal($change->seatsSent ? $change->seats : $stored->seats, $change->pricingLevels ?? array_values(array_filter($this->levels->ofCourses([$stored->id])[$stored->id], static fn (PricingLevelFacts $level): bool => ! $level->retired)));
+                ?? PricingLevels::bothLimitsRefusal($change->seatsSent ? $change->seats : $stored->seats, $change->pricingLevels ?? array_values(array_filter($this->levels->ofCourses([$stored->id])[$stored->id], static fn (PricingLevelDetails $level): bool => ! $level->retired)));
             if ($needed !== null) {
                 return $needed;
             }
@@ -397,7 +397,7 @@ final readonly class Courses implements CourseRepository
      * @param  CourseSort  $sort  The order (ADM-1).
      * @param  bool  $retired  Only the courses retired, which only a caller who reads every course is given; false for those not retired.
      * @param  ?int  $categoryKey  Only the courses that name the category of this row key; null for any (EVT-29).
-     * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give,
+     * @return Page<Course>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give,
      *                              one of another order's among them.
      */
     public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name, bool $retired = false, ?int $categoryKey = null): Page|Refusal

@@ -149,7 +149,7 @@ final class SwitchToHereTest extends BillingSwitchTestCase
 
         $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod')
             ->assertJsonPath('error.message', 'You can\'t switch this membership until the payer saves a card here, or you give a reason.');
-        $this->switchAsAdmin($membership, MembershipBiller::Here, '   ')->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->switchAsAdmin($membership, MembershipBiller::Here, '   ')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNothingSwitched($membership);
 
         $this->switchAsAdmin($membership, MembershipBiller::Here, 'Last group: told by phone, will pay the invoice.')->assertStatus(200)
@@ -183,7 +183,7 @@ final class SwitchToHereTest extends BillingSwitchTestCase
         $this->billingToday();
         $membership = $this->fromSource($this->payer(), $this->today(), null);
 
-        $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.membership', 'You can\'t switch this membership until the source gives the last day it is paid through. Set it there, then refresh it.');
         $this->assertNothingSwitched($membership);
     }

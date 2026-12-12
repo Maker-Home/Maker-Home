@@ -9,10 +9,10 @@ use App\ApiClient\ConnectPluginRequest;
 use App\ApiClient\PluginConnectionStart;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\AnswersWith;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\ReauthenticationFor;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * a form lead only to this frontend, so the browser goes on to {@see ShowPluginConnecting}, which holds the
  * link to that address, kept for it alone. A refusal comes back to the plugin's page in the server's words.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class ConnectPlugin
 {
     /** The form's name on the plugin's page. */
@@ -36,13 +36,13 @@ final readonly class ConnectPlugin
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
+     * @param  IntegrationScreenResponses  $answers  Settles a refusal.
      * @param  FormOutcome  $outcome  On to the next page, with the address kept for it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}

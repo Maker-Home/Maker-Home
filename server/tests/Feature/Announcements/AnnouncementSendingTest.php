@@ -8,7 +8,7 @@ use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -49,7 +49,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
 
         $posted = $this->announce($as, ['channels' => ['email', 'text']])->assertStatus(201);
         $broadcast = $this->broadcastOf((string) $posted->json('id'));
-        $lists = $this->app->make(BroadcastBook::class)->listsOf($broadcast);
+        $lists = $this->app->make(BroadcastRepository::class)->listsOf($broadcast);
         $this->tick();
 
         $this->assertCount(1, $lists, 'The broadcast goes to one list.');
@@ -61,7 +61,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         $this->assertFalse((clone $recipients)->where('destination', $notAgreed)->exists(), 'A member who did not agree is not texted.');
         // An email alone carries a body longer than a text could.
         $second = $this->announce($as, ['channels' => ['email'], 'body' => str_repeat('a', 1600)])->assertStatus(201);
-        $this->assertSame($lists[0]->id, $this->app->make(BroadcastBook::class)->listsOf($this->broadcastOf((string) $second->json('id')))[0]->id, 'The list is made once and found again.');
+        $this->assertSame($lists[0]->id, $this->app->make(BroadcastRepository::class)->listsOf($this->broadcastOf((string) $second->json('id')))[0]->id, 'The list is made once and found again.');
     }
 
     public function test_a_place_that_fails_does_not_stop_the_others_reads_failed_and_is_not_sent_again(): void

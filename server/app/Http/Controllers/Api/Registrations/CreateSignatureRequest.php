@@ -15,8 +15,8 @@ use App\Models\Registrations\EventCheckIn;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Registrations\SignatureRequestAnswers;
 use App\Services\Registrations\SignatureRequestEmails;
+use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Caller;
@@ -43,7 +43,7 @@ final readonly class CreateSignatureRequest
     /**
      * @param  SignatureRequests  $requests  Makes a code.
      * @param  SignatureRequestEmails  $emails  Sends the link.
-     * @param  SignatureRequestAnswers  $answers  The answer.
+     * @param  SignatureRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who presses: the caller's person, or an integration key.
      * @param  TargetLimit  $targets  Counts the address typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -52,7 +52,7 @@ final readonly class CreateSignatureRequest
     public function __construct(
         private SignatureRequests $requests,
         private SignatureRequestEmails $emails,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
         private ActedByCaller $actors,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -68,7 +68,7 @@ final readonly class CreateSignatureRequest
      *                                                        `permissionMissing` for a maker who
      *                                                        no longer may make one at the class, as the
      *                                                        permission step answers one; `notFound` for a
-     *                                                        check-in gone; `malformed` for an address sent with
+     *                                                        check-in gone; `invalidArgument` for an address sent with
      *                                                        a code; `notWaiting` for a person checked in,
      *                                                        or one current in everything the class asks;
      *                                                        `unknownReference` naming `documentId` for a
@@ -97,7 +97,7 @@ final readonly class CreateSignatureRequest
         $email = $request->email();
         if ($request->delivery() === SignatureRequestDelivery::Code) {
             if ($email !== null) {
-                return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
+                return StandardRefusals::invalidArgument(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
             }
             $made = $this->requests->makeCode($eventCheckInId, $by, $request->documentId());
             if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsCheckInSignatureRequestCreate) {

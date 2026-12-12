@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\NeededCertification;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -61,7 +61,7 @@ final readonly class ShowRole
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $person  What the signed-in person may do, which opens the fields.
      * @param  RoleNeedChoices  $needs  The certifications the form offers the role as what it needs.
@@ -71,7 +71,7 @@ final readonly class ShowRole
     public function __construct(
         private ApiPool $pool,
         private PermissionCatalogue $catalogue,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private CurrentPerson $person,
         private RoleNeedChoices $needs,
@@ -111,7 +111,7 @@ final readonly class ShowRole
         try {
             $holders = $askedHolders->answer();
         } catch (UnexpectedAnswer $failure) {
-            $holders = UnreadableAnswer::of($failure);
+            $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
             return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);

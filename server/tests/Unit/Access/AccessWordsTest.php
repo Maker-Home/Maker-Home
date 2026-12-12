@@ -9,7 +9,7 @@ use App\Enums\Access\AccessReason;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
-use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgreementNotCurrent;
 use App\Support\Access\CertificationShortfall;
@@ -61,7 +61,7 @@ final class AccessWordsTest extends TestCase
             // A certification reason comes with what lacks, whose lines its own test holds, and a rule's with its rule; here, none is known.
             $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired, AccessReason::RuleDenied, AccessReason::RuleFailed], true)
                 ? AccessWords::refusal($refusal)
-                : AccessWords::of($refusal === AccessReason::AgreementMissing ? AccessAnswer::agreementsMissing([new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), 'Shop rules')]) : AccessAnswer::refused($refusal), 'Sample Member One');
+                : AccessWords::of($refusal === AccessReason::AgreementMissing ? AccessResult::agreementsMissing([new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), 'Shop rules')]) : AccessResult::refused($refusal), 'Sample Member One');
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
@@ -81,7 +81,7 @@ final class AccessWordsTest extends TestCase
 
     public function test_out_of_service_shows_the_reason_given_cut_to_fit_a_line(): void
     {
-        $lines = AccessWords::of(AccessAnswer::refused(AccessReason::OutOfService), 'Sample Member One', '  Blade being replaced this week  ');
+        $lines = AccessWords::of(AccessResult::refused(AccessReason::OutOfService), 'Sample Member One', '  Blade being replaced this week  ');
 
         $this->assertSame(['Out of service', 'Blade being replaced'], [$lines->line1, $lines->line2]);
         $this->assertSame('Belt off', AccessWords::refusal(AccessReason::OutOfService, 'Belt off')->line2);
@@ -105,7 +105,7 @@ final class AccessWordsTest extends TestCase
         ];
 
         foreach ($cases as [$opens, $line2]) {
-            $lines = AccessWords::of(AccessAnswer::passNotValidNow($opens->setTimezone(new \DateTimeZone('UTC'))), 'Sample Member One', '', null, $now);
+            $lines = AccessWords::of(AccessResult::passNotValidNow($opens->setTimezone(new \DateTimeZone('UTC'))), 'Sample Member One', '', null, $now);
 
             $this->assertSame(['Not valid yet', $line2], [$lines->line1, $lines->line2], $line2);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
@@ -115,27 +115,27 @@ final class AccessWordsTest extends TestCase
 
     public function test_a_canceled_class_a_canceled_seat_and_a_refunded_seat_each_say_which(): void
     {
-        $class = AccessWords::of(AccessAnswer::registrationCanceled(true), 'Sample Member One');
-        $seat = AccessWords::of(AccessAnswer::registrationCanceled(false), 'Sample Member One');
-        $refunded = AccessWords::of(AccessAnswer::registrationRefunded(), 'Sample Member One');
+        $class = AccessWords::of(AccessResult::registrationCanceled(true), 'Sample Member One');
+        $seat = AccessWords::of(AccessResult::registrationCanceled(false), 'Sample Member One');
+        $refunded = AccessWords::of(AccessResult::registrationRefunded(), 'Sample Member One');
 
         $this->assertSame(['Pass not valid', 'Class was canceled'], [$class->line1, $class->line2]);
         $this->assertSame(['Pass not valid', 'Seat was canceled'], [$seat->line1, $seat->line2]);
         $this->assertSame(['Pass not valid', 'Seat was refunded'], [$refunded->line1, $refunded->line2]);
-        $this->assertSame(AccessReason::RegistrationCanceled, AccessAnswer::registrationRefunded()->reason(), 'The record keeps the one reason.');
+        $this->assertSame(AccessReason::RegistrationCanceled, AccessResult::registrationRefunded()->reason(), 'The record keeps the one reason.');
     }
 
     public function test_a_next_window_is_never_worded_without_the_moment_of_the_check(): void
     {
         $this->expectException(\LogicException::class);
 
-        AccessWords::of(AccessAnswer::passNotValidNow(new \DateTimeImmutable('@0')), 'Sample Member One');
+        AccessWords::of(AccessResult::passNotValidNow(new \DateTimeImmutable('@0')), 'Sample Member One');
     }
 
     public function test_an_allowed_answer_names_the_person_shortly_and_says_to_go_ahead_or_that_payment_is_overdue(): void
     {
-        $good = AccessWords::of(AccessAnswer::allowed(), 'Sample Member One');
-        $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One');
+        $good = AccessWords::of(AccessResult::allowed(), 'Sample Member One');
+        $grace = AccessWords::of(AccessResult::allowed(AccessNotice::PaymentOverdue), 'Sample Member One');
 
         $this->assertSame(['Sample Member One', 'Go ahead'], [$good->line1, $good->line2]);
         $this->assertSame(['Sample Member One', 'Payment overdue'], [$grace->line1, $grace->line2]);
@@ -143,9 +143,9 @@ final class AccessWordsTest extends TestCase
 
     public function test_a_newly_enrolled_phone_is_told_on_the_second_line_before_a_payment_overdue(): void
     {
-        $good = AccessWords::of(AccessAnswer::allowed(), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
-        $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
-        $refused = AccessWords::of(AccessAnswer::refused(AccessReason::MembershipLapsed), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+        $good = AccessWords::of(AccessResult::allowed(), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+        $grace = AccessWords::of(AccessResult::allowed(AccessNotice::PaymentOverdue), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
+        $refused = AccessWords::of(AccessResult::refused(AccessReason::MembershipLapsed), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
 
         $this->assertSame(['Sample Member One', 'New phone enrolled'], [$good->line1, $good->line2]);
         $this->assertSame(['Sample Member One', 'New phone enrolled'], [$grace->line1, $grace->line2]);
@@ -238,7 +238,7 @@ final class AccessWordsTest extends TestCase
     {
         $this->expectException(\LogicException::class);
 
-        AccessWords::of(AccessAnswer::refused(AccessReason::SessionEnded), 'Sample Member One');
+        AccessWords::of(AccessResult::refused(AccessReason::SessionEnded), 'Sample Member One');
     }
 
     public function test_a_refusal_never_carries_the_empty_reason(): void

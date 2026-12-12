@@ -11,7 +11,7 @@ use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Payments\CheckoutGuard;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
@@ -27,7 +27,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Purchases\PurchaseType;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Search\SearchSources;
@@ -79,14 +79,14 @@ final readonly class WaitingStubs
      * @param  DonationOffers  $donations  Donations added to a purchase as bound.
      * @param  PaymentReports  $paymentReports  The taker of a payment plugin's reports as bound.
      * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a payment company runs, as bound.
-     * @param  ScopeSubjects  $scopeSubjects  The subjects of scoped tokens as bound.
+     * @param  ScopeSubjectResolver  $scopeSubjects  The subjects of scoped tokens as bound.
      * @param  UnitOccupancy  $units  Which units of an extra service are held, as bound.
      * @param  DueItemSources  $dueItems  The sources of things to bill.
      * @param  RenewalHolds  $holds  The reasons a renewal is held.
      * @param  SinglePurposeLinkTypes  $linkTypes  Who owns each type of link.
      * @param  TaskListDeclarations  $taskLists  The task lists the parts declared.
      * @param  ClaimingOrders  $claimingOrders  Who answers whether each type of order that claims codes is live.
-     * @param  HoldingLimitRecords  $limitRecords  Who answers for each type of record a holding can be limited to.
+     * @param  GrantLimitRecords  $limitRecords  Who answers for each type of record a holding can be limited to.
      * @param  LinkSubjects  $linkSubjects  Who finds the records of each type of link.
      * @param  NotificationCatalogue  $notifications  The notifications the parts declared.
      * @param  SearchSources  $searchSources  The sources of search the parts added.
@@ -105,14 +105,14 @@ final readonly class WaitingStubs
         private DonationOffers $donations,
         private PaymentReports $paymentReports,
         private SubscriptionReports $subscriptionReports,
-        private ScopeSubjects $scopeSubjects,
+        private ScopeSubjectResolver $scopeSubjects,
         private UnitOccupancy $units,
         private DueItemSources $dueItems,
         private RenewalHolds $holds,
         private SinglePurposeLinkTypes $linkTypes,
         private TaskListDeclarations $taskLists,
         private ClaimingOrders $claimingOrders,
-        private HoldingLimitRecords $limitRecords,
+        private GrantLimitRecords $limitRecords,
         private LinkSubjects $linkSubjects,
         private NotificationCatalogue $notifications,
         private SearchSources $searchSources,
@@ -150,7 +150,7 @@ final readonly class WaitingStubs
             DonationOffers::class => $this->donations,
             PaymentReports::class => $this->paymentReports,
             SubscriptionReports::class => $this->subscriptionReports,
-            ScopeSubjects::class => $this->scopeSubjects,
+            ScopeSubjectResolver::class => $this->scopeSubjects,
             UnitOccupancy::class => $this->units,
         ] as $seam => $bound) {
             if ($bound instanceof StubBinding) {

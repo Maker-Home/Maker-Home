@@ -42,7 +42,7 @@ final readonly class ListGivenRoles
      * One page of the holdings.
      *
      * @param  ListGivenRolesRequest  $request  The role, if one, and the page.
-     * @return GivenRoleList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return GivenRoleList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListGivenRolesRequest $request): GivenRoleList|Refusal
     {

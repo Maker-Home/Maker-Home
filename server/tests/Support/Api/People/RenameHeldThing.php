@@ -25,7 +25,7 @@ final readonly class RenameHeldThing
      *
      * @throws \PDOException On a try the script fails.
      */
-    public function __invoke(ChangeSampleRequest $input, HeldThing $heldThingId): RunAgainAnswer|Refusal
+    public function __invoke(ChangeSampleRequest $input, HeldThing $heldThingId): RunAgainResource|Refusal
     {
         return ($this->rename)($input, $heldThingId->thing);
     }

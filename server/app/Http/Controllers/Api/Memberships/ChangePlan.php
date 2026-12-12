@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Requests\Memberships\ChangePlanRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
-use App\Services\Memberships\PlanAnswers;
+use App\Services\Memberships\PlanResources;
 use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
@@ -22,11 +22,11 @@ final readonly class ChangePlan
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PlanAnswers  $answers  The plan's answer.
+     * @param  PlanResources  $answers  The plan's answer.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanAnswers $answers,
+        private PlanResources $answers,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class ChangePlan
      *
      * @param  ChangePlanRequest  $request  What changes.
      * @param  PlanRecord  $planId  The plan the path named.
-     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing, the period's
+     * @return Plan|Refusal A refusal: `invalidArgument` naming `price` for a price below nothing, the period's
      *                      field at fault under `hours`, or `areaIds` for more than twenty-five areas or one
      *                      given twice; `unknownReference` naming `areaIds.<its place>` for an id that is no
      *                      area, or a retired area the plan does not grant already; or `stillDependedOn`

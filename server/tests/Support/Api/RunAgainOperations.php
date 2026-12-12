@@ -49,7 +49,7 @@ final class RunAgainOperations
         $paths = $app->make(PathRecords::class);
         $paths->register('thingId', static fn (): ThingPathResolver => new ThingPathResolver);
         $paths->register('heldThingId', static fn (): HeldThingPathResolver => new HeldThingPathResolver);
-        $paths->registerResource('heldThingId', static fn (): HeldThingLockAnswer => new HeldThingLockAnswer($script));
+        $paths->registerResource('heldThingId', static fn (): HeldThingLockResource => new HeldThingLockResource($script));
         $declarations = [
             CheckPermission::byPath(resource: 'person'),
             RateLimit::using(RateLimitClass::Admin),

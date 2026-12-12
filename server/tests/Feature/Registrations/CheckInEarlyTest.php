@@ -35,7 +35,7 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => false])->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
         $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $early->id)->count(), 'Nothing is written until it is confirmed.');
         $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => true])->assertStatus(201)->assertJsonPath('eventRegistrationId', $early->public_id);
-        $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => 'yes'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => 'yes'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->travelTo($from);
         [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);

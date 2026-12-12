@@ -13,8 +13,8 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MembershipWords;
@@ -73,7 +73,7 @@ final readonly class ShowSignAgreement
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The person's agreements, for whether they have signed.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
@@ -85,7 +85,7 @@ final readonly class ShowSignAgreement
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,

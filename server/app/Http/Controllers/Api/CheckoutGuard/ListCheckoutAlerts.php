@@ -47,7 +47,7 @@ final readonly class ListCheckoutAlerts
      * One page of them.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return CheckoutAlertList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return CheckoutAlertList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): CheckoutAlertList|Refusal
     {

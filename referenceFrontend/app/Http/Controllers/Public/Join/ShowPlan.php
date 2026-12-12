@@ -8,8 +8,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -109,6 +109,6 @@ final readonly class ShowPlan
             'returnTo' => $request->getPathInfo(),
             'referralsOn' => JoinReferral::offered($this->organization),
             'referralCode' => JoinReferral::fromAddress($request, $this->organization),
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal), ['Cache-Control' => 'no-store, private']);
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal), ['Cache-Control' => 'no-store, private']);
     }
 }

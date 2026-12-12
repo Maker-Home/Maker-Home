@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Api\Documents;
 use App\Http\Requests\Documents\PublishDocumentVersionRequest;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
-use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Documents\DocumentResources;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
@@ -24,14 +24,14 @@ use App\Support\Refusal;
 final readonly class PublishDocumentVersion
 {
     /**
-     * @param  DocumentBook  $book  The documents.
+     * @param  DocumentRepository  $book  The documents.
      * @param  DocumentAuthors  $authors  Who is publishing it.
-     * @param  DocumentAnswers  $answers  The answer.
+     * @param  DocumentResources  $answers  The answer.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentAuthors $authors,
-        private DocumentAnswers $answers,
+        private DocumentResources $answers,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class PublishDocumentVersion
      * @param  PublishDocumentVersionRequest  $request  The text, and the request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
-     *                                `malformed` for a day to sign again by on a document that need not be
+     *                                `invalidArgument` for a day to sign again by on a document that need not be
      *                                signed, `documentNotAgreement` for a PDF on one, `fileRefused` for a PDF
      *                                that is not one or is too large, or `unavailable` for a key while a version
      *                                cannot keep it, or when no storage plugin can take a PDF now.

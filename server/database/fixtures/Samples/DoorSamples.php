@@ -17,7 +17,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Hardware\HardwareService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 
 /**
@@ -138,7 +138,7 @@ final readonly class DoorSamples implements SampleChapter
             return 0;
         }
         $shop = $this->area(SampleSetWords::EVENT_AREAS['machineShop']);
-        $certification = $this->certifications->create(new CertificationFacts($name, $description, $shop, null, 60, 90, [], null, null));
+        $certification = $this->certifications->create(new CertificationDetails($name, $description, $shop, null, 60, 90, [], null, null));
         self::accepted($this->requirements->setForArea($shop, [['certificationId' => $certification->public_id, 'required' => true]]));
 
         return 2 + $this->grant($context, $admin, $certification);

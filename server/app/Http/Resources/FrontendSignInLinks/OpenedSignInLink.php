@@ -6,7 +6,7 @@ namespace App\Http\Resources\FrontendSignInLinks;
 
 use App\Enums\FrontendSignIn\FrontendLinkType;
 use App\Enums\SignInPages\LinkType;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 
 /**
  * A link a browser opened on a first-party frontend and has not pressed (docs/design.md API-13, SEC-14,
@@ -63,13 +63,13 @@ final readonly class OpenedSignInLink
     /**
      * The answer for what the flow says of a link opened.
      *
-     * @param  LinkFacts  $facts  What the link says.
+     * @param  LinkDetails  $facts  What the link says.
      * @param  string  $openingId  The id of the opening.
      *
      * @throws \LogicException When the link is of a type a frontend does not open, a reauthentication's,
      *                         which the operation never asks the flow for.
      */
-    public static function of(LinkFacts $facts, string $openingId): self
+    public static function of(LinkDetails $facts, string $openingId): self
     {
         $setsPassword = $facts->type->setsPassword();
 

@@ -21,7 +21,7 @@ use App\Services\People\PersonGravatars;
 use App\Services\Settings\SettingsStore;
 use App\Services\System\OrganizationLogos;
 use App\Support\Access\AccessSettings;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\Feedback\FeedbackSettings;
@@ -111,7 +111,7 @@ final readonly class ReadOrganization
             $this->waitlistModes->default(),
             $this->feedAddresses->publicFeed(),
             $this->accessCardReaders->any(),
-            ! Caller::of($request)->isSomebody(AddressFacts::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
+            ! Caller::of($request)->isSomebody(AddressDetails::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
             $this->settings->boolean(ReferralSettings::ON),
             $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS),
             $this->settings->boolean(PersonGravatars::ENABLED_SETTING),

@@ -12,21 +12,21 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Resources\MailingLists\MailingListView;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\AddressSubscriptionsAnswer;
+use App\Services\MailingLists\AddressSubscriptionsResource;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListAnswers;
-use App\Services\MailingLists\MailingListBook;
 use App\Services\MailingLists\MailingListPathResolver;
 use App\Services\MailingLists\MailingListRecipients;
-use App\Services\MailingLists\SubscriptionAnswers;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\MailingLists\MailingListResources;
 use App\Services\MailingLists\SubscriptionChoices;
 use App\Services\MailingLists\SubscriptionLinks;
-use App\Support\Api\LockedRowAnswer;
+use App\Services\MailingLists\SubscriptionResources;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimitRecords;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
 use App\Support\Stubs\SinglePurposeLinkTypes;
@@ -53,13 +53,13 @@ final class MailingListsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(AddressSubscriptionsAnswer::class);
+        $this->app->singleton(AddressSubscriptionsResource::class);
         $this->app->singleton(ListSubscriptions::class);
-        $this->app->singleton(MailingListAnswers::class);
-        $this->app->singleton(MailingListBook::class);
+        $this->app->singleton(MailingListResources::class);
+        $this->app->singleton(MailingListRepository::class);
         $this->app->singleton(MailingListPathResolver::class);
         $this->app->singleton(MailingListRecipients::class);
-        $this->app->singleton(SubscriptionAnswers::class);
+        $this->app->singleton(SubscriptionResources::class);
         $this->app->singleton(SubscriptionChoices::class);
         $this->app->singleton(SubscriptionLinks::class);
     }
@@ -71,8 +71,8 @@ final class MailingListsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
-        $paths->registerResource('mailingListId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListAnswers::class)->view($list)));
-        $paths->registerResource(AddressSubscriptionsAnswer::NAME, fn (): PathRecordResource => $this->app->make(AddressSubscriptionsAnswer::class));
+        $paths->registerResource('mailingListId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListResources::class)->view($list)));
+        $paths->registerResource(AddressSubscriptionsResource::NAME, fn (): PathRecordResource => $this->app->make(AddressSubscriptionsResource::class));
 
         $subjects = $this->app->make(LinkSubjects::class);
         $subjects->add(SinglePurposeLinkSubject::SubscriptionRequest, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->requestSubject($id));
@@ -81,7 +81,7 @@ final class MailingListsServiceProvider extends ServiceProvider
         $types->own(SinglePurposeLinkType::ConfirmSubscription, fn (string $id): bool => $this->app->make(SubscriptionLinks::class)->requestStands($id));
         $types->own(SinglePurposeLinkType::ManageSubscriptions, fn (string $id): bool => $this->app->make(SubscriptionLinks::class)->addressStands($id));
 
-        $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::MailingList, fn (string $id): bool => $this->app->make(MailingListBook::class)->find($id) !== null);
+        $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::MailingList, fn (string $id): bool => $this->app->make(MailingListRepository::class)->find($id) !== null);
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (MailingListNotices::entries() as $entry) {

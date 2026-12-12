@@ -13,7 +13,7 @@ final readonly class SetPersonCourseFieldsRequestProfileFields
      * The fields, as the contract names them.
      *
      * @param  string  $fieldKey  The key of a field in use.
-     * @param  string|int|float|bool|list<string>|null  $value  The value in its field's type's form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field's type is refused as malformed naming it, and nothing is set.
+     * @param  string|int|float|bool|list<string>|null  $value  The value in its field's type's form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field's type is refused as invalidArgument naming it, and nothing is set.
      */
     public function __construct(
         public string $fieldKey,

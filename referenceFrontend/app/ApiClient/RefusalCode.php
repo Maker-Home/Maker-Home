@@ -11,7 +11,7 @@ namespace App\ApiClient;
  */
 enum RefusalCode: string
 {
-    case Malformed = 'malformed';
+    case InvalidArgument = 'invalidArgument';
     case NoCredential = 'noCredential';
     case PermissionMissing = 'permissionMissing';
     case ScopeExcludes = 'scopeExcludes';

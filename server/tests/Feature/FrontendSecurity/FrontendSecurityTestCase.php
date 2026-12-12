@@ -14,7 +14,7 @@ use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\Reauthenticating;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\SignIn\CurrentAccessToken;
 use App\Support\SignInPages\ReauthenticationOutcome;
 use App\Support\SignInPages\SignInPagesQueue;
@@ -190,7 +190,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
         $request = Request::create('/api/v1/frontendReauthentications/'.$reauthentication->public_id.'/answers', 'POST', server: ['REMOTE_ADDR' => '203.0.113.40']);
         $request->setLaravelSession($store);
         $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, $this->frontend->origin);
-        (new AddressFacts('203.0.113.40'))->keepOn($request);
+        (new AddressDetails('203.0.113.40'))->keepOn($request);
         $this->swap('request', $request);
         $outcome = $this->app->make(Reauthenticating::class)->byPassword($request, $reauthentication->public_id, $password);
         $store->save();

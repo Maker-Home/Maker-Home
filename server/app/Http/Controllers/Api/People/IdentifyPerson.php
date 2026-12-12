@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\People;
 use App\Http\Requests\People\IdentifyPersonRequest;
 use App\Http\Resources\People\Person;
 use App\Services\People\PersonIdentifications;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -31,13 +31,13 @@ final readonly class IdentifyPerson
 {
     /**
      * @param  PersonIdentifications  $identifications  Whose badge the code is.
-     * @param  PersonListSight  $sight  Whether the caller may read the list of people.
+     * @param  PersonListVisibility  $sight  Whether the caller may read the list of people.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
      */
     public function __construct(
         private PersonIdentifications $identifications,
-        private PersonListSight $sight,
+        private PersonListVisibility $sight,
         private PersonViews $views,
         private LoggerInterface $log,
     ) {}

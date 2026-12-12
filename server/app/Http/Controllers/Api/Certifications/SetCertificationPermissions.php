@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Certifications;
 use App\Http\Requests\Certifications\SetCertificationPermissionsRequest;
 use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationPermissions;
+use App\Services\Certifications\CertificationResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,12 +26,12 @@ final readonly class SetCertificationPermissions
 {
     /**
      * @param  CertificationPermissions  $permissions  What certifications carry.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who sets it: the caller's person, or an integration key.
      */
     public function __construct(
         private CertificationPermissions $permissions,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ActedByCaller $actors,
     ) {}
 

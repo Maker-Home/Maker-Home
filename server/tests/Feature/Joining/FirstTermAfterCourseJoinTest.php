@@ -27,8 +27,8 @@ use App\Services\Joining\JoiningNotices;
 use App\Services\Memberships\FirstTermStarts;
 use App\Services\Memberships\PlanService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Certifications\CertificationDetails;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\MembershipSettings;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
@@ -82,7 +82,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
             ->assertJsonPath('standing', 'pending')->assertJsonPath('paidThrough', null)
             ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)
-            ->assertJsonPath('firstTermStartsBy', MembershipFacts::addDays($this->fixture->day(0), MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
+            ->assertJsonPath('firstTermStartsBy', MembershipDetails::addDays($this->fixture->day(0), MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
 
         $this->assertTrue($this->app->make(FirstTermStarts::class)->start($membership, $this->fixture->day(0), MembershipWriter::CourseCompleted));
         $this->assertContains(HookName::MembershipStarted, array_map(static fn (array $hook): HookName => $hook[0], $this->hooks->announced), 'The start is announced when the term starts.');
@@ -102,7 +102,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
 
         $again = $this->stored(Membership::class)->where('person_id', $holder->id)->whereKeyNot($lapsed->id)->sole();
         $line = $this->stored(InvoiceLine::class)->where('for_record', $again->public_id)->sole();
-        $paidThrough = MembershipFacts::addDays(CarbonImmutable::parse($this->fixture->day(0))->addMonthNoOverflow()->format('Y-m-d'), -1);
+        $paidThrough = MembershipDetails::addDays(CarbonImmutable::parse($this->fixture->day(0))->addMonthNoOverflow()->format('Y-m-d'), -1);
         $this->assertSame([$this->fixture->day(0), $paidThrough], [$line->term_starts_on, $line->term_ends_on]);
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($again)?->countedFrom, 'Today is the billing day.');
         $this->callOperation('GET', '/api/v1/memberships/'.$again->public_id, headers: $headers)->assertStatus(200)
@@ -127,7 +127,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
     private function orientation(): array
     {
         $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null));
         $this->assertInstanceOf(Certification::class, $certification);
 
         return [$course, $certification];

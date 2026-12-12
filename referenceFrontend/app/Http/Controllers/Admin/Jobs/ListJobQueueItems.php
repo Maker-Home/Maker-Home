@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\JobQueueItem;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * then the bar's one form, with Status and Job type, sent by its one Apply; then Clear all. An address
  * the reader had to mend is answered with a redirect to the address as mended before anything is read for
  * the bar. A refusal of the list is shown above the jobs in the API's words, on a page answered with the
- * status that refusal has on every screen ({@see AdminAnswers::statusOf()}). A failed job stays visible
+ * status that refusal has on every screen ({@see AdminResponses::statusOf()}). A failed job stays visible
  * and can be tried again, in place (public/assets/parts.js): Try again redraws the list's results. What
  * it left is said as the notice; a refusal of it is drawn beside the job's Try again, or, where the job
  * is no longer on the page, as the notice.
@@ -97,6 +97,6 @@ final readonly class ListJobQueueItems
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,
             'refusedFor' => $besideRow,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

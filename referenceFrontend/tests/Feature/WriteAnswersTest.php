@@ -19,9 +19,9 @@ use Tests\TestCase;
  * A write is answered through FormOutcome, once, where the person is looking (docs/codingStandards.md,
  * Pages: every write that succeeds is answered the same way). Every route that is not a read is walked,
  * and its controller is read, comments removed, for each rule:
- * - `answer`: it, or a service its constructor takes, names FormOutcome, or it carries `#[AnswersWith]`;
+ * - `answer`: it, or a service its constructor takes, names FormOutcome, or it carries `#[RespondsWith]`;
  * - `redirect`: it builds no redirect of its own (a RedirectResponse, the helpers redirect(), back() and
- *   to_route(), the facade Redirect or the Redirector), unless it carries `#[AnswersWith]`, whose page
+ *   to_route(), the facade Redirect or the Redirector), unless it carries `#[RespondsWith]`, whose page
  *   may be reached by one;
  * - `abort`: it calls no abort(), abort_if() or abort_unless(), and throws no error of HTTP;
  * - `flash`: it flashes nothing to the session.
@@ -49,7 +49,7 @@ use Tests\TestCase;
  * Which outcome a write gives follows rule 1, and the review reads it: a switch, a mark, an Add or a
  * Remove on a card are `shown()`; a Save, a send, a refund and a run started are `done()`; a Create
  * that leads to the new record's page and a Delete that leads to the list are a page under
- * `#[AnswersWith]`, with nothing said.
+ * `#[RespondsWith]`, with nothing said.
  *
  * It holds a rule over the whole code, so it is in the group rules, which `mh test rules` runs before
  * every change is landed.
@@ -165,7 +165,7 @@ final class WriteAnswersTest extends TestCase
             PHP;
         $page = <<<'PHP'
             <?php
-            #[AnswersWith(PageReason::ShownOnce)]
+            #[RespondsWith(PageReason::ShownOnce)]
             final readonly class ReplaceKey
             {
                 public function __invoke(Request $request): RedirectResponse
@@ -893,7 +893,7 @@ final class WriteAnswersTest extends TestCase
      */
     private function faults(string $code, array $dependencies): array
     {
-        $page = preg_match('/#\[ \\\\?(?:App\\\\Support\\\\Admin\\\\)?AnswersWith \(/', $code) === 1;
+        $page = preg_match('/#\[ \\\\?(?:App\\\\Support\\\\Admin\\\\)?RespondsWith \(/', $code) === 1;
         $named = static fn (string $code): bool => preg_match('/(?<![\w\\\\])(?:\\\\?App\\\\Services\\\\Admin\\\\)?FormOutcome\b/', $code) === 1;
         $called = '(?<!-> )(?<!\?-> )(?<!:: )(?<!function )';
         $faults = [];

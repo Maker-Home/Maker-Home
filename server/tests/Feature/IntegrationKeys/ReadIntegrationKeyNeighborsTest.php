@@ -120,7 +120,7 @@ final class ReadIntegrationKeyNeighborsTest extends IntegrationKeysTestCase
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$this->ids->next()->value.'/neighbors', headers: $viewer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'revoked' => 'maybe'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         foreach (['quiet=false', 'outlivesMaker=false'] as $filter) {
             $this->neighborsOf($key, $viewer, $filter)->assertStatus(200)->assertJsonPath('inList', true);

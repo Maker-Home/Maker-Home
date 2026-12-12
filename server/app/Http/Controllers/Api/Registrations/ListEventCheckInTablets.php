@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\CheckInTabletList;
 use App\Models\Events\Event;
-use App\Services\Hardware\CheckInTabletAnswers;
+use App\Services\Hardware\CheckInTabletResources;
 use App\Services\Hardware\HardwarePointing;
 use App\Support\Api\Caller;
 use App\Support\Hardware\EventHardware;
@@ -27,12 +27,12 @@ final readonly class ListEventCheckInTablets
 {
     /**
      * @param  HardwarePointing  $pointing  The tablets.
-     * @param  CheckInTabletAnswers  $answers  Each tablet's answer.
+     * @param  CheckInTabletResources  $answers  Each tablet's answer.
      * @param  Authorizer  $permissions  Whether the caller reaches the class's hardware.
      */
     public function __construct(
         private HardwarePointing $pointing,
-        private CheckInTabletAnswers $answers,
+        private CheckInTabletResources $answers,
         private Authorizer $permissions,
     ) {}
 

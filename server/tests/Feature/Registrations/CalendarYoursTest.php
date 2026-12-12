@@ -9,10 +9,10 @@ use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Events\EventTermsSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -135,7 +135,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->registrations->registered($full, $this->member());
         $dropIn = $this->events->event('Open night', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), ['registration' => EventRegistration::None]);
         $canceled = $this->membersClass(price: 0);
-        $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.');
+        $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is ill.');
         $closed = $this->membersClass(price: 0);
         $this->closeRegistrationAt($closed, CarbonImmutable::now()->subHours(2)->toDateTimeImmutable());
         $adults = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $this->at(9));
@@ -208,7 +208,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->fixture->inGoodStanding(holder: $person);
         $event = $this->membersClass(price: 0, days: 60);
         $this->signAgreement($person);
-        $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
+        $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
         $this->app->make(TestAgreements::class)->publish($this->placeAgreement, 'The second text.', $day);
         [, $as] = $this->signedIn(person: $person);
         $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'), 'Before the day nothing is named.');
@@ -267,7 +267,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
             ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 30)
             ->assertJsonPath('terms.registrationClosesHoursBefore', 2)
             ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->subHours(2)->format('Y-m-d\TH:i:s\Z'));
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $stored = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');
     }

@@ -20,13 +20,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The version tag of a record, as one caller was given it (docs/design.md API-26, D314, P6): the one
- * place a tag is made, called by the answer writer alone ({@see AnswerWriter}).
+ * place a tag is made, called by the answer writer alone ({@see ResponseWriter}).
  *
  * A tag is a mark of the shape it was made from, `r` for a read or a nested record and `l` for a row of a
  * page of a list (written without its fields read alone, {@see ReadAlone}), then the first 128 bits of the
  * SHA-256 of the record's fingerprint as 32 lowercase hex, the whole written as an HTTP entity-tag with its
  * quotes, unmarked (strong): `"r3f0c…"`. The fingerprint is the record's fields exactly as the writer
- * wrote them for that caller, encoded with {@see AnswerWriter::JSON_FLAGS}, without each field marked
+ * wrote them for that caller, encoded with {@see ResponseWriter::JSON_FLAGS}, without each field marked
  * {@see Derived} at every depth, each field marked {@see IncludeDependent}, and the `etag` of each nested
  * record, whose content stays in. It hashes what is in memory and reads nothing.
  *
@@ -108,7 +108,7 @@ final class RecordTag
     /**
      * A tag maker that reads the map of what the reads answer the first time a record named by nothing of
      * its own is asked about, and the bodies of the webhooks the first time any record is. The map is
-     * generated from the routes by `mh api generate` ({@see self::answersOf()}, {@see self::encodeAnswers()}),
+     * generated from the routes by `mh api generate` ({@see self::answersOf()}, {@see self::encodeResources()}),
      * so no request reads the routes.
      *
      * @param  string  $map  The generated map's path, a PHP file that returns it.
@@ -173,7 +173,7 @@ final class RecordTag
      *
      * @param  array<class-string, ?string>  $answers  Each class with the field its read's path names or null.
      */
-    public static function encodeAnswers(array $answers): string
+    public static function encodeResources(array $answers): string
     {
         $lines = [];
         foreach ($answers as $class => $key) {
@@ -221,7 +221,7 @@ final class RecordTag
      */
     public function tag(array $fingerprint, bool $row): string
     {
-        $hash = substr(hash('sha256', json_encode((object) $fingerprint, AnswerWriter::JSON_FLAGS)), 0, self::HEX_DIGITS);
+        $hash = substr(hash('sha256', json_encode((object) $fingerprint, ResponseWriter::JSON_FLAGS)), 0, self::HEX_DIGITS);
 
         return '"'.($row ? self::ROW : self::READ).$hash.'"';
     }
@@ -417,7 +417,7 @@ final class RecordTag
 
                 continue;
             }
-            if (in_array($name, [Refusal::class, RefusalResponse::class, StoredFileDownload::class, ServedDocument::class, OpaqueAnswer::class], true)
+            if (in_array($name, [Refusal::class, RefusalResponse::class, StoredFileDownload::class, ServedDocument::class, OpaqueResponse::class], true)
                 || is_a($name, TextResource::class, true) || is_a($name, Response::class, true) || ! class_exists($name)) {
                 continue;
             }

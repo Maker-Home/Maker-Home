@@ -7,7 +7,7 @@ namespace App\Http\Middleware;
 use App\Contracts\CallerAddress;
 use App\Contracts\SignIn\FrontendOrigins;
 use App\Enums\LogContextKey;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
@@ -57,7 +57,7 @@ final readonly class ResolveCallerAddress
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $facts = $this->addresses->getCallerAddress($request, AddressFacts::of($request), Caller::of($request));
+        $facts = $this->addresses->getCallerAddress($request, AddressDetails::of($request), Caller::of($request));
         if ($facts instanceof Refusal) {
             return new RefusalResponse($facts);
         }

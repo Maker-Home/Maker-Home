@@ -40,9 +40,9 @@ final class KitRecordTagTest extends TestCase
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('changedSinceRead', 'sample'), 'sample', self::TAG), 'After a change made since, the tag sent, so a press again is refused again.');
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('ifMatchNeeded', 'sample'), 'sample', self::TAG));
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('fileRefused', 'sample'), 'sample', self::TAG), 'After any other refusal with what was sent put back, the tag sent, so a press again over a change made meanwhile is refused.');
-        $this->assertSame(self::SENT, RecordTags::forForm($this->page('malformed', 'sample'), 'sample', self::TAG), 'A refusal the frontend made itself, before sending, the same.');
-        $this->assertTrue(RecordTags::keptFromSending($this->page('malformed', 'sample'), 'sample'), 'The values the form carries as drawn come back from what was sent too.');
-        $this->assertFalse(RecordTags::keptFromSending($this->page('malformed', 'other'), 'sample'));
+        $this->assertSame(self::SENT, RecordTags::forForm($this->page('invalidArgument', 'sample'), 'sample', self::TAG), 'A refusal the frontend made itself, before sending, the same.');
+        $this->assertTrue(RecordTags::keptFromSending($this->page('invalidArgument', 'sample'), 'sample'), 'The values the form carries as drawn come back from what was sent too.');
+        $this->assertFalse(RecordTags::keptFromSending($this->page('invalidArgument', 'other'), 'sample'));
         $this->assertSame(self::TAG, RecordTags::forForm($this->page('fileRefused', 'sample', false), 'sample', self::TAG), 'Where an earlier call saved and the tag was not put back, the record as it now stands.');
     }
 

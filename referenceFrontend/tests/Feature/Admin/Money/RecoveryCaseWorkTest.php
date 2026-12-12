@@ -237,7 +237,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     public function test_a_refusal_of_the_board_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases', 400, A::refusal('malformed', 'The last day is on or after the first.'));
+        $this->api->answer('GET', '/api/v1/recoveryCases', 400, A::refusal('invalidArgument', 'The last day is on or after the first.'));
 
         $page = $this->get('/admin/recoveryCases?from=2030-02-01&until=2030-01-01');
 

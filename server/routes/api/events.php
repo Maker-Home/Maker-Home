@@ -35,7 +35,6 @@ use App\Http\Controllers\Api\Events\SetEventLinks;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Controllers\Api\Events\SetEventPicture;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -44,6 +43,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
@@ -55,7 +55,7 @@ Route::post('/events', [CreateEvent::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // An event sent twice by a person's hand is made once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware([
@@ -189,7 +189,7 @@ Route::post('/events/{eventId}/repeat', [RepeatEvent::class, '__invoke'])->middl
     KeepIdempotency::class,
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     // The act makes records, and the event repeated is acted on as it stands under its lock: a repeat of a
     // run's event that is no longer its last is refused there.
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -235,6 +235,6 @@ Route::post('/courses/{courseId}/classes', [ScheduleClass::class, '__invoke'])->
     KeepIdempotency::class,
     // A class sent twice by a person's hand is made once, and the events role told once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

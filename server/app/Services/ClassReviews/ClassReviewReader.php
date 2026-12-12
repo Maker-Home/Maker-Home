@@ -73,7 +73,7 @@ final readonly class ClassReviewReader
      *
      * @param  ClassReviewFilter  $filter  The filters.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ClassReview>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ClassReview>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(ClassReviewFilter $filter, PageRequest $page): Page|Refusal
     {

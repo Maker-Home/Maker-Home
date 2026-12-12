@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;
 use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
 use App\Services\Pricing\TaxTable;
-use App\Services\Pricing\TaxTableAnswers;
+use App\Services\Pricing\TaxTableResources;
 use App\Support\Pricing\LineTypeInPath;
 use App\Support\Refusal;
 
@@ -27,9 +27,9 @@ final readonly class SetLineTypeTaxClass
 {
     /**
      * @param  TaxTable  $table  The tax table.
-     * @param  TaxTableAnswers  $answers  The table as its read answers it.
+     * @param  TaxTableResources  $answers  The table as its read answers it.
      */
-    public function __construct(private TaxTable $table, private TaxTableAnswers $answers) {}
+    public function __construct(private TaxTable $table, private TaxTableResources $answers) {}
 
     /**
      * Put it there.
@@ -37,7 +37,7 @@ final readonly class SetLineTypeTaxClass
      * @param  SetLineTypeTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  LineTypeInPath  $lineType  The type the path names.
      * @return TaxTableAnswer|Refusal The table as its read gives it, with its new tag. A refusal: `unknownReference` naming `taxClassKey` for a key no class
-     *                                has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                                has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                                advice.
      */
     public function __invoke(SetLineTypeTaxClassRequest $request, LineTypeInPath $lineType): TaxTableAnswer|Refusal

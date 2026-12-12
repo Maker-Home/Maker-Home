@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassRequests;
 use App\Http\Requests\ClassRequests\WithdrawClassRequestRequest;
 use App\Http\Resources\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequest as ClassRequestRecord;
-use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestResources;
 use App\Services\ClassRequests\ClassRequests;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -28,13 +28,13 @@ final readonly class WithdrawClassRequest
 {
     /**
      * @param  ClassRequests  $requests  Withdraws it.
-     * @param  ClassRequestAnswers  $answers  The answer.
+     * @param  ClassRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who withdraws it: the person signed in, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the request keeps the key yet.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestAnswers $answers,
+        private ClassRequestResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -44,7 +44,7 @@ final readonly class WithdrawClassRequest
      *
      * @param  WithdrawClassRequestRequest  $request  An admin's reason.
      * @param  ClassRequestRecord  $classRequestId  The request the path names.
-     * @return ClassRequest|Refusal A refusal with code `malformed` for an admin or a key that gives no
+     * @return ClassRequest|Refusal A refusal with code `invalidArgument` for an admin or a key that gives no
      *                              reason, or a person who gives one for their own request; `unavailable`
      *                              for a key while the update that keeps it has not run.
      */

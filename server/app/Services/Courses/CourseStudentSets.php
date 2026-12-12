@@ -11,9 +11,9 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\StandingCandidates;
+use App\Services\Memberships\StatusCandidates;
 use App\Support\Courses\StudentSet;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -28,7 +28,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * who lacks, counting now, one of the certifications it grants. A holding counts as the doors count one: not
  * revoked, with a grant, current or due for renewal. Standing is the memberships part's answer, worked out when
  * asked; good and such a wait alone count, never grace. Of those not registered, only the people good standing
- * could hold for ({@see StandingCandidates}), whose spans with no end take in a first term that waits, are
+ * could hold for ({@see StatusCandidates}), whose spans with no end take in a first term that waits, are
  * candidates, so a list asks standing of no more than they.
  *
  * It asks nothing of who may see whom: it reads the records and nothing of a caller, so the permission
@@ -41,20 +41,20 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  Teaching  $teaching  The classes an instructor teaches now.
      * @param  CourseInstructorList  $instructors  The courses on whose list of instructors a person is.
      * @param  MembershipStatuses  $standings  Who is in good standing now.
-     * @param  CertificationStandings  $certificationStandings  Which holdings count.
+     * @param  CertificationStatuses  $certificationStandings  Which holdings count.
      * @param  MembershipDays  $days  The organization's today, for which holdings count.
      * @param  RosterScopeColumn  $scopeColumn  Whether a course keeps its roster scope yet.
-     * @param  StandingCandidates  $standingCandidates  The people good standing could hold for.
+     * @param  StatusCandidates  $standingCandidates  The people good standing could hold for.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private CourseInstructorList $instructors,
         private MembershipStatuses $standings,
-        private CertificationStandings $certificationStandings,
+        private CertificationStatuses $certificationStandings,
         private MembershipDays $days,
         private RosterScopeColumn $scopeColumn,
-        private StandingCandidates $standingCandidates,
+        private StatusCandidates $standingCandidates,
     ) {}
 
     /**

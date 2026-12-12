@@ -33,7 +33,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Hooks\OutboxHookAnnouncer;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
@@ -48,7 +48,7 @@ use App\Services\Pricing\DiscountRedemptions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\GuestRule;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\RegistrationTerms;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
@@ -153,7 +153,7 @@ final readonly class Registrations
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
-     * @param  EventBook  $events  An event's meetings.
+     * @param  EventRepository  $events  An event's meetings.
      * @param  RegistrationTermsReader  $terms  The terms that hold for a registration, for canceling it.
      * @param  EventPurchases  $purchases  Lets go the open purchases of seats of the people registered.
      * @param  PriceQuotes  $quotes  Prices the lines.
@@ -169,7 +169,7 @@ final readonly class Registrations
      * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
-     * @param  OnItsWayAnswers  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
+     * @param  OnItsWayResources  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
      * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
      * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
      * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
@@ -184,7 +184,7 @@ final readonly class Registrations
         private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
         private RegistrationReader $reader,
-        private EventBook $events,
+        private EventRepository $events,
         private RegistrationTermsReader $terms,
         private EventPurchases $purchases,
         private PriceQuotes $quotes,
@@ -200,7 +200,7 @@ final readonly class Registrations
         private Waitlists $waitlists,
         private WaitlistOpenings $openings,
         private CertificationsOnTheWay $onItsWay,
-        private OnItsWayAnswers $onItsWayAnswers,
+        private OnItsWayResources $onItsWayAnswers,
         private EventWalkInCodes $walkInCodes,
         private RegistrationFullRefundColumn $fullRefundColumn,
         private RefundOrderedByColumn $orderedByColumn,
@@ -219,7 +219,7 @@ final readonly class Registrations
      * pay, and charges nobody.
      *
      * @param  RegistrationAsk  $ask  The call.
-     * @return RegistrationsMade|Refusal A refusal: `malformed` for a guest with an event walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
+     * @return RegistrationsMade|Refusal A refusal: `invalidArgument` for a guest with an event walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
      *                                   its order, after `paymentUnderWay` while a charge for an
      *                                   open purchase of seats for one of the people is not settled and
      *                                   `walkInCodeRefused` for a code that no longer lets them in;
@@ -745,11 +745,11 @@ final readonly class Registrations
         $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
         $people = $ask->people();
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
-            throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
+            throw new RegistrationRefused(StandardRefusals::invalidArgument(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
         $code = $ask->walkInCode;
         if ($code !== null && $ask->guestCount > 0) {
-            throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => EventPurchases::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.'));
+            throw new RegistrationRefused(StandardRefusals::invalidArgument(['guestCount' => EventPurchases::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.'));
         }
         // The place read is the one under which the seat's taker waits: the registrar's own where a person
         // or their guardian registers, since they joined it, and the person's where an admin or a key
@@ -770,7 +770,7 @@ final readonly class Registrations
         }
         $ids = $ask->levelIds();
         $levels = $ids === null
-            ? StandardRefusals::malformed([$ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId' => 'One option for each person registered.'], 'More pricing levels were named than people are registered.')
+            ? StandardRefusals::invalidArgument([$ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId' => 'One option for each person registered.'], 'More pricing levels were named than people are registered.')
             : $this->checks->chosenLevels($event, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== [], offer: $offer);
         $levels = ! $levels instanceof Refusal && $ask->adminReason === null && $code === null ? ($this->openings->levelsRefusal($event, $standing, $levels) ?? $levels) : $levels;
         if ($levels instanceof Refusal) {
@@ -818,7 +818,7 @@ final readonly class Registrations
 
             return new RegistrationsMade($made, null);
         }
-        $fees = array_filter($levels, static fn (PricingLevelFacts $level): bool => $level->materialsFee !== null && $level->materialsFee->amount > 0);
+        $fees = array_filter($levels, static fn (PricingLevelDetails $level): bool => $level->materialsFee !== null && $level->materialsFee->amount > 0);
         $added = $ask->discountCode !== null || $ask->donationPriceId !== null;
         if (! $added && $fees === [] && array_sum(array_map(static fn (Registration $registration): int => $registration->price_amount, $made)) <= 0) {
             // Nothing to price: every seat is free and nothing is charged for materials.
@@ -889,7 +889,7 @@ final readonly class Registrations
      * what the call would charge is not that amount to the minor unit, or not in its currency, the call is
      * refused, so nothing is written or charged and a code stays open, and the refusal says and carries what
      * the call would charge. A call that must carry the amount ({@see RegistrationAsk::$shownTotalRequired})
-     * and sends none where something is to pay is refused the same way, as malformed; nothing is asked of
+     * and sends none where something is to pay is refused the same way, as invalidArgument; nothing is asked of
      * any other call that sends none. A call that costs nothing is held to an amount of 0, in whatever
      * currency it is sent.
      *
@@ -905,7 +905,7 @@ final readonly class Registrations
         $shown = $ask->expectedTotal;
         if ($shown === null) {
             if ($ask->shownTotalRequired && $toPay) {
-                throw new RegistrationRefused(StandardRefusals::malformed([self::EXPECTED_TOTAL => 'The amount you were shown is needed to register and pay.'], 'A registration that charges carries expectedTotal, the price quote\'s amountDue for everyone it registers.'));
+                throw new RegistrationRefused(StandardRefusals::invalidArgument([self::EXPECTED_TOTAL => 'The amount you were shown is needed to register and pay.'], 'A registration that charges carries expectedTotal, the price quote\'s amountDue for everyone it registers.'));
             }
 
             return;

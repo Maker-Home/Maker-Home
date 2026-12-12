@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hooks;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
@@ -34,7 +34,7 @@ final readonly class ShowWebhookSubscriptions
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
@@ -44,7 +44,7 @@ final readonly class ShowWebhookSubscriptions
         private ListRegistry $lists,
         private ListBars $bars,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}

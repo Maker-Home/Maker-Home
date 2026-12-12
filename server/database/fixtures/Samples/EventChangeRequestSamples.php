@@ -13,10 +13,10 @@ use App\Models\Events\EventMeeting;
 use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventChangeRequests\EventChangeRequests;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
@@ -60,7 +60,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
      * @param  EventChangeRequestReader  $reader  The requests there already.
      * @param  EventLists  $lists  The calendar, for the classes.
      * @param  EventInstructors  $instructors  Which classes the person teaches now.
-     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventRepository  $book  Each class's meetings.
      * @param  EventRules  $rules  Whether a class's course states how long a meeting is.
      * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
      * @param  EventDays  $days  The moment now.
@@ -70,7 +70,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         private EventChangeRequestReader $reader,
         private EventLists $lists,
         private EventInstructors $instructors,
-        private EventBook $book,
+        private EventRepository $book,
         private EventRules $rules,
         private ClassSignUps $signUps,
         private EventDays $days,

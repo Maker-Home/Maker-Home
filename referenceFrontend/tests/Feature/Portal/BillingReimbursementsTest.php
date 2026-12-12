@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Payments\ShowPayments;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Illuminate\Http\UploadedFile;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -97,7 +97,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
 
         $this->call('POST', self::PAGE.'/reimbursements', ['idempotencyKey' => str_repeat('b', 32), 'currency' => 'USD', 'amount' => '28.99', 'description' => 'Filament for the printers', 'method' => 'credit'], [], [
             'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT)]],
-        ], InPlace::fromModal(self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        ], InPlace::fromModal(self::PAGE))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
 
         $call = $this->api->callsTo('POST', $this->theirs())[0];
         $this->assertSame(['amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'credit', 'receiptsBase64' => [base64_encode(self::RECEIPT)]], $call['body'], 'From Billing the ask names no class.');
@@ -122,7 +122,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
         $this->api->answer('DELETE', '/api/v1/reimbursementRequests/'.A::id('newer'), 200, $this->request('newer', ['state' => 'withdrawn']));
 
         $this->call('DELETE', self::PAGE.'/reimbursements/'.A::id('newer'), ['etag' => '"r5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"'], [], [], InPlace::pressed(ShowPayments::REIMBURSEMENTS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
 
         $this->assertSame('"r5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"', $this->api->callsTo('DELETE', '/api/v1/reimbursementRequests/'.A::id('newer'))[0]['headers']['If-Match'] ?? null);
         $this->scriptPage();

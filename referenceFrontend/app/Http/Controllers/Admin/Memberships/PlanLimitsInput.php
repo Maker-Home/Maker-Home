@@ -91,7 +91,7 @@ final readonly class PlanLimitsInput
      * periods typed are not those it was drawn with; with the place on the form of the row each came from.
      *
      * @param  Request  $request  The form's request.
-     * @return array{body: list<HoursPeriodInput>, rows: list<int>}|Refusal|null `malformed`, on its row, for a
+     * @return array{body: list<HoursPeriodInput>, rows: list<int>}|Refusal|null `invalidArgument`, on its row, for a
      *                                                                           day that is none of the seven;
      *                                                                           null where there is nothing to send.
      */

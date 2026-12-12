@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\ItemWaitlists\LeaveItemWaitlist;
 use App\Http\Controllers\Api\ItemWaitlists\ListItemWaitlistEntries;
 use App\Http\Controllers\Api\ItemWaitlists\ListPersonItemWaitlistEntries;
 use App\Http\Controllers\Api\ItemWaitlists\ReadItemWaitlistEntry;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -27,6 +26,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // The answer is the person's own entry, so one the caller may not see is refused (R129).
@@ -38,7 +38,7 @@ Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, 
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ItemNotNumbered, RefusalCode::NotInGoodStanding, RefusalCode::ItemNotFull),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/itemWaitlistEntries', [ListPersonItemWaitlistEntries::class, '__invoke'])->middleware([

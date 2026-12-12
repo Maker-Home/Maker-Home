@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Feedback;
 
 use App\Http\Requests\Feedback\ListFeedbackReportsRequest;
 use App\Http\Resources\Feedback\FeedbackReportList;
-use App\Services\Feedback\FeedbackReportAnswers;
 use App\Services\Feedback\FeedbackReportReader;
+use App\Services\Feedback\FeedbackReportResources;
 use App\Support\Refusal;
 
 /**
@@ -18,18 +18,18 @@ final readonly class ListFeedbackReports
 {
     /**
      * @param  FeedbackReportReader  $reader  The reports.
-     * @param  FeedbackReportAnswers  $answers  The answer for each.
+     * @param  FeedbackReportResources  $answers  The answer for each.
      */
     public function __construct(
         private FeedbackReportReader $reader,
-        private FeedbackReportAnswers $answers,
+        private FeedbackReportResources $answers,
     ) {}
 
     /**
      * One page of the reports.
      *
      * @param  ListFeedbackReportsRequest  $request  The filters and the page.
-     * @return FeedbackReportList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return FeedbackReportList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListFeedbackReportsRequest $request): FeedbackReportList|Refusal
     {

@@ -38,7 +38,7 @@ final readonly class ListIncomingWebhooks
      * One page of the log.
      *
      * @param  ListIncomingWebhooksRequest  $request  The filters and the page.
-     * @return IncomingWebhookList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return IncomingWebhookList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \LogicException When a call listed names a plugin with no record, which the list's query leaves out.
      */

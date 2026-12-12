@@ -67,7 +67,7 @@ final readonly class AssignMembership
      *
      * @param  AssignMembershipRequest  $request  The person, the plan, whether it is sponsored, the reason and the end.
      * @return Membership|Refusal A refusal with code `unknownReference` for a person or plan not on file,
-     *                            `malformed` naming `endsOn` for an end before today, `alreadyMember`
+     *                            `invalidArgument` naming `endsOn` for an end before today, `alreadyMember`
      *                            where a membership already covers the person, `stillDependedOn` on a
      *                            family plan that covers fewer people than the person's household holds,
      *                            or, for one to be paid, `priceUnavailable` or `currencyRefused` where

@@ -6,7 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\PendingFailure;
@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see PendingFailure}), so calls sent side by side are held at the failure number however many are
  * in flight. On the way out the step settles it ({@see FailureLimit}): kept when the answer is a refusal
  * of a type that fails, or, on an operation that declares it counts marked answers, an answer its code
- * marked as a failure ({@see FailedAnswer}); taken back for any other answer and for a call that ends in
+ * marked as a failure ({@see FailedResponse}); taken back for any other answer and for a call that ends in
  * something thrown. A mark on an operation that does not declare it is a fault of the code, never passed
  * over in silence: the step throws, and the call is answered `unexpected`. On a route that is not an
  * operation (the sign-in pages' layer, the specification page, the security contact file) no mark is
@@ -65,7 +65,7 @@ final readonly class RateLimit
 
     /**
      * The declaration of an operation's rate limit class, by which the step also counts an answer the
-     * operation's code marks as a failure ({@see FailedAnswer}).
+     * operation's code marks as a failure ({@see FailedResponse}).
      *
      * @param  RateLimitClass  $class  The class.
      */
@@ -111,7 +111,7 @@ final readonly class RateLimit
             self::COUNTS_MARKED_ANSWERS => true,
             default => throw new \LogicException("A rate limit class is declared with the word '{$marked}', where it takes only ".self::COUNTS_MARKED_ANSWERS.'.'),
         };
-        FailedAnswer::watch($request);
+        FailedResponse::watch($request);
         try {
             $response = $this->throttle->handle($request, $next, RateLimitClass::from($class)->value);
         } catch (\Throwable $thrown) {
@@ -143,7 +143,7 @@ final readonly class RateLimit
      */
     private function markCounts(Request $request, bool $countsMarked, ?PendingFailure $pending): bool
     {
-        if (! FailedAnswer::isMarked($request)) {
+        if (! FailedResponse::isMarked($request)) {
             return false;
         }
         $route = $request->route();

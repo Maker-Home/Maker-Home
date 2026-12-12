@@ -11,7 +11,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
@@ -45,7 +45,7 @@ final readonly class JoiningScreensFixture
      * @param  MembershipFixture  $memberships  The plan.
      * @param  SignInPagesFixture  $signIns  A person who signs in.
      * @param  AgreementFixture  $agreements  Makes the agreement, and changes the others.
-     * @param  DocumentBook  $documents  Every agreement.
+     * @param  DocumentRepository  $documents  Every agreement.
      * @param  SettingFixture  $settingFixture  Sets the day agreements took effect.
      * @param  SettingsReader  $settings  Whether that day is set.
      * @param  SampleClock  $sampleClock  Moves the clock back a day while the day of the hold is set and the agreement is made.
@@ -61,7 +61,7 @@ final readonly class JoiningScreensFixture
         private MembershipFixture $memberships,
         private SignInPagesFixture $signIns,
         private AgreementFixture $agreements,
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private SettingFixture $settingFixture,
         private SettingsReader $settings,
         private SampleClock $sampleClock,

@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Billing\MembershipTermPaid;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Agreements\AgreementsSettings;
@@ -57,7 +57,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->app->forgetInstance(Ledger::class);
         // The agreements part keeps its book and its signatures as one each, which hold the settings and the
         // announcer bound when they were first made.
-        foreach ([DocumentBook::class, AgreementSignatures::class, AgreementRepository::class] as $kept) {
+        foreach ([DocumentRepository::class, AgreementSignatures::class, AgreementRepository::class] as $kept) {
             $this->app->forgetInstance($kept);
         }
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));

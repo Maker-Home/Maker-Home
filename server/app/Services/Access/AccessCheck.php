@@ -20,9 +20,9 @@ use App\Models\Tools\Tool;
 use App\Services\Events\EventDays;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\AccessWords;
 use App\Support\Access\HandUnlock;
@@ -195,7 +195,7 @@ final readonly class AccessCheck
             && $session->integration_key_id === $key->id && $session->person_id === $person->id;
         $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
         $answer = $scanOff
-            ? AccessAnswer::refused(AccessReason::SessionEnded)
+            ? AccessResult::refused(AccessReason::SessionEnded)
             : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
         if (! $holders) {
             $session = null;
@@ -410,13 +410,13 @@ final readonly class AccessCheck
      * @param  ?IntegrationKey  $key  The key that asked; null where a signed-in person asked.
      * @param  ?Person  $person  The person the credential belongs to, or the person asked about; null for nobody.
      * @param  ?AccessCredentialType  $type  The type of credential shown; null where none is known.
-     * @param  AccessAnswer  $answer  The answer.
+     * @param  AccessResult  $answer  The answer.
      * @param  \DateTimeImmutable  $at  The moment of the check.
      * @param  Tool|Area|null  $place  Where it was asked; null for nowhere.
      * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
      * @param  ?PublicId  $integrationKeyId  The key that asked, by its id, for the log.
      */
-    private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessAnswer $answer, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
+    private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessResult $answer, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
     {
         $record = new AccessRecord([
             'integration_key_id' => $key?->id,

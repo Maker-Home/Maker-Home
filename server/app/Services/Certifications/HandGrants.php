@@ -21,7 +21,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -40,7 +40,7 @@ final readonly class HandGrants implements CertificationRepository
     /**
      * @param  Certifications  $certifications  Defines a certification and finds one.
      * @param  CertificationHoldings  $holdings  Grants and revokes.
-     * @param  CertificationStandings  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
      * @param  ActedByCaller  $actors  Who a caller grants and revokes as: its person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the grant and the holding keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may grant, revoke and define.
@@ -49,7 +49,7 @@ final readonly class HandGrants implements CertificationRepository
     public function __construct(
         private Certifications $certifications,
         private CertificationHoldings $holdings,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
@@ -84,7 +84,7 @@ final readonly class HandGrants implements CertificationRepository
     #[\Override]
     public function create(string $name): Certification
     {
-        return $this->certifications->create(new CertificationFacts($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
+        return $this->certifications->create(new CertificationDetails($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
     }
 
     /**

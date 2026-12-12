@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetEventTaxClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventReadAnswers;
-use App\Services\Events\EventRecordAnswer;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRecordResource;
 use App\Services\Events\EventTaxClasses;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -40,13 +40,13 @@ final readonly class SetEventTaxClass
 {
     /**
      * @param  EventTaxClasses  $taxClasses  The classes an event's lines are set apart in.
-     * @param  EventRecordAnswer  $events  Whether reading the event gives it to the caller.
-     * @param  EventReadAnswers  $answers  The event as reading it gives it to the caller.
+     * @param  EventRecordResource  $events  Whether reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
      */
     public function __construct(
         private EventTaxClasses $taxClasses,
-        private EventRecordAnswer $events,
-        private EventReadAnswers $answers,
+        private EventRecordResource $events,
+        private EventReadResources $answers,
     ) {}
 
     /**
@@ -57,13 +57,13 @@ final readonly class SetEventTaxClass
      * @param  LineTypeInPath  $lineType  The type of line the path names.
      * @return CalendarEvent|Refusal The event as reading it gives it to the caller now. A refusal:
      *                               `permissionMissing` naming `events.event.view` for an event the caller does
-     *                               not read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a
+     *                               not read; `notFound` for one gone by the time it is locked; `invalidArgument` naming `lineType` for a
      *                               type that is not the seat or the materials fee; `eventCanceled` for a canceled
      *                               event, which changes no more; `setOnTheCourse` naming
      *                               `lineType` for a class; `unknownReference` naming `pricingLevelId` for none
-     *                               of its levels, or `malformed` naming it where none is named and it offers
+     *                               of its levels, or `invalidArgument` naming it where none is named and it offers
      *                               several; `unknownReference` naming `taxClassKey` for a key no
-     *                               class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                               class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                               advice.
      */
     public function __invoke(SetEventTaxClassRequest $request, Event $eventId, LineTypeInPath $lineType): CalendarEvent|Refusal

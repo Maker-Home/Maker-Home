@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Referrals;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -44,7 +44,7 @@ final readonly class ListReferrals
      * @param  ReferralsList  $referrals  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  ReferralProgram  $program  The settings of the referral program.
      * @param  OrganizationTime  $organization  The organization's currency, which the credit is in.
@@ -54,7 +54,7 @@ final readonly class ListReferrals
         private ReferralsList $referrals,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private ReferralProgram $program,
         private OrganizationTime $organization,

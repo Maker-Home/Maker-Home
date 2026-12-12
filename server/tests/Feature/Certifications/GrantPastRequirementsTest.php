@@ -21,10 +21,10 @@ use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Certifications\Certifications;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Requirements\Requirements;
-use App\Support\Certifications\CertificationFacts;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Certifications\CertificationDetails;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Requirements\RequirementToSet;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +95,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
     public function test_a_role_grants_past_what_is_unmet_and_the_grant_records_it_on_the_last_grant_and_the_list_of_grants(): void
     {
         $agreement = $this->agreement();
-        $title = $this->app->make(DocumentBook::class)->current($agreement)->title;
+        $title = $this->app->make(DocumentRepository::class)->current($agreement)->title;
         $certification = $this->certification([
             new RequirementToSet(RequirementType::Agreement, $agreement),
             new RequirementToSet(RequirementType::IdentityCheck),
@@ -139,9 +139,9 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $other = $fixture->area('Override other');
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], area: $this->stored(Area::class)->where('public_id', $shop->id)->sole());
         [$there, $asThere] = $this->signedIn([Permission::MembersPersonView]);
-        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $shop->id));
+        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $shop->id));
         [$elsewhere, $asElsewhere] = $this->signedIn([Permission::MembersPersonView]);
-        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $other->id));
+        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $other->id));
         $this->grantTo($elsewhere, $this->carrying([Permission::CertificationsCertificationHoldingCreate]));
         $refusedTo = $this->people->person();
 
@@ -289,7 +289,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
      */
     private function certification(array $requirements, ?Area $area = null, ?Course $course = null, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, requirements: $requirements));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, requirements: $requirements));
     }
 
     /**

@@ -17,9 +17,9 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Registrations\EventWalkInCodes;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
@@ -62,7 +62,7 @@ use App\Support\Registrations\RegistrationAsk;
  * Without a code the amount is sent too wherever anything is to pay, as the page that registers a member
  * sends the price quote's `amountDue` for everyone it registers, the children and the guests with them,
  * their credit taken off (PAY-32): the call is held to it the same way, refused `priceChanged` with nothing
- * written where it differs, and refused `malformed`, with nothing written, where it is not sent.
+ * written where it differs, and refused `invalidArgument`, with nothing written, where it is not sent.
  *
  * A person's own registration takes a discount code, `code`, and a donation given once, `donation`
  * (PAY-17, PAY-18). The code is applied to every seat and every materials fee of the call by the code's
@@ -82,7 +82,7 @@ final readonly class RegisterForEvent
      * @param  PersonRepository  $people  The caller and the other people named.
      * @param  Authorizer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
      * @param  FailureLimit  $failures  Records each refused discount code against the caller's address.
      * @param  DiscountRedemptions  $redemptions  Whether a code sent exists and may be used by the caller today.
@@ -92,7 +92,7 @@ final readonly class RegisterForEvent
         private PersonRepository $people,
         private Authorizer $permissions,
         private Registrations $registrations,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private EventWalkInCodes $walkInCodes,
         private FailureLimit $failures,
         private DiscountRedemptions $redemptions,
@@ -111,14 +111,14 @@ final readonly class RegisterForEvent
      *                                   `guardianNeeded`, `certificationRequired`,
      *                                   `alreadyRegistered` and `eventFull`, each in its own words;
      *                                   `walkInCodeRefused` for an event walk-in code that does not let
-     *                                   the person in, and `malformed` for one sent with a guest, or
+     *                                   the person in, and `invalidArgument` for one sent with a guest, or
      *                                   without `expectedTotal`, and for a call without it
      *                                   that has anything to pay; `priceChanged` where what would be charged is not
      *                                   `expectedTotal`; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
      *                                   among them; `codeRefused` for a discount code that cannot be used;
      *                                   what the donation's offer refuses: `unavailable`,
-     *                                   `unknownReference` naming `donation.itemPriceId`, `malformed`
+     *                                   `unknownReference` naming `donation.itemPriceId`, `invalidArgument`
      *                                   naming `donation.amount`, `currencyRefused`.
      */
     public function __invoke(RegisterForEventRequest $request, Person $personId): RegistrationsMade|Refusal
@@ -144,9 +144,9 @@ final readonly class RegisterForEvent
         $sent = $request->walkInCode();
         $expected = $request->expectedTotal();
         if ($sent !== null && $expected === null) {
-            return StandardRefusals::malformed([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
+            return StandardRefusals::invalidArgument([RegisterForEventRequest::EXPECTED_TOTAL => 'The amount you were shown is needed with an event walk-in code.'], 'A call with walkInCode carries expectedTotal, the amount the code\'s read gave.');
         }
-        $address = AddressFacts::of($request)->callerAddress();
+        $address = AddressDetails::of($request)->callerAddress();
         $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, $address);
         if ($code instanceof Refusal) {
             return $code;

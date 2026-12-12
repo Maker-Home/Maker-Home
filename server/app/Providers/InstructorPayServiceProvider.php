@@ -22,16 +22,16 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\InstructorPay\PayTimedClasses;
-use App\Services\InstructorPay\PersonEarningAnswers;
 use App\Services\InstructorPay\PersonEarningPathResolver;
 use App\Services\InstructorPay\PersonEarningReader;
-use App\Services\InstructorPay\PersonEarningRecordAnswer;
+use App\Services\InstructorPay\PersonEarningRecordResource;
 use App\Services\InstructorPay\PersonEarningReferenceHolder;
+use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\InstructorPay\PersonInstructorPayReader;
-use App\Services\InstructorPay\PersonPaymentAnswers;
 use App\Services\InstructorPay\PersonPaymentPathResolver;
 use App\Services\InstructorPay\PersonPaymentReader;
+use App\Services\InstructorPay\PersonPaymentResources;
 use App\Services\InstructorPay\PersonPayments;
 use App\Services\InstructorPay\Reports\ClassPayReport;
 use App\Services\InstructorPay\Reports\InstructorActivityReport;
@@ -75,7 +75,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(EarningFigures::class);
         $this->app->singleton(EarningsAtSubmission::class);
         $this->app->singleton(InstructorActivityReport::class);
-        $this->app->singleton(PersonEarningAnswers::class);
+        $this->app->singleton(PersonEarningResources::class);
         $this->app->singleton(PersonEarningPathResolver::class);
         $this->app->singleton(PersonEarningReader::class);
         $this->app->singleton(PersonEarningReferenceHolder::class);
@@ -85,7 +85,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(InstructorPayReportClasses::class);
         $this->app->singleton(InstructorPayTaskList::class);
         $this->app->singleton(InstructorPayToCheckReport::class);
-        $this->app->singleton(PersonPaymentAnswers::class);
+        $this->app->singleton(PersonPaymentResources::class);
         $this->app->singleton(PersonPaymentPathResolver::class);
         $this->app->singleton(PersonPaymentReader::class);
         $this->app->singleton(PersonPayments::class);
@@ -96,7 +96,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(PayTimedClasses::class);
         $this->app->singleton(PersonInstructorPayReader::class);
         $this->app->singleton(TaughtEventReader::class);
-        $this->app->singleton(PersonEarningRecordAnswer::class);
+        $this->app->singleton(PersonEarningRecordResource::class);
     }
 
     /**
@@ -111,7 +111,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PersonEarningReferenceHolder::class));
         $this->app->make(PathRecords::class)->register('personEarningId', fn (): PathRecordResolver => $this->app->make(PersonEarningPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(PersonEarningRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonEarningRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(PersonEarningRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonEarningRecordResource::class));
         $this->app->make(PathRecords::class)->register('personPaymentId', fn (): PathRecordResolver => $this->app->make(PersonPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorPay, 'Instructor pay', [TaskListKey::InstructorPay->startingRole()], fn (): TaskListReader => $this->app->make(InstructorPayTaskList::class)));

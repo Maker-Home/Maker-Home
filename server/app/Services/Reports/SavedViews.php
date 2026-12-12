@@ -56,7 +56,7 @@ final readonly class SavedViews
      * @param  array<string, string>  $parameters  The report's own parameters.
      * @param  ?string  $sort  The order of its report's list; null for the list's own.
      * @param  bool  $shared  Whether its maker shares it.
-     * @return SavedView|Refusal `malformed` for parameters, a group or an order the report does not take,
+     * @return SavedView|Refusal `invalidArgument` for parameters, a group or an order the report does not take,
      *                           or `savedViewNameTaken` for a name the person has for that report already.
      */
     public function create(Person $person, ReportDefinition $definition, string $name, ?string $groupBy, array $parameters, ?string $sort = null, bool $shared = true): SavedView|Refusal
@@ -172,7 +172,7 @@ final readonly class SavedViews
      * @param  list<string>  $sharedOf  The keys of the reports whose shared views are given: those whose
      *                                  list the caller may open. Empty for their own alone.
      * @param  ?\Closure(SavedView): bool  $given  Whether the caller is given a view, with whom it may be shared set on it; null for every one.
-     * @return Page<SavedView>|Refusal `malformed` for a cursor this list did not give.
+     * @return Page<SavedView>|Refusal `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page, ?string $reportKey = null, array $sharedOf = [], ?\Closure $given = null): Page|Refusal
     {
@@ -259,7 +259,7 @@ final readonly class SavedViews
             $faults['groupBy'] = 'A view is grouped by one of the report\'s columns that is not added up.';
         }
 
-        return $faults === [] ? null : StandardRefusals::malformed($faults, 'A saved view is checked against its report; fields names what is at fault.');
+        return $faults === [] ? null : StandardRefusals::invalidArgument($faults, 'A saved view is checked against its report; fields names what is at fault.');
     }
 
     /**

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Feedback;
 use App\Http\Requests\Feedback\CloseFeedbackReportRequest;
 use App\Http\Resources\Feedback\FeedbackReport;
 use App\Models\Feedback\FeedbackReport as FeedbackReportRecord;
-use App\Services\Feedback\FeedbackReportAnswers;
+use App\Services\Feedback\FeedbackReportResources;
 use App\Services\Feedback\FeedbackReports;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -23,12 +23,12 @@ final readonly class CloseFeedbackReport
 {
     /**
      * @param  FeedbackReports  $reports  Closes it.
-     * @param  FeedbackReportAnswers  $answers  The answer.
+     * @param  FeedbackReportResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who closes it: the caller's person, or an integration key.
      */
     public function __construct(
         private FeedbackReports $reports,
-        private FeedbackReportAnswers $answers,
+        private FeedbackReportResources $answers,
         private ActedByCaller $actors,
     ) {}
 

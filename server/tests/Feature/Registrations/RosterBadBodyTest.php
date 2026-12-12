@@ -38,11 +38,11 @@ final class RosterBadBodyTest extends AttendanceTestCase
 
         foreach ($calls as $which => [$real, $call]) {
             $this->answered($call($this->unknownId()->value), 404, $which.', an unknown id')->assertJsonPath('error.code', 'notFound');
-            $this->answered($call($real), 400, $which.', a real id')->assertJsonPath('error.code', 'malformed');
+            $this->answered($call($real), 400, $which.', a real id')->assertJsonPath('error.code', 'invalidArgument');
         }
         $photo = fn (string $id): TestResponse => $this->callOperation('GET', '/api/v1/eventRegistrations/'.$id.'/photo?nope=1', headers: $blind);
         $this->answered($photo($this->unknownId()->value), 404, 'readEventRegistrationPhoto, an unknown id')->assertJsonPath('error.code', 'notFound');
-        $this->answered($photo($registration->public_id), 400, 'readEventRegistrationPhoto, a real id: the registration is read by its own permission, so a bad query is told')->assertJsonPath('error.code', 'malformed');
+        $this->answered($photo($registration->public_id), 400, 'readEventRegistrationPhoto, a real id: the registration is read by its own permission, so a bad query is told')->assertJsonPath('error.code', 'invalidArgument');
         $this->travelBack();
     }
 }

@@ -13,7 +13,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventSchedule;
 use App\Support\Notifications\NotificationTarget;
@@ -106,7 +106,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
             $this->registrations->registered($event, $person);
         }
         $this->registrations->canceled($this->stored(Registration::class)->where('event_id', $canceled->id)->sole(), $people[2]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($ofCanceled->id)->sole(), 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($ofCanceled->id)->sole(), 'The room is closed.'));
         $this->move($later, $this->firstStart($canceled)->addDays(3));
         $this->move($started, $this->firstStart($canceled)->subHours(4));
 
@@ -310,7 +310,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     {
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $moved = $this->app->make(EventBook::class)->schedule($stored, new EventSchedule(
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
             [EventFixture::meetingIn($this->ground->area(), $meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())],
             EventFixture::inAreas(),
             'The room is being painted',

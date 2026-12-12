@@ -266,7 +266,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
 
         $mine = '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests';
 
-        $this->callOperation('GET', $mine.'?cursor='.PracticeIds::EVENT, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', $mine.'?cursor='.PracticeIds::EVENT, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', $mine.'?eventId='.PracticeIds::EVENT.'&cursor='.PracticeIds::EVENT, headers: $as)->assertStatus(200);
     }
 

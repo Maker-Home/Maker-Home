@@ -10,7 +10,7 @@ use App\ApiClient\EventRange;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
 use App\Support\Events\EventLinkRows;
@@ -52,7 +52,7 @@ final readonly class ShowClassLinks
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
      * @param  Factory  $views  Blade.
@@ -60,7 +60,7 @@ final readonly class ShowClassLinks
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private UrlGenerator $urls,
         private Session $session,
         private Factory $views,

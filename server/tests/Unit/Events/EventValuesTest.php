@@ -9,7 +9,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Support\Api\RequestMemo;
 use App\Support\Events\AgeLines;
-use App\Support\Events\EventFacts;
+use App\Support\Events\EventDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlace;
 use App\Support\Events\PricingLevelInput;
@@ -47,7 +47,7 @@ final class EventValuesTest extends TestCase
 
     public function test_a_class_keeps_none_of_its_courses_facts_and_its_note_is_its_own(): void
     {
-        $class = new EventFacts('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, [self::level()], 3600);
+        $class = new EventDetails('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, [self::level()], 3600);
 
         $settled = $class->settled('XXX', EventAudience::Members);
 
@@ -62,13 +62,13 @@ final class EventValuesTest extends TestCase
         $fee = new Money(100, 'XXX');
         $amounts = static fn (array $read): array => [$read[0]?->amount, $read[1]?->amount, $read[2]?->amount];
 
-        $this->assertSame([500, 900, 100], $amounts(EventFacts::pricesOf(EventRegistration::Here, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
-        $this->assertSame([0, 0, null], $amounts(EventFacts::pricesOf(EventRegistration::None, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
-        $this->assertSame([0, null, null], $amounts(EventFacts::pricesOf(EventRegistration::None, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)));
-        $this->assertSame([500, null, 100], $amounts(EventFacts::pricesOf(EventRegistration::Here, true, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
-        $this->assertSame([6, null], [EventFacts::seatsOf(EventRegistration::Here, 6), EventFacts::seatsOf(EventRegistration::None, 6)]);
+        $this->assertSame([500, 900, 100], $amounts(EventDetails::pricesOf(EventRegistration::Here, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
+        $this->assertSame([0, 0, null], $amounts(EventDetails::pricesOf(EventRegistration::None, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
+        $this->assertSame([0, null, null], $amounts(EventDetails::pricesOf(EventRegistration::None, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)));
+        $this->assertSame([500, null, 100], $amounts(EventDetails::pricesOf(EventRegistration::Here, true, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
+        $this->assertSame([6, null], [EventDetails::seatsOf(EventRegistration::Here, 6), EventDetails::seatsOf(EventRegistration::None, 6)]);
         $general = self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Members)->pricingLevels[0];
-        $this->assertSame($amounts(EventFacts::pricesOf(EventRegistration::Here, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)), [$general->memberPrice?->amount, $general->nonmemberPrice?->amount, $general->materialsFee?->amount]);
+        $this->assertSame($amounts(EventDetails::pricesOf(EventRegistration::Here, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)), [$general->memberPrice?->amount, $general->nonmemberPrice?->amount, $general->materialsFee?->amount]);
     }
 
     public function test_a_class_is_never_sent_its_courses_prices_or_seats(): void
@@ -126,9 +126,9 @@ final class EventValuesTest extends TestCase
      * @param  EventRegistration  $registration  How a person comes.
      * @param  bool  $private  Whether it is private.
      */
-    private static function facts(EventRegistration $registration, bool $private = false): EventFacts
+    private static function facts(EventRegistration $registration, bool $private = false): EventDetails
     {
-        return new EventFacts('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, [self::level()], null);
+        return new EventDetails('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, [self::level()], null);
     }
 
     /**

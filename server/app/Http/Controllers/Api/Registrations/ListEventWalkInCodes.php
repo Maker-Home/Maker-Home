@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Registrations\EventWalkInCodeList;
 use App\Models\Events\Event;
-use App\Services\Registrations\EventWalkInCodeAnswers;
+use App\Services\Registrations\EventWalkInCodeResources;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,11 +21,11 @@ final readonly class ListEventWalkInCodes
 {
     /**
      * @param  EventWalkInCodes  $codes  The codes.
-     * @param  EventWalkInCodeAnswers  $answers  The answer for each.
+     * @param  EventWalkInCodeResources  $answers  The answer for each.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeAnswers $answers,
+        private EventWalkInCodeResources $answers,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class ListEventWalkInCodes
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Event  $eventId  The event the path names.
-     * @return EventWalkInCodeList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return EventWalkInCodeList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Event $eventId): EventWalkInCodeList|Refusal
     {

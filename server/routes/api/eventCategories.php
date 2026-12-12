@@ -16,7 +16,6 @@ use App\Http\Controllers\Api\EventCategories\ChangeEventCategory;
 use App\Http\Controllers\Api\EventCategories\CreateEventCategory;
 use App\Http\Controllers\Api\EventCategories\ListEventCategories;
 use App\Http\Controllers\Api\EventCategories\RetireEventCategory;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -24,6 +23,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $manage = [
@@ -44,7 +44,7 @@ Route::post('/eventCategories', [CreateEventCategory::class, '__invoke'])->middl
     KeepIdempotency::class,
     // A category made by an admin's hand is made once, however often the call is sent (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/eventCategories/{eventCategoryId}', [ChangeEventCategory::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('eventCategoryId')]);

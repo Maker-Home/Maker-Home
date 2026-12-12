@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
@@ -30,7 +30,7 @@ final readonly class ShowUpdateHardware
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareReads  $reads  The releases of its type.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the form says it.
-     * @param  AdminAnswers  $answers  The page when the read of the piece is refused.
+     * @param  AdminResponses  $answers  The page when the read of the piece is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -38,7 +38,7 @@ final readonly class ShowUpdateHardware
         private ApiPool $pool,
         private HardwareReads $reads,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 

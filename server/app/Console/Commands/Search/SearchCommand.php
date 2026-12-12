@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Search;
 
-use App\Support\Search\SearchCopyOutcome;
+use App\Support\Search\SearchCopyResult;
 use Illuminate\Console\Command;
 
 /**
@@ -15,7 +15,7 @@ abstract class SearchCommand extends Command
     /**
      * Print what a run did, one line for each group.
      *
-     * @param  list<SearchCopyOutcome>  $outcomes  The groups' outcomes.
+     * @param  list<SearchCopyResult>  $outcomes  The groups' outcomes.
      */
     protected function report(array $outcomes): void
     {
@@ -32,10 +32,10 @@ abstract class SearchCommand extends Command
     /**
      * Whether any document of a run failed.
      *
-     * @param  list<SearchCopyOutcome>  $outcomes  The groups' outcomes.
+     * @param  list<SearchCopyResult>  $outcomes  The groups' outcomes.
      */
     protected static function anyFailed(array $outcomes): bool
     {
-        return array_filter($outcomes, static fn (SearchCopyOutcome $outcome): bool => $outcome->failed > 0) !== [];
+        return array_filter($outcomes, static fn (SearchCopyResult $outcome): bool => $outcome->failed > 0) !== [];
     }
 }

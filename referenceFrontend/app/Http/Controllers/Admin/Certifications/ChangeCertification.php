@@ -11,7 +11,7 @@ use App\ApiClient\PreviewCertificationPermissionsRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCertificationPermissionsRequest;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
@@ -73,7 +73,7 @@ final readonly class ChangeCertification
      * @param  RefusalsForPeople  $refusals  A refusal after a call saved, as the page shows it.
      * @param  PermissionCatalogue  $catalogue  What a reach can carry, and the words of the review.
      * @param  IdempotencyKeys  $keys  The key of the permissions' save.
-     * @param  AdminAnswers  $answers  The page when a read of the review is refused.
+     * @param  AdminResponses  $answers  The page when a read of the review is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -84,7 +84,7 @@ final readonly class ChangeCertification
         private RefusalsForPeople $refusals,
         private PermissionCatalogue $catalogue,
         private IdempotencyKeys $keys,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 

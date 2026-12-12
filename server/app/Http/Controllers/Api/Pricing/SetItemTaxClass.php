@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Models\Items\Item;
-use App\Services\Items\ItemAnswers;
-use App\Services\Items\ItemRecordAnswer;
+use App\Services\Items\ItemRecordResource;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * permission, `money.taxClass.edit`, with a standing reauthentication,
  * and never by the operations that make or change an item. It is made from the item as the caller read it
  * (API-26), with the tag of that read, which covers the class for a caller it is shown to
- * ({@see ItemRecordAnswer}), and answers the item as reading it now gives it to the caller, with its new tag, so
+ * ({@see ItemRecordResource}), and answers the item as reading it now gives it to the caller, with its new tag, so
  * a client saves again without reading. An item not offered, to a keeper of the tax table who may not manage
  * every item, is refused for that permission before anything is looked for (SEC-10), since a write takes only
  * what its caller is given.
@@ -37,13 +37,13 @@ final readonly class SetItemTaxClass
 {
     /**
      * @param  Items  $items  The items, which set an item apart through the tax table.
-     * @param  ItemRecordAnswer  $reads  Whether reading the item gives it to the caller.
-     * @param  ItemAnswers  $answers  The item as reading it gives it to the caller.
+     * @param  ItemRecordResource  $reads  Whether reading the item gives it to the caller.
+     * @param  ItemResources  $answers  The item as reading it gives it to the caller.
      */
     public function __construct(
         private Items $items,
-        private ItemRecordAnswer $reads,
-        private ItemAnswers $answers,
+        private ItemRecordResource $reads,
+        private ItemResources $answers,
     ) {}
 
     /**
@@ -55,7 +55,7 @@ final readonly class SetItemTaxClass
      *                            `permissionMissing` naming `members.item.edit` for an item not offered to a
      *                            caller who may not manage every item; `notFound` for one gone, or no longer
      *                            offered to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
-     *                            no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
+     *                            no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
      *                            advice.
      */
     public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemAnswer|Refusal

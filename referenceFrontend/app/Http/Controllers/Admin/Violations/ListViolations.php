@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Violations;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -40,7 +40,7 @@ final readonly class ListViolations
      * @param  ViolationList  $violations  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  ApiPool  $pool  The people of the page, read together.
      * @param  Factory  $views  Blade.
      */
@@ -49,7 +49,7 @@ final readonly class ListViolations
         private ViolationList $violations,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private ApiPool $pool,
         private Factory $views,
     ) {}

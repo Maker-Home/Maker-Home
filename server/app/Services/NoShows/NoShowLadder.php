@@ -13,8 +13,8 @@ use App\Models\Events\EventMeeting;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\People\StandingPeople;
 use App\Services\Registrations\AttendanceReader;
@@ -45,7 +45,7 @@ final readonly class NoShowLadder implements NoShows
      * @param  ConnectionResolverInterface  $connections  The transaction a person is settled in. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the person settled.
      * @param  AttendanceReader  $attendance  Which registrations are no-shows.
-     * @param  EventBook  $events  Each event's meetings.
+     * @param  EventRepository  $events  Each event's meetings.
      * @param  EventRules  $rules  Each event's seat limit, as read now.
      * @param  SettingsReader  $settings  The policy's settings.
      * @param  EventDays  $days  The moment now.
@@ -55,7 +55,7 @@ final readonly class NoShowLadder implements NoShows
         private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private AttendanceReader $attendance,
-        private EventBook $events,
+        private EventRepository $events,
         private EventRules $rules,
         private SettingsReader $settings,
         private EventDays $days,

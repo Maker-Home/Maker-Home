@@ -64,7 +64,7 @@ final class PasskeysTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptFactors([]);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('malformed', 'That did not work. Begin again.'));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('invalidArgument', 'That did not work. Begin again.'));
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0002', 'options' => '{"challenge":"aChallenge"}']);
 
         $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
@@ -122,7 +122,7 @@ final class PasskeysTest extends PortalTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInAsMember();
         $this->scriptFactors([]);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('malformed', 'That did not work. Begin again.', ['name' => 'Give it a shorter name.']));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('invalidArgument', 'That did not work. Begin again.', ['name' => 'Give it a shorter name.']));
 
         $answer = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
 

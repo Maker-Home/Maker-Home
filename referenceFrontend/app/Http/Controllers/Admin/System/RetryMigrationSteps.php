@@ -9,7 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Schedule;
 use App\ApiClient\ScheduleJobRequest;
 use App\Contracts\ProvenAction;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  * steps to run once, now, for that migration (scheduleJob), so the steps not yet done run, from the one
  * that failed, then the cleanup. It sends no word to run every step again. Scheduling a job asks a
  * reauthentication each time (SEC-59), through the one dialog that confirms it is you, as the Jobs page
- * does ({@see SystemScreenAnswers::carryOut()}).
+ * does ({@see SystemScreenResponses::carryOut()}).
  *
  * It goes back to the System status page as it was pressed on: the form carries the list's filters, its
  * page and the open view, read again by the list's reader. A refusal keeps the migration's name for that
@@ -40,7 +40,7 @@ final readonly class RetryMigrationSteps implements ProvenAction
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  ListRegistry  $lists  The registered lists, the migrations among them.
      * @param  ListBars  $bars  The list's address.
@@ -48,7 +48,7 @@ final readonly class RetryMigrationSteps implements ProvenAction
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,

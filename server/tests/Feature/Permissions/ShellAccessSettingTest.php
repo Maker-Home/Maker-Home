@@ -68,7 +68,7 @@ final class ShellAccessSettingTest extends TestCase
         foreach ([[$one, $two], ['not an id' => true], [$one => false], [$one => 'yes'], 'text'] as $refused) {
             $answer = $this->set($refused);
             $this->assertInstanceOf(Refusal::class, $answer, (string) json_encode($refused));
-            $this->assertSame('malformed', $answer->codeText());
+            $this->assertSame('invalidArgument', $answer->codeText());
         }
         $this->assertSame([$one => true, $two => true], $this->stored(), 'A refused value leaves the setting as it was.');
         $this->assertInstanceOf(SettingView::class, $this->set([]));
@@ -103,7 +103,7 @@ final class ShellAccessSettingTest extends TestCase
             $answer = $this->change((object) [$wrong => true]);
 
             $this->assertInstanceOf(Refusal::class, $answer, $wrong);
-            $this->assertSame('malformed', $answer->codeText());
+            $this->assertSame('invalidArgument', $answer->codeText());
             $this->assertStringContainsString($wrong, $answer->fields['patch'] ?? '', 'The refusal says which id.');
         }
         $this->assertSame([$listed => true], $this->stored(), 'A refused value leaves the setting as it was.');

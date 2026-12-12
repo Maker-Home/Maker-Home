@@ -9,8 +9,8 @@ use App\Enums\Events\EventRegistration;
 use App\Http\Resources\Events\EventRecurrence;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\MeetingSpan;
@@ -431,11 +431,11 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->events->event('Range evening', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None], publish: false);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         DB::transaction(function () use ($book, $first): void {
-            $facts = $book->factsOf($first);
+            $facts = $book->getDetails($first);
             $access = $book->accessOf([$first])[$first->id];
-            $place = EventBook::storedPlace($first);
+            $place = EventRepository::storedPlace($first);
             $start = $this->at(2);
             for ($index = 1; $index <= 400; $index++) {
                 $begins = $start->modify('+'.(15 * $index).' minutes');
@@ -455,12 +455,12 @@ final class EventRangesTest extends EventsTestCase
         $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
         $run = $this->runBy(['frequency' => 'daily'], $this->at(2));
         $first = $run[0];
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $later = [];
         DB::transaction(function () use ($book, $first, &$later): void {
-            $facts = $book->factsOf($first);
+            $facts = $book->getDetails($first);
             $access = $book->accessOf([$first])[$first->id];
-            $place = EventBook::storedPlace($first);
+            $place = EventRepository::storedPlace($first);
             foreach ([400, 401, 402] as $day) {
                 $begins = $this->at(2 + $day);
                 $later[] = $book->make($facts, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+2 hours')))], $first->id, true, $access);

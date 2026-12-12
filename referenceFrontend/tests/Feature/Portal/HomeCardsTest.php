@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Portal\Home\SendEmailConfirmationLink;
 use App\Http\Controllers\Portal\Home\ShowHome;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use App\Support\Portal\PortalSlots;
@@ -120,7 +120,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 202);
 
         $this->call('POST', '/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="confirmEmail">.*?Send the link again</button>#s', InPlace::part($html, ShowHome::TO_FINISH));
@@ -213,7 +213,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
         $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', true)]));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();

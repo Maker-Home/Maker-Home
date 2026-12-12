@@ -11,7 +11,7 @@ use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
 use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
@@ -43,7 +43,7 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
         // The other processes read the running clock, so the span is around now and long enough to hold them.
         $opens = CarbonImmutable::now()->utc()->subMinutes(10)->startOfSecond();
         $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$doorKey], [], 900, 900, false, [$doorKey => 3600])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$doorKey], [], 900, 900, false, [$doorKey => 3600])));
         $key = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->whereIn('hardware_id', DB::table('hardware')->select('id')->where('public_id', $reader['id']))->sole();
 
         $answers = $this->together(['key' => $reader['key'], 'address' => $this->address], 2);

@@ -33,7 +33,7 @@ use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipService;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingRun;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -85,7 +85,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $term = $this->fixture->day(0);
         $this->assertSame([InvoiceLineType::MembershipTerm, $membership->public_id, $term, 2500], [$line->type, $line->for_record, $line->term_starts_on, $this->app->make(LedgerReader::class)->view($invoice)->owed()]);
-        $this->assertSame(MembershipFacts::addDays(CarbonImmutable::parse($term)->addMonthNoOverflow()->format('Y-m-d'), -1), $line->term_ends_on, 'A whole term of the plan from today.');
+        $this->assertSame(MembershipDetails::addDays(CarbonImmutable::parse($term)->addMonthNoOverflow()->format('Y-m-d'), -1), $line->term_ends_on, 'A whole term of the plan from today.');
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $holder->id)->count(), 'One invoice.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count(), 'Nothing is charged, though a card is saved.');
         $this->work();
@@ -114,7 +114,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $line->term_ends_on)->assertJsonPath('standing', 'good');
 
-        $due = MembershipFacts::addDays((string) $line->term_ends_on, 1);
+        $due = MembershipDetails::addDays((string) $line->term_ends_on, 1);
         $this->travelTo(CarbonImmutable::parse($due.' 10:00:00', 'UTC'));
         $run = $this->actors->actingAs(FakeActorContext::job('queuedJob:billing'), fn (): mixed => $this->app->make(BillingSchedule::class)->run($holder, $due));
 
@@ -323,7 +323,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
             'endsOn' => [...$body, 'withoutCharge' => false, 'endsOn' => $this->fixture->day(30)],
             'withoutCharge' => $body,
         ] as $field => $sent) {
-            $this->callOperationFromRead('POST', '/api/v1/memberships', $sent, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperationFromRead('POST', '/api/v1/memberships', $sent, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->callOperationFromRead('POST', '/api/v1/memberships', [...$body, 'withoutCharge' => true], $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A sponsored membership says why.');
         $this->freshKeyForEachWrite = false;

@@ -21,7 +21,7 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * records the development sign-in again (OPS-37).
  *
  * A guess is counted before it is checked and the count stands when the answer is refused, so the
- * operation keeps its own transactions. A wrong answer is `malformed` naming `answer`, in the words of
+ * operation keeps its own transactions. A wrong answer is `invalidArgument` naming `answer`, in the words of
  * the way it was given, since the person chose the way and naming it tells nobody anything; past the free
  * wrong answers a right one waits too, and is `overLimit`. A
  * right answer sent twice within seconds is one answer. A password anywhere but a development machine is
@@ -38,7 +38,7 @@ final readonly class GiveSecondFactorAgain
      * Give it.
      *
      * @param  GiveSecondFactorAgainRequest  $request  The way and the answer, with the browser's session the handle names.
-     * @return RefusalResponse|Refusal|null Nothing once it is given; a refusal with code `malformed`,
+     * @return RefusalResponse|Refusal|null Nothing once it is given; a refusal with code `invalidArgument`,
      *                                      `overLimit`, with `Retry-After` for a wait after wrong answers,
      *                                      or `notFound`.
      *

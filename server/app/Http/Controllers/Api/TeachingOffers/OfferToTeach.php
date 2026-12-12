@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\TeachingOffers;
 use App\Http\Requests\TeachingOffers\OfferToTeachRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\People\Person;
-use App\Services\TeachingOffers\TeachingOfferAnswers;
+use App\Services\TeachingOffers\TeachingOfferResources;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Refusal;
 
@@ -21,11 +21,11 @@ final readonly class OfferToTeach
 {
     /**
      * @param  TeachingOffers  $offers  Makes the offer.
-     * @param  TeachingOfferAnswers  $answers  The answer.
+     * @param  TeachingOfferResources  $answers  The answer.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferAnswers $answers,
+        private TeachingOfferResources $answers,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class OfferToTeach
      * @param  OfferToTeachRequest  $request  The course with its starts, or the class, and the note.
      * @param  Person  $personId  The person the path names, who offers for themselves.
      * @return TeachingOffer|Refusal A refusal: `unknownReference` for a course not offered or a class not
-     *                               found; `malformed` for a start not later than now; `notCourseInstructor`
+     *                               found; `invalidArgument` for a start not later than now; `notCourseInstructor`
      *                               for a person not on the course's list of instructors;
      *                               `teacherNotNeeded` for a course or a class that needs no teacher now;
      *                               `alreadyOffered` for a second open offer for it.

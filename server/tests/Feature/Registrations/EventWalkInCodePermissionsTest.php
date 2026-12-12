@@ -11,8 +11,8 @@ use App\Enums\CredentialType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWalkInCode;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
@@ -84,7 +84,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
     {
         $cases = [
             'canceled' => function (int $key): void {
-                $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($key)->sole(), 'The room flooded.'));
+                $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($key)->sole(), 'The room flooded.'));
             },
             'a draft' => function (int $key): void {
                 $this->byHand(Event::class, $key, ['published_at' => null]);

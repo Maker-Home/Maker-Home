@@ -13,7 +13,7 @@ use App\Models\Tasks\TaskAssignment;
 use App\Models\Tasks\TaskNote;
 use App\Models\Tasks\TaskResolution;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -74,7 +74,7 @@ final readonly class Tasks
      * @param  NamedLock  $locks  Keeps two writes of one task apart.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The time now.
-     * @param  RoleHoldings  $roles  Whether an assignee holds one of the task list's roles.
+     * @param  RoleGrantReader  $roles  Whether an assignee holds one of the task list's roles.
      * @param  SuspensionRepository  $suspensions  Whether an assignee is suspended.
      * @param  KeyColumns  $keyColumns  The columns that keep who resolved a task.
      */
@@ -83,7 +83,7 @@ final readonly class Tasks
         private NamedLock $locks,
         private CursorPager $pager,
         private ClockInterface $clock,
-        private RoleHoldings $roles,
+        private RoleGrantReader $roles,
         private SuspensionRepository $suspensions,
         private KeyColumns $keyColumns,
     ) {}
@@ -158,7 +158,7 @@ final readonly class Tasks
      * @param  bool  $newestFirst  Whether the newest come first.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?\Closure(list<TaskDetails>): list<TaskDetails>  $given  Of some tasks, those the caller is given; null for every task.
-     * @return Page<TaskState>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<TaskState>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(TaskListInPath $taskList, ?string $assignee, bool $newestFirst, PageRequest $page, ?\Closure $given = null): Page|Refusal
     {

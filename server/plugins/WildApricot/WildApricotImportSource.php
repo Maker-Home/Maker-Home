@@ -308,7 +308,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
      * Fetch one page of people, memberships, member groups, membership levels, invoices, payments or events.
      *
      * @param  ImportRequest  $request  What to read.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read or a cursor it
+     * @return ImportPage|Refusal A refusal with code `invalidArgument` for a type it does not read or a cursor it
      *                            did not give; `unavailable`
      *                            while the field map or the key is not set, when the map names what the
      *                            account has no field for, when the account does not answer as documented,
@@ -331,7 +331,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             return $this->readEvents($request);
         }
         if ($request->type !== ImportType::People && $request->type !== ImportType::Memberships) {
-            return StandardRefusals::malformed(['type' => "This source does not read {$request->type->value}."]);
+            return StandardRefusals::invalidArgument(['type' => "This source does not read {$request->type->value}."]);
         }
 
         return $this->readContacts($request);
@@ -369,7 +369,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
                 [$size, $tried, $remaining, $quick] = $paged;
             }
             if ($counted === null && $recount === null && $remaining === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
             }
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
@@ -488,7 +488,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         if ($request->cursor !== null) {
             $rest = self::groupsIn($request->cursor);
             if ($rest === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
             }
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
@@ -554,7 +554,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     private function readPlans(ImportRequest $request): ImportPage|Refusal
     {
         if ($request->cursor !== null) {
-            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+            return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
         if (is_string($map)) {
@@ -718,7 +718,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         if ($request->cursor !== null) {
             $read = DocumentRead::fromCursor($front, $request->cursor, self::CURSOR_MAXIMUM_BYTES);
             if ($read === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
             }
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
@@ -848,7 +848,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             $byId = self::eventIdsIn($request->cursor);
             $read = $byId === null ? DocumentRead::fromCursor(self::EVENT_CURSOR, $request->cursor, self::CURSOR_MAXIMUM_BYTES) : null;
             if ($byId === null && $read === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
             }
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));

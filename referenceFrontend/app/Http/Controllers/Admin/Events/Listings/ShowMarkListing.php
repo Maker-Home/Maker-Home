@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Events\Listings;
 use App\ApiClient\ApiPool;
 use App\ApiClient\EventListing;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Events\ListingWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -24,12 +24,12 @@ final readonly class ShowMarkListing
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 

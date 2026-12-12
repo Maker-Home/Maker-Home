@@ -23,7 +23,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Billing\BillingAccount;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PaidSpan;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
@@ -206,7 +206,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * @param  Membership  $membership  The membership whose paid term it is.
      * @param  ?string  $day  The term's first day, `Y-m-d`; today when null.
      * @return BillingDay|Refusal A refusal: `inChargeElsewhere` for a membership the import source bills,
-     *                            whose day is the mirror's; `malformed` naming `day` for a member who
+     *                            whose day is the mirror's; `invalidArgument` naming `day` for a member who
      *                            comes back on or before the last day the account's memberships were
      *                            paid for; `unavailable` when another write of the account holds it past
      *                            the wait.
@@ -247,7 +247,7 @@ final readonly class BillingDays implements PersonReferenceHolder
             $through = $paid['open'] ? 'with no last day' : "through {$paid['last']}";
 
             return new Refusal(
-                RefusalCode::Malformed,
+                RefusalCode::InvalidArgument,
                 "A member who comes back starts a new billing day after the last day paid for, and this account is paid for {$through}.",
                 'The day a member comes back on is after the last paid day of the account\'s memberships.',
                 ['day' => 'is not after the last day the account was paid for'],
@@ -268,7 +268,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * the account's day, restated by a row naming this membership.
      *
      * @param  Membership  $membership  The membership handed over.
-     * @return BillingDay|Refusal A refusal: `malformed` naming `membership` where the import recorded no
+     * @return BillingDay|Refusal A refusal: `invalidArgument` naming `membership` where the import recorded no
      *                            paid span with a last day, so the source would charge on no day;
      *                            `unavailable` when another write of the account holds it past the wait.
      *
@@ -282,7 +282,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         $mirrored = $this->fromMirror($stored);
         if ($mirrored === null) {
             return new Refusal(
-                RefusalCode::Malformed,
+                RefusalCode::InvalidArgument,
                 'This membership has no paid-through day to count a billing day from.',
                 'A membership handed over from the import source has a paid span with a last day, and the billing day is the day after it.',
                 ['membership' => 'has no paid span with a last day'],
@@ -898,7 +898,7 @@ final readonly class BillingDays implements PersonReferenceHolder
 
     /**
      * The last day some memberships were paid for, each the memberships part's one answer
-     * ({@see MembershipFacts::paidThrough()}, which stops at a membership's end), and the membership of
+     * ({@see MembershipDetails::paidThrough()}, which stops at a membership's end), and the membership of
      * that day. The spans of one membership that start on a day are left out where both are given: a
      * term being begun is not a day paid for before it.
      *
@@ -915,7 +915,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         foreach ($memberships as $membership) {
             $own = $facts[$membership->id];
             if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {
-                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn, $own->extensions);
+                $own = new MembershipDetails(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn, $own->extensions);
             }
             if ($own->spans === []) {
                 continue;

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\NotWorkingReason;
 use App\Listeners\Notifications\SendHookNotifications;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\NotificationTarget;
@@ -113,7 +113,7 @@ final class SendingTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $person = $this->people->person();
         $account = $this->tieChat($person, $chat);
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add(strtoupper($this->emailOf($person)), NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add(strtoupper($this->emailOf($person)), NotWorkingReason::Bounced, null));
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 
@@ -229,7 +229,7 @@ final class SendingTest extends NotificationsTestCase
     public function test_a_person_with_no_working_channel_is_sent_nothing_and_the_log_says_so(): void
     {
         $person = $this->people->person();
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($person), NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), NotWorkingReason::Complained, null));
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 

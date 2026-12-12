@@ -94,7 +94,7 @@ final readonly class PaymentsToRecover implements TaskListReader
      */
     private function caseFacts(array $cases): array
     {
-        $facts = $this->reader->factsOf($cases);
+        $facts = $this->reader->getDetails($cases);
         $withAdmins = array_values(array_filter($cases, fn (RecoveryCase $case): bool => $this->reader->standingFrom($facts[$case->id]) === RecoveryCaseStanding::WithAdmins
             && $this->reader->inForce($facts[$case->id]->unreleasedHold) === null));
         if ($withAdmins === []) {

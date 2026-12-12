@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleNeededCertification;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -201,7 +201,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $areaId = $this->app->make(AreaFixture::class)->area()->id;
         $needed = $this->carrying([], area: $this->stored(Area::class)->where('public_id', $areaId)->sole(), validityDays: self::VALIDITY_DAYS);
         [$steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->giveWithin($steward, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->giveWithin($steward, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $areaId));
         $this->giveRole($steward, $this->roleNeeding([Permission::AccessAreaView], [$needed]));
         [$other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingCreate]);
         // Personal tokens, each as its person, so the calls outlast the days the test moves on.

@@ -63,13 +63,13 @@ final readonly class PublicId
      * Read an id that arrived from outside, in a path or a body.
      *
      * @param  string  $text  The id as given.
-     * @return self|Refusal A refusal with code `malformed` when the text is not 22 base62 characters.
+     * @return self|Refusal A refusal with code `invalidArgument` when the text is not 22 base62 characters.
      */
     public static function fromText(string $text): self|Refusal
     {
         if (preg_match('/^[0-9A-Za-z]{'.self::LENGTH.'}\z/', $text) !== 1) {
             return new Refusal(
-                RefusalCode::Malformed,
+                RefusalCode::InvalidArgument,
                 'That id is not one this system gives out.',
                 'A public id is exactly 22 characters from 0-9, A-Z and a-z.',
             );

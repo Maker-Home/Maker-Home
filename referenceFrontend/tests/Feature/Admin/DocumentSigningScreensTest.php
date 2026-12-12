@@ -315,7 +315,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions'));
 
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 400, A::refusal('malformed', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
         $this->post(self::page().'/versions', ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-01-15', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page().'/versions/new');

@@ -11,7 +11,7 @@ namespace App\Enums;
 enum RefusalType: string
 {
     /** The request could not be read: a missing or badly formed field. */
-    case Malformed = 'malformed';
+    case InvalidArgument = 'invalidArgument';
 
     /** No credential came with a request that needs one, or the credential is not valid. */
     case NoCredential = 'noCredential';
@@ -62,7 +62,7 @@ enum RefusalType: string
     public function isFailure(): bool
     {
         return match ($this) {
-            self::Malformed, self::TooLarge, self::NoCredential, self::Forbidden, self::NotFound, self::Conflict, self::Rule => true,
+            self::InvalidArgument, self::TooLarge, self::NoCredential, self::Forbidden, self::NotFound, self::Conflict, self::Rule => true,
             self::PreconditionRequired, self::PreconditionFailed, self::RateLimited, self::Unexpected, self::Unavailable => false,
         };
     }

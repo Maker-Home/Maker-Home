@@ -16,7 +16,7 @@ use App\Support\Memberships\Money;
  * of the item, which says the item, and the amount the giver chooses where the price has none. A take
  * sends the same, with the total this answered ({@see TakeItemRequest}). Whether the price is offered,
  * and whether an amount belongs with it, are the operation's to answer, with `unknownReference` and
- * `malformed`.
+ * `invalidArgument`.
  */
 #[Describes(PreviewItemTakeRequest::PRICE_WORDS, field: 'itemPriceId')]
 #[Describes(PreviewItemTakeRequest::AMOUNT_WORDS, field: 'amount')]
@@ -28,7 +28,7 @@ final class PreviewItemTakeRequest extends ApiRequest
     public const string PRICE_WORDS = 'The price of the item to take, as the item lists it, which names the item and whether it is paid once or how often it recurs.';
 
     /** What the contract says of the amount the giver chooses. */
-    public const string AMOUNT_WORDS = 'The amount the giver chooses for each term, a count of minor units of the organization\'s currency above nothing: given for a price with no amount, and only for one, or the take is refused with malformed.';
+    public const string AMOUNT_WORDS = 'The amount the giver chooses for each term, a count of minor units of the organization\'s currency above nothing: given for a price with no amount, and only for one, or the take is refused with invalidArgument.';
 
     /**
      * The fields.

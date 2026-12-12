@@ -28,7 +28,6 @@ use App\Http\Controllers\Api\RecurringItems\ReadRecurringItemNeighbors;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -37,7 +36,8 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
-use App\Services\Items\RecurringItemAnswers;
+use App\Http\Middleware\SetResponseStatus;
+use App\Services\Items\RecurringItemResources;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/recurringItems', [ListRecurringItems::class, '__invoke'])->middleware([
@@ -57,7 +57,7 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // A repeat sent without a key would assign the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // What assigning would charge (SVC-2, PAY-16): asked as the assignment asks, by its own path, and writes nothing.
@@ -95,7 +95,7 @@ Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
+    CheckScope::using(...RecurringItemResources::ENDING_SCOPES),
     RequireIfMatch::of('recurringItemId'),
 ]);
 // A holding of a person the caller may not see by name is refused, as an id that names nothing is (R129).
@@ -105,13 +105,13 @@ Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::clas
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
     CheckReauthentication::using(Reauthentication::RecentForOthers),
-    CheckScope::using(...RecurringItemAnswers::RENEWING_SCOPES),
+    CheckScope::using(...RecurringItemResources::RENEWING_SCOPES),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
     DeclareRefusals::using(RefusalCode::RecurringItemStillRuns, RefusalCode::RecurringItemEnded, RefusalCode::RecurringItemNotRenewable, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PriceChanged),
     KeepIdempotency::class,
     // A repeat sent without a key would renew it, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     // A renewal pays for the holding as the caller was shown it, so it takes the holding's tag (API-26).
     RequireIfMatch::of('recurringItemId'),
 ]);
@@ -141,6 +141,6 @@ Route::post('/people/{personId}/recurringItems/take', [TakeItem::class, '__invok
     KeepIdempotency::class,
     // A repeat sent without a key would take the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

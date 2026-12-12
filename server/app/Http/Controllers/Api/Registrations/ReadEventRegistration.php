@@ -8,7 +8,7 @@ use App\Http\Requests\Registrations\ReadEventRegistrationRequest;
 use App\Http\Resources\Registrations\Registration;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\Includes\IncludeReader;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Caller;
 
 /**
@@ -26,11 +26,11 @@ use App\Support\Api\Caller;
 final readonly class ReadEventRegistration
 {
     /**
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private IncludeReader $includes,
     ) {}
 

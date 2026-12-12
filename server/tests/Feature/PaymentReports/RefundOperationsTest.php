@@ -219,7 +219,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
 
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.refundOrder.create');
         $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()])->assertStatus(404);
-        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 

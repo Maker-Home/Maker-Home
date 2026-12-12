@@ -57,7 +57,7 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->assertSame(array_reverse(array_map(static fn (Referral $one): string => $one->public_id, $made)), $this->everyPage($this->personPath($member).'?limit=1', $as));
         $this->assertCount(3, $this->everyPage($this->personPath($member).'?status=pending,rewarded', $as));
         $this->assertSame([], $this->everyPage($this->personPath($member).'?status=noReward', $as));
-        $this->callOperation('GET', $this->personPath($member).'?status=kept', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', $this->personPath($member).'?status=kept', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_every_referral_is_listed_and_read_with_the_permission_to_view_referrals_kept_to_a_referrer_or_a_person_referred(): void

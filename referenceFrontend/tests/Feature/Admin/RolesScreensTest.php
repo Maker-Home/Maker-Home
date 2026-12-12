@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Relationship;
 use App\Http\Controllers\Admin\Roles\ListGivenRoles;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PermissionsFormAssertions;
@@ -369,7 +369,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $personId = A::id('sam');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('malformed', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 400, A::refusal('invalidArgument', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
 
         $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00', 'limit' => ''])
             ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give');
@@ -382,7 +382,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="giveEndsAt" name="endsAt" value="2020-01-01T10:00"/', $html);
         $this->assertStringContainsString('id="giveEndsAt-error">The end must be in the future.', $html);
         $this->assertStringContainsString('<option value="'.A::id('front').'" selected>Employee</option>', $html);
-        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="invalidArgument">#', $html);
     }
 
     public function test_the_new_role_form_is_sent_by_its_own_button(): void
@@ -597,15 +597,15 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->scriptHeld($personId, [], []);
 
         $this->call('POST', '/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->asANewRequest();
         $given = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
         $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => '', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->asANewRequest();
         $changed = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
         $this->call('DELETE', '/admin/roles/people/'.$personId.'/'.$givenRoleId, [], [], [], InPlace::pressed(ShowPersonRoles::HELD, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->asANewRequest();
         $ended = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
 
@@ -647,7 +647,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/roles/holdings';
 
         $this->call('PUT', '/admin/roles/shellAccess', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => [], 'etag' => self::SHELL_TAG], [], [], InPlace::pressed(ListGivenRoles::SHELL, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ListGivenRoles::SHELL))->assertOk()->getContent();
         $card = InPlace::part($html, ListGivenRoles::SHELL);
 

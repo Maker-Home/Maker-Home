@@ -18,7 +18,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
@@ -314,7 +314,7 @@ final class HolderCallers
     private function limited(string $limit, Role $role, HoldingLimitType $type, string $recordId): void
     {
         $person = $this->freshPerson();
-        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
+        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
         if (! $grant instanceof RoleGrant) {
             throw new \LogicException('A limited holding was refused: '.$grant->devMessage);
         }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
  * one for no words, the rows the line of pills reads. It calls no API and keeps nothing. It is served
  * where the component page is, and nowhere else (routes/web/kit.php).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class ShowComboboxParts
 {
     /** @var list<array{string, string, string}> The sample roll: each person's id, name and detail. */

@@ -10,7 +10,7 @@ use App\Http\Resources\Reference;
 use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 use App\Models\Memberships\Plan as PlanRecord;
-use App\Services\Memberships\PlanAnswers;
+use App\Services\Memberships\PlanResources;
 use App\Support\Contract\References;
 use App\Support\Hours\WeeklyHours;
 use App\Support\PublicId;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
 /**
  * A plan, as the API gives it (docs/design.md MEM-3, ACC-16, MEM-24), the areas it grants, its hours and the
  * course its first term starts after among it.
- * What a plan grants in another part is added with that part. Built by {@see PlanAnswers}.
+ * What a plan grants in another part is added with that part. Built by {@see PlanResources}.
  */
 final readonly class Plan
 {

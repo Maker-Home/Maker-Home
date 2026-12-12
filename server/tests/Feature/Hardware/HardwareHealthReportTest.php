@@ -65,7 +65,7 @@ final class HardwareHealthReportTest extends HardwareTestCase
             'a part over 64 characters' => ['version' => '0.3.0', 'faults' => [[...$fault, 'part' => str_repeat('p', 65)]]],
             'a field not declared' => ['version' => '0.3.0', 'faults' => [[...$fault, 'since' => 'now']]],
         ] as $case => $body) {
-            $this->callOperation('PUT', '/api/v1/hardware/current/health', $body, $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('PUT', '/api/v1/hardware/current/health', $body, $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame([$fault], $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->json('faults'), $case.' leaves the last report as it was.');
         }
     }
@@ -82,7 +82,7 @@ final class HardwareHealthReportTest extends HardwareTestCase
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('faults', [$fault]);
         $this->assertSame(['https://example.org/news', '2026-01-05T14:14:00Z'], [$read->json('showing.url'), $read->json('showing.since')]);
         $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.showing.url', 'https://example.org/news');
-        $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.3.0', 'faults' => [], 'showing' => ['url' => 'ftp://example.org/', 'since' => '2026-01-05T14:14:00Z']], $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.3.0', 'faults' => [], 'showing' => ['url' => 'ftp://example.org/', 'since' => '2026-01-05T14:14:00Z']], $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->report($reader['key'], [])->assertStatus(204);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('showing', null);
     }

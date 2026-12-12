@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
  * EVT-1, CNT-7): one page of listDocuments that sign, the largest the API gives, without the deleted ones,
  * searched by title here, since the list takes no words ({@see PickSearch}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchAgreements
 {
     /** The most documents read: the largest page the API gives. */

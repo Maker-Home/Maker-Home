@@ -178,8 +178,8 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
         $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.releaseCredit');
         $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/releaseCredit', $body, [...$as, ...$this->key()])->assertStatus(404);
-        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
     }

@@ -86,7 +86,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         [, $as] = $this->signedIn([Permission::MembersMembershipView]);
 
         $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors", headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
-        $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors?undeclared=1", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

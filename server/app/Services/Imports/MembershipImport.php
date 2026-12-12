@@ -25,7 +25,7 @@ use App\Services\Memberships\MembershipPlans;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -335,7 +335,7 @@ final readonly class MembershipImport
 
             return ImportOutcome::Unchanged;
         }
-        $yesterday = MembershipFacts::addDays($this->days->today(), -1);
+        $yesterday = MembershipDetails::addDays($this->days->today(), -1);
         $endsOn = $imported->paidThrough !== null && $imported->paidThrough < $yesterday ? $imported->paidThrough : $yesterday;
         $before = $membership->ends_on;
         try {
@@ -588,7 +588,7 @@ final readonly class MembershipImport
         if ($recorded->isEmpty()) {
             $startsOn = $seenFrom;
         } elseif ($latest !== null && $paidThrough > $latest) {
-            $startsOn = max(MembershipFacts::addDays($latest, 1), $seenFrom);
+            $startsOn = max(MembershipDetails::addDays($latest, 1), $seenFrom);
         }
         $written = false;
         if ($startsOn !== null) {
@@ -655,7 +655,7 @@ final readonly class MembershipImport
     private function endMoved(int $pluginId, array $written, array $placed, ImportTally $tally): void
     {
         $read = array_fill_keys($tally->readOf(ImportType::Memberships), true);
-        $yesterday = MembershipFacts::addDays($this->days->today(), -1);
+        $yesterday = MembershipDetails::addDays($this->days->today(), -1);
         foreach (array_keys($placed + $written) as $personId) {
             $records = [...($placed[$personId] ?? []), ...($written[$personId] ?? [])];
             $now = array_map(static fn (array $one): int => $one['membershipId'], $records);
@@ -687,7 +687,7 @@ final readonly class MembershipImport
                 }
                 $periods = MembershipPeriod::query()->where('membership_id', $old->id)->orderBy('id')->get();
                 $began = $periods->min('starts_on');
-                $endsOn = $newStart !== null && is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
+                $endsOn = $newStart !== null && is_string($began) && $newStart > $began ? MembershipDetails::addDays($newStart, -1) : $yesterday;
                 try {
                     $ended = $this->connections->connection()->transaction(function () use ($periods, $endsOn, $links): bool {
                         $any = false;

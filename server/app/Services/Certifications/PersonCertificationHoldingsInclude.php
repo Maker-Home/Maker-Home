@@ -32,14 +32,14 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  Authorizer  $permissions  Whether the caller reaches every holding of the person.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
-     * @param  CertificationAnswers  $answers  Each row.
+     * @param  CertificationResources  $answers  Each row.
      * @param  ListAuthorization  $rows  The rows the list's permission gives the caller.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private Authorizer $permissions,
         private CertificationLimits $limits,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ListAuthorization $rows,
     ) {}
 
@@ -49,7 +49,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did
+     * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did
      *                                            not give, or `notFound` for a person whose holdings the
      *                                            caller reaches none of.
      */

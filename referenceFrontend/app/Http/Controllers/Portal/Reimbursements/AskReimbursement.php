@@ -124,7 +124,7 @@ final readonly class AskReimbursement
         }
         $personId = $this->access->id();
         if ($faults !== [] || $amount === null || $method === null || $personId === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, MoneyForms::NOT_SENT, $faults), self::FORM, $backTo, notKept: $notKept);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, MoneyForms::NOT_SENT, $faults), self::FORM, $backTo, notKept: $notKept);
         }
         $asked = $this->api->createReimbursementRequest($personId, new CreateReimbursementRequestRequest(new CreateReimbursementRequestRequestAmount($amount, $currency), $description, $method, $receipts, $eventId ?? Omitted::Field), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal && self::namesReceipts($asked)) {

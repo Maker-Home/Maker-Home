@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeSettingRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\ShellAccess;
@@ -26,12 +26,12 @@ final readonly class SaveShellAccess
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the report.
+     * @param  AdminResponses  $answers  Back to the report.
      * @param  UrlGenerator  $urls  The report's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

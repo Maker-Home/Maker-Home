@@ -12,7 +12,7 @@ use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Registrations\HardwareSignatureRequests;
-use App\Services\Registrations\SignatureRequestAnswers;
+use App\Services\Registrations\SignatureRequestResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -35,13 +35,13 @@ final readonly class CreateHardwareSignatureRequest
      * @param  ActedByCaller  $actors  The key that calls.
      * @param  HardwareService  $hardware  The piece the key stands for.
      * @param  HardwareSignatureRequests  $requests  Makes the request from the scan.
-     * @param  SignatureRequestAnswers  $answers  The answer.
+     * @param  SignatureRequestResources  $answers  The answer.
      */
     public function __construct(
         private ActedByCaller $actors,
         private HardwareService $hardware,
         private HardwareSignatureRequests $requests,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
     ) {}
 
     /**

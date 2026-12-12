@@ -43,13 +43,13 @@ final readonly class FixtureCaller
      * @param  string  $fixture  The fixture's name, lowerCamelCase.
      * @param  string  $method  The method's name.
      * @param  array<array-key, mixed>  $arguments  The arguments by parameter name, as decoded from JSON.
-     * @return FixtureAnswer|Refusal What the method made; notFound for a fixture or a method that cannot
+     * @return FixtureResult|Refusal What the method made; notFound for a fixture or a method that cannot
      *                               be called, malformed for arguments the method does not take.
      *
      * @throws \UnexpectedValueException When the method made something that has no plain form, or a record
      *                                   with no public id.
      */
-    public function call(string $fixture, string $method, array $arguments): FixtureAnswer|Refusal
+    public function call(string $fixture, string $method, array $arguments): FixtureResult|Refusal
     {
         $className = $this->namespace.ucfirst($fixture).'Fixture';
         if (preg_match(self::NAME_PATTERN, $fixture) !== 1 || preg_match(self::NAME_PATTERN, $method) !== 1 || ! class_exists($className)) {
@@ -71,7 +71,7 @@ final readonly class FixtureCaller
             }
         }
         if ($wrong !== []) {
-            return new Refusal(RefusalCode::Malformed, 'The fixture was called wrongly.', "The arguments do not fit {$fixture}.{$method}.", $wrong);
+            return new Refusal(RefusalCode::InvalidArgument, 'The fixture was called wrongly.', "The arguments do not fit {$fixture}.{$method}.", $wrong);
         }
 
         $instance = ($this->make)($className);
@@ -82,10 +82,10 @@ final readonly class FixtureCaller
                 throw $failure;
             }
 
-            return new Refusal(RefusalCode::Malformed, 'The fixture was called wrongly.', "An argument is missing or has the wrong type for {$fixture}.{$method}.");
+            return new Refusal(RefusalCode::InvalidArgument, 'The fixture was called wrongly.', "An argument is missing or has the wrong type for {$fixture}.{$method}.");
         }
 
-        return new FixtureAnswer($this->plain($made));
+        return new FixtureResult($this->plain($made));
     }
 
     /**

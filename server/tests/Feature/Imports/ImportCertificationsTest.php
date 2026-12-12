@@ -24,7 +24,7 @@ use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
 use App\Services\Imports\ImportComparison;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
@@ -99,7 +99,7 @@ final class ImportCertificationsTest extends ImportsTestCase
     public function test_a_certification_is_brought_in_for_a_person_who_does_not_meet_its_requirements(): void
     {
         $source = $this->source(['readsGroups']);
-        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, requirements: [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)]));
+        $orientation = $this->app->make(Certifications::class)->create(new CertificationDetails('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, requirements: [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)]));
         $this->mapGroups($source, ['g-orient' => [$orientation]]);
         $this->held->hold($source->name(), self::group('g-orient', 'Oriented'), self::personRecord('a1', 'Aster Sample', [ImportFields::groupField(0) => 'g-orient']));
 
@@ -135,7 +135,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $fixture = $this->app->make(AreaFixture::class);
         $areaFacts = $fixture->area();
         $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
-        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationFacts('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null)), [Permission::AccessAreaView], PermissionsWithin::Area);
+        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationDetails('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null)), [Permission::AccessAreaView], PermissionsWithin::Area);
         $fixture->retireStillNamed($areaFacts);
         $this->mapGroups($source, ['g-shop' => [$steward]]);
         $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
@@ -469,7 +469,7 @@ final class ImportCertificationsTest extends ImportsTestCase
      */
     private function certification(string $name): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.$this->tail(), '', null, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails($name.' '.$this->tail(), '', null, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
     }
 
     /**

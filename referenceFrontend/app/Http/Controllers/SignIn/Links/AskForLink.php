@@ -10,7 +10,7 @@ use App\ApiClient\RequestSignInLinkRequest;
 use App\ApiClient\RequestSignInLinkRequestType;
 use App\Enums\PageReason;
 use App\Services\SignIn\LinkPages;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\SignIn\LinkPaths;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  *
  * The route gives the type of link and the form's page, so one class serves both forms.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class AskForLink
 {
     /** The name of the sign-in form's link region, which a refusal answers on the sign-in page. */

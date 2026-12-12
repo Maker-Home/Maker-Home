@@ -46,7 +46,7 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
     {
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionView]);
 
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/webhookSubscriptions?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/webhookSubscriptions?address=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
     }
 }

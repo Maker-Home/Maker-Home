@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Reimbursements;
 
 use App\ApiClient\AccountingRecordType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RecordPostings;
 use App\Support\Admin\FormInput;
@@ -39,7 +39,7 @@ final readonly class ShowReimbursementList
      * @param  ReimbursementLists  $lists  The lists' calls to the API.
      * @param  ListRegistry  $registry  The registered lists, these among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  ReimbursementsTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      * @param  RecordPostings  $postings  The credits' postings, on All.
@@ -49,7 +49,7 @@ final readonly class ShowReimbursementList
         private ReimbursementLists $lists,
         private ListRegistry $registry,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private ReimbursementsTabs $tabs,
         private Factory $views,
         private RecordPostings $postings,

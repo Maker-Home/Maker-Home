@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Audit;
 use App\ApiClient\AuditEntry;
 use App\ApiClient\AuditEntryList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\TokenChoices;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * form, with Entry type, When and Add filter, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the
  * address as mended before anything is read for the bar. A refusal, a filter the API finds at fault among
  * them, is shown above the entries in the API's words, on a page answered with the status that refusal has
- * on every screen ({@see AdminAnswers::statusOf()}). Entries are only ever added: the page offers nothing
+ * on every screen ({@see AdminResponses::statusOf()}). Entries are only ever added: the page offers nothing
  * that changes one. What the personal token an entry was made with could do is put in words from the
  * server's list of the choices, read only where such a token on the page was limited.
  */
@@ -96,6 +96,6 @@ final readonly class ListAuditEntries
             'kept' => $filters,
             'faults' => FormFaults::fromSession($this->session),
             'choices' => $choices,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

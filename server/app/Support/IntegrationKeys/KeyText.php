@@ -83,7 +83,7 @@ final readonly class KeyText
      *
      * @param  string  $storedHash  The record's hash.
      */
-    public function matches(string $storedHash): bool
+    public function verify(string $storedHash): bool
     {
         return hash_equals($storedHash, $this->secretHash());
     }

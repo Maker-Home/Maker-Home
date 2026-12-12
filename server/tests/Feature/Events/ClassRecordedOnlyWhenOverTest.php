@@ -28,7 +28,7 @@ final class ClassRecordedOnlyWhenOverTest extends EventsTestCase
         $later = CarbonImmutable::instance($this->at(5));
         DB::transaction(static fn (): bool => (new EventMeeting(['event_id' => $class->id, 'starts_at' => $later, 'ends_at' => $later->addHours(2)]))->save());
 
-        $recorded = DB::transaction(fn (): bool => $this->app->make(ClassRecords::class)->record($found, $this->factsOf($found)));
+        $recorded = DB::transaction(fn (): bool => $this->app->make(ClassRecords::class)->record($found, $this->getDetails($found)));
 
         $this->assertFalse($recorded);
         $this->assertNull($this->fresh($class)->recorded_at, 'A class with a meeting to come is not recorded.');
@@ -40,7 +40,7 @@ final class ClassRecordedOnlyWhenOverTest extends EventsTestCase
         $class = $this->events->event('Over', [$this->ground->category()], self::elsewhere(), $this->at(-3), ['courseId' => $course->id], publish: false);
         $found = $this->stored(Event::class)->whereKey($class->id)->sole();
 
-        $recorded = DB::transaction(fn (): bool => $this->app->make(ClassRecords::class)->record($found, $this->factsOf($found)));
+        $recorded = DB::transaction(fn (): bool => $this->app->make(ClassRecords::class)->record($found, $this->getDetails($found)));
 
         $this->assertTrue($recorded);
         $this->assertNotNull($this->fresh($class)->recorded_at);
@@ -52,7 +52,7 @@ final class ClassRecordedOnlyWhenOverTest extends EventsTestCase
      * @param  Event  $class  The class.
      * @return CourseDetails Its course, as it stands.
      */
-    private function factsOf(Event $class): CourseDetails
+    private function getDetails(Event $class): CourseDetails
     {
         $key = (int) $class->course_id;
 

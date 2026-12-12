@@ -15,7 +15,7 @@ use App\Models\Areas\Area as Place;
 use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Tools\Tool;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
@@ -154,7 +154,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $reader = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
 
         foreach ([4, 0, 28801, '600', null] as $seconds) {
-            $this->unlock($reader['id'], $seconds, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['seconds']]]);
+            $this->unlock($reader['id'], $seconds, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['seconds']]]);
         }
         $this->unlock($reader['id'], 5, $admin['headers'])->assertStatus(200);
         $this->unlock($reader['id'], 28800, $admin['headers'])->assertStatus(200);
@@ -332,7 +332,7 @@ final class HardwareUnlockTest extends AreasTestCase
     {
         $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => EventRegistration::None], publish: true);
         $door = $this->areaKey($doorId);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
 
         return $event;
     }

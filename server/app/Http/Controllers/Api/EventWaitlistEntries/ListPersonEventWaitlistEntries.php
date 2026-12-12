@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\ListWaitlistEntriesRequest;
 use App\Http\Resources\Registrations\WaitlistEntryList;
 use App\Models\People\Person;
-use App\Services\Registrations\WaitlistAnswers;
 use App\Services\Registrations\WaitlistReader;
+use App\Services\Registrations\WaitlistResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,12 +21,12 @@ final readonly class ListPersonEventWaitlistEntries
 {
     /**
      * @param  WaitlistReader  $reader  The places.
-     * @param  WaitlistAnswers  $answers  The answer for each.
+     * @param  WaitlistResources  $answers  The answer for each.
      * @param  Authorizer  $permissions  Whether the caller lists who is registered.
      */
     public function __construct(
         private WaitlistReader $reader,
-        private WaitlistAnswers $answers,
+        private WaitlistResources $answers,
         private Authorizer $permissions,
     ) {}
 
@@ -35,7 +35,7 @@ final readonly class ListPersonEventWaitlistEntries
      *
      * @param  ListWaitlistEntriesRequest  $request  The state and the page.
      * @param  Person  $personId  The person the path named.
-     * @return WaitlistEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return WaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListWaitlistEntriesRequest $request, Person $personId): WaitlistEntryList|Refusal
     {

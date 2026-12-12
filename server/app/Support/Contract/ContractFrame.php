@@ -33,7 +33,7 @@ final readonly class ContractFrame
     public const string OPENAPI = '3.1.0';
 
     /** The shared answer to a request that does not match the contract. */
-    public const string MALFORMED = 'malformed';
+    public const string INVALID_ARGUMENT = 'invalidArgument';
 
     /** The shared answer to a call with no credential, or one that is unknown, ended or run out. */
     public const string NO_CREDENTIAL = 'noCredential';
@@ -489,7 +489,7 @@ TEXT;
             'name' => 'MH-Caller-Address',
             'in' => 'header',
             'required' => true,
-            'description' => 'The address of the person the call is made for. A first-party operation is refused as malformed without it (API-17, SEC-54).',
+            'description' => 'The address of the person the call is made for. A first-party operation is refused as invalidArgument without it (API-17, SEC-54).',
             'schema' => [
                 'type' => 'string',
                 'maxLength' => 45,
@@ -518,7 +518,7 @@ TEXT;
             'name' => 'MH-Frontend-Origin',
             'in' => 'header',
             'required' => true,
-            'description' => 'The first-party frontend\'s own address: a scheme, a host and a port where it is not the default. It is believed only where it is, in canonical form, the origin of one of the return addresses of the client the key names, and a call is refused as malformed otherwise. A link lands there, and a passkey is checked for it (API-17).',
+            'description' => 'The first-party frontend\'s own address: a scheme, a host and a port where it is not the default. It is believed only where it is, in canonical form, the origin of one of the return addresses of the client the key names, and a call is refused as invalidArgument otherwise. A link lands there, and a passkey is checked for it (API-17).',
             'schema' => [
                 'type' => 'string',
                 'minLength' => 1,
@@ -531,7 +531,7 @@ TEXT;
      * operation whose refusals of that status are that code alone refers to it.
      */
     public const array SHARED_REFUSALS = [
-        self::MALFORMED => RefusalCode::Malformed,
+        self::INVALID_ARGUMENT => RefusalCode::InvalidArgument,
         self::NO_CREDENTIAL => RefusalCode::NoCredential,
         self::NOT_FOUND => RefusalCode::NotFound,
         self::TOO_LARGE => RefusalCode::RequestTooLarge,
@@ -558,7 +558,7 @@ TEXT;
 
     /** How the document's description names each refusal status. */
     private const array STATUS_WORDS = [
-        400 => 'malformed',
+        400 => 'invalidArgument',
         401 => 'no credential',
         403 => 'the caller may not use the operation',
         404 => 'not found',
@@ -593,7 +593,7 @@ TEXT;
                 'error',
             ],
             'description' => 'The one shape of every refusal (API-3).',
-            'examples' => [['error' => ['code' => 'malformed', 'message' => 'Check the fields marked.', 'devMessage' => 'The body does not match the operation\'s input.', 'fields' => ['email' => 'This is an email address.']]]],
+            'examples' => [['error' => ['code' => 'invalidArgument', 'message' => 'Check the fields marked.', 'devMessage' => 'The body does not match the operation\'s input.', 'fields' => ['email' => 'This is an email address.']]]],
             'properties' => [
                 'error' => [
                     'type' => 'object',

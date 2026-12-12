@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +28,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     private const string CLIENT_SECRET = 'clientSecretShownThisOnceAndNeverAgainInAModal';
 
     /** The header the script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     #[\Override]
     protected function setUp(): void
@@ -99,7 +99,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
         $asked = $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn'], self::FROM_MODAL);
 
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/clients');
+        $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/clients');
         $dialog = app(Reauthentications::class)->dialogFor('/admin/clients');
         $this->assertNotNull($dialog);
         $registered = $this->from('/admin/clients')->post('/admin/clients', [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
@@ -112,7 +112,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     public function test_a_client_refused_from_the_modal_goes_back_to_its_own_form_with_the_address_marked(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('malformed', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/clients/new');

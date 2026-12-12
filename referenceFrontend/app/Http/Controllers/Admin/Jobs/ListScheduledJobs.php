@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\Jobs;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ScheduledJob;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -85,6 +85,6 @@ final readonly class ListScheduledJobs
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,
             'refusedFor' => $besideRow,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

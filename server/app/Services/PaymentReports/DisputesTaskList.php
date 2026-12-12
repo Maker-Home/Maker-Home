@@ -31,7 +31,7 @@ final readonly class DisputesTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values($this->disputes->open()->orderBy('id')->get()->all()));
+        return $this->getDetails(array_values($this->disputes->open()->orderBy('id')->get()->all()));
     }
 
     /**
@@ -51,7 +51,7 @@ final readonly class DisputesTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->disputes->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getDetails(array_values($this->disputes->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -60,7 +60,7 @@ final readonly class DisputesTaskList implements TaskListReader
      * @param  list<Dispute>  $disputes  The disputes.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $disputes): array
+    private function getDetails(array $disputes): array
     {
         $items = [];
         foreach ($disputes as $dispute) {

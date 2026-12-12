@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Home\ShowHome;
 use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
@@ -89,7 +89,7 @@ final class NoShowAppealTest extends PortalTestCase
         $this->api->answer('POST', $this->registrationPath().'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
 
         $sent = $this->api->callsTo('POST', $this->registrationPath().'/noShowAppeals')[0];
         $this->assertSame(['reason' => 'My car broke down.'], $sent['body']);
@@ -131,7 +131,7 @@ final class NoShowAppealTest extends PortalTestCase
         $this->api->answer('POST', $childs.'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('childMissed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal(url('/portal/registrations')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
 
         $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', $childs.'/noShowAppeals')[0]['body']);
     }

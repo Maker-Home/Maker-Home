@@ -81,7 +81,7 @@ final readonly class HardwareReleases
      * @return array{0: HardwareRelease, 1: StoredFile}|FileRefused|Refusal The release and its program; a
      *                                                                      refusal with code `notFound` for
      *                                                                      a type that takes no releases,
-     *                                                                      `malformed` for a version on
+     *                                                                      `invalidArgument` for a version on
      *                                                                      file for the type, 0.4 and 0.4.0
      *                                                                      being one, unless it is the same
      *                                                                      version and program sent again,
@@ -129,7 +129,7 @@ final readonly class HardwareReleases
 
             $same = $this->sameAsOnFile($type, $version, $program);
 
-            return $same ?? StandardRefusals::malformed(['releaseVersion' => 'A release of this type is on file at this version. A corrected program takes a new version.']);
+            return $same ?? StandardRefusals::invalidArgument(['releaseVersion' => 'A release of this type is on file at this version. A corrected program takes a new version.']);
         }
     }
 
@@ -229,7 +229,7 @@ final readonly class HardwareReleases
     private function runBy(HardwareRelease $release, array $pieces): bool
     {
         $working = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->retired_at === null));
-        foreach ($this->hardware->factsOf($working) as $facts) {
+        foreach ($this->hardware->getDetails($working) as $facts) {
             $stated = $facts->seen?->clientVersion;
             if ($stated !== null && ReleaseVersion::numbered($stated) && ReleaseVersion::compare($stated, $release->version) === 0) {
                 return true;

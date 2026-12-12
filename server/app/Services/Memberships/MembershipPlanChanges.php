@@ -61,7 +61,7 @@ use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Memberships\PlanChangeRefused;
@@ -121,7 +121,7 @@ final readonly class MembershipPlanChanges
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Locks the people a write names.
-     * @param  StandingService  $standings  The membership's own standing and its facts.
+     * @param  MembershipStatusService  $standings  The membership's own standing and its facts.
      * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
      * @param  HouseholdRepository  $households  Who pays for a household, and who is on it.
      * @param  BillingDays  $billingDays  The billing day of the membership's account, moved by a change of term length.
@@ -143,7 +143,7 @@ final readonly class MembershipPlanChanges
     public function __construct(
         private ConnectionResolverInterface $connections,
         private StandingPeople $people,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipPlans $plans,
         private HouseholdRepository $households,
         private BillingDays $billingDays,
@@ -210,7 +210,7 @@ final readonly class MembershipPlanChanges
      * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
      *                                      bills; `membershipEnded` for one that has ended; `notRenewing` for
      *                                      one canceled or assigned; `notInGoodStanding`; `planChangeWaiting`
-     *                                      where a change is pending or scheduled already; `malformed` naming
+     *                                      where a change is pending or scheduled already; `invalidArgument` naming
      *                                      `planId` for the plan it is on, `takesEffect` where a move down
      *                                      names no way or another change names one, `effectiveOn` for a
      *                                      day that is not the one the change takes effect on, or
@@ -397,24 +397,24 @@ final readonly class MembershipPlanChanges
             throw new PlanChangeRefused($mayMoveDown);
         }
         if ($down && $takesEffect === null) {
-            throw new PlanChangeRefused(StandardRefusals::malformed(['takesEffect' => 'A move to a lower-priced plan takes effect now or at the end of the paid term. Choose one.'], 'takesEffect is required for a move down (PAY-41).'));
+            throw new PlanChangeRefused(StandardRefusals::invalidArgument(['takesEffect' => 'A move to a lower-priced plan takes effect now or at the end of the paid term. Choose one.'], 'takesEffect is required for a move down (PAY-41).'));
         }
         if (! $down && ! $free && $takesEffect !== null) {
-            throw new PlanChangeRefused(StandardRefusals::malformed(['takesEffect' => 'This change takes effect at once, so no choice is made.'], 'takesEffect is sent only for a move down (PAY-40, PAY-41).'));
+            throw new PlanChangeRefused(StandardRefusals::invalidArgument(['takesEffect' => 'This change takes effect at once, so no choice is made.'], 'takesEffect is sent only for a move down (PAY-40, PAY-41).'));
         }
         $now = ! $free && $takesEffect !== PlanChangeTimeframe::TermEnd;
         $day = $now ? $this->days->today() : (string) $preview->atTermEnd;
         if ($effectiveOn !== $day) {
-            throw new PlanChangeRefused(StandardRefusals::malformed(['effectiveOn' => "This change takes effect on {$day}. Review it again."], 'effectiveOn is not the day this change takes effect now, as a preview answers it.'));
+            throw new PlanChangeRefused(StandardRefusals::invalidArgument(['effectiveOn' => "This change takes effect on {$day}. Review it again."], 'effectiveOn is not the day this change takes effect now, as a preview answers it.'));
         }
         $downNow = $down && $now;
         if (! $downNow && $refundAmount !== null) {
-            throw new PlanChangeRefused(StandardRefusals::malformed(['refundAmount' => 'Nothing is refunded by this change, so no amount is sent.'], 'refundAmount is sent only for a move down made now (PAY-41).'));
+            throw new PlanChangeRefused(StandardRefusals::invalidArgument(['refundAmount' => 'Nothing is refunded by this change, so no amount is sent.'], 'refundAmount is sent only for a move down made now (PAY-41).'));
         }
         if ($downNow && ($refundAmount === null || $refundAmount->amount !== $preview->refundAmount || $refundAmount->currency !== $to->price_currency)) {
             $words = LedgerAmounts::words(new Money($preview->refundAmount, $to->price_currency));
 
-            throw new PlanChangeRefused(StandardRefusals::malformed(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what a move down made now refunds to the payment method, as a preview answers it (PAY-41).'));
+            throw new PlanChangeRefused(StandardRefusals::invalidArgument(['refundAmount' => "The refund is now {$words}. Review it again."], 'refundAmount is not what a move down made now refunds to the payment method, as a preview answers it (PAY-41).'));
         }
         // A change at the end of the paid term charges nothing now (PAY-16).
         $changed = $now ? null : ShownTotal::refusal($shown, 0, $to->price_currency);
@@ -604,7 +604,7 @@ final readonly class MembershipPlanChanges
         }
         $from = $this->plans->on($membership, $today);
         if ($from->id === $to->id) {
-            return StandardRefusals::malformed(['planId' => 'This is the plan the membership is on.'], 'planId names the plan the membership is on today.');
+            return StandardRefusals::invalidArgument(['planId' => 'This is the plan the membership is on.'], 'planId names the plan the membership is on today.');
         }
         if (! $to->public_can_buy && ! $anyPlan) {
             return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'The plan is not sold online, and the caller may not assign memberships.', ['planId' => 'Not a plan offered.']);
@@ -658,7 +658,7 @@ final readonly class MembershipPlanChanges
         $from = $this->plans->on($membership, $today);
         $payer = $this->payerOf($membership);
         $paidThrough = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough() ?? $today;
-        $termEnd = MembershipFacts::addDays($paidThrough < $today ? $today : $paidThrough, 1);
+        $termEnd = MembershipDetails::addDays($paidThrough < $today ? $today : $paidThrough, 1);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
         $line = $this->terms->line($membership, $today);
         // Only the latest line holding today gives back, and only while it stands above nothing: a line void,

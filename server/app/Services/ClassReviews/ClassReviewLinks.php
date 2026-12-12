@@ -29,12 +29,12 @@ final readonly class ClassReviewLinks
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
-     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
-        private ClassReviewStanding $standing,
+        private ClassReviewStatus $standing,
         private SettingsReader $settings,
     ) {}
 

@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
@@ -81,7 +81,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  PersonPhotos  $photos  The photos.
      * @param  PersonPrivatePhotos  $privatePhotos  The private photos.
      * @param  NotificationCatalogue  $notices  The notifications a person chooses for.
-     * @param  NotificationPreferenceBook  $preferences  Their choices.
+     * @param  NotificationPreferenceRepository  $preferences  Their choices.
      * @param  AgreementDocuments  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records the signatures.
      * @param  SampleAdminFixture  $sampleAdmins  Makes the second sample sign-in.
@@ -103,7 +103,7 @@ final readonly class PeopleSamples implements SampleChapter
         private PersonPhotos $photos,
         private PersonPrivatePhotos $privatePhotos,
         private NotificationCatalogue $notices,
-        private NotificationPreferenceBook $preferences,
+        private NotificationPreferenceRepository $preferences,
         private AgreementDocuments $agreements,
         private AgreementSignatures $signatures,
         private SampleAdminFixture $sampleAdmins,

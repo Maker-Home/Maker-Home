@@ -19,10 +19,10 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Recovery\PaymentsToRecover;
-use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
@@ -104,8 +104,8 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame([$waiting->public_id, $retrying->public_id, $held->public_id, $contacted->public_id], $ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)));
         $this->assertSame($ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)), $ids('datePreset=today'), 'A preset keeps what its two days keep.');
         $this->assertSame([], $ids('datePreset=yesterday'));
-        $this->callOperation('GET', '/api/v1/recoveryCases?standing=open', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/recoveryCases?payer=me', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/recoveryCases?standing=open', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/recoveryCases?payer=me', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_the_board_kept_to_standings_pages_on_by_its_cursor(): void
@@ -138,10 +138,10 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         }
         $few = [$cases[0], $cases[2]];
         // What the caller may see is read once a request, so the first read is not counted.
-        $this->app->make(RecoveryCaseAnswers::class)->rows($cases, $caller);
+        $this->app->make(RecoveryCaseResources::class)->rows($cases, $caller);
 
         $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(RecoveryReader::class)->standingsOf($few)), $this->statementsOf(fn (): mixed => $this->app->make(RecoveryReader::class)->standingsOf($cases)), 'A batch of where cases stand costs the same however many it holds.');
-        $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseAnswers::class)->rows($few, $caller)), $this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseAnswers::class)->rows($cases, $caller)), 'A page of rows costs the same however many it holds.');
+        $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseResources::class)->rows($few, $caller)), $this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseResources::class)->rows($cases, $caller)), 'A page of rows costs the same however many it holds.');
         $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($few[0]->publicId())), $this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($cases[5]->publicId())));
     }
 
@@ -172,7 +172,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame(['Talked; will pay Friday.', 'Left a message.'], array_column((array) $listed->json('items'), 'words'), 'The newest first.');
         $read = $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $as)->assertStatus(200);
         $this->assertNotNull($read->json('lastContactAt'), 'A note that records a contact is the last contact.');
-        $this->callOperationFromRead('POST', $path, ['words' => 'X', 'contact' => true, 'private' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['words' => 'X', 'contact' => true, 'private' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', $path, ['words' => '', 'contact' => true], $as)->assertStatus(400);
         $this->callOperationFromRead('POST', $path, ['words' => 'X'], $as)->assertStatus(400);
     }
@@ -224,7 +224,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
 
         $this->assertSame(1, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->whereNull('released_at')->count(), 'A second hold replaces the first.');
         $this->assertSame([], $this->stepsAbout($case), 'Replacing a hold starts no sequence.');
-        $this->callOperationFromRead('POST', $path, ['reason' => 'Late.', 'expectedPaymentOn' => $this->ledgerRows->day(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Late.', 'expectedPaymentOn' => $this->ledgerRows->day(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', $path, ['reason' => ''], $as)->assertStatus(400);
         $this->callOperationFromRead('POST', $path, ['reason' => 'X', 'until' => $this->ledgerRows->day(3)], $as)->assertStatus(400);
     }

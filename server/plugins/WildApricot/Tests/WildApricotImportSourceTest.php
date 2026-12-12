@@ -1182,7 +1182,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $type = $this->source()->fetch(new ImportRequest(ImportType::Lists));
 
         $this->assertInstanceOf(Refusal::class, $type);
-        $this->assertSame(RefusalCode::Malformed, $type->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $type->code);
         $this->assertContains(ImportSourceAbility::ReadsChangesSince, $this->abilities());
         $this->assertContains(ImportSourceAbility::ReadsOutlines, $this->abilities());
         $this->assertContains(ImportSourceAbility::ReadsEvents, $this->abilities());

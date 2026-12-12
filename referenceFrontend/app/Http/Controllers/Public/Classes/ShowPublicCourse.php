@@ -13,7 +13,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\ButtonVariant;
 use App\Http\Controllers\Admin\Courses\CourseWords;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
@@ -105,7 +105,7 @@ final readonly class ShowPublicCourse
                 throw new NotFoundHttpException;
             }
 
-            return new Response($this->views->make('public.classes.refused', [...$page, 'refusal' => $shown])->render(), AdminAnswers::statusOf($shown));
+            return new Response($this->views->make('public.classes.refused', [...$page, 'refusal' => $shown])->render(), AdminResponses::statusOf($shown));
         }
         $classes = $listed->answer();
         $first = $course->categories[0]->name ?? null;

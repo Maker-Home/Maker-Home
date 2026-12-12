@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Recovery;
 use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
@@ -29,13 +29,13 @@ final readonly class ShowExtendGrace
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Whether the person may read the membership.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private CurrentPerson $access,
     ) {}

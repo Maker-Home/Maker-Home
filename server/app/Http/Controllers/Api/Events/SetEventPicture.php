@@ -8,7 +8,7 @@ use App\Http\Requests\Events\SetEventPictureRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventPictures;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Support\Api\Caller;
 use App\Support\Files\FileRefused;
 use App\Support\Refusal;
@@ -25,11 +25,11 @@ final readonly class SetEventPicture
 {
     /**
      * @param  EventPictures  $pictures  Keeps the picture.
-     * @param  EventReadAnswers  $answers  The event as reading it gives it to the caller.
+     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
      */
     public function __construct(
         private EventPictures $pictures,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
     ) {}
 
     /**

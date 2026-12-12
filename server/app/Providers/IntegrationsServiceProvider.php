@@ -18,7 +18,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
-use App\Http\Resources\Plugins\PluginAnswers;
+use App\Http\Resources\Plugins\PluginResources;
 use App\Jobs\Integrations\PurgePluginFaults;
 use App\Jobs\Integrations\RenewPluginConnections;
 use App\Services\Audit\WorkingStore;
@@ -38,7 +38,7 @@ use App\Services\Integrations\PluginIds;
 use App\Services\Integrations\PluginListing;
 use App\Services\Integrations\PluginLog;
 use App\Services\Integrations\PluginPathResolver;
-use App\Services\Integrations\PluginRecordAnswer;
+use App\Services\Integrations\PluginRecordResource;
 use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
@@ -216,9 +216,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RollbackProofWrites::class);
         $this->app->singleton(SettingAddressCheck::class);
         $this->app->singleton(UnfitPluginReports::class);
-        $this->app->singleton(PluginAnswers::class);
+        $this->app->singleton(PluginResources::class);
         $this->app->singleton(PluginListing::class);
-        $this->app->singleton(PluginRecordAnswer::class);
+        $this->app->singleton(PluginRecordResource::class);
     }
 
     /**
@@ -243,7 +243,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('pluginId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
-        $paths->registerResource(PluginRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PluginRecordAnswer::class));
+        $paths->registerResource(PluginRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PluginRecordResource::class));
         // Added once every part has booted, so the settings' own store stays first in the list.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('pluginSecrets', fn (): PluginSecrets => $this->app->make(PluginSecrets::class));

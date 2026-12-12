@@ -10,7 +10,7 @@ use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry;
 use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Services\Items\Items;
-use App\Services\Items\ItemWaitlistAnswers;
+use App\Services\Items\ItemWaitlistResources;
 use App\Services\Items\ItemWaitlists;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
@@ -27,11 +27,11 @@ final readonly class JoinItemWaitlist
 {
     /**
      * @param  ItemWaitlists  $waitlists  Joins it.
-     * @param  ItemWaitlistAnswers  $answers  The answer.
+     * @param  ItemWaitlistResources  $answers  The answer.
      */
     public function __construct(
         private ItemWaitlists $waitlists,
-        private ItemWaitlistAnswers $answers,
+        private ItemWaitlistResources $answers,
     ) {}
 
     /**

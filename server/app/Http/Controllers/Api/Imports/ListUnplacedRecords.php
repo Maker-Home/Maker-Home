@@ -31,7 +31,7 @@ final readonly class ListUnplacedRecords
      *
      * @param  PagedListRequest  $request  The page.
      * @param  ImportRunRecord  $importRunId  The run the path named.
-     * @return Page<UnplacedRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<UnplacedRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, ImportRunRecord $importRunId): Page|Refusal
     {

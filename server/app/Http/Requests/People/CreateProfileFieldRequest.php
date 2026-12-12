@@ -21,10 +21,10 @@ use Illuminate\Validation\Validator;
  * whether a member may show their value in the website directory. Beyond the rules, a field only admins see
  * is never offered in the website directory, and the choices are checked where the field is made.
  */
-#[Describes('The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it. The key `new` is refused as malformed, naming it.', field: 'key', checkedBeyondRules: true)]
+#[Describes('The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it. The key `new` is refused as invalidArgument, naming it.', field: 'key', checkedBeyondRules: true)]
 #[Describes('Its name, as a person reads it.', field: 'name')]
 #[Describes('What a person\'s value of it is: a line of text, a number, a date, yes or no, one choice from its list, or several choices from it. It never changes.', field: 'type')]
-#[Describes('Its choices, in the order people see them: 1 to 100 texts, each one line of up to 100 characters, its ends trimmed, no two alike whatever their case. Needed for a field of type choice or multipleChoice and refused for the others, each as malformed naming it, or naming the one choice at fault.', field: 'choices')]
+#[Describes('Its choices, in the order people see them: 1 to 100 texts, each one line of up to 100 characters, its ends trimmed, no two alike whatever their case. Needed for a field of type choice or multipleChoice and refused for the others, each as invalidArgument naming it, or naming the one choice at fault.', field: 'choices')]
 #[Describes('Who sees a person\'s value of it.', field: 'visibility')]
 #[Describes('True to let a member show their value in the website directory and be found by it there. Refused for a field only admins see.', field: 'inWebsiteDirectory', checkedBeyondRules: true)]
 #[InputDefault('inWebsiteDirectory', false)]

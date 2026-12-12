@@ -7,7 +7,7 @@ namespace Tests\Feature\BillingSwitch;
 use App\Enums\Catalogue\Permission;
 use App\Models\Items\RecurringItem;
 use App\Models\Memberships\Membership;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -52,9 +52,9 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
                 ];
             },
             'switchRecurringItemBiller' => function () use ($today): array {
-                $tote = $this->broughtTote($this->payer(), MembershipFacts::addDays($today, 4));
+                $tote = $this->broughtTote($this->payer(), MembershipDetails::addDays($today, 4));
                 $uri = '/api/v1/recurringItems/'.$tote->public_id.'/switchBiller';
-                $body = ['billedBy' => 'here', 'paidThrough' => MembershipFacts::addDays($today, 4)];
+                $body = ['billedBy' => 'here', 'paidThrough' => MembershipDetails::addDays($today, 4)];
 
                 return [
                     'method' => 'POST',

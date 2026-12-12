@@ -65,9 +65,9 @@ final class RunFixtureTest extends TestCase
     public function test_arguments_that_do_not_fit_and_a_body_of_another_shape_are_malformed(): void
     {
         $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 'forty']])
-            ->assertJsonPath('error.code', 'malformed');
+            ->assertJsonPath('error.code', 'invalidArgument');
         $this->postJson('/stage/fixtures/person/person', ['age' => 40])
-            ->assertJsonPath('error.code', 'malformed');
+            ->assertJsonPath('error.code', 'invalidArgument');
     }
 
     #[\Override]

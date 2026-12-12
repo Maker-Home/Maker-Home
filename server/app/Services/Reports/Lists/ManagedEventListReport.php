@@ -18,8 +18,8 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarInstructor;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventResources;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
 use App\Support\Events\CalendarViewer;
@@ -38,7 +38,7 @@ use App\Support\Reports\ReportRowValues;
  * the filters of the list `listEvents` by the same names, read as the admins' list of events reads it:
  * every state where none is asked, and as a caller who reads every event. It reads its rows through the
  * list itself ({@see EventLists::calendar()}), a page at a time, each value checked by the list's own
- * rules, and each row as the list answers it ({@see EventAnswers::calendar()}), so its state, its place and
+ * rules, and each row as the list answers it ({@see EventResources::calendar()}), so its state, its place and
  * who teaches it are as the list works them out now. It needs the permission that reads every event, and holds no
  * personal data: a row is about an event and names no person but those who teach it, whom the event's
  * own pages name to everyone.
@@ -53,12 +53,12 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
 
     /**
      * @param  EventLists  $lists  The list itself.
-     * @param  EventAnswers  $answers  Each row, as the list answers it.
+     * @param  EventResources  $answers  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private EventLists $lists,
-        private EventAnswers $answers,
+        private EventResources $answers,
         private ListFilters $filters,
     ) {}
 

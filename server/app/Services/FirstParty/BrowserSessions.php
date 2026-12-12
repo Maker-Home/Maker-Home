@@ -6,7 +6,7 @@ namespace App\Services\FirstParty;
 
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\BrowserSessionRows;
 use App\Support\FirstParty\FirstPartyCall;
@@ -159,7 +159,7 @@ final readonly class BrowserSessions
     {
         $key = $this->keys->find($integrationKeyId->value);
 
-        return $key !== null && $this->addresses->isEstablished($key, AddressFacts::of($request)->connectionAddress);
+        return $key !== null && $this->addresses->isEstablished($key, AddressDetails::of($request)->connectionAddress);
     }
 
     /**

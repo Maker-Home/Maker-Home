@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\Permission;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationLinks;
 use App\Support\Events\EventTermsSettings;
@@ -43,7 +43,7 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
         $this->register($member, $later, $as)->assertStatus(201);
         $resting = $this->registrationOf($later, $member);
 
-        $title = $this->app->make(EventBook::class)->rulesOf($later)->title;
+        $title = $this->app->make(EventRepository::class)->rulesOf($later)->title;
         $this->cancel($seat, $as)->assertStatus(409)->assertJsonPath('error.code', 'cancelsLinked')
             ->assertJsonPath('error.message', 'Your registration for '.$title.' on '.$this->at(10)->format('l, F j').' is linked to this one and would be canceled with it. Confirm to cancel both.')
             ->assertJsonPath('error.linked', [['id' => $resting->public_id, 'eventId' => $later->public_id, 'eventTitle' => $title, 'startsOn' => $this->at(10)->format('Y-m-d'), 'link' => 'restsOnThis']]);
@@ -130,7 +130,7 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
         }
         $seat = $this->registrationOf($earlier, $member);
         $resting = $this->registrationOf($later, $member);
-        $title = $this->app->make(EventBook::class)->rulesOf($earlier)->title;
+        $title = $this->app->make(EventRepository::class)->rulesOf($earlier)->title;
 
         $this->cancel($resting, $as)->assertStatus(409)->assertJsonPath('error.code', 'cancelsLinked')
             ->assertJsonPath('error.message', 'Your seat in '.$title.' on '.$this->at(3)->format('l, F j').', which this class needs, would be canceled with it. Confirm to cancel both.')

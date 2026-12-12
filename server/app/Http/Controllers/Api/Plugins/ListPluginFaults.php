@@ -27,7 +27,7 @@ final readonly class ListPluginFaults
      *
      * @param  PagedListRequest  $request  The page.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
-     * @return PluginFaultList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PluginFaultList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, InstalledPlugin $pluginId): PluginFaultList|Refusal
     {

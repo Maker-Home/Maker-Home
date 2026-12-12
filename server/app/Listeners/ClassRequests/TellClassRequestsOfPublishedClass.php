@@ -7,7 +7,7 @@ namespace App\Listeners\ClassRequests;
 use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Services\ClassRequests\ClassRequests;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
@@ -23,11 +23,11 @@ final readonly class TellClassRequestsOfPublishedClass implements HookListener
     public const HookName HOOK = HookName::EventPublished;
 
     /**
-     * @param  EventBook  $events  Finds the class.
+     * @param  EventRepository  $events  Finds the class.
      * @param  ClassRequests  $requests  Ends each request.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private ClassRequests $requests,
     ) {}
 

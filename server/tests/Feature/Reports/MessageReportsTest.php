@@ -15,7 +15,7 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\Broadcasts\BroadcastResults;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Reports\Messages\ListSizesReport;
@@ -143,7 +143,7 @@ final class MessageReportsTest extends BroadcastsTestCase
         $firstMonth = $this->monthEnd();
         $this->travel(1)->months();
         $this->assertTrue($subscriptions->unsubscribe($address, null, ListUnsubscribeWay::Portal));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListBook::class)->change($retired, new MailingListChange(retire: true)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->change($retired, new MailingListChange(retire: true)));
         $secondMonth = $this->monthEnd();
         $this->travel(1)->months();
         $this->lists->subscribedTo($list, $address);

@@ -335,7 +335,7 @@ final readonly class Reauthentications
      * @return PendingReauthentication|RedirectResponse|ConfirmOutcome The form, given and put back into the request for
      *                                                                 its screen to send; the page opened again, or
      *                                                                 the dialog again after a wrong answer; or why
-     *                                                                 nothing was given ({@see ConfirmAnswers}).
+     *                                                                 nothing was given ({@see ConfirmResponses}).
      */
     public function answer(string $state, Request $request): PendingReauthentication|RedirectResponse|ConfirmOutcome
     {
@@ -803,7 +803,7 @@ final readonly class Reauthentications
         }
         $known = AnswerReauthenticationRequestWay::tryFrom($way);
         if ($known === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Answer by one of the ways shown.');
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Answer by one of the ways shown.');
         }
         if ($pending->type === ReauthenticationType::SecondFactor) {
             $again = $this->api->giveSecondFactorAgain(new GiveSecondFactorAgainRequest($known, $answer));

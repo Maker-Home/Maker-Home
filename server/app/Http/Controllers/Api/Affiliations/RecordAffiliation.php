@@ -43,7 +43,7 @@ final readonly class RecordAffiliation
      * @param  RecordAffiliationRequest  $request  The type and the day it expires.
      * @param  Person  $personId  The person the path named, who holds it.
      * @return Affiliation|Refusal A refusal with code `ownRecord` for the caller's own, or a key's maker's;
-     *                             `unknownReference` for a type retired; `malformed` for a day before today.
+     *                             `unknownReference` for a type retired; `invalidArgument` for a day before today.
      */
     public function __invoke(RecordAffiliationRequest $request, Person $personId): Affiliation|Refusal
     {
@@ -63,7 +63,7 @@ final readonly class RecordAffiliation
             return new Refusal(RefusalCode::UnknownReference, 'Choose an affiliation type from the list.', 'The affiliation type is unknown or retired.', ['affiliationTypeId' => 'Choose an affiliation type from the list.']);
         }
         if ($request->expiresOn() < $this->affiliations->today()) {
-            return StandardRefusals::malformed(['expiresOn' => 'An affiliation expires today or later.'], 'The day it expires is before today.');
+            return StandardRefusals::invalidArgument(['expiresOn' => 'An affiliation expires today or later.'], 'The day it expires is before today.');
         }
         $affiliation = $this->affiliations->record($personId, $type, $request->expiresOn(), $recordedBy);
 

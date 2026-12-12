@@ -191,7 +191,7 @@ final readonly class PlanImport
      */
     private function make(int $pluginId, ImportedRecord $record, ImportTally $tally): Plan|string
     {
-        $facts = $this->factsOf($record);
+        $facts = $this->getDetails($record);
         if (is_string($facts)) {
             return $facts;
         }
@@ -223,7 +223,7 @@ final readonly class PlanImport
      * @param  ImportedRecord  $record  The source's plan.
      * @return NewPlan|string The facts; the reason, for its memberships, where it makes none.
      */
-    private function factsOf(ImportedRecord $record): NewPlan|string
+    private function getDetails(ImportedRecord $record): NewPlan|string
     {
         $fields = $record->fields;
         $name = self::nameOf($record);

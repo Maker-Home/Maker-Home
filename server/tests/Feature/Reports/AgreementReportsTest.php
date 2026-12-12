@@ -14,7 +14,7 @@ use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Documents\Document;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -149,7 +149,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $outside = $this->people->person(name: 'Outside Example');
         $this->signed($agreement, $holder, at: $this->daysAgo(30));
         $this->signed($agreement, $outside, at: $this->daysAgo(30));
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), null));
         $viewer = $this->viewer();
         $people = [$holder, $outside];
         $named = ['documentId' => $agreement->public_id];

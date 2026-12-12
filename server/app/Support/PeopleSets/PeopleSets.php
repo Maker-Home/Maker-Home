@@ -304,7 +304,7 @@ final class PeopleSets
      *
      * @param  PeopleSetChoice  $choice  The set.
      */
-    public function onlyGrows(PeopleSetChoice $choice): bool
+    public function isGrowOnly(PeopleSetChoice $choice): bool
     {
         return $this->onlyGrowing([$choice])[self::recordKey($choice)];
     }
@@ -325,7 +325,7 @@ final class PeopleSets
     }
 
     /**
-     * Whether each of some sets only grows, as {@see onlyGrows()} answers it for one, each set's part asked
+     * Whether each of some sets only grows, as {@see isGrowOnly()} answers it for one, each set's part asked
      * once for all the ids of its own, so the cost is a fixed number of statements however many are asked.
      *
      * @param  list<PeopleSetChoice>  $choices  The sets.
@@ -336,7 +336,7 @@ final class PeopleSets
         $ids = [];
         $answers = [];
         foreach ($choices as $choice) {
-            $answers[self::recordKey($choice)] = $choice->key->onlyGrows();
+            $answers[self::recordKey($choice)] = $choice->key->isGrowOnly();
             if ($choice->recordId !== null && $this->set($choice->key) instanceof PeopleSetGrowth) {
                 $ids[$choice->key->value][$choice->recordId] = true;
             }
@@ -346,7 +346,7 @@ final class PeopleSets
             if (! $set instanceof PeopleSetGrowth) {
                 continue;
             }
-            foreach ($set->onlyGrows(array_map(strval(...), array_keys($wanted))) as $recordId => $grows) {
+            foreach ($set->listGrowOnlyRecords(array_map(strval(...), array_keys($wanted))) as $recordId => $grows) {
                 $answers[$key.':'.$recordId] = $grows;
             }
         }

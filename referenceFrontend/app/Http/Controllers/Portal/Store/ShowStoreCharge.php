@@ -11,7 +11,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutWait;
 use App\Services\Checkout\CheckoutWords;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -44,7 +44,7 @@ final readonly class ShowStoreCharge
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  FormOutcome  $outcome  Back to the Store, with the line that says it is paid.
      * @param  UrlGenerator  $urls  The Store.
      * @param  Factory  $views  Blade.
@@ -53,7 +53,7 @@ final readonly class ShowStoreCharge
         private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,

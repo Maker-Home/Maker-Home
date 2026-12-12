@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\AddCourseInstructorRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -27,12 +27,12 @@ final readonly class AddCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
     ) {}
 
     /**

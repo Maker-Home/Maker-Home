@@ -155,13 +155,13 @@ final class PayPalApi
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  OrderRequest  $order  The order.
      * @param  string  $requestId  The idempotency key.
-     * @return PayPalAnswer|Refusal The answer whatever its status; a refusal with code `unavailable` when no
-     *                              token could be got, so nothing else was sent.
+     * @return PayPalResponse|Refusal The answer whatever its status; a refusal with code `unavailable` when no
+     *                                token could be got, so nothing else was sent.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function createOrder(PayPalSettings $settings, OrderRequest $order, string $requestId): PayPalAnswer|Refusal
+    public function createOrder(PayPalSettings $settings, OrderRequest $order, string $requestId): PayPalResponse|Refusal
     {
         return $this->call($settings, 'POST /v2/checkout/orders', 'createOrder', ['body' => $order, 'paypalRequestId' => $requestId]);
     }
@@ -171,12 +171,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  PayPal's id for the order.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function getOrder(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    public function getOrder(PayPalSettings $settings, string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'GET /v2/checkout/orders/{id}', 'getOrder', ['id' => $id]);
     }
@@ -189,12 +189,12 @@ final class PayPalApi
      * @param  OrderCaptureRequest  $capture  The capture: empty for an order the payer approved, or the saved
      *                                        method it is paid with.
      * @param  string  $requestId  The idempotency key.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function captureOrder(PayPalSettings $settings, string $id, OrderCaptureRequest $capture, string $requestId): PayPalAnswer|Refusal
+    public function captureOrder(PayPalSettings $settings, string $id, OrderCaptureRequest $capture, string $requestId): PayPalResponse|Refusal
     {
         return $this->call($settings, 'POST /v2/checkout/orders/{id}/capture', 'captureOrder', ['id' => $id, 'body' => $capture, 'paypalRequestId' => $requestId]);
     }
@@ -206,12 +206,12 @@ final class PayPalApi
      * @param  string  $captureId  PayPal's id for the capture.
      * @param  RefundRequest  $refund  The refund.
      * @param  string  $requestId  The idempotency key.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function refundCapture(PayPalSettings $settings, string $captureId, RefundRequest $refund, string $requestId): PayPalAnswer|Refusal
+    public function refundCapture(PayPalSettings $settings, string $captureId, RefundRequest $refund, string $requestId): PayPalResponse|Refusal
     {
         return $this->call($settings, 'POST /v2/payments/captures/{id}/refund', 'refundCapturedPayment', ['captureId' => $captureId, 'body' => $refund, 'paypalRequestId' => $requestId]);
     }
@@ -221,12 +221,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  PayPal's id for the capture.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function getCapture(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    public function getCapture(PayPalSettings $settings, string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'GET /v2/payments/captures/{id}', 'getCapturedPayment', ['captureId' => $id]);
     }
@@ -236,12 +236,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  PayPal's id for the refund.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function getRefund(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    public function getRefund(PayPalSettings $settings, string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'GET /v2/payments/refunds/{id}', 'getRefund', ['refundId' => $id]);
     }
@@ -253,12 +253,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  PayPal's id for the dispute.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit.
      */
-    public function getDispute(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    public function getDispute(PayPalSettings $settings, string $id): PayPalResponse|Refusal
     {
         $token = $this->accessToken($settings);
         if ($token instanceof Refusal) {
@@ -292,7 +292,7 @@ final class PayPalApi
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit.
      */
-    public function searchTransactions(PayPalSettings $settings, #[\SensitiveParameter] string $token, \DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = self::SEARCH_FIELDS, int $pageSize = self::SEARCH_PAGE_SIZE): PayPalAnswer
+    public function searchTransactions(PayPalSettings $settings, #[\SensitiveParameter] string $token, \DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = self::SEARCH_FIELDS, int $pageSize = self::SEARCH_PAGE_SIZE): PayPalResponse
     {
         $utc = new \DateTimeZone('UTC');
         $query = [
@@ -315,12 +315,12 @@ final class PayPalApi
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  SetupTokenRequest  $setup  The setup token.
      * @param  string  $requestId  The idempotency key.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function createSetupToken(PayPalSettings $settings, SetupTokenRequest $setup, string $requestId): PayPalAnswer|Refusal
+    public function createSetupToken(PayPalSettings $settings, SetupTokenRequest $setup, string $requestId): PayPalResponse|Refusal
     {
         return $this->call($settings, 'POST /v3/vault/setup-tokens', 'createSetupToken', ['body' => $setup, 'paypalRequestId' => $requestId]);
     }
@@ -330,12 +330,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  PayPal's id for the setup token.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function getSetupToken(PayPalSettings $settings, string $id): PayPalAnswer|Refusal
+    public function getSetupToken(PayPalSettings $settings, string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'GET /v3/vault/setup-tokens/{id}', 'getSetupToken', ['id' => $id]);
     }
@@ -346,12 +346,12 @@ final class PayPalApi
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  PaymentTokenRequest  $token  The payment token.
      * @param  string  $requestId  The idempotency key.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function createPaymentToken(PayPalSettings $settings, PaymentTokenRequest $token, string $requestId): PayPalAnswer|Refusal
+    public function createPaymentToken(PayPalSettings $settings, PaymentTokenRequest $token, string $requestId): PayPalResponse|Refusal
     {
         return $this->call($settings, 'POST /v3/vault/payment-tokens', 'createPaymentToken', ['body' => $token, 'paypalRequestId' => $requestId]);
     }
@@ -361,12 +361,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  The vault's id for it.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function getPaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalAnswer|Refusal
+    public function getPaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'GET /v3/vault/payment-tokens/{id}', 'getPaymentToken', ['id' => $id]);
     }
@@ -376,12 +376,12 @@ final class PayPalApi
      *
      * @param  PayPalSettings  $settings  The settings, which {@see PayPalSettings::callRefusal()} passed.
      * @param  string  $id  The vault's id for it.
-     * @return PayPalAnswer|Refusal As {@see createOrder()}.
+     * @return PayPalResponse|Refusal As {@see createOrder()}.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    public function deletePaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalAnswer|Refusal
+    public function deletePaymentToken(PayPalSettings $settings, #[\SensitiveParameter] string $id): PayPalResponse|Refusal
     {
         return $this->call($settings, 'DELETE /v3/vault/payment-tokens/{id}', 'deletePaymentToken', ['id' => $id]);
     }
@@ -431,13 +431,13 @@ final class PayPalApi
      * @param  string  $what  What it is, for a refusal or a fault, with no id in it.
      * @param  string  $method  The controller's method.
      * @param  array<string, mixed>  $options  Its options.
-     * @return PayPalAnswer|Refusal The answer whatever its status; a refusal with code `unavailable` when no
-     *                              token could be got, so nothing else was sent.
+     * @return PayPalResponse|Refusal The answer whatever its status; a refusal with code `unavailable` when no
+     *                                token could be got, so nothing else was sent.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit, or not of its documented shape.
      */
-    private function call(PayPalSettings $settings, string $what, string $method, array $options): PayPalAnswer|Refusal
+    private function call(PayPalSettings $settings, string $what, string $method, array $options): PayPalResponse|Refusal
     {
         try {
             $answer = $this->library !== null ? ($this->library)($method, $options) : $this->viaLibrary($settings, $method, $options);
@@ -486,7 +486,7 @@ final class PayPalApi
         $this->token = null;
         $basic = 'Basic '.base64_encode($settings->clientId.':'.$settings->clientSecret);
         $answer = $this->call($settings, 'the access token', 'requestToken', ['authorization' => $basic]);
-        $token = $answer instanceof PayPalAnswer && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
+        $token = $answer instanceof PayPalResponse && $answer->succeeded() ? ($answer->body['access_token'] ?? null) : null;
         if (! is_string($token) || preg_match('/^[\x21-\x7E]{10,4000}$/', $token) !== 1) {
             return $answer instanceof Refusal ? $answer : new Refusal(RefusalCode::Unavailable, 'PayPal gave no access token for the app\'s client id and secret, so nothing was sent. Check them on the plugin\'s settings, or try again later.', 'The payment company did not give the plugin an access token.');
         }
@@ -571,13 +571,13 @@ final class PayPalApi
      *
      * @throws PluginFailure When the body is larger than the plugin takes.
      */
-    private static function answerOf(int $status, string $body, string $what): PayPalAnswer
+    private static function answerOf(int $status, string $body, string $what): PayPalResponse
     {
         if (strlen($body) > self::MAXIMUM_BYTES) {
             throw new PluginFailure("PayPal's answer to {$what} was larger than the plugin takes.");
         }
         if (trim($body) === '') {
-            return new PayPalAnswer($status, []);
+            return new PayPalResponse($status, []);
         }
         try {
             $decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
@@ -585,7 +585,7 @@ final class PayPalApi
             $decoded = null;
         }
 
-        return is_array($decoded) ? new PayPalAnswer($status, $decoded) : new PayPalAnswer($status, [], false);
+        return is_array($decoded) ? new PayPalResponse($status, $decoded) : new PayPalResponse($status, [], false);
     }
 
     /**

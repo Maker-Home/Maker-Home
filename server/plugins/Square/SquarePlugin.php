@@ -271,7 +271,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout and what its fields gave.
      * @return PaymentCheckoutResult|Refusal A charge taken whose card could not then be saved is answered
-     *                                       with no method; a refusal with code `malformed` for a
+     *                                       with no method; a refusal with code `invalidArgument` for a
      *                                       checkout it did not begin, or began otherwise, an entry of
      *                                       another checkout, an entry that holds no token, or a token
      *                                       Square says ran out or was used with no charge under the
@@ -293,11 +293,11 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
         $checkout = self::checkoutId($completion->referenceId, $completion->amount, $completion->saveMethod, $settings);
         $named = $completion->entry['checkout'] ?? null;
         if ($completion->providerReference === null || ! hash_equals($checkout, $completion->providerReference) || ! is_string($named) || ! hash_equals($checkout, $named)) {
-            return new Refusal(RefusalCode::Malformed, 'That card entry is not for this payment. Start the payment again.', 'The completion is not of a checkout this plugin began, as it was begun, with that checkout\'s own entry.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That card entry is not for this payment. Start the payment again.', 'The completion is not of a checkout this plugin began, as it was begun, with that checkout\'s own entry.');
         }
         $source = $completion->entry['sourceId'] ?? null;
         if (! is_string($source) || preg_match('/^[A-Za-z0-9:_-]{1,500}$/', $source) !== 1) {
-            return new Refusal(RefusalCode::Malformed, 'The card could not be read. Enter it again.', 'The entry holds no sourceId, the single-use token Square\'s card fields give.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The card could not be read. Enter it again.', 'The entry holds no sourceId, the single-use token Square\'s card fields give.');
         }
         if ($completion->amount->amount === 0) {
             return $this->saveOnly($completion->referenceId, $source, $completion->idempotencyKey, $settings);
@@ -1313,7 +1313,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
      */
     private static function entryRefused(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'The card details expired or were already used. Enter the card again.', 'Square refused the single-use token as expired or used.');
+        return new Refusal(RefusalCode::InvalidArgument, 'The card details expired or were already used. Enter the card again.', 'Square refused the single-use token as expired or used.');
     }
 
     /**

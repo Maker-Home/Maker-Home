@@ -13,7 +13,7 @@ final readonly class SetAreaRequirementsRequest
      * The fields, as the contract names them.
      *
      * @param  list<SetAreaRequirementsRequestCertifications>  $certifications  The certifications attached to the area, each once by its id, `certificationId`, ten at most; the list sent replaces the one before. A person who holds one, or one attached to a tool or an area inside it, may come in. `required` is true where the area marks it as required: then nobody enters the area, or uses anything inside it, without it, whatever else they hold; it is meant for the building. A certification not found or deleted is refused with unknownReference.
-     * @param  list<RequirementInput>|Omitted  $requirements  What a person must have to be in the area or to use anything inside it, whole, in the order shown, up to 25: an agreement signed, or an ID check on record. The areas inside it ask the same. Each agreement is named once and the ID check once; a credential is refused with malformed. Left out, it is unchanged. Empty for none.
+     * @param  list<RequirementInput>|Omitted  $requirements  What a person must have to be in the area or to use anything inside it, whole, in the order shown, up to 25: an agreement signed, or an ID check on record. The areas inside it ask the same. Each agreement is named once and the ID check once; a credential is refused with invalidArgument. Left out, it is unchanged. Empty for none.
      */
     public function __construct(
         public array $certifications,

@@ -70,7 +70,7 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
         foreach (['of the right length, but no digest so encoded' => str_repeat('A', 42).'B', 'too short' => 'abc'] as $what => $challenge) {
             $refused = $this->callOperation('POST', self::CODES, ['redirectUri' => $this->returnAddress(), 'codeChallenge' => $challenge], $this->through($signedIn['handle']));
 
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['codeChallenge'], array_keys((array) $refused->json('error.fields')), $what);
         }
     }
@@ -93,9 +93,9 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
         $field = $this->callOperation('POST', self::CODES, ['redirectUri' => $this->returnAddress(), 'codeChallenge' => str_repeat('A', 43), 'clientId' => $this->frontend->client->public_id], $this->through($signedIn['handle']));
         $withToken = $this->callOperation('POST', self::CODES, ['redirectUri' => $this->returnAddress(), 'codeChallenge' => str_repeat('A', 43)], $this->through($signedIn['handle'], $token['headers']));
 
-        $field->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $field->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['clientId'], array_keys((array) $field->json('error.fields')));
-        $withToken->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $withToken->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['Authorization'], array_keys((array) $withToken->json('error.fields')));
     }
 }

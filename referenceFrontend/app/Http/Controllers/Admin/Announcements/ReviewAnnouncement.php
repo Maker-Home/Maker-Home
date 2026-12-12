@@ -9,7 +9,7 @@ use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * Back draws the New page again ({@see PostAnnouncement}). Nothing is asked of the API here but the
  * organization's time, and nothing is sent.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class ReviewAnnouncement
 {
     /**

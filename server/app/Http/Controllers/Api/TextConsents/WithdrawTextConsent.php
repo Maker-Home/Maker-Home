@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\TextConsents;
 use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 
 /**
  * Withdraw a person's consent to texts (docs/design.md MSG-9): no text is sent to them from then on, the
@@ -18,9 +18,9 @@ use App\Services\Notifications\TextConsentBook;
 final readonly class WithdrawTextConsent
 {
     /**
-     * @param  TextConsentBook  $consents  The consents.
+     * @param  TextConsentRepository  $consents  The consents.
      */
-    public function __construct(private TextConsentBook $consents) {}
+    public function __construct(private TextConsentRepository $consents) {}
 
     /**
      * Withdraw it.

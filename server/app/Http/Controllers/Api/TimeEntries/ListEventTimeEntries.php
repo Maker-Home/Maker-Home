@@ -8,7 +8,7 @@ use App\Contracts\Events\TimedClasses;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Events\Event;
-use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Services\TimeEntries\TimeEntryResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,11 +27,11 @@ use App\Support\Refusal;
 final readonly class ListEventTimeEntries
 {
     /**
-     * @param  TimeEntryAnswers  $answers  The entries, and whose the caller is given.
+     * @param  TimeEntryResources  $answers  The entries, and whose the caller is given.
      * @param  TimedClasses  $timed  Whether the class is timed.
      */
     public function __construct(
-        private TimeEntryAnswers $answers,
+        private TimeEntryResources $answers,
         private TimedClasses $timed,
     ) {}
 
@@ -40,7 +40,7 @@ final readonly class ListEventTimeEntries
      *
      * @param  ListEventTimeEntriesRequest  $request  The meeting and the page.
      * @param  Event  $eventId  The class the path names.
-     * @return TimeEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TimeEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListEventTimeEntriesRequest $request, Event $eventId): TimeEntryList|Refusal
     {

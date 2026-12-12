@@ -29,7 +29,7 @@ use App\Support\ActedBy;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Files\FileRefused;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -325,7 +325,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $this->registrations->byAdmin($event, $instructor, $this->people->person());
         $student = $this->people->person();
         $this->registrations->byAdmin($event, $student, $this->people->person());
-        [, $as] = $this->holding([Permission::MembersCourseFieldEdit], $instructor, new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        [, $as] = $this->holding([Permission::MembersCourseFieldEdit], $instructor, new GrantLimit(HoldingLimitType::Course, $course->public_id));
 
         $this->setPrivatePhoto($instructor, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $instructor->id)->count());
@@ -352,10 +352,10 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      *
      * @param  list<Permission>  $permissions  What the role holds; none for no role.
      * @param  ?Person  $person  Who; a new adult with a sign-in when null.
-     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
+     * @param  ?GrantLimit  $limit  The limit the role is held under; null for none.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
-    private function holding(array $permissions, ?Person $person = null, ?HoldingLimit $limit = null): array
+    private function holding(array $permissions, ?Person $person = null, ?GrantLimit $limit = null): array
     {
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);

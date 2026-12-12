@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Hooks\ReadWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ReadWebhookSubscriptionNeighbors;
 use App\Http\Controllers\Api\Hooks\RemoveWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ReplayWebhookDelivery;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -30,6 +29,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/webhookSubscriptions', [ListWebhookSubscriptions::class, '__invoke'])->middleware([
@@ -44,7 +44,7 @@ Route::post('/webhookSubscriptions', [AddWebhookSubscription::class, '__invoke']
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/webhookSubscriptions/{webhookSubscriptionId}', [ReadWebhookSubscription::class, '__invoke'])->middleware([
@@ -98,6 +98,6 @@ Route::post('/webhookDeliveries/{webhookDeliveryId}/replay', [ReplayWebhookDeliv
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

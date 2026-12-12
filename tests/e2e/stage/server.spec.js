@@ -48,7 +48,7 @@ test('the fixture address builds a person through the people part and answers it
 test('the fixture address reaches the people fixture and refuses an argument of the wrong type', async ({ request }) => {
     const response = await request.post(`${stage.serverUrl}/stage/fixtures/person/person`, { data: { arguments: { age: 'forty' } } });
 
-    await expectRefusal(response, 400, 'malformed');
+    await expectRefusal(response, 400, 'invalidArgument');
 });
 
 test('the fixture address refuses a fixture that does not exist with the refusal envelope', async ({ request }) => {

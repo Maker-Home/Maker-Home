@@ -232,7 +232,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $posted = $this->harness->plugin()->publish($this->listing('no-meeting', 0));
 
         $this->assertInstanceOf(Refusal::class, $posted);
-        $this->assertSame(RefusalCode::Malformed, $posted->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $posted->code);
         $this->assertSame([], $this->harness->google->requests());
     }
 
@@ -287,7 +287,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
 
         $posted = $this->harness->plugin()->publish($this->listing('not-valid', 1));
 
-        $this->assertRefused($posted, RefusalCode::Malformed, 'Google Calendar refused the listing as not valid (invalid). Post it there by hand.');
+        $this->assertRefused($posted, RefusalCode::InvalidArgument, 'Google Calendar refused the listing as not valid (invalid). Post it there by hand.');
     }
 
     /**

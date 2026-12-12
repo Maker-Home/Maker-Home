@@ -200,7 +200,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         }
 
         $this->assertInstanceOf(Refusal::class, $refused, 'A working key that names the building\'s network keeps it.');
-        $this->assertSame('malformed', $refused->code->value);
+        $this->assertSame('invalidArgument', $refused->code->value);
         $this->assertInstanceOf(SettingView::class, $noneStored, 'A key tied to hardware with none stored names nothing.');
         $this->assertInstanceOf(SettingView::class, $revoked, 'A revoked key names nothing.');
     }
@@ -215,7 +215,7 @@ final class BuildingNetworkTest extends HardwareTestCase
         foreach ([['nonsense'], ['192.0.2.1/33'], [7], ['a' => '192.0.2.1/8'], array_fill(0, 33, '192.0.2.1')] as $value) {
             $refused = $set($value);
             $this->assertInstanceOf(Refusal::class, $refused, json_encode($value, JSON_THROW_ON_ERROR));
-            $this->assertSame('malformed', $refused->code->value);
+            $this->assertSame('invalidArgument', $refused->code->value);
         }
         $this->assertInstanceOf(SettingView::class, $set(array_fill(0, 32, '192.0.2.1')));
         $this->assertInstanceOf(SettingView::class, $set(['192.0.2.1/24', '2001:db8::/32', '192.0.2.1']));

@@ -13,7 +13,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Announcements\AnnouncementTransports;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -53,7 +53,7 @@ final readonly class ClosurePages
      * @param  OrganizationTime  $time  Reads the period as typed.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
-     * @param  AdminAnswers  $answers  Whether the person's role reads every event, which the period's events are listed for.
+     * @param  AdminResponses  $answers  Whether the person's role reads every event, which the period's events are listed for.
      * @param  AnnouncementTransports  $transports  The transports, for the announcement's ticks.
      * @param  ClosurePermission  $permission  Whether the person may declare it.
      */
@@ -63,7 +63,7 @@ final readonly class ClosurePages
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private Factory $views,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private AnnouncementTransports $transports,
         private ClosurePermission $permission,
     ) {}
@@ -221,7 +221,7 @@ final readonly class ClosurePages
             }
         }
         if ($faults !== [] || count($moments) !== 2) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Give when the closure starts and when it ends.', $faults);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Give when the closure starts and when it ends.', $faults);
         }
 
         return [$moments[0], $moments[1]];
@@ -271,7 +271,7 @@ final readonly class ClosurePages
     {
         return new Response(
             $this->views->make($view, [...$data, 'faults' => new FormFaults(self::FORM, $refusal)])->render(),
-            $refusal === null ? 200 : AdminAnswers::statusOf($refusal),
+            $refusal === null ? 200 : AdminResponses::statusOf($refusal),
         );
     }
 }

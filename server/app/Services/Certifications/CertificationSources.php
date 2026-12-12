@@ -19,9 +19,9 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\GivenPermissions;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\NeededStanding;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
+use App\Support\Permissions\RequiredStatus;
 use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The certifications part's answer to what its holdings give (docs/design.md PRM-3, PRM-5, CERT-2,
  * CERT-6, CERT-9): a holding gives while it counts, current or due for renewal by the one condition the
- * doors read ({@see CertificationStandings::countingCondition()}), of a certification not deleted, so an
+ * doors read ({@see CertificationStatuses::countingCondition()}), of a certification not deleted, so an
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
  *
  * What a certification gives is worked out here once ({@see givingsOf()}), from the permissions it holds
@@ -63,13 +63,13 @@ final class CertificationSources implements CertificationGrantSources
     private bool $missing = false;
 
     /**
-     * @param  CertificationStandings  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
      * @param  MembershipDays  $days  The organization's today.
      * @param  ConnectionResolverInterface  $connections  The savepoint a read inside a transaction runs under. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a limit or a permission that gives nothing is reported.
      */
     public function __construct(
-        private readonly CertificationStandings $standings,
+        private readonly CertificationStatuses $standings,
         private readonly MembershipDays $days,
         private readonly ConnectionResolverInterface $connections,
         private readonly LoggerInterface $log,
@@ -405,7 +405,7 @@ final class CertificationSources implements CertificationGrantSources
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  list<int>  $certificationKeys  The certifications' row keys.
-     * @return array<int, array<int, NeededStanding>>
+     * @return array<int, array<int, RequiredStatus>>
      */
     #[\Override]
     public function getNeededStandings(array $personKeys, array $certificationKeys): array
@@ -442,20 +442,20 @@ final class CertificationSources implements CertificationGrantSources
      * @param  string  $start  The first day of its last grant's period, `Y-m-d`.
      * @param  string  $today  The organization's today, `Y-m-d`.
      */
-    private function neededStanding(CertificationHolding $holding, string $start, string $today): NeededStanding
+    private function neededStanding(CertificationHolding $holding, string $start, string $today): RequiredStatus
     {
         if ($holding->certification->retired_at !== null) {
-            return new NeededStanding(false, null, null, null);
+            return new RequiredStatus(false, null, null, null);
         }
         $revoked = $holding->revoked_at !== null;
         $standing = $this->standings->standing($holding->certification, $start, $revoked, $today);
         $after = $standing->validUntil === null ? null : self::dayAfter($standing->validUntil);
 
         return match ($standing->state) {
-            CertificationState::Current => new NeededStanding(true, null, null, $standing->state),
-            CertificationState::DueForRenewal => new NeededStanding(true, null, $after, $standing->state),
-            CertificationState::Revoked => new NeededStanding(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, $standing->state),
-            CertificationState::Expired, CertificationState::Lapsed => new NeededStanding(false, $after, null, $standing->state),
+            CertificationState::Current => new RequiredStatus(true, null, null, $standing->state),
+            CertificationState::DueForRenewal => new RequiredStatus(true, null, $after, $standing->state),
+            CertificationState::Revoked => new RequiredStatus(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, $standing->state),
+            CertificationState::Expired, CertificationState::Lapsed => new RequiredStatus(false, $after, null, $standing->state),
         };
     }
 
@@ -513,7 +513,7 @@ final class CertificationSources implements CertificationGrantSources
      * gone, which is logged. Two statements at most, read only where a certification needs them.
      *
      * @param  list<Certification>  $certifications  The certifications.
-     * @return array<int, ?list<HoldingLimit>> By the certification's row key.
+     * @return array<int, ?list<GrantLimit>> By the certification's row key.
      */
     private function limitsOf(array $certifications): array
     {
@@ -522,7 +522,7 @@ final class CertificationSources implements CertificationGrantSources
         $byCourse = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Course));
         $courses = [];
         foreach ($byCourse === [] ? [] : $this->read(static fn (): array => Course::query()->whereIn('instructor_certification_id', array_map(static fn (Certification $certification): int => $certification->id, $byCourse))->whereNull('retired_at')->orderBy('id')->get(['id', 'public_id', 'instructor_certification_id'])->all()) ?? [] as $course) {
-            $courses[(int) $course->instructor_certification_id][] = new HoldingLimit(HoldingLimitType::Course, $course->public_id);
+            $courses[(int) $course->instructor_certification_id][] = new GrantLimit(HoldingLimitType::Course, $course->public_id);
         }
         $limits = [];
         foreach ($certifications as $certification) {
@@ -530,7 +530,7 @@ final class CertificationSources implements CertificationGrantSources
             $area = $certification->area_id === null ? null : ($areas[$certification->area_id] ?? null);
             $limits[$certification->id] = match (true) {
                 $within === null => null,
-                $within === PermissionsWithin::Area && $area !== null => [new HoldingLimit(HoldingLimitType::Area, $area->public_id)],
+                $within === PermissionsWithin::Area && $area !== null => [new GrantLimit(HoldingLimitType::Area, $area->public_id)],
                 $within === PermissionsWithin::Course && isset($courses[$certification->id]) => $courses[$certification->id],
                 default => $this->gone($certification),
             };
@@ -593,7 +593,7 @@ final class CertificationSources implements CertificationGrantSources
      * gives nothing.
      *
      * @param  Certification  $certification  The certification.
-     * @return list<HoldingLimit> None.
+     * @return list<GrantLimit> None.
      */
     private function gone(Certification $certification): array
     {

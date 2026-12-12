@@ -95,7 +95,7 @@ final class SecondFactorsTest extends PortalTestCase
         config(['app.debug' => true]);
         $log = $this->memoryLog();
         $this->signInAsMember();
-        $this->api->answer('POST', $this->path('authenticators'), 400, A::refusal('malformed', 'That code did not work.', ['code' => 'Type the code your app shows now.']));
+        $this->api->answer('POST', $this->path('authenticators'), 400, A::refusal('invalidArgument', 'That code did not work.', ['code' => 'Type the code your app shows now.']));
 
         $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
 

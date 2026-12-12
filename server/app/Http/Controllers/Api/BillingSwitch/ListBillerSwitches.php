@@ -31,7 +31,7 @@ final readonly class ListBillerSwitches
      * One page of it.
      *
      * @param  ListBillerSwitchesRequest  $request  The filters, the order and the page.
-     * @return Page<BillerSwitch>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BillerSwitch>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListBillerSwitchesRequest $request): Page|Refusal
     {

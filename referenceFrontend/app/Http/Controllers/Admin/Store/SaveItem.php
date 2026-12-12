@@ -16,9 +16,9 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +37,7 @@ use Illuminate\Http\Request;
  * line that the other changes were saved and what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of "+ Add price" or a row's Remove sent with script off
  * saves nothing and draws the page again with one row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class SaveItem
 {
     /** The form's name on its page. */

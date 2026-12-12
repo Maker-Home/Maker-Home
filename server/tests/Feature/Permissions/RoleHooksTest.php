@@ -138,7 +138,7 @@ final class RoleHooksTest extends PermissionsTestCase
             $refused = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $this->role(), $endsAt, ActedBy::system()));
 
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame('malformed', $refused->code->value);
+            $this->assertSame('invalidArgument', $refused->code->value);
         }
         $this->assertSame([], array_filter($this->announced(HookName::RoleGranted), static fn (array $about): bool => $about['personId'] === $person->public_id));
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $person->id)->count());

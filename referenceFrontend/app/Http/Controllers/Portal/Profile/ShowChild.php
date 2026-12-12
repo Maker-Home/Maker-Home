@@ -14,8 +14,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
@@ -74,7 +74,7 @@ final readonly class ShowChild
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
+     * @param  PortalResponses  $answers  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
      * @param  UrlGenerator  $urls  The page that signs for the child, a refresher course's page, and the guardian's own profile.
@@ -84,7 +84,7 @@ final readonly class ShowChild
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,

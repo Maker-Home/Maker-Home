@@ -46,7 +46,7 @@ final class KitComboboxTest extends TestCase
 
         $this->session(['_old_input' => ['payerPersonId' => 'personOther', 'search' => 'Sample Other']]);
         $this->app['request']->setLaravelSession($this->app['session.store']);
-        $faults = new FormFaults('invoice', new ShownRefusal('malformed', 'Check the form.', ['payerPersonId' => 'This person cannot be billed.']));
+        $faults = new FormFaults('invoice', new ShownRefusal('invalidArgument', 'Check the form.', ['payerPersonId' => 'This person cannot be billed.']));
         $redrawn = (string) $this->blade('<x-combobox source="/admin/picks/people" value="payerPersonId" :chosen="$chosen" label="Payer" form="invoice" field="payerPersonId" :faults="$faults" />', ['chosen' => $chosen, 'faults' => $faults]);
         $this->assertStringContainsString('value="Sample Other"', $redrawn);
         $this->assertStringContainsString('<input type="hidden" name="payerPersonId" value="personOther" data-mh-combobox-value', $redrawn);

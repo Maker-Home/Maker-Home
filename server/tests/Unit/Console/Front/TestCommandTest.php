@@ -10,7 +10,7 @@ use App\Console\Front\ProcessOutput;
 use App\Console\Front\TestCommand;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 
@@ -21,7 +21,7 @@ final class TestCommandTest extends TestCase
     public function test_unit_and_integration_name_the_unit_and_feature_suites_without_coverage(): void
     {
         $processes = new RecordingProcessRunner;
-        $test = $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug']));
+        $test = $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug']));
 
         $this->assertSame(0, $test->run(['phpunit', 'unit']));
         $this->assertSame(0, $test->run(['phpunit', 'integration', '--filter', 'KeyringTest']));
@@ -37,7 +37,7 @@ final class TestCommandTest extends TestCase
     public function test_the_whole_run_asks_for_coverage_with_the_option_where_a_driver_is_there(): void
     {
         $processes = new RecordingProcessRunner;
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug']))->run(['phpunit', '--coverage']);
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug']))->run(['phpunit', '--coverage']);
 
         $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage'], $processes->commandLines());
         $this->assertSame(['XDEBUG_MODE' => 'coverage'], $processes->runs()[0]['environment']);
@@ -47,7 +47,7 @@ final class TestCommandTest extends TestCase
     {
         $processes = new RecordingProcessRunner;
         $terminal = new MemoryTerminal;
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['phpunit', '--coverage']);
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['phpunit', '--coverage']);
 
         $this->assertSame(['php vendor/bin/phpunit'], $processes->commandLines());
         $this->assertStringContainsString('no coverage driver', $terminal->output());
@@ -59,7 +59,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner([2]);
 
-        $this->assertSame(2, $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['phpunit', 'integration']));
+        $this->assertSame(2, $this->command($processes, new FixedHostDetails(['pdo_pgsql']))->run(['phpunit', 'integration']));
         $this->assertCount(1, $processes->runs());
     }
 
@@ -69,7 +69,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']))->run(['phpunit', 'integration']);
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']))->run(['phpunit', 'integration']);
 
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
         $this->assertSame(['php vendor/bin/phpunit --list-test-files --testsuite Feature', 'php vendor/bin/phpunit --testsuite Feature'], array_slice($processes->commandLines(), 1));
@@ -81,7 +81,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit', '--coverage']);
+        $this->command($processes, new FixedHostDetails([], '1000:1000'))->run(['phpunit', '--coverage']);
 
         $this->assertSame(
             'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
@@ -95,7 +95,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'integration']);
+        $this->command($processes, new FixedHostDetails([], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'integration']);
 
         $this->assertSame([
             'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /opt/makerhome/server mh-server php vendor/bin/phpunit --testsuite Feature',
@@ -108,7 +108,7 @@ final class TestCommandTest extends TestCase
     {
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql'], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'unit']);
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql'], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'unit']);
 
         $this->assertSame([], $processes->runs()[0]['environment']);
     }
@@ -121,7 +121,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/composer.lock');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+        $this->command($processes, new FixedHostDetails([], '1000:1000'))->run(['phpunit', 'unit']);
 
         $this->assertContains('docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend composer install --no-interaction', $processes->commandLines());
     }
@@ -135,10 +135,10 @@ final class TestCommandTest extends TestCase
         $install = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend composer install --no-interaction';
 
         $first = new RecordingProcessRunner;
-        $this->command($first, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+        $this->command($first, new FixedHostDetails([], '1000:1000'))->run(['phpunit', 'unit']);
         clearstatcache();
         $second = new RecordingProcessRunner;
-        $this->command($second, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+        $this->command($second, new FixedHostDetails([], '1000:1000'))->run(['phpunit', 'unit']);
 
         $this->assertContains($install, $first->commandLines());
         $this->assertNotContains($install, $second->commandLines());
@@ -147,7 +147,7 @@ final class TestCommandTest extends TestCase
     public function test_sandbox_runs_only_the_sandbox_group(): void
     {
         $processes = new RecordingProcessRunner;
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['sandbox']);
+        $this->command($processes, new FixedHostDetails(['pdo_pgsql']))->run(['sandbox']);
 
         $this->assertSame(['php vendor/bin/phpunit --group sandbox'], $processes->commandLines());
     }
@@ -156,7 +156,7 @@ final class TestCommandTest extends TestCase
     {
         $processes = new RecordingProcessRunner;
         $terminal = new MemoryTerminal;
-        $command = $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal);
+        $command = $this->command($processes, new FixedHostDetails(['pdo_pgsql']), $terminal);
 
         $command->run(['stage']);
         $command->run([]);
@@ -176,7 +176,7 @@ final class TestCommandTest extends TestCase
         ], ["PHPUnit 13.4.6 by Sebastian Bergmann and contributors.\n\nOK (2 tests, 9 assertions)\n"]);
         $terminal = new MemoryTerminal;
 
-        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal)->run(['rules']);
+        $exit = $this->command($processes, new FixedHostDetails(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal)->run(['rules']);
 
         $this->assertSame(0, $exit);
         $choose = '--group rules --exclude-group sandbox --exclude-group stage';
@@ -202,7 +202,7 @@ final class TestCommandTest extends TestCase
         ], ["1) Tests\\Feature\\Permissions\\RefusalRuleTest::test_refusals\nFAILURES!\n", "1) Tests\\Feature\\Api\\EveryListTest::test_every_list\nFAILURES!\n", "OK (1 test, 1 assertion)\n"]);
         $terminal = new MemoryTerminal;
 
-        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['rules']);
+        $exit = $this->command($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['rules']);
 
         $this->assertSame(1, $exit);
         $this->assertCount(4, $processes->runs());
@@ -225,7 +225,7 @@ final class TestCommandTest extends TestCase
         ]);
         $terminal = new MemoryTerminal;
 
-        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql'], environment: ['MH_ENVIRONMENT' => 'local'], processors: 8), $terminal)->run(['rules']);
+        $exit = $this->command($processes, new FixedHostDetails(['pdo_pgsql'], environment: ['MH_ENVIRONMENT' => 'local'], processors: 8), $terminal)->run(['rules']);
 
         $this->assertSame(1, $exit);
         $choose = '--group rules --exclude-group sandbox --exclude-group stage';
@@ -319,7 +319,7 @@ final class TestCommandTest extends TestCase
             $this->fileListing('/opt/makerhome/server/tests/Unit/PublicIdTest.php', '/opt/makerhome/server/plugins/examplePlugin/tests/ExampleTest.php'),
         ], ["OK (2 tests, 2 assertions)\n", "OK (1 test, 1 assertion)\n"]);
         $terminal = new MemoryTerminal;
-        $test = $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator', processors: 4), $terminal);
+        $test = $this->command($processes, new FixedHostDetails([], '1000:1000', false, [], 'server-host', 'operator', processors: 4), $terminal);
 
         $this->assertSame(0, $test->run(['phpunit', 'server', 'unit']));
         $this->assertSame(0, $test->run(['phpunit', 'server', 'integration', '--runs', '1']));
@@ -347,7 +347,7 @@ final class TestCommandTest extends TestCase
         ], ["OK (1 test, 4 assertions)\n", $failure]);
         $terminal = new MemoryTerminal;
 
-        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql'], processors: 4), $terminal)->run(['phpunit', 'server', 'integration', '--group', 'slow']);
+        $exit = $this->command($processes, new FixedHostDetails(['pdo_pgsql'], processors: 4), $terminal)->run(['phpunit', 'server', 'integration', '--group', 'slow']);
 
         $this->assertSame(1, $exit);
         $lines = $processes->commandLines();
@@ -435,7 +435,7 @@ final class TestCommandTest extends TestCase
     {
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(1, $this->command(new RecordingProcessRunner, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['e2e']));
+        $this->assertSame(1, $this->command(new RecordingProcessRunner, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['e2e']));
         $this->assertStringContainsString('has no browser stage', $terminal->errors());
     }
 
@@ -444,7 +444,7 @@ final class TestCommandTest extends TestCase
         $this->goPrograms('referenceReader', 'referenceWallDisplay');
         $stage = $this->stage();
         $processes = new RecordingProcessRunner;
-        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
+        $host = new FixedHostDetails(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
         $test = new TestCommand(new Workplace($host, $processes, $this->checkout), $host, (new MemoryTerminal)->terminal, $stage);
 
         $this->assertSame(0, $test->run(['all']));
@@ -465,7 +465,7 @@ final class TestCommandTest extends TestCase
         $stage = $this->stage();
         $processes = new RecordingProcessRunner([0, 0, 1]);
         $terminal = new MemoryTerminal;
-        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
+        $host = new FixedHostDetails(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]);
         $test = new TestCommand(new Workplace($host, $processes, $this->checkout), $host, $terminal->terminal, $stage);
 
         $this->assertSame(1, $test->run(['all']));
@@ -507,7 +507,7 @@ final class TestCommandTest extends TestCase
         $this->goPrograms('referenceReader', 'referenceWallDisplay');
         $processes = new RecordingProcessRunner;
         $terminal = new MemoryTerminal;
-        $host = new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->checkout.'/server']);
+        $host = new FixedHostDetails(['pdo_pgsql'], environment: ['PATH' => $this->checkout.'/server']);
 
         $this->assertSame(1, $this->command($processes, $host, $terminal)->run(['go']));
         $this->assertSame([], $processes->runs());
@@ -529,14 +529,14 @@ final class TestCommandTest extends TestCase
     {
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(0, $this->command(new RecordingProcessRunner, new FixedHostFacts(['pdo_pgsql']), $terminal)->run([]));
+        $this->assertSame(0, $this->command(new RecordingProcessRunner, new FixedHostDetails(['pdo_pgsql']), $terminal)->run([]));
         $this->assertStringContainsString('mh test go', $terminal->output());
         $this->assertArrayHasKey('test go', Menu::FRONT_COMMANDS);
     }
 
     public function test_a_word_that_is_not_a_test_command_is_an_error(): void
     {
-        $this->assertSame(1, $this->command(new RecordingProcessRunner, new FixedHostFacts(['pdo_pgsql']))->run(['everything']));
+        $this->assertSame(1, $this->command(new RecordingProcessRunner, new FixedHostDetails(['pdo_pgsql']))->run(['everything']));
     }
 
     /**
@@ -563,7 +563,7 @@ final class TestCommandTest extends TestCase
         }
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
 
-        return $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal);
+        return $this->command($processes, new FixedHostDetails(['pdo_pgsql', 'xdebug', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal);
     }
 
     /**
@@ -591,7 +591,7 @@ final class TestCommandTest extends TestCase
      */
     private function frontendOnly(RecordingProcessRunner $processes, ?MemoryTerminal $terminal = null): TestCommand
     {
-        return $this->command($processes, new FixedHostFacts(Workplace::FRONTEND_EXTENSIONS, environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal);
+        return $this->command($processes, new FixedHostDetails(Workplace::FRONTEND_EXTENSIONS, environment: ['MH_ENVIRONMENT' => 'local'], processors: 2), $terminal);
     }
 
     /**
@@ -630,7 +630,7 @@ final class TestCommandTest extends TestCase
      */
     private function goCommand(RecordingProcessRunner $processes, ?MemoryTerminal $terminal = null): TestCommand
     {
-        return $this->command($processes, new FixedHostFacts(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]), $terminal);
+        return $this->command($processes, new FixedHostDetails(['pdo_pgsql'], environment: ['PATH' => $this->goOnPath()]), $terminal);
     }
 
     /**
@@ -685,10 +685,10 @@ final class TestCommandTest extends TestCase
      * The command over a pretend host.
      *
      * @param  RecordingProcessRunner  $processes  The pretend runner.
-     * @param  FixedHostFacts  $host  The pretend host.
+     * @param  FixedHostDetails  $host  The pretend host.
      * @param  ?MemoryTerminal  $terminal  Where it writes.
      */
-    private function command(RecordingProcessRunner $processes, FixedHostFacts $host, ?MemoryTerminal $terminal = null): TestCommand
+    private function command(RecordingProcessRunner $processes, FixedHostDetails $host, ?MemoryTerminal $terminal = null): TestCommand
     {
         return new TestCommand(new Workplace($host, $processes, $this->checkout), $host, ($terminal ?? new MemoryTerminal)->terminal, null);
     }

@@ -9,7 +9,7 @@ use App\Http\Controllers\Public\Lists\JoinCard;
 use App\Http\Controllers\Public\Lists\RequestListSubscription;
 use App\Http\Controllers\Public\Lists\ShowListJoin;
 use App\Http\Controllers\Public\ShowHome;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -173,7 +173,7 @@ final class ListJoinTest extends TestCase
         $this->api->answer('POST', self::signUps('classes'), 202, ['mailingListId' => A::id('classes')]);
 
         $this->call('POST', '/lists/join', ['idempotencyKey' => str_repeat('a', 32), 'from' => JoinCard::FROM_PAGE, 'list' => A::id('classes'), 'address' => self::ADDRESS], [], [], InPlace::pressed(JoinCard::PART, url('/lists/join')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, route('lists.join'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, route('lists.join'));
         $html = (string) $this->get('/lists/join', InPlace::read(JoinCard::PART))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('POST', self::signUps('classes')));
@@ -187,7 +187,7 @@ final class ListJoinTest extends TestCase
     public static function refusals(): array
     {
         return [
-            'a malformed address' => [400, 'malformed', 'Enter a valid email address.', ['address' => 'Enter a valid email address.']],
+            'a malformed address' => [400, 'invalidArgument', 'Enter a valid email address.', ['address' => 'Enter a valid email address.']],
             'a list not open' => [404, 'notFound', 'That mailing list was not found.', []],
             'too many asks' => [429, 'overLimit', 'Too many requests for this address. Try again in an hour.', []],
         ];

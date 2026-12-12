@@ -74,7 +74,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
             'a general key and a client' => ['permissions' => ['system.job.view', 'system.scheduledJob.view'], 'clientId' => $client],
         ] as $what => $body) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', ...$body], $admin['headers'])
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['clientId']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['clientId']]]);
             $this->assertSame($before, DB::table('integration_keys')->count(), "Nothing is made for {$what}.");
         }
         $this->assertSame([], $this->announced(HookName::IntegrationKeyCreated));
@@ -87,7 +87,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
         foreach ([['system.signIn.pass'], ['system.signIn.pass', 'system.job.view', 'system.scheduledJob.view'], ['system.callerAddress.state', 'system.signIn.pass', 'system.job.view', 'system.scheduledJob.view']] as $permissions) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', 'permissions' => $permissions, 'clientId' => $client], $admin['headers'])
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         }
     }
 

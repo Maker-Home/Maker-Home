@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Reimbursements;
 
 use App\Http\Requests\Reimbursements\ListReimbursementRequestsRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequestList;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
 use App\Services\Reimbursements\ReimbursementRequestReader;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Support\Refusal;
 
 /**
@@ -20,18 +20,18 @@ final readonly class ListReimbursementRequests
 {
     /**
      * @param  ReimbursementRequestReader  $reader  The requests.
-     * @param  ReimbursementRequestAnswers  $answers  The answer for each.
+     * @param  ReimbursementRequestResources  $answers  The answer for each.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
     ) {}
 
     /**
      * One page of the requests.
      *
      * @param  ListReimbursementRequestsRequest  $request  The filters and the page.
-     * @return ReimbursementRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ReimbursementRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListReimbursementRequestsRequest $request): ReimbursementRequestList|Refusal
     {

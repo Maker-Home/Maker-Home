@@ -23,7 +23,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -87,7 +87,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $as = [];
         foreach (['top' => $top->id, 'middle' => $middle->id, 'inside' => $inside->id, 'beside' => $beside->id] as $where => $areaId) {
             [$granter, $as[$where]] = $this->signedIn(self::GRANTING);
-            $this->giveWithin($granter, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $areaId));
+            $this->giveWithin($granter, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $areaId));
         }
 
         $this->grant($as['inside'], $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -102,9 +102,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $course = $this->courseTaughtBy($instructors);
         $another = $this->courseTaughtBy(null);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $another->public_id));
+        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $another->public_id));
         [$there, $asThere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $course->public_id));
         [, $asNoRole] = $this->signedIn(self::GRANTING);
 
         $this->grant($asNoRole, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');

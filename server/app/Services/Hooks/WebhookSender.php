@@ -154,7 +154,7 @@ final readonly class WebhookSender
     {
         $piece = Hardware::query()->whereKey($hardwareKey)->first();
 
-        return $piece !== null && ($this->hardware->factsOf([$piece])[$piece->id] ?? null)?->state === HardwareState::Online;
+        return $piece !== null && ($this->hardware->getDetails([$piece])[$piece->id] ?? null)?->state === HardwareState::Online;
     }
 
     /**

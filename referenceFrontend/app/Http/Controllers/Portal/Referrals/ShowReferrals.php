@@ -12,8 +12,8 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\PortalRefusals;
@@ -58,7 +58,7 @@ final readonly class ShowReferrals
      * @param  PortalPerson  $person  Who is signed in, and their own record.
      * @param  CurrentPerson  $caller  What the read of who is calling says they may do on their own record.
      * @param  OrganizationTime  $organization  Whether the organization offers referrals.
-     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
@@ -68,7 +68,7 @@ final readonly class ShowReferrals
         private PortalPerson $person,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private Session $session,
         private Factory $views,

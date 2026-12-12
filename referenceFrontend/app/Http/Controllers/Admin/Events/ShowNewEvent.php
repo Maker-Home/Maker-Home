@@ -10,7 +10,7 @@ use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
@@ -59,7 +59,7 @@ final readonly class ShowNewEvent
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventChoices  $choices  The areas, categories and courses to choose from.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
@@ -72,7 +72,7 @@ final readonly class ShowNewEvent
     public function __construct(
         private ApiPool $pool,
         private EventChoices $choices,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private IdempotencyKeys $keys,
         private RefusalsForPeople $refusals,
         private Factory $views,

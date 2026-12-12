@@ -9,7 +9,7 @@ use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\TeachingOffers\TeachingOfferAnswers;
+use App\Services\TeachingOffers\TeachingOfferResources;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -22,13 +22,13 @@ final readonly class WithdrawTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Withdraws it.
-     * @param  TeachingOfferAnswers  $answers  The answer.
+     * @param  TeachingOfferResources  $answers  The answer.
      * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's offer as one that does not exist.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferAnswers $answers,
+        private TeachingOfferResources $answers,
         private PersonRepository $people,
         private RecordPermissions $records,
     ) {}

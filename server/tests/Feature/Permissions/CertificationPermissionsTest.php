@@ -15,18 +15,18 @@ use App\Models\People\Person;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\PermissionFunction;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\CertificationGiven;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
@@ -54,8 +54,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertTrue($this->answers()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView), 'Everywhere is every record.');
         $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives only what it carries.');
         $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($other), Permission::MembersPersonListView), 'A certification that carries nothing gives nothing.');
-        $this->assertFalse($this->app->make(RoleHoldings::class)->of($other->id)->holdsAnySource());
-        $this->assertTrue($this->app->make(RoleHoldings::class)->of($holder->id)->holdsAnySource());
+        $this->assertFalse($this->app->make(RoleGrantReader::class)->of($other->id)->holdsAnySource());
+        $this->assertTrue($this->app->make(RoleGrantReader::class)->of($holder->id)->holdsAnySource());
     }
 
     public function test_a_certification_within_its_area_reaches_that_area_and_those_inside_it_and_not_a_sibling(): void
@@ -126,7 +126,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
         foreach (['lapsed' => $lapses, 'revoked' => $revoked, 'deleted' => $deleted] as $what => $person) {
             $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($person), Permission::MembersPersonListView), "A {$what} certification gives nothing.");
-            $this->assertFalse($this->app->make(RoleHoldings::class)->of($person->id)->holdsAnySource(), "A {$what} certification is no source.");
+            $this->assertFalse($this->app->make(RoleGrantReader::class)->of($person->id)->holdsAnySource(), "A {$what} certification is no source.");
         }
     }
 
@@ -155,7 +155,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
             $this->assertSame([], $sources->listGrants($certification->refresh()), "With {$what}, it gives nothing.");
         }
         $this->assertCount(3, array_filter($log->entries(), static fn (array $entry): bool => str_contains($entry['message'], 'whose record is gone')), 'Each is logged.');
-        $this->assertSame([], $this->app->make(RoleHoldings::class)->of($holder->id)->limited, 'The holder is given nothing under any of them.');
+        $this->assertSame([], $this->app->make(RoleGrantReader::class)->of($holder->id)->limited, 'The holder is given nothing under any of them.');
     }
 
     public function test_a_permission_the_catalogue_no_longer_holds_and_the_global_admin_permission_give_nothing(): void
@@ -175,8 +175,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertCount(2, $log->messages('warning'), 'Both are logged.');
         $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'What else it carries still gives.');
         $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives nobody every permission.');
-        $this->assertNotContains($holder->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
-        $this->assertNotContains($holder->id, array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $this->app->make(RoleHoldings::class)->holders(Permission::SystemGlobalAdmin)));
+        $this->assertNotContains($holder->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
+        $this->assertNotContains($holder->id, array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->app->make(RoleGrantReader::class)->holders(Permission::SystemGlobalAdmin)));
     }
 
     public function test_holders_list_each_holder_with_the_certifications_that_give_it_everywhere_or_under_their_limits(): void
@@ -191,7 +191,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->grantTo($limited, $within);
 
         $holders = [];
-        foreach ($this->app->make(RoleHoldings::class)->holders(Permission::AccessAreaView) as $holding) {
+        foreach ($this->app->make(RoleGrantReader::class)->holders(Permission::AccessAreaView) as $holding) {
             $holders[$holding->person->id] = $holding;
         }
 
@@ -199,7 +199,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertSame([], $holders[$whole->id]->limitedTo, 'Held everywhere.');
         $this->assertSame([], $holders[$whole->id]->roles);
         $this->assertSame([$within->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$limited->id]->certifications));
-        $this->assertEquals([new HoldingLimit(HoldingLimitType::Area, $area->public_id)], $holders[$limited->id]->limitedTo);
+        $this->assertEquals([new GrantLimit(HoldingLimitType::Area, $area->public_id)], $holders[$limited->id]->limitedTo);
         $this->assertCount(1, $holders[$byRole->id]->roles, 'A role\'s holder is listed beside them.');
         $this->assertSame([], $holders[$byRole->id]->certifications);
         $keys = array_keys($holders);
@@ -219,12 +219,12 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $first = $stamp();
         $this->assertNotNull($first, 'The holding that gave it is stamped.');
         $this->travelTo($start->addMinutes(30));
-        $this->app->forgetInstance(HoldingUses::class);
+        $this->app->forgetInstance(GrantUses::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $this->assertSame($first, $stamp(), 'Within the hour the stamp stands.');
         $this->travelTo($start->addMinutes(61));
-        $this->app->forgetInstance(HoldingUses::class);
+        $this->app->forgetInstance(GrantUses::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $this->assertNotSame($first, $stamp(), 'After the hour it is stamped again.');
@@ -236,8 +236,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         [$byRole] = $this->signedIn($permissions);
         [$certified] = $this->signedIn();
         $this->grantTo($certified, $this->carrying($permissions));
-        $role = $this->app->make(RoleHoldings::class)->of($byRole->id)->roles[0];
-        $held = $this->app->make(RoleHoldings::class)->of($certified->id);
+        $role = $this->app->make(RoleGrantReader::class)->of($byRole->id)->roles[0];
+        $held = $this->app->make(RoleGrantReader::class)->of($certified->id);
 
         $this->assertSame([], $held->roles);
         $this->assertSame([], $held->rolesHeldWhole());
@@ -247,7 +247,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($certified), Permission::SystemTaskMineView), 'Not a worker of a task list given to a role.');
         $this->assertTrue($this->answers()->checkOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
         $this->assertRefusedWith('permissionMissing', $this->answers()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
-        $this->assertNotContains($certified->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertNotContains($certified->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
     }
 
     public function test_reading_what_a_person_holds_costs_a_fixed_number_of_statements_whatever_the_number_of_certifications(): void
@@ -265,7 +265,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
             $this->grantTo($many, $teachers);
         }
         $this->grantTo($few, $teachers);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
 
         $count = function (int $personKey) use ($holdings): int {
             $statements = 0;
@@ -312,6 +312,6 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
      */
     private function sources(?MemoryLogger $log = null): CertificationSources
     {
-        return new CertificationSources($this->app->make(CertificationStandings::class), $this->app->make(MembershipDays::class), $this->app->make(ConnectionResolverInterface::class), $log ?? new MemoryLogger);
+        return new CertificationSources($this->app->make(CertificationStatuses::class), $this->app->make(MembershipDays::class), $this->app->make(ConnectionResolverInterface::class), $log ?? new MemoryLogger);
     }
 }

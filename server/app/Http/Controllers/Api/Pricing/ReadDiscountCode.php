@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Pricing;
 
 use App\Http\Resources\Pricing\DiscountCodeWithClaims;
 use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
-use App\Services\Pricing\DiscountCodeAnswers;
+use App\Services\Pricing\DiscountCodeResources;
 
 /**
  * Read a discount code (docs/design.md PAY-17): what it takes off, its limits, how many times it is used,
@@ -17,9 +17,9 @@ use App\Services\Pricing\DiscountCodeAnswers;
 final readonly class ReadDiscountCode
 {
     /**
-     * @param  DiscountCodeAnswers  $answers  The code as its read answers it.
+     * @param  DiscountCodeResources  $answers  The code as its read answers it.
      */
-    public function __construct(private DiscountCodeAnswers $answers) {}
+    public function __construct(private DiscountCodeResources $answers) {}
 
     /**
      * The code.

@@ -183,7 +183,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
 
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['name' => 'Someone Else'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 040 0000'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['legalName' => 'Someone Legal'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -215,7 +215,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $path = '/api/v1/people/'.$person->public_id;
 
         foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
-            $this->callOperation('PATCH', $path, [$field => $value], $this->withTagOf($path, $own))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('PATCH', $path, [$field => $value], $this->withTagOf($path, $own))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
 

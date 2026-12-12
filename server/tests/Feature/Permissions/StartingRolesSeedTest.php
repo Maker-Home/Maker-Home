@@ -12,7 +12,7 @@ use App\Models\Permissions\RolePermission;
 use App\Models\Tasks\TaskListRole;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\StartingRoleSeeder;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
@@ -30,7 +30,7 @@ final class StartingRolesSeedTest extends PermissionsTestCase
 {
     public function test_install_made_every_starting_role_as_it_is_defined(): void
     {
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         foreach (StartingRoles::all() as $definition) {
             $role = $this->stored(Role::class)->where('name', $definition->name)->orderBy('id')->first();
             $this->assertInstanceOf(Role::class, $role, $definition->name);

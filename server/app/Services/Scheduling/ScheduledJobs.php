@@ -46,7 +46,7 @@ final readonly class ScheduledJobs
      * @param  array<array-key, mixed>  $parameters  Its arguments, by parameter name.
      * @param  ActedBy  $scheduledBy  Who schedules it: a person, an integration key, or the system for itself.
      * @return ScheduledJob|Refusal A refusal with code `notSchedulable` for a job or arguments the job does
-     *                              not declare, or `malformed` for a time given or missing against the
+     *                              not declare, or `invalidArgument` for a time given or missing against the
      *                              schedule.
      *
      * @throws \LogicException When a key schedules it before the column that keeps the key is there: the
@@ -60,7 +60,7 @@ final readonly class ScheduledJobs
         }
         if (($schedule === Schedule::Once) !== ($runAt !== null)) {
             return new Refusal(
-                RefusalCode::Malformed,
+                RefusalCode::InvalidArgument,
                 'A job that runs once needs its time, and only such a job has one.',
                 'runAt is given where schedule is once, and only there.',
                 ['runAt' => $schedule === Schedule::Once ? 'A job that runs once needs its time.' : 'Only a job that runs once has a time.'],

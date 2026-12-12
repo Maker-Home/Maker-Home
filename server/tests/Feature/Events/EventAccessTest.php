@@ -26,18 +26,18 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessSettings;
 use App\Support\Audit\Actor;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -407,12 +407,12 @@ final class EventAccessTest extends EventsTestCase
         $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = $this->at(10);
-        $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $run = [$this->fresh($class), ...$this->stored(Event::class)->where('first_of_run_event_id', $class->id)->orderBy('id')->get()->all()];
         $this->assertSame([2, 2, 2], array_map(fn (Event $one): int => (int) $this->fresh($one)->guest_limit, $run));
-        $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null));
+        $required = $this->app->make(Certifications::class)->create(new CertificationDetails('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null));
         $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
         $path = '/api/v1/events/'.$run[0]->public_id;
         $windows = fn (): array => array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run);
@@ -538,7 +538,7 @@ final class EventAccessTest extends EventsTestCase
         $whole = self::body([$door], [], 900, 900, true);
 
         $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]], $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['access.unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['access.unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
         $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 600], ['areaId' => $door, 'unlockSeconds' => 900]]], $as)->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.1.areaId' => 'Each door is named once.']);
         $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 59]]], $as)->assertStatus(400)
@@ -559,7 +559,7 @@ final class EventAccessTest extends EventsTestCase
         $tooLong = self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS + 1]);
 
         $this->sendAccess('/api/v1/events/'.$event->public_id, $tooLong, $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
         $this->assertSame([], $this->unlocksOf($event));
         $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600, 'access' => $tooLong], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
@@ -645,7 +645,7 @@ final class EventAccessTest extends EventsTestCase
         ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $instructor = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->where('public_id', $courseId)->firstOrFail(), $instructor));
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'importRun:test');
         $meeting = new MeetingInput(null, $this->at(5), null);
         $bring = fn (bool $published): Event|Refusal => $this->app->make(ActorContext::class)->actingAs($import, static fn (): Event|Refusal => $book->bring(
@@ -709,7 +709,7 @@ final class EventAccessTest extends EventsTestCase
      */
     private function seeOnly(Person $person, string $areaId): void
     {
-        $this->grantPermissions($person, [Permission::AccessAreaView, Permission::AccessToolView], new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($person, [Permission::AccessAreaView, Permission::AccessToolView], new GrantLimit(HoldingLimitType::Area, $areaId));
     }
 
     /**

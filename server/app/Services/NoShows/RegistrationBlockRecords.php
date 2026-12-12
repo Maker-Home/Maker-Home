@@ -68,7 +68,7 @@ final readonly class RegistrationBlockRecords
      * @param  \DateTimeImmutable  $at  The moment the statuses are read at.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who is asking.
-     * @return Page<RegistrationBlock>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RegistrationBlock>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $statuses, ?string $personId, \DateTimeImmutable $at, PageRequest $page, Caller $caller): Page|Refusal
     {

@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +45,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     {
         parent::setUp();
         // The keys' service holds the announcer this test bound, and the hardware's holds the keys'.
-        foreach ([HardwareService::class, HardwareAnswers::class] as $holdsKeys) {
+        foreach ([HardwareService::class, HardwareResources::class] as $holdsKeys) {
             $this->app->forgetInstance($holdsKeys);
         }
         BuildingNetwork::allowLoopback($this->address);

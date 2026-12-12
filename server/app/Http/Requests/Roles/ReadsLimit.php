@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Validation\Rule;
 
 /**
@@ -40,13 +40,13 @@ trait ReadsLimit
     /**
      * The limit sent; null when none was, or when null was sent.
      */
-    public function limit(): ?HoldingLimit
+    public function limit(): ?GrantLimit
     {
         $limit = $this->validated('limit');
         if (! is_array($limit)) {
             return null;
         }
 
-        return new HoldingLimit(HoldingLimitType::from((string) $limit['type']), (string) $limit['recordId']);
+        return new GrantLimit(HoldingLimitType::from((string) $limit['type']), (string) $limit['recordId']);
     }
 }

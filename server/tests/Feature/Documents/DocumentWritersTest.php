@@ -11,7 +11,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
@@ -147,7 +147,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement();
         $forRole = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
         $retired = $this->documents->document();
-        $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null);
+        $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null);
 
         foreach ([$asManager, $asMember] as $headers) {
             // Neither reads every document: a document for a set they are not in, and a retired one, are kept from them.

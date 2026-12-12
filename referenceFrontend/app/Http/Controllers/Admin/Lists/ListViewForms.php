@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Lists;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
@@ -37,12 +37,12 @@ final readonly class ListViewForms
     /**
      * @param  ListRegistry  $lists  The registered lists.
      * @param  UrlGenerator  $urls  The lists' addresses.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      */
     public function __construct(
         private ListRegistry $lists,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
     ) {}
 
     /**

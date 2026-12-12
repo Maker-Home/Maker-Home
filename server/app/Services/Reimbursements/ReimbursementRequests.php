@@ -160,7 +160,7 @@ final readonly class ReimbursementRequests
      * @param  ActedBy  $by  Who approves it: a person or a key.
      * @param  ?SettingChoice  $expenseAccount  The receipt's expense account in the books (PAY-76); null for none named.
      * @return ReimbursementRequest|Refusal A refusal: `reimbursementRequestEnded` for a request that no longer
-     *                                      waits; `malformed` naming `amount` for an amount below nothing, in
+     *                                      waits; `invalidArgument` naming `amount` for an amount below nothing, in
      *                                      another currency, or of nothing as credit, or naming `reason` for an
      *                                      amount that differs from what was asked with no reason; `notFound` for
      *                                      a person merged into another while the credit was on its way.
@@ -170,17 +170,17 @@ final readonly class ReimbursementRequests
         $approved = $amount ?? $request->money();
         $way = $method ?? $request->method;
         if ($approved->currency !== $request->currency) {
-            return StandardRefusals::malformed(['amount.currency' => "The request is in {$request->currency}."]);
+            return StandardRefusals::invalidArgument(['amount.currency' => "The request is in {$request->currency}."]);
         }
         if ($approved->amount < 0) {
-            return StandardRefusals::malformed(['amount.amount' => 'Approve nothing or more.']);
+            return StandardRefusals::invalidArgument(['amount.amount' => 'Approve nothing or more.']);
         }
         if ($way === ReimbursementMethod::Credit && $approved->amount === 0) {
-            return StandardRefusals::malformed(['amount.amount' => 'Credit is more than nothing. Approve it paid out, or decline it.']);
+            return StandardRefusals::invalidArgument(['amount.amount' => 'Credit is more than nothing. Approve it paid out, or decline it.']);
         }
         $differs = $approved->amount !== $request->amount;
         if ($differs && ($reason === null || trim($reason) === '')) {
-            return StandardRefusals::malformed(['reason' => 'Say why the amount differs from what was asked.']);
+            return StandardRefusals::invalidArgument(['reason' => 'Say why the amount differs from what was asked.']);
         }
 
         try {

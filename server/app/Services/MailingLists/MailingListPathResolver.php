@@ -18,9 +18,9 @@ use App\Support\MailingLists\PersonMailingList;
 final readonly class MailingListPathResolver implements PathRecordResolver
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
+     * @param  MailingListRepository  $lists  The lists.
      */
-    public function __construct(private MailingListBook $lists) {}
+    public function __construct(private MailingListRepository $lists) {}
 
     /**
      * The list an id names.

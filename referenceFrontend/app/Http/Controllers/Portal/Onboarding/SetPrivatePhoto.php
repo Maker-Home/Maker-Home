@@ -59,7 +59,7 @@ final readonly class SetPrivatePhoto
         $request->files->remove(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Take a photo, or choose one.');
         if ($upload->fault !== null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [self::FILE_FIELD => $upload->fault]), self::FORM, $backTo, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', [self::FILE_FIELD => $upload->fault]), self::FORM, $backTo, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

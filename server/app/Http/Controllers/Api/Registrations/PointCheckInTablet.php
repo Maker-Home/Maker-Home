@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\Registrations\PointCheckInTabletRequest;
 use App\Http\Resources\Hardware\CheckInTablet;
 use App\Models\Events\Event;
-use App\Services\Hardware\CheckInTabletAnswers;
+use App\Services\Hardware\CheckInTabletResources;
 use App\Services\Hardware\HardwarePointing;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -29,12 +29,12 @@ final readonly class PointCheckInTablet
 {
     /**
      * @param  HardwarePointing  $pointing  Points it.
-     * @param  CheckInTabletAnswers  $answers  The tablet's answer.
+     * @param  CheckInTabletResources  $answers  The tablet's answer.
      * @param  ActedByCaller  $actors  Who points it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwarePointing $pointing,
-        private CheckInTabletAnswers $answers,
+        private CheckInTabletResources $answers,
         private ActedByCaller $actors,
     ) {}
 

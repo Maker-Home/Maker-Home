@@ -8,7 +8,7 @@ use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Registrations\WaitlistAnswers;
+use App\Services\Registrations\WaitlistResources;
 use App\Services\Registrations\Waitlists;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -30,13 +30,13 @@ final readonly class LeaveEventWaitlist
 {
     /**
      * @param  Waitlists  $waitlists  Leaves it.
-     * @param  WaitlistAnswers  $answers  The answer.
+     * @param  WaitlistResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the place keeps the key yet.
      */
     public function __construct(
         private Waitlists $waitlists,
-        private WaitlistAnswers $answers,
+        private WaitlistResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

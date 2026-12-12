@@ -11,7 +11,7 @@ use App\Http\Requests\Purchases\ReadPurchaseRequest;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\System\SystemSettings;
@@ -81,7 +81,7 @@ abstract class EventWalkInCodesTestCase extends AttendanceTestCase
     protected function taughtPaidEvent(): array
     {
         $start = $this->at(10);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create(new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money(2500), $this->money(4000), null, null)],
             sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels'],

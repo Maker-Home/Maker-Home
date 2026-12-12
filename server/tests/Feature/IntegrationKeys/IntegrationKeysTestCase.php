@@ -21,13 +21,13 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantLimitRecords;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Database\ConnectionInterface;
@@ -194,9 +194,9 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
     protected function limitedToAList(): string
     {
         $listId = $this->ids->next()->value;
-        $records = new HoldingLimitRecords;
+        $records = new GrantLimitRecords;
         $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
-        $this->swap(HoldingLimitRecords::class, $records);
+        $this->swap(GrantLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
 
         return $listId;
@@ -212,7 +212,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
     {
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
-        $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleHoldings::class)->gives($role), 'The starting role gives the mark.');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $listId)));
+        $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleGrantReader::class)->gives($role), 'The starting role gives the mark.');
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::MailingList, $listId)));
     }
 }

@@ -12,7 +12,7 @@ use App\Support\Api\Caller;
  * relationship `student`, kept only as long as that caller lives: one request, or one job. So the answers of
  * one request agree with each other, a grant that completes a person's course is answered with that person
  * as the caller reached them at the start of the call, and a change takes effect on the next request, as a
- * change of role does ({@see HoldingsMemo}).
+ * change of role does ({@see GrantsMemo}).
  */
 final class StudentsMemo
 {

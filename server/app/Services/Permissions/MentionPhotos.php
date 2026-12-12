@@ -6,17 +6,17 @@ namespace App\Services\Permissions;
 
 use App\Contracts\Authorizer;
 use App\Contracts\People\PersonPhotoFiles;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\PeopleAuthorization;
 use App\Contracts\Permissions\StudentAuthorization;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\References;
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * `readPersonPhoto` for that person, `photoUrl` of the contract's `personReference`, given to exactly the
  * callers that read gives the picture to ({@see self::picturesGiven()}). It is null where the person has no picture, and left out for any other caller, who
  * is still given the name. The answer writer reads it for the whole answer before writing it
- * ({@see AnswerWriter}): what the caller sees of every person mentioned, the students among them and their
+ * ({@see ResponseWriter}): what the caller sees of every person mentioned, the students among them and their
  * pictures, each in a fixed number of statements however many people the answer mentions, so a list stays
  * level as its rows grow. A mention stamps no role as used and counts no person answered.
  *
@@ -52,7 +52,7 @@ final class MentionPhotos
      * @param  PictureAddresses  $addresses  The address of each picture.
      * @param  PeopleAuthorization  $reach  Whom the caller holds the photo's read for.
      * @param  ?StudentAuthorization  $students  Which people are the caller's students; null where nobody is.
-     * @param  ?VisibleClassesOfMany  $many  Which classes the caller sees of many people at once; null to ask once a person.
+     * @param  ?BatchVisibility  $many  Which classes the caller sees of many people at once; null to ask once a person.
      */
     public function __construct(
         private readonly Authorizer $permissions,
@@ -61,7 +61,7 @@ final class MentionPhotos
         private readonly PictureAddresses $addresses,
         private readonly PeopleAuthorization $reach,
         private readonly ?StudentAuthorization $students = null,
-        private readonly ?VisibleClassesOfMany $many = null,
+        private readonly ?BatchVisibility $many = null,
     ) {
         $this->kept = new \WeakMap;
         $this->read = new \WeakMap;

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Http\Middleware\SignInPages\LimitSignInPage;
 use App\Services\SignInPages\PasswordChecks;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -64,7 +64,7 @@ abstract readonly class SignInPageController
      */
     protected function backTo(string $address, array $errors, array $kept = []): RedirectResponse
     {
-        FailedAnswer::mark($this->redirect->getUrlGenerator()->getRequest());
+        FailedResponse::mark($this->redirect->getUrlGenerator()->getRequest());
 
         return $this->redirect->to($address, 303)->withErrors($errors)->withInput($kept);
     }

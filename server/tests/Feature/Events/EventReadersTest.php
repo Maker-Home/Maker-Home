@@ -31,7 +31,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\RateLimits\RateLimitSettings;
@@ -206,7 +206,7 @@ final class EventReadersTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events?from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', '/api/v1/events?datePreset=thisYear', headers: $holder)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events?datePreset=thisYear', headers: $member)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.(ListEventsRequest::MOST_DAYS + 1).' days or fewer.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.(ListEventsRequest::MOST_DAYS + 1).' days or fewer.');
     }
 
     public function test_a_filter_by_area_leaves_an_event_answered_short_out_and_keeps_it_for_who_reads_it_whole(): void
@@ -544,7 +544,7 @@ final class EventReadersTest extends EventsTestCase
     private function lapsedNeed(): Person
     {
         $person = $this->people->withSignIn();
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, 1, 0, 0, [RenewalMethod::Grant], null, null));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->ids->next()->value, '', null, 1, 0, 0, [RenewalMethod::Grant], null, null));
         $now = CarbonImmutable::now();
         $this->travelTo($now->subDays(5));
         $holding = DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($person, (new Certification)->newQuery()->whereKey($certification->id)->lockForUpdate()->firstOrFail(), GrantMethod::Hand, ActedBy::system(), null));

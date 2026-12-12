@@ -23,9 +23,9 @@ use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Services\Purchases\KeptPurchase;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -59,7 +59,7 @@ use Psr\Clock\ClockInterface;
  * ({@see CheckoutStarts::checkChoice()}): taking it ends the place, so a choice no longer offered, or none
  * where several are, takes nothing, and the place's page is drawn again with the ways offered now.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class TakeOfferedSeat
 {
     /**

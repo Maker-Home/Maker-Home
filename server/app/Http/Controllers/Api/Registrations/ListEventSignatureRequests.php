@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Registrations\SignatureRequestList;
 use App\Models\Events\Event;
-use App\Services\Registrations\SignatureRequestAnswers;
+use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
 use App\Support\Refusal;
 
@@ -19,11 +19,11 @@ final readonly class ListEventSignatureRequests
 {
     /**
      * @param  SignatureRequests  $requests  The requests.
-     * @param  SignatureRequestAnswers  $answers  The answer for each.
+     * @param  SignatureRequestResources  $answers  The answer for each.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class ListEventSignatureRequests
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Event  $eventId  The event the path names.
-     * @return SignatureRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return SignatureRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Event $eventId): SignatureRequestList|Refusal
     {

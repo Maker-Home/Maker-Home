@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -194,7 +194,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
 
         $this->call('DELETE', self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowTeachingCard::FOOT, $meetingCard))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
         $this->scriptCard($this->taught());
         $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
 
@@ -211,7 +211,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
 
         $this->call('POST', self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.'], [], [], InPlace::fromModal($meetingCard))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
         $this->scriptCard($this->taught('cancel'));
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
         $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
@@ -294,7 +294,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->signInTeaching(false);
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $words = 'A meeting of Sample course is 2 hours long.';
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.endsAt' => $words]));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.endsAt' => $words]));
         $sent = $this->moveSent();
         $sent['meetings'][1]['endTime'] = '21:00';
 
@@ -340,7 +340,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '07:00';
 

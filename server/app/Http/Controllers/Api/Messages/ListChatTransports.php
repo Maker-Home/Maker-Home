@@ -40,7 +40,7 @@ final readonly class ListChatTransports
      * One page of the chat transports.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<ChatTransport>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ChatTransport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PersonEarning;
 use App\ApiClient\PersonEarningType;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -41,7 +41,7 @@ final readonly class ShowWaitingEarnings
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      * @param  WaitingList  $list  The list's calls to the API.
@@ -50,7 +50,7 @@ final readonly class ShowWaitingEarnings
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private InstructorPayTabs $tabs,
         private Factory $views,
         private WaitingList $list,

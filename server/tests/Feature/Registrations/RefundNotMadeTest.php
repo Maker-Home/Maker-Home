@@ -34,8 +34,8 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\RefundOrders;
@@ -43,9 +43,9 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Registrations\RefundsNotMade;
 use App\Services\Registrations\RefundsNotMadeTaskList;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Events\EventTermsSettings;
@@ -529,7 +529,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     #[Group('slow')]
     public function test_a_page_of_the_roster_costs_as_many_statements_for_one_owed_back_and_for_four(): void
     {
-        $answers = $this->app->make(RegistrationAnswers::class);
+        $answers = $this->app->make(RegistrationResources::class);
         $pages = [];
         foreach ([1, 4] as $paid) {
             $event = $this->membersClass(seats: 5, price: self::PRICE);
@@ -701,7 +701,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
      */
     private function cancelEvent(Event $event): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($event->id)->sole(), 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($event->id)->sole(), 'The instructor is ill.'));
         $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
             $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);

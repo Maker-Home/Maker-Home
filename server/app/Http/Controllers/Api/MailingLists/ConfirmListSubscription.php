@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\MailingLists\MailingListSubscriptionConfirmed;
 use App\Models\MailingLists\ListSubscriptionRequest;
@@ -29,12 +29,12 @@ use Illuminate\Http\Request;
 final readonly class ConfirmListSubscription
 {
     /**
-     * @param  ScopeSubjects  $subjects  The record the caller's token was issued for.
+     * @param  ScopeSubjectResolver  $subjects  The record the caller's token was issued for.
      * @param  Authorizer  $permissions  Says whether the caller reaches it.
      * @param  ListSubscriptions  $subscriptions  Confirms it.
      */
     public function __construct(
-        private ScopeSubjects $subjects,
+        private ScopeSubjectResolver $subjects,
         private Authorizer $permissions,
         private ListSubscriptions $subscriptions,
     ) {}

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Jobs;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Jobs\ScheduledJobList;
 use App\Services\Scheduling\BuiltInSchedule;
-use App\Services\Scheduling\ScheduledJobAnswers;
+use App\Services\Scheduling\ScheduledJobResources;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\Api\SectionPager;
 use App\Support\Refusal;
@@ -23,20 +23,20 @@ final readonly class ListScheduledJobs
      * @param  BuiltInSchedule  $builtIn  The built-in jobs.
      * @param  ScheduledJobs  $rows  The rows.
      * @param  SectionPager  $pager  Pages the two as one list.
-     * @param  ScheduledJobAnswers  $answers  Each job's row.
+     * @param  ScheduledJobResources  $answers  Each job's row.
      */
     public function __construct(
         private BuiltInSchedule $builtIn,
         private ScheduledJobs $rows,
         private SectionPager $pager,
-        private ScheduledJobAnswers $answers,
+        private ScheduledJobResources $answers,
     ) {}
 
     /**
      * One page of them.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return ScheduledJobList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ScheduledJobList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ScheduledJobList|Refusal
     {

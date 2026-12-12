@@ -7,7 +7,7 @@ namespace App\Services\PaymentReports;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Memberships\Membership;
-use App\Services\Billing\GivenBackTerms;
+use App\Services\Billing\RefundedMembershipTermReader;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
@@ -17,7 +17,7 @@ use Illuminate\Database\QueryException;
  * back (docs/design.md PAY-10, D223, R567): the term of each membership line of an order that succeeded
  * with that answer, read from the orders, their lines and the invoice lines each time it is asked. An
  * order that is waiting, under way or failed gives back no term, so nothing moves until the money went
- * back, and nothing is stored of it. Standing reads them through {@see GivenBackTerms}, with the terms given
+ * back, and nothing is stored of it. Standing reads them through {@see RefundedMembershipTermReader}, with the terms given
  * back whole by a void. The code survives a pending migration (codingStandards, Database
  * changes): while the column that keeps the answer is not there, no term was given back so, and a read
  * inside a transaction runs under a savepoint of its own, so the missing column leaves the transaction

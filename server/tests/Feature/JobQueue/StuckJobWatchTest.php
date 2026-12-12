@@ -7,7 +7,7 @@ namespace Tests\Feature\JobQueue;
 use App\Contracts\SettingsReader;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\StuckJobWatch;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -43,7 +43,7 @@ final class StuckJobWatchTest extends TestCase
         $this->assertNotNull($taken, 'A worker has taken the job.');
         $before = DB::table('jobs')->where('queue', $queue)->first();
         $this->assertNotNull($before);
-        $id = QueuedJobFacts::fromPayload((array) json_decode((string) $before->payload, true))?->id;
+        $id = QueuedJobDetails::fromPayload((array) json_decode((string) $before->payload, true))?->id;
         $watch = $this->app->make(StuckJobWatch::class);
 
         $reportsOfThisJob = static fn (): array => array_values(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'error' && ($record['context']['jobQueueItemId'] ?? null) === $id));
@@ -80,7 +80,7 @@ final class StuckJobWatchTest extends TestCase
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker has taken the job.');
         $row = DB::table('jobs')->where('queue', $queue)->first();
         $this->assertNotNull($row);
-        $id = QueuedJobFacts::fromPayload((array) json_decode((string) $row->payload, true))?->id;
+        $id = QueuedJobDetails::fromPayload((array) json_decode((string) $row->payload, true))?->id;
         $watch = $this->app->make(StuckJobWatch::class);
         $stuckIds = static fn (): array => array_map(static fn (array $stuck): string => $stuck['id']->value, $watch->stuck());
         $reportsOfThisJob = static fn (): array => array_values(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'error' && ($record['context']['jobQueueItemId'] ?? null) === $id));

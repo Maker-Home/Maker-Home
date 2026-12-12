@@ -10,7 +10,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Support\Audit\Actor;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use Illuminate\Log\Context\Repository;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -52,9 +52,9 @@ final readonly class ActAsQueuedJob
     {
         /** @var array<array-key, mixed> $payload */
         $payload = $event->job->payload();
-        $facts = QueuedJobFacts::fromPayload($payload);
+        $facts = QueuedJobDetails::fromPayload($payload);
         $requestId = $facts->requestId ?? $this->context->get(LogContextKey::RequestId->value);
-        $type = $facts->type ?? QueuedJobFacts::typeOf($event->job->resolveName());
+        $type = $facts->type ?? QueuedJobDetails::typeOf($event->job->resolveName());
         $this->context->add(LogContextKey::Job->value, $type.($facts === null ? '' : ':'.$facts->id));
         $this->actors->actAs(new Actor(
             origin: ActorOrigin::Job,

@@ -12,7 +12,7 @@ final readonly class SetCoursePayArrangementRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  PayArrangementType  $type  How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with malformed naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.
+     * @param  PayArrangementType  $type  How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.
      * @param  SetCoursePayArrangementRequestAmount|Omitted  $amount  The amount, for flat, hourly and perAttendee alone: for the class or each meeting, for each hour, or for each person who showed up.
      * @param  FlatPayPer|Omitted  $per  For flat alone: whether the amount is for the class as a whole or for each meeting of it.
      * @param  PaidHours|Omitted  $hours  For hourly alone: whether the hours counted are those scheduled or those really taught.

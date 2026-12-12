@@ -44,7 +44,7 @@ final readonly class EventHolds
      * @param  Event  $event  The event.
      * @param  PurchaseState  $state  The state.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<PurchaseView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PurchaseView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Event $event, PurchaseState $state, PageRequest $page): Page|Refusal
     {

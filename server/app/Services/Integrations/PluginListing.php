@@ -7,7 +7,7 @@ namespace App\Services\Integrations;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Http\Resources\Plugins\Plugin;
-use App\Http\Resources\Plugins\PluginAnswers;
+use App\Http\Resources\Plugins\PluginResources;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -27,12 +27,12 @@ final readonly class PluginListing
 {
     /**
      * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  PluginAnswers  $answers  What the caller may be shown of each.
+     * @param  PluginResources  $answers  What the caller may be shown of each.
      * @param  CursorPager  $pager  Finds a plugin's place in the list held whole.
      */
     public function __construct(
         private PluginRegistry $registry,
-        private PluginAnswers $answers,
+        private PluginResources $answers,
         private CursorPager $pager,
     ) {}
 

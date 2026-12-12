@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Violations;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonViolationsReader;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminTestCase;
@@ -101,7 +101,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
 
         $this->api->answer('POST', '/api/v1/violations/'.A::id('newest').'/withdraw', 200, V::violation('newest', self::OTHER, ['status' => 'withdrawn', 'withdrawnAt' => self::at('-1 minute'), 'withdrawReason' => 'Wrong person.']));
         $this->call('POST', '/admin/violations/'.A::id('newest').'/withdraw', ['reason' => ' Wrong person. ', 'on' => 'person', 'etag' => V::TAG, 'idempotencyKey' => str_repeat('w', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $sent = $this->api->callsTo('POST', '/api/v1/violations/'.A::id('newest').'/withdraw');
         $this->assertSame([['reason' => 'Wrong person.']], array_column($sent, 'body'));

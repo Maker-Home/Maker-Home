@@ -9,8 +9,8 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\MailingLists\ListMailingListsRequest;
 use App\Http\Resources\MailingLists\MailingListView;
-use App\Services\MailingLists\MailingListAnswers;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\MailingLists\MailingListResources;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -31,15 +31,15 @@ use App\Support\Refusal;
 final readonly class ListMailingLists
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
-     * @param  MailingListAnswers  $answers  The answer for each.
+     * @param  MailingListRepository  $lists  The lists.
+     * @param  MailingListResources  $answers  The answer for each.
      * @param  Authorizer  $permissions  The words a caller is refused the permission to view the lists in.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private MailingListBook $lists,
-        private MailingListAnswers $answers,
+        private MailingListRepository $lists,
+        private MailingListResources $answers,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
@@ -49,7 +49,7 @@ final readonly class ListMailingLists
      * One page of the caller's lists.
      *
      * @param  ListMailingListsRequest  $request  The filter and the page.
-     * @return Page<MailingListView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MailingListView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListMailingListsRequest $request): Page|Refusal
     {

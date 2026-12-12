@@ -60,7 +60,7 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
         $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $browser['headers']);
 
         foreach (['before any reauthentication' => $beforeAnyReauthentication, 'with the reauthentication' => $refused, 'too long' => $tooLong] as $case => $response) {
-            $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['password'], array_keys((array) $response->json('error.fields')), $case);
         }
         $this->assertStringContainsString('at least', (string) $refused->json('error.fields.password'));
@@ -95,7 +95,7 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
 
         $response = $this->callOperation('PUT', $this->pathOf($browser['person'], 'password'), ['password' => self::NEW_PASSWORD, 'currentPassword' => self::PASSWORD], $browser['headers']);
 
-        $response->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['currentPassword'], array_keys((array) $response->json('error.fields')));
         $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::PASSWORD));
     }

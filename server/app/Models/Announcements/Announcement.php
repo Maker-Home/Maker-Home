@@ -14,7 +14,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * who sees it on the website, who posted it, and the one broadcast that sent it to its other places at its
  * start, where any was ticked. When it was posted is when it was made. Retired, it ends at once and stays on
  * record with its broadcast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,
- * changed and retired only through {@see AnnouncementBook}.
+ * changed and retired only through {@see AnnouncementRepository}.
  *
  * @property int $id
  * @property string $public_id
@@ -77,7 +77,7 @@ final class Announcement extends Model implements AuditedRecord
 
     /**
      * Where it stands at a moment: ended where it was retired or its end has come; else scheduled where its
-     * start is to come; else current. The one rule, which {@see AnnouncementBook::page()} keeps as query
+     * start is to come; else current. The one rule, which {@see AnnouncementRepository::page()} keeps as query
      * conditions.
      *
      * @param  CarbonImmutable  $now  The time now.

@@ -29,18 +29,18 @@ use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\ClassRequests\ClassRequests;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentText;
 use App\Support\Events\CourseDetails;
-use App\Support\Events\EventFacts;
+use App\Support\Events\EventDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\GeneralEventMarks;
@@ -59,7 +59,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Brings a source's events as live events here (docs/design.md MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
  * EVT-11, EVT-18, EVT-28, EVT-29, CERT-11): each event the source gives is made, or changed where it is
- * linked already, through the events part's writer, {@see EventBook}, and nowhere else. A person registers
+ * linked already, through the events part's writer, {@see EventRepository}, and nowhere else. A person registers
  * and pays here, while the source may still take registrations for the same event.
  *
  * Which events are classes is the source's settings ({@see GeneralEventMarks}, MIG-2): an event whose
@@ -80,7 +80,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * source publishes it, and one over by then stays a draft. A host not on the list is listed and not named. A
  * class is made with its hosts named and published where the source shows it to everyone or to members,
  * whether its meetings are over or not, as a general event is, in one call of the events part
- * ({@see EventBook::bring()}), so a refusal of any step writes nothing: a class of the past is the history
+ * ({@see EventRepository::bring()}), so a refusal of any step writes nothing: a class of the past is the history
  * its registrations are brought to, and a draft is seen by nobody. Only a whole title names a course: a part
  * of one is not the name, and a class of the wrong course would sell at its price and grant its
  * certification. An event whose title only holds a course's name beside other words, or matches more than
@@ -181,7 +181,7 @@ final readonly class EventImport
      * @param  ImportLinks  $links  The link of each event brought.
      * @param  ImportLinkColumns  $columns  Whether a link can name an event.
      * @param  ImportedDocuments  $documents  What is kept of each event read in full.
-     * @param  EventBook  $book  The events part's writer.
+     * @param  EventRepository  $book  The events part's writer.
      * @param  ImportedEventCategories  $categories  The categories a general event's tags bring.
      * @param  SettingsReader  $settings  The organization's currency, the titles and tags that mark a general event and the category of an event with no tag.
      * @param  ValidationFactory  $validation  Holds what is read to the operation's own limits.
@@ -202,7 +202,7 @@ final readonly class EventImport
         private ImportLinks $links,
         private ImportLinkColumns $columns,
         private ImportedDocuments $documents,
-        private EventBook $book,
+        private EventRepository $book,
         private ImportedEventCategories $categories,
         private SettingsReader $settings,
         private ValidationFactory $validation,
@@ -659,7 +659,7 @@ final readonly class EventImport
         $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
         $notes = [];
         // The source has one price of each, which is held to the course's first level offered (EVT-43).
-        $first = array_values(array_filter($course->pricingLevels, static fn (PricingLevelFacts $level): bool => ! $level->retired))[0] ?? null;
+        $first = array_values(array_filter($course->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired))[0] ?? null;
         foreach ([["member's price", $wanted['memberPrice'], $first?->memberPrice], ["nonmember's price", $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$what, $source, $here]) {
             if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
                 $notes[] = "Its {$what} at the source, {$shown($source)}, is not its course's, {$shown($here)}. A class's prices are its course's.";
@@ -730,7 +730,7 @@ final readonly class EventImport
             if ($course === null) {
                 [$categories, $categoryNotes] = $this->categoriesFor($wanted['tags'], $untagged);
                 $outcome = $categories === []
-                    ? new Refusal(RefusalCode::Malformed, 'It has no tag, and an event here names at least one category.', 'Every tag of the event brings no category here.')
+                    ? new Refusal(RefusalCode::InvalidArgument, 'It has no tag, and an event here names at least one category.', 'Every tag of the event brings no category here.')
                     : $this->changed($event, $wanted, $categories, $currency);
                 $notes = [...$categoryNotes, ...$notes];
             } elseif ($untaught) {
@@ -848,16 +848,16 @@ final readonly class EventImport
     {
         $published = $event->published_at !== null;
         if ($published && ! $wanted['published']) {
-            return new Refusal(RefusalCode::Malformed, 'The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', 'A published event is never made a draft.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', 'A published event is never made a draft.');
         }
         $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
         $over = $this->book->isOver($meetings);
         $any = false;
         if ($categories !== null) {
-            $current = $this->book->factsOf($event);
+            $current = $this->book->getDetails($event);
             $registration = self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount);
-            [$member, $nonmember] = EventFacts::pricesOf($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null);
-            $seats = EventFacts::seatsOf($registration, $wanted['seats']);
+            [$member, $nonmember] = EventDetails::pricesOf($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null);
+            $seats = EventDetails::seatsOf($registration, $wanted['seats']);
             // The source has one price of each: the event's first level holds them, and it keeps no other.
             $level = $current->pricingLevels[0] ?? null;
             $same = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
@@ -882,9 +882,9 @@ final readonly class EventImport
                 array_push($sent, 'registration', 'seats', 'pricingLevels');
             }
             if ($published && ! $over) {
-                $lacks = EventBook::lacksToPublish(true, true, true, $registration, $wanted['audience'], [new PricingLevelInput(null, null, null, $member, $nonmember, null, null)], false);
+                $lacks = EventRepository::lacksToPublish(true, true, true, $registration, $wanted['audience'], [new PricingLevelInput(null, null, null, $member, $nonmember, null, null)], false);
                 if ($lacks !== []) {
-                    return EventBook::incomplete($lacks);
+                    return EventRepository::incomplete($lacks);
                 }
             }
             if ($sent !== []) {
@@ -897,9 +897,9 @@ final readonly class EventImport
         } elseif ($published && ! $over) {
             // A class's prices are its course's and the import changes none, so it is held to the same check as it stands.
             $rules = $this->book->rulesOf($event);
-            $lacks = EventBook::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
+            $lacks = EventRepository::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
             if ($lacks !== []) {
-                return EventBook::incomplete($lacks);
+                return EventRepository::incomplete($lacks);
             }
         }
         if (! $this->sameSchedule($event, $meetings, $wanted)) {

@@ -40,7 +40,7 @@ final readonly class SendBroadcastTest
      *
      * @param  SendBroadcastTestRequest  $request  The version, and whom it goes to.
      * @param  Broadcast  $broadcastId  The broadcast the path names.
-     * @return null|Refusal A refusal with code `malformed` for a version not written yet, or naming
+     * @return null|Refusal A refusal with code `invalidArgument` for a version not written yet, or naming
      *                      `toPersonId` where nobody is named and no person calls; `unknownReference` naming
      *                      `toPersonId` for a person the caller may not see; `permissionMissing` for another
      *                      person named by a caller who may not send broadcasts;

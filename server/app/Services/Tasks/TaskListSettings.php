@@ -16,7 +16,7 @@ use App\Models\Tasks\TaskList;
 use App\Models\Tasks\TaskListRole;
 use App\Models\Tasks\TaskListSharedPlace;
 use App\Services\Notifications\MessageTransports;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
@@ -56,7 +56,7 @@ final readonly class TaskListSettings
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  TaskListDeclarations  $declarations  The declared task lists.
-     * @param  RoleHoldings  $roles  Which roles are in use.
+     * @param  RoleGrantReader  $roles  Which roles are in use.
      * @param  MessageTransports  $transports  The transports a shared place may be at.
      * @param  NamedLock  $locks  Keeps two processes making the starting task lists apart.
      * @param  LoggerInterface  $log  Names a starting role that is not found.
@@ -67,7 +67,7 @@ final readonly class TaskListSettings
     public function __construct(
         private ConnectionResolverInterface $connections,
         private TaskListDeclarations $declarations,
-        private RoleHoldings $roles,
+        private RoleGrantReader $roles,
         private MessageTransports $transports,
         private NamedLock $locks,
         private LoggerInterface $log,

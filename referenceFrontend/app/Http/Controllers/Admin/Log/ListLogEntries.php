@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Log;
 
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\AdminResponses;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * Reading it asks for a reauthentication given in the last few minutes: when the API says one is needed,
  * the page is drawn refused, with its status, under the dialog that confirms it is you, whose answer opens
  * this page again with the same search. Any refusal is shown above the lines in the API's words, on a page
- * answered with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}).
+ * answered with the status that refusal has on every screen ({@see AdminResponses::statusOf()}).
  */
 final readonly class ListLogEntries
 {
@@ -38,7 +38,7 @@ final readonly class ListLogEntries
      * @param  LogList  $entries  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  SystemScreenAnswers  $answers  Asks for the reauthentication when the API needs one.
+     * @param  SystemScreenResponses  $answers  Asks for the reauthentication when the API needs one.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      */
@@ -46,7 +46,7 @@ final readonly class ListLogEntries
         private LogList $entries,
         private ListRegistry $lists,
         private ListBars $bars,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -88,6 +88,6 @@ final readonly class ListLogEntries
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

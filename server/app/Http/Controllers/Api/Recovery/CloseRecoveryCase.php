@@ -10,7 +10,7 @@ use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryClosures;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -28,13 +28,13 @@ final readonly class CloseRecoveryCase
 {
     /**
      * @param  RecoveryClosures  $closures  Closes it.
-     * @param  RecoveryCaseAnswers  $answers  The case as it then stands.
+     * @param  RecoveryCaseResources  $answers  The case as it then stands.
      * @param  ActedByCaller  $actors  Who closes it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a closing keeps the key yet.
      */
     public function __construct(
         private RecoveryClosures $closures,
-        private RecoveryCaseAnswers $answers,
+        private RecoveryCaseResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

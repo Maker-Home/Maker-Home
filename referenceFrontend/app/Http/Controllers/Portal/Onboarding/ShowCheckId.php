@@ -9,7 +9,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\IdentityDocuments;
 use App\Support\Portal\OnboardingFrom;
@@ -36,7 +36,7 @@ final readonly class ShowCheckId
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $answers  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The time zone a day is written in.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
@@ -45,7 +45,7 @@ final readonly class ShowCheckId
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,

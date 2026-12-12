@@ -24,7 +24,7 @@ final readonly class ListInstructorApplications
      * One page of the applications.
      *
      * @param  ListInstructorApplicationsRequest  $request  The filters and the page.
-     * @return InstructorApplicationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return InstructorApplicationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListInstructorApplicationsRequest $request): InstructorApplicationList|Refusal
     {

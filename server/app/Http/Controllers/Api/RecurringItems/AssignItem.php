@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Items\ItemAssignments;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
@@ -45,14 +45,14 @@ final readonly class AssignItem
     /**
      * @param  ItemAssignments  $assignments  The person, the term and the price, as the preview finds them.
      * @param  RecurringItems  $holdings  Assigns it.
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who assigns it: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a holding and a charge keep the key yet.
      */
     public function __construct(
         private ItemAssignments $assignments,
         private RecurringItems $holdings,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

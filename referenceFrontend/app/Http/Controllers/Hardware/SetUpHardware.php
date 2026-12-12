@@ -8,7 +8,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Hardware\HardwareApi;
 use App\Support\Hardware\HardwareKeys;
@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * to the set-up page in the server's words beside the field. The key is a secret, so it is never put back
  * (App\Support\SecretFields): the field's name, `credential`, is one of the secret fields.
  */
-#[AnswersWith(PageReason::SignInSecret)]
+#[RespondsWith(PageReason::SignInSecret)]
 final readonly class SetUpHardware
 {
     /** The form's name on its page. */
@@ -97,6 +97,6 @@ final readonly class SetUpHardware
      */
     private function refusedHere(Request $request, string $words): RedirectResponse
     {
-        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, $words, [self::FIELD => $words]), self::FORM, $this->urls->route('hardware.setUp'), []);
+        return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, $words, [self::FIELD => $words]), self::FORM, $this->urls->route('hardware.setUp'), []);
     }
 }

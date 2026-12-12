@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\Events\EventInput;
@@ -50,7 +50,7 @@ final class WaitlistTest extends WaitlistTestCase
 
         $this->join($open, $this->visitor())->assertStatus(409)->assertJsonPath('error.code', 'eventNotFull')->assertJsonPath('error.message', 'There are seats left. Register instead.');
         $this->join($event, [], $asRegistered)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRegistered');
-        $this->join($event, ['quantity' => 1])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($event, ['quantity' => 1])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->join($event, [...$this->visitor(), 'extra' => true])->assertStatus(400);
         $this->join($event, $this->visitor())->assertStatus(201);
         $this->join($event, $this->visitor())->assertStatus(201);
@@ -99,7 +99,7 @@ final class WaitlistTest extends WaitlistTestCase
         $this->assertNotNull($this->entry((string) $waiting->json('id'))->offer_expires_at, 'The purchase ran out, and the seat is offered.');
 
         $more = $this->join($event, $this->visitor())->assertStatus(201);
-        $this->app->make(EventBook::class)->change($event, new EventInput(['seats'], seats: 2));
+        $this->app->make(EventRepository::class)->change($event, new EventInput(['seats'], seats: 2));
         $this->offerSeats();
         $this->assertNotNull($this->entry((string) $more->json('id'))->offer_expires_at, 'A higher limit is offered.');
     }

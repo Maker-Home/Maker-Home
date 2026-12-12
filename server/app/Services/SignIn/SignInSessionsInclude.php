@@ -39,7 +39,7 @@ final readonly class SignInSessionsInclude implements RecordInclude
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return SignInSessionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return SignInSessionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page, Caller $caller): SignInSessionList|Refusal
     {

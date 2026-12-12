@@ -11,7 +11,7 @@ use App\Http\Controllers\Portal\Registrations\OptionChangePlace;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterSheet;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use App\Support\Portal\RosterScreens;
@@ -41,7 +41,7 @@ final readonly class ShowRosterPerson
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
      * @param  ClockInterface  $clock  Now, which says whether the last meeting has started.
@@ -51,7 +51,7 @@ final readonly class ShowRosterPerson
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterSheet $sheet,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
         private ClockInterface $clock,

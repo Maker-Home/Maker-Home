@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
-use App\Support\Scheduling\ProcessFacts;
+use App\Support\Scheduling\ProcessDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -51,7 +51,7 @@ final readonly class SchedulerRuns
      * @param  WorkingStore  $store  Writes the table.
      * @param  PublicIdGenerator  $ids  Makes each run's id.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ProcessFacts  $process  This process's host and id.
+     * @param  ProcessDetails  $process  This process's host and id.
      * @param  CursorPager  $pager  Pages the list.
      * @param  LoggerInterface  $log  The log.
      */
@@ -59,7 +59,7 @@ final readonly class SchedulerRuns
         private WorkingStore $store,
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
-        private ProcessFacts $process,
+        private ProcessDetails $process,
         private CursorPager $pager,
         private LoggerInterface $log,
     ) {}
@@ -175,7 +175,7 @@ final readonly class SchedulerRuns
      * @param  ?string  $scheduledJobId  Only runs of this job a person scheduled.
      * @param  ?ScheduledJobRunState  $state  Only runs with this state, as the API names it.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<\stdClass>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<\stdClass>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?string $job, ?string $scheduledJobId, ?ScheduledJobRunState $state, PageRequest $page): Page|Refusal
     {

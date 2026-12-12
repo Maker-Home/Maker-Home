@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Item;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnitState;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -68,7 +68,7 @@ final readonly class ShowUnit
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form that frees the unit sends.
      * @param  CurrentPerson  $access  Whether the person may change units.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -77,7 +77,7 @@ final readonly class ShowUnit
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private IdempotencyKeys $keys,
         private CurrentPerson $access,
         private Stepping $stepping,

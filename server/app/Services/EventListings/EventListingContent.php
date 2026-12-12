@@ -12,9 +12,9 @@ use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Models\Events\Event;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventResources;
 use App\Support\Api\Caller;
 use App\Support\EventListings\EventListingPlace;
 use App\Support\EventListings\ListingRun;
@@ -39,13 +39,13 @@ final readonly class EventListingContent
     private const string ONLINE = 'Online';
 
     /**
-     * @param  EventAnswers  $answers  Each event as the calendar answers it.
+     * @param  EventResources  $answers  Each event as the calendar answers it.
      * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private EventAnswers $answers,
+        private EventResources $answers,
         private EventAudiences $audiences,
         private EventDays $days,
         private SettingsReader $settings,

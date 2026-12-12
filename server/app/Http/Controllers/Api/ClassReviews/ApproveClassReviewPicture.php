@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\ClassReviews;
 use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
 use App\Models\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReviewPicture;
-use App\Services\ClassReviews\ClassReviewAnswers;
 use App\Services\ClassReviews\ClassReviewPictures;
+use App\Services\ClassReviews\ClassReviewResources;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -22,11 +22,11 @@ final readonly class ApproveClassReviewPicture
 {
     /**
      * @param  ClassReviewPictures  $pictures  Approves the picture.
-     * @param  ClassReviewAnswers  $answers  The picture's answer.
+     * @param  ClassReviewResources  $answers  The picture's answer.
      */
     public function __construct(
         private ClassReviewPictures $pictures,
-        private ClassReviewAnswers $answers,
+        private ClassReviewResources $answers,
     ) {}
 
     /**

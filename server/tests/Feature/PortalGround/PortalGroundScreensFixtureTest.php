@@ -7,7 +7,7 @@ namespace Tests\Feature\PortalGround;
 use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use Database\Fixtures\PortalGroundScreensFixture;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\SignInPages\SignInPagesTestCase;
@@ -26,7 +26,7 @@ final class PortalGroundScreensFixtureTest extends SignInPagesTestCase
 
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($member['person']->id, $member['membership']->person_id);
-        $standings = $this->app->make(StandingService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
         $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
     }
 

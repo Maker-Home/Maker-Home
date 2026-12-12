@@ -7,11 +7,11 @@ namespace Tests\Unit\Contract;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\SetResponseStatus;
 use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\TypeSchemas;
@@ -64,7 +64,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
             $this->problemsOf('get', '/badArrays', ReturnsArray::class),
         );
         $this->assertSame(
-            ['returnsMutable (GET /api/v1/badMutables): Tests\Unit\Contract\Samples\Bad\MutableAnswer is not a final readonly resource class'],
+            ['returnsMutable (GET /api/v1/badMutables): Tests\Unit\Contract\Samples\Bad\MutableResource is not a final readonly resource class'],
             $this->problemsOf('get', '/badMutables', ReturnsMutable::class),
         );
         $this->assertSame(
@@ -106,7 +106,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
     {
         $this->assertSame(
             ['readSketch (GET /api/v1/badStatuses/{sketchId}): it declares the answer status 204, which has no body, and answers a body'],
-            $this->problemsOf('get', '/badStatuses/{sketchId}', ReadSketch::class, [AnswerStatus::using(204)]),
+            $this->problemsOf('get', '/badStatuses/{sketchId}', ReadSketch::class, [SetResponseStatus::using(204)]),
         );
         RulesHolder::$rules = ['title' => ['sometimes', 'string']];
         $this->assertSame(

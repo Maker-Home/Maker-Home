@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
-use App\Enums\Permissions\HoldingType;
-use App\Services\Permissions\HoldingUses;
-use App\Support\Permissions\HoldingRef;
+use App\Enums\Permissions\GrantType;
+use App\Services\Permissions\GrantUses;
+use App\Support\Permissions\GrantRef;
 use App\Support\PublicId;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -21,11 +21,11 @@ final class ConcurrentStamp
     /**
      * The `php -r` code that starts one.
      *
-     * @param  HoldingType  $type  The holdings' type.
+     * @param  GrantType  $type  The holdings' type.
      * @param  string  $personId  The person's public id.
      * @param  list<int>  $holdingKeys  The holdings' row keys, in the order they are given to the stamp.
      */
-    public static function command(HoldingType $type, string $personId, array $holdingKeys): string
+    public static function command(GrantType $type, string $personId, array $holdingKeys): string
     {
         return 'require "vendor/autoload.php"; \\'.self::class.'::run('.var_export($type->value, true).', '.var_export($personId, true).', '.var_export(implode(',', $holdingKeys), true).');';
     }
@@ -48,9 +48,9 @@ final class ConcurrentStamp
         if (! $person instanceof PublicId) {
             throw new \RuntimeException('No person.');
         }
-        $holdings = HoldingType::from($type);
-        $refs = array_map(static fn (string $key): HoldingRef => $holdings === HoldingType::RoleGrant ? HoldingRef::roleGrant((int) $key) : HoldingRef::certificationHolding((int) $key), explode(',', $holdingKeys));
-        $app->make(HoldingUses::class)->stamp($person, $refs);
+        $holdings = GrantType::from($type);
+        $refs = array_map(static fn (string $key): GrantRef => $holdings === GrantType::RoleGrant ? GrantRef::roleGrant((int) $key) : GrantRef::certificationHolding((int) $key), explode(',', $holdingKeys));
+        $app->make(GrantUses::class)->stamp($person, $refs);
         fwrite(STDOUT, 'done');
     }
 }

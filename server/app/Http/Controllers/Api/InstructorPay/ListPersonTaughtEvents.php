@@ -35,7 +35,7 @@ final readonly class ListPersonTaughtEvents
      *
      * @param  ListPersonTaughtEventsRequest  $request  The year and the page.
      * @param  Person  $personId  The person the path named.
-     * @return TaughtEventList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TaughtEventList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPersonTaughtEventsRequest $request, Person $personId): TaughtEventList|Refusal
     {

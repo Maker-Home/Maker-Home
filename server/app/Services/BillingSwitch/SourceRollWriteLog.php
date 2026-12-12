@@ -14,7 +14,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use App\Support\Tasks\SourceRollWriteFacts;
+use App\Support\Tasks\SourceRollWriteDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
@@ -82,7 +82,7 @@ final readonly class SourceRollWriteLog implements PersonReferenceHolder
      * What the job last did for each of some people, of any source, in one statement.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, SourceRollWriteFacts> By the people's row keys; a person it has done nothing for is left out.
+     * @return array<int, SourceRollWriteDetails> By the people's row keys; a person it has done nothing for is left out.
      */
     public function lastOf(array $personKeys): array
     {
@@ -97,7 +97,7 @@ final readonly class SourceRollWriteLog implements PersonReferenceHolder
             $outcome = SourceRollWriteOutcome::tryFrom((string) $row->outcome);
             $wanted = SourceRollWanted::tryFrom((string) $row->wanted);
             if ($outcome !== null && $wanted !== null) {
-                $last[(int) $row->person_id] = new SourceRollWriteFacts($outcome, $wanted, $row->paid_through === null ? null : substr((string) $row->paid_through, 0, 10), $row->detail === null ? null : (string) $row->detail, CarbonImmutable::parse((string) $row->recorded_at)->toDateTimeImmutable());
+                $last[(int) $row->person_id] = new SourceRollWriteDetails($outcome, $wanted, $row->paid_through === null ? null : substr((string) $row->paid_through, 0, 10), $row->detail === null ? null : (string) $row->detail, CarbonImmutable::parse((string) $row->recorded_at)->toDateTimeImmutable());
             }
         }
 

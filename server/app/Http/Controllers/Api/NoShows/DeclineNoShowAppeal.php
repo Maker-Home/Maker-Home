@@ -9,7 +9,7 @@ use App\Http\Resources\NoShows\NoShowAppeal;
 use App\Models\NoShows\NoShowAppeal as NoShowAppealRecord;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\NoShows\DecidingAdmin;
-use App\Services\NoShows\NoShowAppealAnswers;
+use App\Services\NoShows\NoShowAppealResources;
 use App\Services\NoShows\NoShowAppeals;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -25,13 +25,13 @@ final readonly class DeclineNoShowAppeal
 {
     /**
      * @param  NoShowAppeals  $appeals  Declines it.
-     * @param  NoShowAppealAnswers  $answers  The answer.
+     * @param  NoShowAppealResources  $answers  The answer.
      * @param  DecidingAdmin  $admin  Who declines it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private NoShowAppeals $appeals,
-        private NoShowAppealAnswers $answers,
+        private NoShowAppealResources $answers,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}

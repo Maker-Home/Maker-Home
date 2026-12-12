@@ -19,7 +19,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Access\AccessQuestion;
@@ -381,7 +381,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
      */
     private function setAudience(Document $document, ?PeopleSetChoice $audience): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($document, new DocumentChange(true, $audience), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($document, new DocumentChange(true, $audience), null));
     }
 
     /**

@@ -8,10 +8,10 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * another. A held unit is refused in the API's words, on the unit's page, keeping where it was opened from.
  * Then to the item's page, since the unit is gone ({@see self::itemPage()}): never with a way back to the unit.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireUnit
 {
     /** The form's name on the unit's page. */

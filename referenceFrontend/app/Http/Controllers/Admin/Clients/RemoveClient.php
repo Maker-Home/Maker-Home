@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Admin\Clients;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\AnswersWith;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,17 +23,17 @@ use Illuminate\Http\Request;
  * the browser goes to where the page was opened from, where that is a page of the admin screens
  * ({@see OpenedFrom::afterGone()}), and to the list of apps otherwise.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RemoveClient
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the clients, or back to the client.
+     * @param  AdminResponses  $answers  On to the clients, or back to the client.
      * @param  UrlGenerator  $urls  The app's page and the list of apps.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

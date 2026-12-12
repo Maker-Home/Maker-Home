@@ -8,8 +8,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\AreaStewardRoles;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
@@ -92,7 +92,7 @@ final readonly class ShowPlace
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  IdempotencyKeys  $keys  A new one's idempotency key.
      * @param  RefusalsForPeople  $refusals  A refused list of agreements as the group shows it.
@@ -107,7 +107,7 @@ final readonly class ShowPlace
         private ApiPool $pool,
         private Places $places,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private AdminFeedback $feedback,
         private IdempotencyKeys $keys,
         private RefusalsForPeople $refusals,

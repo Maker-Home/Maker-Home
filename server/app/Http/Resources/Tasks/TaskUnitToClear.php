@@ -6,7 +6,7 @@ namespace App\Http\Resources\Tasks;
 
 use App\Enums\Contract\StringFormat;
 use App\Support\Contract\Format;
-use App\Support\Tasks\UnitToClearFacts;
+use App\Support\Tasks\UnitToClearDetails;
 
 /**
  * The unit a task of the list of expired tasks is about, as the API gives it (docs/design.md SVC-15,
@@ -28,9 +28,9 @@ final readonly class TaskUnitToClear
     /**
      * The answer for the unit.
      *
-     * @param  UnitToClearFacts  $facts  What the task list found.
+     * @param  UnitToClearDetails  $facts  What the task list found.
      */
-    public static function of(UnitToClearFacts $facts): self
+    public static function of(UnitToClearDetails $facts): self
     {
         return new self($facts->unitNumber, $facts->location, $facts->clearBy);
     }

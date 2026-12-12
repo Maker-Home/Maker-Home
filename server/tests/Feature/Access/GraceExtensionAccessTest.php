@@ -14,7 +14,7 @@ use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AccessQuestion;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 
 /**
@@ -40,7 +40,7 @@ final class GraceExtensionAccessTest extends AccessTestCase
         $this->assertInstanceOf(Membership::class, $membership);
         $today = $this->app->make(MembershipDays::class)->today();
 
-        $extended = $this->app->make(GraceExtensionWriter::class)->extend($membership, ActedBy::person($this->people->person()), MembershipFacts::addDays($today, 20), 'Will pay on Friday.');
+        $extended = $this->app->make(GraceExtensionWriter::class)->extend($membership, ActedBy::person($this->people->person()), MembershipDetails::addDays($today, 20), 'Will pay on Friday.');
 
         $this->assertInstanceOf(GraceExtension::class, $extended);
         $inGrace = $decision->decide(new AccessQuestion($person, $now->addDays(15), true));

@@ -6,7 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -14,13 +14,13 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermission;
 use App\Services\IntegrationKeys\KeyGrantRules;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\PermissionFunction;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
 use App\Support\Permissions\GivenPermissions;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\SwitchedRolePowers;
@@ -87,7 +87,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         // A permission given only within a limit gives nothing held everywhere, so no role held everywhere names it.
         $every = array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => ! $permission->givenOnlyWithinLimit()));
 
-        $held = $this->app->make(StandingPermissions::class)->listGrantedWithoutRecords($this->callerOf($admin));
+        $held = $this->app->make(StatusPermissions::class)->listGrantedWithoutRecords($this->callerOf($admin));
         $this->assertSame([], array_values(array_udiff($every, $held, static fn (Permission $a, Permission $b): int => strcmp($a->value, $b->value))), 'What the signed-in person holds, which the frontend reads, is every permission.');
 
         $reader = $this->signedIn($this->admin());
@@ -104,9 +104,9 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
             $this->assertSame([$role->public_id], array_column($byKey[$permission->value], 'id'), $permission->value);
         }
 
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         foreach ([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete] as $permission) {
-            $mine = array_values(array_filter($holdings->holders($permission), static fn (PermissionHolding $holding): bool => $holding->person->id === $admin->id));
+            $mine = array_values(array_filter($holdings->holders($permission), static fn (PermissionHolderGrants $holding): bool => $holding->person->id === $admin->id));
             $this->assertCount(1, $mine, $permission->value);
             $this->assertSame([$role->id], array_map(static fn (Role $given): int => $given->id, $mine[0]->roles), $permission->value);
             $this->assertSame([], $mine[0]->limitedTo, $permission->value);
@@ -130,7 +130,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->assertRefused('secondFactorNeeded', $answers->checkAllRecords($caller, Permission::MembersPersonSuspend));
 
         $powers->live = true;
-        $this->app->make(HoldingsMemo::class)->forget();
+        $this->app->make(GrantsMemo::class)->forget();
         $personal = $this->personalTokenCallerOf($admin);
         $this->assertTrue($answers->checkOperation($personal, Permission::MembersPlanCreate), 'A personal token holds what its person holds while the role\'s powers count.');
         $this->assertTrue($answers->checkOperation($personal, Permission::SystemGlobalAdmin));

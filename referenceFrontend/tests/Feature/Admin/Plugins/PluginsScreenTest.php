@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 use App\Http\Controllers\Admin\Plugins\ShowPlugin;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
@@ -443,7 +443,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => $settings]));
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin(['settings' => $settings]));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => $settings]));
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.batchSize' => 'This must be a whole number.']));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('invalidArgument', 'Some settings need another look.', ['settings.batchSize' => 'This must be a whole number.']));
 
         $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['pin' => '4711', 'batchSize' => '10'], 'drawn' => ['batchSize' => '10']]);
         $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['pin' => '', 'batchSize' => '12345678901234567890'], 'drawn' => ['batchSize' => '10']]);
@@ -479,7 +479,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('invalidArgument', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
         $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
@@ -740,7 +740,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::PLUGIN_PATH.'/disable', 200, self::plugin(['state' => 'off']));
 
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/disable', ['etag' => self::TAG], [], [], InPlace::pressed(ShowPlugin::STATE, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', self::PLUGIN_PATH.'/disable'));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => 'It is off.']));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
@@ -764,7 +764,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => false, 'detail' => 'The outside system refused the key.']);
 
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'pageDrawnKey'], [], [], InPlace::pressed(ShowPlugin::TEST, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $passed = (string) $this->get($page, InPlace::read(ShowPlugin::TEST))->assertOk()->getContent();
         $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'anotherKey'], [], [], InPlace::pressed(ShowPlugin::TEST, $page))->assertRedirect($page);
         $failed = (string) $this->get($page, InPlace::read(ShowPlugin::TEST))->assertOk()->getContent();

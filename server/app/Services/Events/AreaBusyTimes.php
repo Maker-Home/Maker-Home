@@ -53,7 +53,7 @@ final readonly class AreaBusyTimes
      * @param  string  $from  The span's first day, `Y-m-d`, where the organization is.
      * @param  string  $until  Its last day, `Y-m-d`, on or after the first.
      * @param  PageRequest  $request  The page of the list asked for.
-     * @return ListPage<AreaBusyTime>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ListPage<AreaBusyTime>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \LogicException When an area the list joined is not given by the areas, which nothing leaves so.
      */

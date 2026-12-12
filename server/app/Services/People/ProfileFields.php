@@ -81,7 +81,7 @@ final readonly class ProfileFields
      * Make a field.
      *
      * @param  NewProfileField  $field  Its facts.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already, by
+     * @return ProfileField|Refusal A refusal with code `invalidArgument` naming `key` for a key taken already, by
      *                              a field in use or retired, naming `inWebsiteDirectory` for a field of the
      *                              admins' class offered in the website directory, and naming `choices`, or
      *                              the one choice at fault, for choices missing, refused or not fit.
@@ -92,10 +92,10 @@ final readonly class ProfileFields
             return self::adminFieldInWebsiteDirectory();
         }
         if (! $field->type->hasChoices() && $field->choices !== null) {
-            return StandardRefusals::malformed(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
+            return StandardRefusals::invalidArgument(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
         }
         if ($field->type->hasChoices() && $field->choices === null) {
-            return StandardRefusals::malformed(['choices' => 'A Single choice or Multiple choice field needs its choices.']);
+            return StandardRefusals::invalidArgument(['choices' => 'A Single choice or Multiple choice field needs its choices.']);
         }
         $choices = $field->choices === null ? null : self::choices($field->choices);
         if ($choices instanceof Refusal) {
@@ -104,7 +104,7 @@ final readonly class ProfileFields
 
         return $this->connections->connection()->transaction(function () use ($field, $choices): ProfileField|Refusal {
             if (ProfileField::query()->where('key', $field->key)->exists()) {
-                return StandardRefusals::malformed(['key' => self::KEY_TAKEN]);
+                return StandardRefusals::invalidArgument(['key' => self::KEY_TAKEN]);
             }
             $record = new ProfileField([
                 'key' => $field->key,
@@ -128,7 +128,7 @@ final readonly class ProfileFields
      *
      * @param  ProfileField  $field  The field, in use; it is given the stored values after the change.
      * @param  ProfileFieldChange  $change  What changes.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `inWebsiteDirectory` where the field
+     * @return ProfileField|Refusal A refusal with code `invalidArgument` naming `inWebsiteDirectory` where the field
      *                              would be of the admins' class and offered in the website directory, and
      *                              naming `visibility` for a class wider than the field's while it has
      *                              values, and naming `choices`, or the one choice at fault, for choices
@@ -143,7 +143,7 @@ final readonly class ProfileFields
             }
             if ($change->choices !== null) {
                 if (! $stored->type->hasChoices()) {
-                    return StandardRefusals::malformed(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
+                    return StandardRefusals::invalidArgument(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
                 }
                 $choices = self::choices($change->choices);
                 if ($choices instanceof Refusal) {
@@ -153,7 +153,7 @@ final readonly class ProfileFields
             }
             if ($change->visibility !== null && $change->visibility->isWiderThan($stored->visibility)
                 && ProfileFieldValue::query()->where('profile_field_id', $stored->id)->exists()) {
-                return StandardRefusals::malformed(['visibility' => 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.']);
+                return StandardRefusals::invalidArgument(['visibility' => 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.']);
             }
             if ($change->visibility !== null) {
                 $stored->visibility = $change->visibility;
@@ -228,7 +228,7 @@ final readonly class ProfileFields
      * @param  PageRequest  $page  The page asked for.
      * @param  bool  $withAdminFields  Whether the fields of the class admins keep for their own work are
      *                                 listed too; left out, the list tells nobody what is recorded there.
-     * @return Page<ProfileField>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ProfileField>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, bool $withAdminFields): Page|Refusal
     {
@@ -306,7 +306,7 @@ final readonly class ProfileFields
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a course they teach the person in lists them (EVT-1).
      * @param  string  $list  The name of the list the call sent the values in, which a refusal names each by its place in.
-     * @return true|Refusal A refusal with code `malformed` naming, by its place in the list, each value of
+     * @return true|Refusal A refusal with code `invalidArgument` naming, by its place in the list, each value of
      *                      a field not in use, of a class the caller does not see, or named twice, and
      *                      each value that does not fit its field's type; `notFound` where the person was
      *                      merged into another while the call waited for the lock (MEM-14).
@@ -339,7 +339,7 @@ final readonly class ProfileFields
                 $named[$value->fieldKey] = true;
             }
             if ($problems !== []) {
-                return StandardRefusals::malformed($problems);
+                return StandardRefusals::invalidArgument($problems);
             }
             foreach ($fields as $index => $field) {
                 $this->write($person, $field, $checked[$index]->value);
@@ -407,7 +407,7 @@ final readonly class ProfileFields
      */
     private static function adminFieldInWebsiteDirectory(): Refusal
     {
-        return StandardRefusals::malformed(['inWebsiteDirectory' => self::ADMIN_FIELD_IN_WEBSITE_DIRECTORY]);
+        return StandardRefusals::invalidArgument(['inWebsiteDirectory' => self::ADMIN_FIELD_IN_WEBSITE_DIRECTORY]);
     }
 
     /**
@@ -415,14 +415,14 @@ final readonly class ProfileFields
      * its ends trimmed and no control character, no two alike whatever their case, in the order sent.
      *
      * @param  list<string>  $sent  The choices sent.
-     * @return list<string>|Refusal The choices, trimmed; a refusal with code `malformed` naming `choices`,
+     * @return list<string>|Refusal The choices, trimmed; a refusal with code `invalidArgument` naming `choices`,
      *                              or the place of the one choice at fault.
      */
     private static function choices(array $sent): array|Refusal
     {
         $words = 'Enter 1 to '.self::CHOICES_MAX.' choices, each one line of up to '.self::CHOICE_LENGTH_MAX.' characters.';
         if ($sent === [] || count($sent) > self::CHOICES_MAX) {
-            return StandardRefusals::malformed(['choices' => $words]);
+            return StandardRefusals::invalidArgument(['choices' => $words]);
         }
         $choices = [];
         $seen = [];
@@ -430,11 +430,11 @@ final readonly class ProfileFields
             $text = trim($choice);
             $length = mb_strlen($text);
             if ($length < 1 || $length > self::CHOICE_LENGTH_MAX || preg_match('/\p{Cc}/u', $text) === 1) {
-                return StandardRefusals::malformed(["choices.{$index}" => $words]);
+                return StandardRefusals::invalidArgument(["choices.{$index}" => $words]);
             }
             $folded = mb_strtolower($text);
             if (isset($seen[$folded])) {
-                return StandardRefusals::malformed(["choices.{$index}" => 'You can\'t have the same choice twice.']);
+                return StandardRefusals::invalidArgument(["choices.{$index}" => 'You can\'t have the same choice twice.']);
             }
             $seen[$folded] = true;
             $choices[] = $text;

@@ -70,7 +70,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      */
     public function exists(HardwareType $type): bool
     {
-        self::factsOf($type);
+        self::getDetails($type);
 
         return $this->stored($type) !== null;
     }
@@ -85,7 +85,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      */
     public function make(HardwareType $type): bool
     {
-        self::factsOf($type);
+        self::getDetails($type);
         $sealed = $this->keyring->encrypt(self::purpose(), $this->random->bytes(self::SEED_BYTES));
 
         $made = $this->working->write(WorkingTable::HardwareReleaseKeys, static fn (Builder $table): int => $table->insertOrIgnore(['hardware_type' => $type->value, 'encrypted_seed' => $sealed])) === 1;
@@ -106,7 +106,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      */
     public function replace(HardwareType $type): void
     {
-        self::factsOf($type);
+        self::getDetails($type);
         $sealed = $this->keyring->encrypt(self::purpose(), $this->random->bytes(self::SEED_BYTES));
         $this->working->write(WorkingTable::HardwareReleaseKeys, static fn (Builder $table): int => $table->upsert(['hardware_type' => $type->value, 'encrypted_seed' => $sealed], ['hardware_type'], ['encrypted_seed']));
         $this->noted('A release key was replaced.', $type);
@@ -124,7 +124,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      */
     public function publicKey(HardwareType $type): ?string
     {
-        $label = self::factsOf($type)->publicKeyLabel;
+        $label = self::getDetails($type)->publicKeyLabel;
         $pair = $this->pair($type);
         if ($pair === null) {
             return null;
@@ -148,7 +148,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      */
     public function sign(HardwareType $type, ReleaseStatement $statement): ?string
     {
-        if ($statement->firstLine !== self::factsOf($type)->statementFirstLine) {
+        if ($statement->firstLine !== self::getDetails($type)->statementFirstLine) {
             throw new \LogicException("A release key of the type {$type->value} signs only that type's statements.");
         }
         $pair = $this->pair($type);
@@ -293,7 +293,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      *
      * @throws \LogicException When the type takes no releases, so has no key.
      */
-    private static function factsOf(HardwareType $type): ReleaseDetails
+    private static function getDetails(HardwareType $type): ReleaseDetails
     {
         return $type->releases() ?? throw new \LogicException("Hardware of the type {$type->value} takes no releases, so it has no release key.");
     }

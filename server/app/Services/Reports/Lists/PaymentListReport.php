@@ -14,7 +14,7 @@ use App\Http\Requests\Payments\ListPaymentsRequest;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerLegalNames;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Memberships\Money;
@@ -170,7 +170,7 @@ final readonly class PaymentListReport implements ListReport
     #[\Override]
     public function listPermissions(): array
     {
-        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerSight::NEEDED);
+        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerVisibility::NEEDED);
     }
 
     /**

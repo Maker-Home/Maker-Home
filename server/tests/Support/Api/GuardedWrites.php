@@ -119,7 +119,7 @@ trait GuardedWrites
     }
 
     /**
-     * Send one write with a weak tag and with `*`: each refused `malformed`, with nothing written.
+     * Send one write with a weak tag and with `*`: each refused `invalidArgument`, with nothing written.
      *
      * @param  GuardedWrite  $write  The write.
      * @param  array<string, string>  $as  The headers of a caller who reads and writes the record.
@@ -131,7 +131,7 @@ trait GuardedWrites
         $stored = ($write['stored'])($read);
         foreach (['W/'.$tag, '*'] as $sent) {
             $refused = ($write['write'])($read, [...$as, RequireIfMatch::HEADER => $sent]);
-            $this->assertSame([400, 'malformed'], [$refused->getStatusCode(), $refused->json('error.code')], $sent);
+            $this->assertSame([400, 'invalidArgument'], [$refused->getStatusCode(), $refused->json('error.code')], $sent);
         }
         $this->assertEquals($stored, ($write['stored'])($read));
     }

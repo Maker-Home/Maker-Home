@@ -9,15 +9,15 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\TraceRequest;
-use App\Services\Contract\AnswerSchemaCheck;
-use App\Support\Api\AnswerWriter;
+use App\Services\Contract\ResponseSchemaCheck;
 use App\Support\Api\EntityTagHeader;
-use App\Support\Api\OpaqueAnswer;
+use App\Support\Api\OpaqueResponse;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
-use App\Support\Contract\AnswersFileRange;
+use App\Support\Api\ResponseWriter;
+use App\Support\Contract\RespondsWithFileRange;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -26,7 +26,7 @@ use Illuminate\Testing\LoggedExceptionCollection;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Tests\Support\Api\AnswerTestResponse;
+use Tests\Support\Api\ApiTestResponse;
 
 /**
  * The base of every test of an operation (docs/codingStandards.md, Tests): it calls the operation as a
@@ -453,7 +453,7 @@ abstract class ApiTestCase extends TestCase
         $status = $response->getStatusCode();
         $content = $response->baseResponse instanceof StreamedResponse ? (string) $response->streamedContent() : (string) $response->getContent();
         if ($route instanceof Route && $declaration !== null) {
-            $this->assertSame([], $this->app->make(AnswerSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
+            $this->assertSame([], $this->app->make(ResponseSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
         }
         $decoded = str_starts_with($content, '{') ? json_decode($content, false) : null;
         $tag = $decoded instanceof \stdClass ? ($decoded->{RecordTag::FIELD} ?? null) : null;
@@ -462,11 +462,11 @@ abstract class ApiTestCase extends TestCase
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             // A range of a file is answered 206, by an operation that declares it answers one.
-            $ranged = $status === 206 && class_exists($declaration->controller) && (new \ReflectionClass($declaration->controller))->getAttributes(AnswersFileRange::class) !== [];
+            $ranged = $status === 206 && class_exists($declaration->controller) && (new \ReflectionClass($declaration->controller))->getAttributes(RespondsWithFileRange::class) !== [];
             $this->assertSame($ranged ? 206 : ($declaration->answerStatus ?? ($content === '' ? 204 : 200)), $status, 'The answer has the status the operation declares.');
             // A text document is the text its operation declares, which the check of the contract above holds it to.
             $text = str_starts_with((string) $response->headers->get('Content-Type'), 'text/');
-            if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueAnswer && ! $response->baseResponse instanceof StreamedResponse) {
+            if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueResponse && ! $response->baseResponse instanceof StreamedResponse) {
                 $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object, but for a plugin\'s own answer or a text document.');
             }
 
@@ -520,16 +520,16 @@ abstract class ApiTestCase extends TestCase
 
     /**
      * Laravel's test response of a call, whose assertions of an answer compare it without its tags where
-     * the test expects none ({@see AnswerTestResponse}).
+     * the test expects none ({@see ApiTestResponse}).
      *
      * @param  Response  $response  The response; its parent declares no type.
      * @param  ?Request  $request  The request it answered; its parent declares no type.
-     * @return AnswerTestResponse<Response>
+     * @return ApiTestResponse<Response>
      */
     #[\Override]
-    protected function createTestResponse(mixed $response, mixed $request): AnswerTestResponse
+    protected function createTestResponse(mixed $response, mixed $request): ApiTestResponse
     {
-        $made = AnswerTestResponse::fromBaseResponse($response, $request);
+        $made = ApiTestResponse::fromBaseResponse($response, $request);
         $made->withExceptions($this->app->bound(LoggedExceptionCollection::class) ? $this->app->make(LoggedExceptionCollection::class) : new LoggedExceptionCollection);
 
         return $made;
@@ -539,13 +539,13 @@ abstract class ApiTestCase extends TestCase
      * An answer, or a part of one, without the version tag of any record in it and without the address of the
      * picture beside any person it mentions, at every depth: what a test compares whole, since the tag is made
      * from the whole record (docs/design.md API-26) and the address is worked out at each read from the
-     * person's picture, which its own tests hold ({@see AnswerWriter::PHOTO_URL}).
+     * person's picture, which its own tests hold ({@see ResponseWriter::PHOTO_URL}).
      *
      * @param  array<mixed>|\stdClass|scalar|null  $answer  The answer as `json()` or `json_decode()` gives it, or a value in it.
      * @param  list<string>  $fields  The fields left out; both unless a test names one it expects.
      * @return mixed The same, without any `etag` or `photoUrl`.
      */
-    public static function withoutTags(mixed $answer, array $fields = [RecordTag::FIELD, AnswerWriter::PHOTO_URL]): mixed
+    public static function withoutTags(mixed $answer, array $fields = [RecordTag::FIELD, ResponseWriter::PHOTO_URL]): mixed
     {
         if ($answer instanceof \stdClass) {
             $without = new \stdClass;

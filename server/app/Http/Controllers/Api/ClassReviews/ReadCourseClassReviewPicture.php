@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Models\ClassReviews\ClassReviewPicture;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\ClassReviews\ClassReviewPictures;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Files\StoredFileDownload;
@@ -48,7 +48,7 @@ final readonly class ReadCourseClassReviewPicture
     {
         $caller = Caller::of($request);
         if (! $courseId instanceof CourseForAudience && $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) !== true && $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) !== true) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

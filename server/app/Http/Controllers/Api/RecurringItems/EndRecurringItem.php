@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
@@ -21,11 +21,11 @@ final readonly class EndRecurringItem
 {
     /**
      * @param  RecurringItems  $holdings  Asks to end it.
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      */
     public function __construct(
         private RecurringItems $holdings,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
     ) {}
 
     /**

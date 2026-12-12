@@ -95,13 +95,13 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
     public function fetch(ImportRequest $request): ImportPage|Refusal
     {
         if (! $this->plugin->can($request->type->ability())) {
-            return StandardRefusals::malformed(['type' => "The source does not read {$request->type->value}."]);
+            return StandardRefusals::invalidArgument(['type' => "The source does not read {$request->type->value}."]);
         }
         if ($request->changedSince !== null && ! $this->plugin->can(ImportSourceAbility::ReadsChangesSince)) {
-            return StandardRefusals::malformed(['changedSince' => 'The source does not read only what changed.']);
+            return StandardRefusals::invalidArgument(['changedSince' => 'The source does not read only what changed.']);
         }
         if ($request->outline && (! $this->plugin->can(ImportSourceAbility::ReadsOutlines) || ! in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true))) {
-            return StandardRefusals::malformed(['outline' => "The source gives no outline of {$request->type->value}."]);
+            return StandardRefusals::invalidArgument(['outline' => "The source gives no outline of {$request->type->value}."]);
         }
 
         return $this->guard->call($this->plugin, 'importSourceInterface.fetch', fn (): ImportPage|Refusal => $this->inner->fetch($request), static fn (mixed $answer): bool => $answer instanceof ImportPage);

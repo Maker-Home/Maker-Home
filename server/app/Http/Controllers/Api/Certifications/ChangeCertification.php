@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -37,7 +37,7 @@ final readonly class ChangeCertification
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
      * @param  CertificationReferences  $references  The courses the body names.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
      * @param  Requirements  $requirements  Checks the agreements it is to require.
@@ -46,7 +46,7 @@ final readonly class ChangeCertification
         private Certifications $certifications,
         private NamedPlaces $places,
         private CertificationReferences $references,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ActedByCaller $actors,
         private AttachedDocuments $documents,
         private Requirements $requirements,
@@ -63,7 +63,7 @@ final readonly class ChangeCertification
      *                               that carries permissions lasts or how it is earned from a caller who
      *                               does not hold the global admin permission, `notFound` for one deleted,
      *                               `limitNotAllowed` for no area on one whose permissions reach its area,
-     *                               or `malformed` naming `courseId` for a course that requires it; what
+     *                               or `invalidArgument` naming `courseId` for a course that requires it; what
      *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry,
      *                               and what {@see Requirements::checked()} refuses of what it is to require.
      */

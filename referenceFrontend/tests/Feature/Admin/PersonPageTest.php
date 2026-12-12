@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\CreatePerson;
 use App\Http\Controllers\Admin\People\PersonMessagesReader;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\PersonSections;
@@ -303,7 +303,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
         $form = self::PAGE.'/signInAddress/new';
 
-        $this->from($form)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [AnswerModal::HEADER => '1'])
+        $this->from($form)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [RespondToModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 
@@ -316,7 +316,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonChangeSignInAddress);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
+        $this->api->answer('POST', self::PERSON.'/changeSignInAddress', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
         $sent = str_repeat('cd', 16);
         $form = self::PAGE.'/signInAddress/new';
 
@@ -733,7 +733,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/sendEmailConfirmationLink', 202);
 
         $this->call('POST', self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowPerson::EMAIL, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::EMAIL))->assertOk()->getContent();
         $head = InPlace::part($html, 'personHead');
 
@@ -751,7 +751,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 409, self::refusal('runInProgress', 'A run of this source is already under way.'));
 
         $this->call('POST', self::PAGE.'/importRefresh', [], [], [], InPlace::pressed(ShowPerson::IMPORT, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01');
         $html = (string) $this->get(self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01', InPlace::read(ShowPerson::IMPORT))->assertOk()->getContent();
         $import = InPlace::part($html, ShowPerson::IMPORT);
         $this->call('POST', self::PAGE.'/importRefresh', [], [], [], InPlace::pressed(ShowPerson::IMPORT, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
@@ -770,7 +770,7 @@ final class PersonPageTest extends AdminTestCase
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSignIn');
         $this->call('POST', self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_IN))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn"', $card);
@@ -801,11 +801,11 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $linked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
         $channels = InPlace::part($linked, 'personChannels');
         $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(PersonMessagesReader::CHANNELS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $unlinked = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::CHANNELS))->assertOk()->getContent();
 
         $this->assertStringContainsString('Sample chat: U0SAMPLE01', $channels);

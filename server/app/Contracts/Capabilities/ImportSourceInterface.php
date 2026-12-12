@@ -24,7 +24,7 @@ interface ImportSourceInterface extends PluginInterface
      * Fetch one page.
      *
      * @param  ImportRequest  $request  What to fetch, and from where.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a cursor it did not give or a type it
+     * @return ImportPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give or a type it
      *                            does not read; `unavailable` when the other system cannot answer now.
      */
     public function fetch(ImportRequest $request): ImportPage|Refusal;

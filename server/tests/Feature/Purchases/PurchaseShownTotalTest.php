@@ -158,9 +158,9 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/checkouts';
         $body = ['secret' => $started->secret, 'pluginId' => $this->plugin->id->value];
 
-        $this->callOperationFromRead('POST', $path, $body)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
-        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => '1200', 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => 1200, 'currency' => 'usd']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, $body)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => '1200', 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', $path, [...$body, 'expectedTotal' => ['amount' => 1200, 'currency' => 'usd']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->count());
     }
 

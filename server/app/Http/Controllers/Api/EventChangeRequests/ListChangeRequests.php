@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Http\Requests\EventChangeRequests\ListEventChangeRequestsRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestList;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Support\Refusal;
 
 /**
@@ -18,18 +18,18 @@ final readonly class ListChangeRequests
 {
     /**
      * @param  EventChangeRequestReader  $reader  The requests.
-     * @param  EventChangeRequestAnswers  $answers  The answer for each.
+     * @param  EventChangeRequestResources  $answers  The answer for each.
      */
     public function __construct(
         private EventChangeRequestReader $reader,
-        private EventChangeRequestAnswers $answers,
+        private EventChangeRequestResources $answers,
     ) {}
 
     /**
      * One page of the requests.
      *
      * @param  ListEventChangeRequestsRequest  $request  The filter and the page.
-     * @return EventChangeRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return EventChangeRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListEventChangeRequestsRequest $request): EventChangeRequestList|Refusal
     {

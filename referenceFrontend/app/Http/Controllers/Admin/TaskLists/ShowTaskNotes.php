@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,13 +26,13 @@ final readonly class ShowTaskNotes
     /**
      * @param  TaskForm  $forms  The task list the path names.
      * @param  TaskOfPage  $items  The task.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private TaskForm $forms,
         private TaskOfPage $items,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

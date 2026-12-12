@@ -7,7 +7,7 @@ namespace App\Listeners\ClassReviews;
 use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Services\ClassReviews\ClassReviews;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
@@ -23,11 +23,11 @@ final readonly class AskForClassReviews implements HookListener
     public const HookName HOOK = HookName::EventAttendanceSubmitted;
 
     /**
-     * @param  EventBook  $events  Finds the event.
+     * @param  EventRepository  $events  Finds the event.
      * @param  ClassReviews  $reviews  Makes the reviews.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private ClassReviews $reviews,
     ) {}
 

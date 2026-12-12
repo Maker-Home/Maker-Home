@@ -144,7 +144,7 @@ final readonly class ScheduleClass
             }
         }
         if ($faults !== [] || ! $starts instanceof \DateTimeImmutable || $areas instanceof ShownRefusal) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some fields aren\'t valid. Check them and try again.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return new ScheduleClassRequest(

@@ -223,7 +223,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     public function test_the_servers_refusal_of_a_preset_is_drawn_under_the_bar(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::LIST, 400, A::refusal('malformed', 'Send a preset or its days, not both.'));
+        $this->api->answer('GET', self::LIST, 400, A::refusal('invalidArgument', 'Send a preset or its days, not both.'));
 
         $page = $this->get(self::INVOICES.'?raisedPreset=today');
 

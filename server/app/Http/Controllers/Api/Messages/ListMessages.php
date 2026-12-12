@@ -8,8 +8,8 @@ use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Messages\ListMessagesRequest;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Services\Lists\DayRanges;
-use App\Services\Notifications\MessageAnswers;
 use App\Services\Notifications\MessageQuery;
+use App\Services\Notifications\MessageResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,13 +27,13 @@ final readonly class ListMessages
 {
     /**
      * @param  MessageQuery  $query  The messages.
-     * @param  MessageAnswers  $answers  Their answers.
+     * @param  MessageResources  $answers  Their answers.
      * @param  PersonRepository  $people  The person asked for.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private MessageQuery $query,
-        private MessageAnswers $answers,
+        private MessageResources $answers,
         private PersonRepository $people,
         private DayRanges $ranges,
     ) {}
@@ -42,7 +42,7 @@ final readonly class ListMessages
      * One page of the messages.
      *
      * @param  ListMessagesRequest  $request  The filters and the page.
-     * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MessageRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListMessagesRequest $request): Page|Refusal
     {

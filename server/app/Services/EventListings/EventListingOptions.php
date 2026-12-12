@@ -19,9 +19,9 @@ use App\Support\EventListings\EventListingPlace;
 final readonly class EventListingOptions
 {
     /**
-     * @param  EventPublisherDefaultBook  $defaults  Each place's default by type of event.
+     * @param  EventPublisherDefaultRepository  $defaults  Each place's default by type of event.
      */
-    public function __construct(private EventPublisherDefaultBook $defaults) {}
+    public function __construct(private EventPublisherDefaultRepository $defaults) {}
 
     /**
      * Whether the event is posted to the place.

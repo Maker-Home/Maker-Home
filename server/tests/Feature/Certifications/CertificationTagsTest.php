@@ -24,7 +24,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * CERT-3, PRM-12), the clock stopped: changing a certification, deleting it, setting the permissions it
  * carries and revoking a holding are each refused without the tag, and from a tag another admin's change
  * moved past, with nothing written and no audit entry, and taken from the current one, answering the record
- * with its new tag. A weak tag and `*` are refused as malformed. What requires a certification, worked out
+ * with its new tag. A weak tag and `*` are refused as invalidArgument. What requires a certification, worked out
  * from the tools that name it, leaves its tag, and so does a change of the certification's period for a
  * holding of it.
  *

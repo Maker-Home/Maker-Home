@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
  * whether that is still the refund, are the operation's to answer.
  */
 #[Describes('The day the person was born: a day no later than today. Needed to accept, and refused where it is not in the age group they were invited in on the day they were invited, or is not the date on their record. Written to their record where it holds none.', field: 'dateOfBirth', checkedBeyondRules: true)]
-#[Describes('Where the person who signs in with the address pays for a membership of their own, which accepting ends: what is refunded of it to the payment method that paid its present term, as readMembershipInvitation gave it in ownMembership.refundAmount, an amount of nothing where nothing is. Required to accept where ownMembership was given, and refused where the person pays for none. Checked against what would be refunded now: an amount that is no longer that is refused as malformed.', field: 'refundAmount')]
+#[Describes('Where the person who signs in with the address pays for a membership of their own, which accepting ends: what is refunded of it to the payment method that paid its present term, as readMembershipInvitation gave it in ownMembership.refundAmount, an amount of nothing where nothing is. Required to accept where ownMembership was given, and refused where the person pays for none. Checked against what would be refunded now: an amount that is no longer that is refused as invalidArgument.', field: 'refundAmount')]
 #[Describes('A count of minor units, not below nothing.', field: 'refundAmount.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s.', field: 'refundAmount.currency')]
 #[Example(['dateOfBirth' => '1990-01-01'])]

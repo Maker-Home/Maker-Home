@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * address (`listPeople`, docs/design.md PRM-7), ten at a time. A search the API refuses is shown under
  * the search box, which stays, under the status that fits the refusal.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindPerson
 {
     /**
@@ -51,6 +51,6 @@ final readonly class FindPerson
             'words' => $words->text,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

@@ -11,10 +11,10 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -55,7 +55,7 @@ use Illuminate\Http\Request;
  * key it was sent with. Only the rule and that key are kept for it: the rest of the form is drawn from the
  * event as the server made it.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateEvent
 {
     /** The form's name on its page. */

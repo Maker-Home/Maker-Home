@@ -40,7 +40,7 @@ final readonly class ListTasks
      *
      * @param  ListTasksRequest  $request  The filter, the order and the page.
      * @param  TaskListInPath  $taskListKey  The task list the path named.
-     * @return TasksAnswer|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TasksAnswer|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListTasksRequest $request, TaskListInPath $taskListKey): TasksAnswer|Refusal
     {

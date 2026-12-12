@@ -11,7 +11,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Hooks\OutboxHookAnnouncer;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -218,9 +218,9 @@ final class EventOperationsTest extends EventsTestCase
         $category = $this->ground->category();
 
         $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere'], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
         $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id).'&registration=elsewhere', headers: $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
     }
 
     public function test_publishing_asks_a_whole_event_and_announces_once(): void
@@ -321,7 +321,7 @@ final class EventOperationsTest extends EventsTestCase
         $rolledBack = $this->events->event('Rolled back', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
         $committed = $this->events->event('Committed', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
         $this->swap(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
 
         try {
             DB::transaction(static function () use ($book, $rolledBack): void {

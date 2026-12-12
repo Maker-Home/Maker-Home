@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\Lists\ListBars;
@@ -32,7 +32,7 @@ final readonly class ListRoles
      * @param  RoleList  $roles  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  The grid each role's counts are of.
      */
@@ -41,7 +41,7 @@ final readonly class ListRoles
         private RoleList $roles,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
     ) {}

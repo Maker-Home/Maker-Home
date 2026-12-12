@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Hardware;
 
 use App\Http\Requests\Hardware\ListHardwareReleasesRequest;
 use App\Http\Resources\Hardware\HardwareReleaseList;
-use App\Services\HardwareReleases\HardwareReleaseAnswers;
+use App\Services\HardwareReleases\HardwareReleaseResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -21,15 +21,15 @@ use App\Support\Refusal;
 final readonly class ListHardwareReleases
 {
     /**
-     * @param  HardwareReleaseAnswers  $answers  The page and the answer for each release.
+     * @param  HardwareReleaseResources  $answers  The page and the answer for each release.
      */
-    public function __construct(private HardwareReleaseAnswers $answers) {}
+    public function __construct(private HardwareReleaseResources $answers) {}
 
     /**
      * One page of the releases.
      *
      * @param  ListHardwareReleasesRequest  $request  The filter and the page.
-     * @return HardwareReleaseList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return HardwareReleaseList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListHardwareReleasesRequest $request): HardwareReleaseList|Refusal
     {

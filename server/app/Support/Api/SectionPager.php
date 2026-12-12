@@ -25,7 +25,7 @@ use Illuminate\Pagination\Cursor;
  *
  * A page's cursor back is null exactly where no section holds an item before the page's first, and its
  * cursor on is null exactly where no section holds an item after its last. A cursor another list sealed is
- * refused as `malformed`.
+ * refused as `invalidArgument`.
  *
  * Its total, where the caller asks for it, is the sum of its sections: a query counted as
  * {@see CursorPager::countUpTo()} counts it, a list in memory by its length.
@@ -42,7 +42,7 @@ final readonly class SectionPager
      *
      * @param  list<EloquentBuilder<covariant Model>|QueryBuilder|list<mixed>>  $sections  The sections, in order.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<mixed>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<mixed>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $sections, PageRequest $page): Page|Refusal
     {
@@ -50,7 +50,7 @@ final readonly class SectionPager
         if ($page->cursor !== null) {
             $opened = $this->open($page->cursor, count($sections));
             if ($opened === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
         // Counted before a page is read: Laravel's paging adds the cursor's condition to a query itself.
@@ -59,7 +59,7 @@ final readonly class SectionPager
             return $this->read($sections, $opened, $page, $total);
         } catch (\UnexpectedValueException) {
             // Laravel's answer to a cursor that lacks a column a section is ordered by: one another list sealed.
-            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
         }
     }
 

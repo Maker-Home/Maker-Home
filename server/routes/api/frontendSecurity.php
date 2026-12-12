@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
 use App\Http\Controllers\Api\FrontendSecurity\ReadSignInSecurity;
 use App\Http\Controllers\Api\FrontendSecurity\RequestOwnSignInAddressChange;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -30,6 +29,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person's own sign-in, named in the path and checked against it.
@@ -44,13 +44,13 @@ Route::get('/people/{personId}/signInSecurity', [ReadSignInSecurity::class, '__i
 Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::Password),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/people/{personId}/ownSignInAddressChanges', [RequestOwnSignInAddressChange::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SignInAddress),
     DeclareRefusals::using(RefusalCode::UndoPending),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

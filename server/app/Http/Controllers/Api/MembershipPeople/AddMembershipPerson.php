@@ -59,7 +59,7 @@ final readonly class AddMembershipPerson
      *
      * @param  AddMembershipPersonRequest  $request  The person's legal name, email and age group.
      * @param  MembershipRecord  $membershipId  The membership the path named.
-     * @return Membership|Refusal A refusal with code `ageBandUnknown`, `malformed`, `householdFull`,
+     * @return Membership|Refusal A refusal with code `ageBandUnknown`, `invalidArgument`, `householdFull`,
      *                            `householdConflict`, `guardianNotAdult`, `membershipEnded`, `inChargeElsewhere`
      *                            or `overLimit`; `noCredential` for a caller who is neither a person on
      *                            file nor a key; `unavailable` for a key while the updates that keep it

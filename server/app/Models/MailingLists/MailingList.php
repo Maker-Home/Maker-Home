@@ -15,9 +15,9 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * naming the set of people it is, with the plan or role the set names, or a subscribed list, which says
  * whether the public may ask to join it; which system is in charge of it; and when it was retired. Who is
  * on it is never kept here: a computed list is worked out from the set when it is used, and a subscribed
- * one from its subscriptions and the unsubscribes. Written only through {@see MailingListBook}.
+ * one from its subscriptions and the unsubscribes. Written only through {@see MailingListRepository}.
  *
  * A holding limited to one list gives what it gives on that list alone (MSG-7, PRM-5).
  *
@@ -88,13 +88,13 @@ final class MailingList extends Model implements AuditedRecord, LimitedRecord, R
     /**
      * Whether the list is under the limits taken together: a list is under a limit to itself.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool
     {
         foreach ($limits as $limit) {
-            if ($limit->equals(new HoldingLimit(HoldingLimitType::MailingList, $this->public_id))) {
+            if ($limit->equals(new GrantLimit(HoldingLimitType::MailingList, $this->public_id))) {
                 return true;
             }
         }

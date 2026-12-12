@@ -79,7 +79,7 @@ interface SecondFactorChecks
      * @param  SignInSession|Person  $prover  The browser's live session, of the person proving; or the
      *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed.
-     * @return true|Refusal A refusal with code `malformed` naming `code` for a wrong code, one already
+     * @return true|Refusal A refusal with code `invalidArgument` naming `code` for a wrong code, one already
      *                      used, or a person with no authenticator app; `overLimit`, with the time left,
      *                      while a wait runs after too many wrong answers; `noCredential` for a session
      *                      that is not live.
@@ -95,7 +95,7 @@ interface SecondFactorChecks
      *                                        person, for a sign-in no session holds yet.
      * @param  string  $challenge  What the server keeps of the challenge, as it was made.
      * @param  string  $answer  The browser's public-key credential, as JSON.
-     * @return true|Refusal A refusal with code `malformed` naming `passkey` for an answer that does not
+     * @return true|Refusal A refusal with code `invalidArgument` naming `passkey` for an answer that does not
      *                      verify, a challenge not made here for this person as a check, used already or
      *                      past its time, or a passkey that is not the person's or belongs to another
      *                      address; `overLimit` and
@@ -111,7 +111,7 @@ interface SecondFactorChecks
      * @param  SignInSession|Person  $prover  The browser's live session, of the person proving; or the
      *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed; spaces, dashes and case do not matter.
-     * @return true|Refusal A refusal with code `malformed` naming `recoveryCode` for a code that is
+     * @return true|Refusal A refusal with code `invalidArgument` naming `recoveryCode` for a code that is
      *                      wrong or used, or for a person with no second factor set up; `overLimit` and
      *                      `noCredential` as for a code.
      *

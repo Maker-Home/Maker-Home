@@ -272,7 +272,7 @@ final readonly class ListSubscriptions
         }
         $list = MailingList::query()->whereKey($request->mailing_list_id)->first();
 
-        return $list !== null && MailingListBook::takesSignUps($list);
+        return $list !== null && MailingListRepository::takesSignUps($list);
     }
 
     /**

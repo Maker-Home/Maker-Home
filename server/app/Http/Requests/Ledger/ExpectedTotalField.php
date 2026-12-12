@@ -34,7 +34,7 @@ final class ExpectedTotalField
     public const string WORDS_BEFORE = 'The amount the caller was shown, tax included and the payer\'s credit taken off, as ';
 
     /** The end of what the contract says of the field, after the read that gave the amount. */
-    public const string WORDS_AFTER = ', with an amount of 0 where nothing would be charged; required, or the call is refused with malformed. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is charged or written.';
+    public const string WORDS_AFTER = ', with an amount of 0 where nothing would be charged; required, or the call is refused with invalidArgument. Where what this call would charge, less the payer\'s credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is charged or written.';
 
     /**
      * The rules of the field.

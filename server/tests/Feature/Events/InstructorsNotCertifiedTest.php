@@ -10,8 +10,8 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventResources;
 use App\Support\ActedBy;
 use App\Support\Events\CalendarViewer;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +65,7 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
                 $pages[$count][] = $this->fresh($class);
             }
         }
-        $answers = $this->app->make(EventAnswers::class);
+        $answers = $this->app->make(EventResources::class);
         $answers->calendar($pages[2], new CalendarViewer(null), everyEvent: true);
         $answers->calendar($pages[5], new CalendarViewer(null), everyEvent: true);
 

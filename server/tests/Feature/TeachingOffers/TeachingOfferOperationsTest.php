@@ -77,7 +77,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [$teacher, $as] = $this->teacherOf($course);
         $class = $this->classIn($course, 48);
 
-        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts(), 'extra' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts(), 'extra' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->offer($teacher, ['courseId' => $course->public_id, 'eventId' => $class->public_id], $as)->assertStatus(400)->assertJsonPath('error.fields.eventId', 'Offer to teach a course or a class, not both.');
         $this->offer($teacher, ['courseId' => $course->public_id], $as)->assertStatus(400)->assertJsonPath('error.fields.starts', 'Give the dates you can teach.');
         $this->offer($teacher, ['note' => 'Any time.'], $as)->assertStatus(400)->assertJsonPath('error.fields.courseId', 'Choose a course, or a class.');
@@ -163,10 +163,10 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $theirs = (string) $this->offer($other, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asOther)->assertStatus(201)->json('id');
         [, $asAdmin] = $this->eventsAdmin();
 
-        $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->withdraw($theirs, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-        $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->decline($theirs, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined');
 
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $mine));
@@ -217,7 +217,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $sameMoment], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.1' => 'You gave this date already.']);
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => [$start->addDays(ClassScheduling::MOST_DAYS_AHEAD)->format('Y-m-d\TH:i:s\Z')]], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.0' => 'You can offer a date at most a year ahead.']);
-        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $six], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $six], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $withinOneSecond = [$start->format('Y-m-d\TH:i:s').'.100Z', $start->format('Y-m-d\TH:i:s').'.200Z'];
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $withinOneSecond], $as)->assertStatus(400)->assertJsonPath('error.fields', ['starts.1' => 'You gave this date already.']);

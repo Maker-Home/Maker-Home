@@ -22,8 +22,8 @@ use App\Services\Access\CredentialScan;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Areas\AreaRequirements;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
@@ -66,7 +66,7 @@ final readonly class HardwareSignatureRequests
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  EventDays  $days  The moment now.
      * @param  AccessRegistrations  $registrations  The registration a pass is for, as the access check reads it.
-     * @param  EventBook  $events  Whether a pass's class is over.
+     * @param  EventRepository  $events  Whether a pass's class is over.
      * @param  AreaRequirements  $requirements  The agreements a place requires.
      * @param  AgreementSignatures  $signatures  Whether the person is current in each.
      * @param  AskedAgreements  $asked  Which of them are asked of the person.
@@ -78,7 +78,7 @@ final readonly class HardwareSignatureRequests
         private CredentialScan $scan,
         private EventDays $days,
         private AccessRegistrations $registrations,
-        private EventBook $events,
+        private EventRepository $events,
         private AreaRequirements $requirements,
         private AgreementSignatures $signatures,
         private AskedAgreements $asked,

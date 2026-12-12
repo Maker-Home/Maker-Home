@@ -19,7 +19,7 @@ use App\Support\Billing\Term;
 use App\Support\Items\RecurringItemView;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -240,7 +240,7 @@ final readonly class RecurringItemDues implements DueItemSource
     private static function fallsDueOn(RecurringItemView $view, string $onDay, array $open): bool
     {
         $next = $view->facts->nextDueOn();
-        if ($next === null || $next > $onDay || MembershipFacts::addDays($next, $view->facts->graceDays) < $onDay) {
+        if ($next === null || $next > $onDay || MembershipDetails::addDays($next, $view->facts->graceDays) < $onDay) {
             return false;
         }
 

@@ -305,9 +305,9 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $this->announce($as, ['persistentPlaces' => [$this->persistentAt($plugin, 'C0POSTONLY')]])->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['persistentPlaces.0.place' => 'The plugin does not list this place as one it keeps an announcement in.']);
         $this->announce($as, ['persistentPlaces' => [$this->persistentAt($plugin, $place), $this->persistentAt($plugin, $place)]])->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['persistentPlaces.1.place' => 'This place is chosen twice. Choose each place once.']);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['persistentPlaces.1.place' => 'This place is chosen twice. Choose each place once.']);
         $this->announce($as, ['persistentPlaces' => array_map(fn (int $index): array => $this->persistentAt($plugin, $this->board()), range(0, 10))])->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed');
+            ->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame($before, (new Announcement)->newQuery()->count());
     }

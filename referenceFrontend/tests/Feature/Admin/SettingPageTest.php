@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Settings\ShowSetting;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -224,7 +224,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
         $this->answer('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
         $this->answer('PUT', '/api/v1/settings/classReviewQuestions', 200, [...self::setting('classReviewQuestions', $questions, type: 'structured'), 'etag' => self::SAVED_TAG]);
-        $this->refuse('PUT', '/api/v1/settings/classReviewQuestions', 400, 'malformed', 'Check the value.', ['value' => 'Question 1\'s key is used by another question.']);
+        $this->refuse('PUT', '/api/v1/settings/classReviewQuestions', 400, 'invalidArgument', 'Check the value.', ['value' => 'Question 1\'s key is used by another question.']);
 
         $html = (string) $this->get('/admin/settings/classReviewQuestions')->assertOk()->getContent();
         $form = InPlace::part($html, ShowSetting::FORM_PART);
@@ -269,7 +269,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
         $this->answer('PUT', '/api/v1/settings/organization.colors', 200, [...self::setting('organization.colors', ['primary' => 'green'], type: 'structured'), 'etag' => self::SAVED_TAG]);
-        $this->refuse('PATCH', '/api/v1/settings/organization.colors', 400, 'malformed', 'Check the entries.', ['patch' => 'A color is a name.']);
+        $this->refuse('PATCH', '/api/v1/settings/organization.colors', 400, 'invalidArgument', 'Check the entries.', ['patch' => 'A color is a name.']);
         $this->answer('GET', '/api/v1/settings/organization.colors', 200, [...self::setting('organization.colors', ['primary' => 'green'], type: 'structured'), 'etag' => self::SAVED_TAG]);
 
         $this->patch('/admin/settings/organization.colors', ['type' => 'structured', 'value' => '{"primary": "green"}', 'drawnValue' => '{"primary": "blue"}', 'patch' => '{"accent": 7}', 'etag' => self::TAG]);
@@ -287,7 +287,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
         $this->answer('PUT', '/api/v1/settings/plugins.mail.key', 200, [...self::setting('plugins.mail.key', null, secret: true), 'etag' => self::SAVED_TAG]);
-        $this->refuse('PATCH', '/api/v1/settings/plugins.mail.key', 400, 'malformed', 'Check the entries.', ['patch' => 'This setting has no entries.']);
+        $this->refuse('PATCH', '/api/v1/settings/plugins.mail.key', 400, 'invalidArgument', 'Check the entries.', ['patch' => 'This setting has no entries.']);
         $this->answer('GET', '/api/v1/settings/plugins.mail.key', 200, [...self::setting('plugins.mail.key', null, secret: true), 'etag' => self::SAVED_TAG]);
 
         // Only a form posted by hand sends a secret with entries: the page never draws both for a secret.
@@ -306,7 +306,7 @@ final class SettingPageTest extends SystemScreenTestCase
     public function test_values_are_sent_as_the_type_declared(): void
     {
         $this->signInHolding(...self::ADMIN);
-        $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 400, 'malformed', 'Check the value.', ['value' => 'This must be a whole number.']);
+        $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 400, 'invalidArgument', 'Check the value.', ['value' => 'This must be a whole number.']);
         $this->answer('PUT', '/api/v1/settings/backupKeepCount', 200, self::setting('backupKeepCount', 123456789012345678, type: 'integer'));
         $this->answer('PUT', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org', 'two.example.org'], type: 'structured'));
         $this->answer('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
@@ -347,7 +347,7 @@ final class SettingPageTest extends SystemScreenTestCase
     {
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
-        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
+        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'invalidArgument', 'Check the value.', ['value' => 'This must be at least 60.']);
         $this->refuse('PATCH', '/api/v1/settings/organization.name', 422, 'notStructured', 'This setting is not changed part by part.');
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
 
@@ -385,7 +385,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $value = 'Secret'.bin2hex(random_bytes(10));
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
-        $this->refuse('PUT', '/api/v1/settings/plugins.mail.key', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
+        $this->refuse('PUT', '/api/v1/settings/plugins.mail.key', 400, 'invalidArgument', 'Check the value.', ['value' => 'This is too short.']);
         $this->answer('PUT', '/api/v1/settings/plugins.mail.key', 200, self::setting('plugins.mail.key', null, secret: true));
         $this->answer('GET', '/api/v1/settings/plugins.mail.key', 200, self::setting('plugins.mail.key', null, secret: true));
         $this->answer('PUT', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
@@ -429,7 +429,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
         $this->answer('GET', '/api/v1/settings/organization.name/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->refuse('PUT', '/api/v1/settings/organization.name', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
+        $this->refuse('PUT', '/api/v1/settings/organization.name', 400, 'invalidArgument', 'Check the value.', ['value' => 'This is too short.']);
         $this->answer('PUT', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, secret: true));
         $this->answer('PUT', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
 
@@ -609,7 +609,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->call('PATCH', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'drawnValue' => '600', 'etag' => self::TAG], [], [], InPlace::pressed(ShowSetting::DETAILS, $page))->assertRedirect($page);
         $refused = InPlace::parts((string) $this->get($page, InPlace::read(ShowSetting::DETAILS))->assertOk()->getContent(), ShowSetting::DETAILS);
         $this->call('PATCH', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'drawnValue' => '1200', 'etag' => $newer], [], [], InPlace::pressed(ShowSetting::DETAILS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowSetting::DETAILS))->assertOk()->getContent();
 
         $this->assertSame(2, substr_count($drawn, '<input type="hidden" name="etag" value="'.e(self::TAG).'">'), 'The form and the box that resets it carry the setting\'s tag.');
@@ -631,7 +631,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
 
         $this->call('PATCH', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'drawnValue' => '600', 'etag' => self::TAG], [], [], InPlace::pressed(ShowSetting::DETAILS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/settings/signIn.tokenSeconds');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/settings/signIn.tokenSeconds');
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
         $html = (string) $this->get($page, InPlace::read(ShowSetting::DETAILS))->assertOk()->getContent();
 
@@ -646,7 +646,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->answer('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, isSet: false));
 
         $this->call('DELETE', '/admin/settings/organization.name', ['etag' => self::TAG], [], [], InPlace::pressed(ShowSetting::DETAILS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place', isSet: false));
         $html = (string) $this->get($page, InPlace::read(ShowSetting::DETAILS))->assertOk()->getContent();

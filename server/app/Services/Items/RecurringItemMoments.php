@@ -17,7 +17,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\Sequences;
 use App\Support\Items\RecurringItemSettings;
 use App\Support\Items\RecurringItemView;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -85,7 +85,7 @@ final readonly class RecurringItemMoments
      */
     public function announce(string $day): int
     {
-        $ahead = MembershipFacts::addDays($day, max(0, $this->settings->integer(RecurringItemSettings::EXPIRING_NOTICE_DAYS)));
+        $ahead = MembershipDetails::addDays($day, max(0, $this->settings->integer(RecurringItemSettings::EXPIRING_NOTICE_DAYS)));
         $announced = 0;
         $query = RecurringItem::query()->whereNull('undone_at')->whereNotIn('id', UnitRelease::query()->select('recurring_item_id'))->orderBy('id');
         foreach ($query->get()->chunk(200) as $chunk) {

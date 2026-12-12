@@ -46,7 +46,7 @@ final readonly class RegisterPasskey
      * @param  RegisterPasskeyRequest  $request  The set-up, its name and the browser's credential.
      * @param  Person  $personId  The person the path named, whom the caller reaches: the caller.
      * @return RegisteredPasskey|Refusal A refusal with code `notFound` where no set-up waits for it, or
-     *                                   `malformed` naming `name` or `passkey`.
+     *                                   `invalidArgument` naming `name` or `passkey`.
      *
      * @throws \LogicException When the browser is signed in to no session, which the first-party step never
      *                         lets through, or the passkey just stored cannot be read back.

@@ -109,7 +109,7 @@ final readonly class ItemPurchases
      * @param  string  $callerAddress  The caller's address.
      * @param  ?Purchase  $replacing  The earlier purchase of the item whose secret the caller proved; null for none.
      * @return StartedPurchase|Refusal A refusal with code `unknownReference` naming `itemPriceId` for a
-     *                                 price that is not this item's or is not offered; `malformed` naming `amount` for an amount
+     *                                 price that is not this item's or is not offered; `invalidArgument` naming `amount` for an amount
      *                                 left out where the price has none or given where it has one;
      *                                 `accountExists` for a visitor's recurring price with an address on file;
      *                                 `paymentUnderWay` while a charge for an earlier purchase let go is not
@@ -128,10 +128,10 @@ final readonly class ItemPurchases
             return new Refusal(RefusalCode::UnknownReference, 'This item is not offered that way.', 'itemPriceId names no price of this item that is offered now.', ['itemPriceId' => 'Not a way this item is offered now.']);
         }
         if ($price->price_amount === null && $amount === null) {
-            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
         }
         if ($price->price_amount !== null && $amount !== null) {
-            return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
         if ($buyer === null && $email !== null && $price->term->recurs() !== null && $this->onFile->listByEmail($email) !== []) {
             $this->failures->recordRefusedCredential($callerAddress);

@@ -48,7 +48,7 @@ final readonly class AgreementInput
      *
      * @param  Request  $request  The form.
      * @return int|ShownRefusal|null Null for signatures that never expire, chosen or left as it was;
-     *                               `malformed`, on the days, for a yes without a whole number.
+     *                               `invalidArgument`, on the days, for a yes without a whole number.
      */
     public static function lifetime(Request $request): int|ShownRefusal|null
     {
@@ -57,7 +57,7 @@ final readonly class AgreementInput
         }
         $days = FormInput::wholeNumber($request, self::DAYS, 'Give the days a signature counts as a whole number.');
 
-        return $days ?? new ShownRefusal(RefusalCode::Malformed->value, 'Say how many days a signature counts, or choose that signatures do not expire.', [self::DAYS => 'Give a whole number of days.']);
+        return $days ?? new ShownRefusal(RefusalCode::InvalidArgument->value, 'Say how many days a signature counts, or choose that signatures do not expire.', [self::DAYS => 'Give a whole number of days.']);
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class AgreementInput
      *
      * @param  Request  $request  The form.
      * @return string|ShownRefusal|null Null where the tick is not ticked, whatever the day's field holds;
-     *                                  the day as typed (`Y-m-d`) where it is; `malformed`, on the day, for
+     *                                  the day as typed (`Y-m-d`) where it is; `invalidArgument`, on the day, for
      *                                  a tick with no day.
      */
     public static function signAgainBy(Request $request): string|ShownRefusal|null
@@ -75,6 +75,6 @@ final readonly class AgreementInput
         }
         $sentence = 'Choose the day by which everyone must sign again.';
 
-        return FormInput::filled($request, self::SIGN_AGAIN_BY) ?? new ShownRefusal(RefusalCode::Malformed->value, $sentence, [self::SIGN_AGAIN_BY => $sentence]);
+        return FormInput::filled($request, self::SIGN_AGAIN_BY) ?? new ShownRefusal(RefusalCode::InvalidArgument->value, $sentence, [self::SIGN_AGAIN_BY => $sentence]);
     }
 }

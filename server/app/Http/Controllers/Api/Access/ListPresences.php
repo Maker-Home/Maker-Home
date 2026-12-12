@@ -45,7 +45,7 @@ final readonly class ListPresences
      *
      * @param  ListPresencesRequest  $request  The filter and the page.
      * @return PresenceList|Refusal A refusal with code `unknownReference` for a filter on an area that is not
-     *                              there or is inside another, or `malformed` for a cursor this list did not give.
+     *                              there or is inside another, or `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPresencesRequest $request): PresenceList|Refusal
     {

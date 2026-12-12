@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
@@ -104,7 +104,7 @@ final readonly class ShowDiscountCode
      * @param  ListRegistry  $lists  The registered lists, the claims' among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
-     * @param  AdminAnswers  $pages  The page when the API refuses the code.
+     * @param  AdminResponses  $pages  The page when the API refuses the code.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  CurrentPerson  $access  Whether the person may change codes.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
@@ -118,7 +118,7 @@ final readonly class ShowDiscountCode
         private ListRegistry $lists,
         private ListBars $bars,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Stepping $stepping,
         private CurrentPerson $access,
         private UrlGenerator $urls,

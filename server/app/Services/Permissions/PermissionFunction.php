@@ -16,6 +16,7 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\CertificationGrantSources;
 use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Contracts\Permissions\CourseFieldDecider;
@@ -27,7 +28,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedAuthorization;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\ListAuthorization;
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\Permissions\PeopleAuthorization;
 use App\Contracts\Permissions\PersonDisclosure;
 use App\Contracts\Permissions\PointedHardwareRecord;
@@ -38,12 +39,11 @@ use App\Contracts\Permissions\RecordRegisteredByPerson;
 use App\Contracts\Permissions\RoleAuthorizedRecord;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\ScopedRecord;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\Permissions\SharedRecord;
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Permissions\TaughtRecords;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -54,7 +54,7 @@ use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Permissions\BuiltInHolder;
-use App\Enums\Permissions\InstructorReach;
+use App\Enums\Permissions\InstructorAuthorization;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -63,7 +63,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Models\Permissions\Role;
-use App\Services\Audit\RequestReach;
+use App\Services\Audit\RequestAuthorization;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\Api\Caller;
@@ -75,11 +75,11 @@ use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\CourseFieldAccess;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingRef;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantRef;
 use App\Support\Permissions\KeyGrant;
-use App\Support\Permissions\LimitedGiving;
-use App\Support\Permissions\PersonHoldings;
+use App\Support\Permissions\LimitedGrant;
+use App\Support\Permissions\PersonGrants;
 use App\Support\Permissions\RecordsUnderSubjects;
 use App\Support\Permissions\ToldClasses;
 use App\Support\PublicId;
@@ -93,7 +93,7 @@ use Psr\Clock\ClockInterface;
  * count now, their relationship to the record, and the credential they came with. Laravel's gate hands every question to it (see the permissions
  * part's service provider); nothing else answers one.
  *
- * - A person's roles and certifications give what {@see RoleHoldings} says: the permissions each holds,
+ * - A person's roles and certifications give what {@see RoleGrantReader} says: the permissions each holds,
  *   one by one, all their sources together, a role or a certification (PRM-1, PRM-4). A source is
  *   read through one path, and every rule below holds for a certification's permissions as for a role's.
  *   They count only for a token whose scope carries roles, a personal token among them, since it carries
@@ -102,7 +102,7 @@ use Psr\Clock\ClockInterface;
  *   not live, the answer is `secondFactorNeeded`.
  * - A person who holds the global admin permission holds every permission a role can give, at every
  *   record, since a role that carries it gives them all (D295). That
- *   is the one place the rule is written: it reaches this function through {@see RoleHoldings}, as any
+ *   is the one place the rule is written: it reaches this function through {@see RoleGrantReader}, as any
  *   role's grants do, so the second factor, a token's scope, a holding's limit and every refusal that is
  *   not a missing permission apply to it as to any other role.
  * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
@@ -169,7 +169,7 @@ use Psr\Clock\ClockInterface;
  *   without it, their own record and a key's maker's included. A set through the course by such a field
  *   notes the course and stamps that set's holdings ({@see getTakenAccess()}).
  * - A yes given through a holding limited to a course, and a person read as the caller's student, note the
- *   course ({@see RequestReach}), and every change the request then writes names it.
+ *   course ({@see RequestAuthorization}), and every change the request then writes names it.
  * - `agreementManager` reaches a record that must be signed ({@see AgreementManagedRecord}), a document that is
  *   an agreement, for a caller who holds the permission to manage agreements for every record, a key's grant
  *   among them, and for nobody else: the permission given through it, held by a role or a key, gives nothing
@@ -186,7 +186,7 @@ use Psr\Clock\ClockInterface;
  *   by any source, so the record is asked; a caller who holds it limited, with powers not live, is asked the
  *   second factor.
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
- *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
+ *   ({@see ScopeSubjectResolver}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
  *   its person's own records, and with no subject it reaches nothing. Of a person's fields it sees what
  *   the subject's own person sees of their own record, the classes `own` shows, and only of that person:
@@ -225,13 +225,13 @@ use Psr\Clock\ClockInterface;
  * reaches (teaching the class, a student, a shared task list role, a record inside the limit), an audience's
  * refusal, and the shared record's own words.
  *
- * Each yes that a role or a certification gives stamps when that holding was last used ({@see HoldingUses}, PRM-8), at most
+ * Each yes that a role or a certification gives stamps when that holding was last used ({@see GrantUses}, PRM-8), at most
  * once an hour for a holding; the stamp is written beside the answer and never read by it. Asking which
  * classes of a person's fields a caller may see is not a use and stamps nothing: a role is stamped for
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements Authorizer, CourseFieldDecider, FieldsShownByRole, KeyOperationAuthorization, LimitedAuthorization, ListAuthorization, PathPersons, PeopleAuthorization, RecordAuthorization, StandingPermissions, StudentAuthorization, TaughtRecords, VisibleClassesOfMany
+final readonly class PermissionFunction implements Authorizer, BatchVisibility, CourseFieldDecider, FieldsShownByRole, KeyOperationAuthorization, LimitedAuthorization, ListAuthorization, PathPersonIds, PeopleAuthorization, RecordAuthorization, StatusPermissions, StudentAuthorization, TaughtRecords
 {
     /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
@@ -245,14 +245,14 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      * @param  PersonRepository  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
      * @param  HouseholdRepository  $households  A household's people.
-     * @param  RoleHoldings  $holdings  What a person's roles and certifications give now.
-     * @param  HoldingsMemo  $memo  Keeps a caller's holdings for that caller's life.
+     * @param  RoleGrantReader  $holdings  What a person's roles and certifications give now.
+     * @param  GrantsMemo  $memo  Keeps a caller's holdings for that caller's life.
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
-     * @param  HoldingUses  $uses  Stamps a holding each time its role or its certification allows something.
+     * @param  GrantUses  $uses  Stamps a holding each time its role or its certification allows something.
      * @param  MembershipStatuses  $standings  Whether a person is in good standing, for a permission held so.
      * @param  PeopleSets  $sets  Whether a person is in the set a record is for.
-     * @param  ScopeSubjects  $subjects  The record a scoped token was issued for.
+     * @param  ScopeSubjectResolver  $subjects  The record a scoped token was issued for.
      * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
      * @param  ClockInterface  $clock  The time now, for standing and sets.
      * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
@@ -264,7 +264,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      * @param  StudentsMemo  $studentsKept  Keeps who is a student of the caller's person for that caller's life.
      * @param  PeopleMemo  $peopleKept  Keeps the caller's person, and each person a record is about, for that caller's life.
      * @param  CourseFieldLists  $fieldLists  The fields each course lets its instructors set for its students.
-     * @param  RequestReach  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
+     * @param  RequestAuthorization  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
      * @param  RoleNeeds  $needs  The certification a refusal for a missing permission names, where a role held in date would give it but for what it needs.
      * @param  ActedByCaller  $actors  Who the caller acts as, for the key whose maker's record is its own.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
@@ -273,14 +273,14 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         private PersonRepository $people,
         private PersonRelationships $relationships,
         private HouseholdRepository $households,
-        private RoleHoldings $holdings,
-        private HoldingsMemo $memo,
+        private RoleGrantReader $holdings,
+        private GrantsMemo $memo,
         private KeyPermissions $keys,
         private RolePowers $powers,
-        private HoldingUses $uses,
+        private GrantUses $uses,
         private MembershipStatuses $standings,
         private PeopleSets $sets,
-        private ScopeSubjects $subjects,
+        private ScopeSubjectResolver $subjects,
         private RecordsUnderSubjects $underSubjects,
         private ClockInterface $clock,
         private RecordNames $names,
@@ -292,7 +292,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         private StudentsMemo $studentsKept,
         private PeopleMemo $peopleKept,
         private CourseFieldLists $fieldLists,
-        private RequestReach $requestReach,
+        private RequestAuthorization $requestReach,
         private RoleNeeds $needs,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
@@ -651,7 +651,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if ($lapsed || $byTaskListRole) {
             return self::secondFactorNeeded($permission);
         }
-        if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->isLive($caller) && $this->teaches($caller, $record, InstructorReach::of([$permission]))) {
+        if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->isLive($caller) && $this->teaches($caller, $record, InstructorAuthorization::of([$permission]))) {
             return self::secondFactorNeededToTeach($permission);
         }
         if (in_array(Relationship::CourseInstructor, $through, true) && ! $this->powers->isLive($caller) && $this->teachesCourse($caller, $record)) {
@@ -802,7 +802,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if (! self::cameWithToken($caller) || $through === []) {
             return [];
         }
-        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through, InstructorReach::of(self::keysOf($permission))), $record instanceof AudienceRecord && $record->audience() === null));
+        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through, InstructorAuthorization::of(self::keysOf($permission))), $record instanceof AudienceRecord && $record->audience() === null));
 
         return array_values(array_filter($through, static fn (Relationship $relationship): bool => in_array($relationship->value, $found, true)));
     }
@@ -831,7 +831,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if (! $record instanceof LimitedRecord || $caller->personId === null || $givings === []) {
             return null;
         }
-        $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGiving $giving): HoldingLimit => $giving->limit, $givings));
+        $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGrant $giving): GrantLimit => $giving->limit, $givings));
         if (! $record->isUnderLimits($limits($givings))) {
             return StandardRefusals::permissionMissing($permission);
         }
@@ -848,12 +848,12 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         }
         // A record that is both under a limit and of one person is reached by a course limit only where its person is
         // also the holder's student through that course, both together (PRM-5).
-        $byCourse = array_values(array_filter($needed, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($needed, static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
         if ($record instanceof RecordOfPerson && $byCourse !== [] && count($byCourse) === count($needed)) {
             return $this->limitedToStudents($caller, $permission, $record, $byCourse, $use) ?? StandardRefusals::permissionMissing($permission);
         }
         if ($use) {
-            $this->uses->stamp($caller->personId, HoldingRef::distinct(array_values(array_map(static fn (LimitedGiving $giving): HoldingRef => $giving->ref, $needed))));
+            $this->uses->stamp($caller->personId, GrantRef::distinct(array_values(array_map(static fn (LimitedGrant $giving): GrantRef => $giving->ref, $needed))));
         }
 
         return true;
@@ -871,12 +871,12 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      * @param  Caller  $caller  A caller with a token and a person.
      * @param  Permission  $permission  What the operation requires.
      * @param  Person|RecordOfPerson  $record  The person or the record of one person.
-     * @param  non-empty-list<LimitedGiving>  $givings  What the caller's limited holdings give of the permission.
+     * @param  non-empty-list<LimitedGrant>  $givings  What the caller's limited holdings give of the permission.
      * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
     private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings, bool $use): true|Refusal|null
     {
-        $byCourse = array_values(array_filter($givings, static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($givings, static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
         if ($byCourse === [] || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
             return null;
         }
@@ -885,7 +885,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if ($holder === null) {
             return StandardRefusals::permissionMissing($permission);
         }
-        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGiving $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
+        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $needed = [];
         $through = [];
         $listedOn = $this->listedOn($caller);
@@ -906,7 +906,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if (! $use) {
             return true;
         }
-        $this->uses->stamp($caller->personId, HoldingRef::distinct($needed));
+        $this->uses->stamp($caller->personId, GrantRef::distinct($needed));
         foreach ($through as $coursePublicId) {
             $this->requestReach->throughCourse($coursePublicId);
         }
@@ -1152,12 +1152,12 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             || $caller->personId->equals($person->publicId())) {
             return CourseFieldAccess::none();
         }
-        $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit), static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit), static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
         $holder = $byCourse === [] ? null : $this->callerPerson($caller);
         if ($holder === null) {
             return CourseFieldAccess::none();
         }
-        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGiving $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
+        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $listedOn = $this->listedOn($caller);
         $lists = $this->fieldLists->getListsByCourse(array_values(array_map(intval(...), $courses)));
         $items = [];
@@ -1177,7 +1177,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             $through[] = $giving->limit->recordId;
         }
 
-        return new CourseFieldAccess(array_values($items), HoldingRef::distinct($holdings), array_values(array_unique($through)));
+        return new CourseFieldAccess(array_values($items), GrantRef::distinct($holdings), array_values(array_unique($through)));
     }
 
     /**
@@ -1702,7 +1702,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             array_push($holdings, ...$held->holdingsGiving($class->seenWith()));
         }
         if ($holdings !== []) {
-            $this->uses->stamp($own, HoldingRef::distinct($holdings));
+            $this->uses->stamp($own, GrantRef::distinct($holdings));
         }
     }
 
@@ -1739,17 +1739,17 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      *
      * @param  Caller  $caller  A caller with a person's token.
      */
-    private function held(Caller $caller): PersonHoldings
+    private function held(Caller $caller): PersonGrants
     {
         $personId = $caller->personId;
         if (! self::carriesRoles($caller) || $personId === null) {
-            return PersonHoldings::none();
+            return PersonGrants::none();
         }
 
-        return $this->memo->remember($caller, function () use ($caller): PersonHoldings {
+        return $this->memo->remember($caller, function () use ($caller): PersonGrants {
             $person = $this->callerPerson($caller);
 
-            return $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
+            return $person === null ? PersonGrants::none() : $this->holdings->of($person->id);
         });
     }
 
@@ -1918,10 +1918,10 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      * @param  ?PublicId  $personId  The caller's person; null for a token that names none.
      * @param  object  $record  The record.
      * @param  list<Relationship>  $through  The relationships the permission is given through.
-     * @param  InstructorReach  $reach  How far the relationship `instructor` reaches for the permission ({@see teaches()}).
+     * @param  InstructorAuthorization  $reach  How far the relationship `instructor` reaches for the permission ({@see teaches()}).
      * @return list<Relationship>
      */
-    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, InstructorReach $reach = InstructorReach::Teaching): array
+    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, InstructorAuthorization $reach = InstructorAuthorization::Teaching): array
     {
         if ($personId === null) {
             return in_array(Relationship::ScopeSubject, $through, true) ? $this->subjectRelationship($caller, $record) : [];
@@ -2224,9 +2224,9 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
-     * @param  InstructorReach  $reach  How far the relationship reaches for the permission asked.
+     * @param  InstructorAuthorization  $reach  How far the relationship reaches for the permission asked.
      */
-    private function teaches(Caller $caller, object $record, InstructorReach $reach = InstructorReach::Teaching): bool
+    private function teaches(Caller $caller, object $record, InstructorAuthorization $reach = InstructorAuthorization::Teaching): bool
     {
         if (! $record instanceof InstructedRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
@@ -2237,8 +2237,8 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         }
 
         return match ($reach) {
-            InstructorReach::Messaging => $this->teaching->canMessage($person->id, $record->instructedEventKey()),
-            InstructorReach::Teaching => $this->teaching->isEventInstructor($person->id, $record->instructedEventKey()),
+            InstructorAuthorization::Messaging => $this->teaching->canMessage($person->id, $record->instructedEventKey()),
+            InstructorAuthorization::Teaching => $this->teaching->isEventInstructor($person->id, $record->instructedEventKey()),
         };
     }
 

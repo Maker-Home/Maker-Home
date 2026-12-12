@@ -154,7 +154,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_refusal_is_drawn_on_its_field_in_the_apis_words_with_what_was_typed(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
+        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
@@ -169,7 +169,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $words = 'You can\'t use new as a key. Choose another key.';
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['key' => $words]));
+        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => $words]));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'New members', 'key' => 'new', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
@@ -220,7 +220,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_refusal_of_one_choice_is_drawn_on_choices_with_what_was_typed(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
+        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Size', 'key' => 'size', 'type' => 'multipleChoice', 'choices' => "S\nS", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');

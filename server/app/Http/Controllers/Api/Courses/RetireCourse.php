@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Courses;
 
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
-use App\Services\Courses\CourseAnswers;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
@@ -20,11 +20,11 @@ final readonly class RetireCourse
 {
     /**
      * @param  Courses  $courses  The courses.
-     * @param  CourseAnswers  $answers  The answer.
+     * @param  CourseResources  $answers  The answer.
      */
     public function __construct(
         private Courses $courses,
-        private CourseAnswers $answers,
+        private CourseResources $answers,
     ) {}
 
     /**

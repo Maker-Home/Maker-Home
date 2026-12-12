@@ -10,7 +10,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -45,7 +45,7 @@ final readonly class ShowRefundForm
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  IdempotencyKeys  $keys  The key the order carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -53,7 +53,7 @@ final readonly class ShowRefundForm
         private ApiPool $pool,
         private ApiClient $api,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

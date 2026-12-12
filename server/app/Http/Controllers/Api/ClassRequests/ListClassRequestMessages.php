@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassRequests;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\ClassRequests\ClassRequestMessage;
 use App\Models\ClassRequests\ClassRequest;
-use App\Services\ClassRequests\ClassRequestMessageAnswers;
+use App\Services\ClassRequests\ClassRequestMessageResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -22,16 +22,16 @@ use App\Support\Refusal;
 final readonly class ListClassRequestMessages
 {
     /**
-     * @param  ClassRequestMessageAnswers  $answers  The messages, with their answers.
+     * @param  ClassRequestMessageResources  $answers  The messages, with their answers.
      */
-    public function __construct(private ClassRequestMessageAnswers $answers) {}
+    public function __construct(private ClassRequestMessageResources $answers) {}
 
     /**
      * One page of the messages.
      *
      * @param  PagedListRequest  $request  The page.
      * @param  ClassRequest  $classRequestId  The suggestion the path names.
-     * @return Page<ClassRequestMessage>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ClassRequestMessage>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, ClassRequest $classRequestId): Page|Refusal
     {

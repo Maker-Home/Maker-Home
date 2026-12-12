@@ -121,7 +121,7 @@ final class RecurrenceRule
      * @param  Recurrence  $recurrence  The recurrence, from the first meeting of the event repeated.
      * @param  ?string  $through  The last day made of a recurrence that never ends, `Y-m-d` where the organization is; null for one that ends.
      * @return list<string>|Refusal Each day, `Y-m-d` where the organization is; a refusal with code
-     *                              `malformed` naming the field of `recurrence` at fault: a shape the
+     *                              `invalidArgument` naming the field of `recurrence` at fault: a shape the
      *                              organization does not offer, a day that is not the start's, an end day
      *                              not after the start's or before the next event, or more events than a
      *                              repeat makes.
@@ -141,7 +141,7 @@ final class RecurrenceRule
             $occurrences = new RRule(self::text($recurrence))->getOccurrences(self::MOST_EVENTS + 2);
         } catch (\InvalidArgumentException) {
             // The library's words are never answered: they may quote what was sent.
-            return StandardRefusals::malformed(['recurrence' => 'This repeat can\'t be made: change how it repeats.']);
+            return StandardRefusals::invalidArgument(['recurrence' => 'This repeat can\'t be made: change how it repeats.']);
         }
         $days = [];
         foreach ($occurrences as $occurrence) {
@@ -156,10 +156,10 @@ final class RecurrenceRule
         array_shift($days);
         $end = $recurrence->count === null ? 'until' : 'count';
         if (count($days) > self::MOST_EVENTS) {
-            return StandardRefusals::malformed(["recurrence.{$end}" => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
+            return StandardRefusals::invalidArgument(["recurrence.{$end}" => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
         }
         if ($days === []) {
-            return StandardRefusals::malformed(['recurrence.until' => 'The repeat ends before its next event: end it later.']);
+            return StandardRefusals::invalidArgument(['recurrence.until' => 'The repeat ends before its next event: end it later.']);
         }
 
         return $days;
@@ -391,7 +391,7 @@ final class RecurrenceRule
      * @param  \DateTimeImmutable  $start  The new first meeting, as the organization's clock shows it, in the organization's time zone.
      * @param  int  $days  How many days the first meeting moved, on the organization's calendar; negative for earlier.
      * @param  int  $events  How many events the run holds from the moved one on, that one among them; at least one.
-     * @return Recurrence|Refusal A refusal with code `malformed` naming the field of `recurrence` at fault, where
+     * @return Recurrence|Refusal A refusal with code `invalidArgument` naming the field of `recurrence` at fault, where
      *                            the new day cannot be said in the patterns the organization offers.
      */
     public static function movedTo(Recurrence $recurrence, \DateTimeImmutable $start, int $days, int $events): Recurrence|Refusal
@@ -429,32 +429,32 @@ final class RecurrenceRule
      *
      * @param  Recurrence  $recurrence  The recurrence.
      * @param  bool  $kept  Whether it is one kept on a run, which a cancel may have ended on its start's own day.
-     * @return ?Refusal A refusal with code `malformed` naming the field of `recurrence` at fault; null where it is offered.
+     * @return ?Refusal A refusal with code `invalidArgument` naming the field of `recurrence` at fault; null where it is offered.
      */
     private static function fault(Recurrence $recurrence, bool $kept = false): ?Refusal
     {
         $faults = self::shapeFaults($recurrence->frequency, $recurrence->byDay, $recurrence->byMonthDay, $recurrence->count !== null, $recurrence->until !== null);
         if ($faults !== []) {
-            return StandardRefusals::malformed($faults);
+            return StandardRefusals::invalidArgument($faults);
         }
         if ($recurrence->interval < 1 || $recurrence->interval > self::MOST_INTERVAL) {
-            return StandardRefusals::malformed(['recurrence.interval' => 'Repeat every 1 to '.self::MOST_INTERVAL.'.']);
+            return StandardRefusals::invalidArgument(['recurrence.interval' => 'Repeat every 1 to '.self::MOST_INTERVAL.'.']);
         }
         if ($recurrence->count !== null && ($recurrence->count < self::FEWEST_COUNT || $recurrence->count > self::MOST_EVENTS + 1)) {
-            return StandardRefusals::malformed(['recurrence.count' => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
+            return StandardRefusals::invalidArgument(['recurrence.count' => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
         }
         $start = $recurrence->start;
         if ($recurrence->until !== null && ($kept ? $recurrence->until < $start->format('Y-m-d') : $recurrence->until <= $start->format('Y-m-d'))) {
-            return StandardRefusals::malformed(['recurrence.until' => 'The repeat ends after the event\'s own day.']);
+            return StandardRefusals::invalidArgument(['recurrence.until' => 'The repeat ends after the event\'s own day.']);
         }
         $weekday = self::WEEKDAYS[(int) $start->format('N') - 1];
         $dayName = $start->format('l');
         $day = (int) $start->format('j');
         if ($recurrence->frequency === RecurrenceFrequency::Weekly && ! in_array($weekday, $recurrence->byDay, true)) {
-            return StandardRefusals::malformed(['recurrence.byDay' => "The days include the event's own day, {$dayName}."]);
+            return StandardRefusals::invalidArgument(['recurrence.byDay' => "The days include the event's own day, {$dayName}."]);
         }
         if ($recurrence->frequency === RecurrenceFrequency::Monthly && $recurrence->byMonthDay !== [] && $recurrence->byMonthDay !== [$day]) {
-            return StandardRefusals::malformed(['recurrence.byMonthDay' => 'The day of the month is the event\'s own, the '.$start->format('jS').'.']);
+            return StandardRefusals::invalidArgument(['recurrence.byMonthDay' => 'The day of the month is the event\'s own, the '.$start->format('jS').'.']);
         }
         if ($recurrence->frequency === RecurrenceFrequency::Monthly && $recurrence->byDay !== []) {
             $ordinal = intdiv($day - 1, 7) + 1;
@@ -464,7 +464,7 @@ final class RecurrenceRule
                 $words = $ordinal <= 4 ? 'the '.self::ORDINALS[$ordinal]." {$dayName}" : '';
                 $words .= ($ordinal <= 4 && $last ? ' or ' : '').($last ? "the last {$dayName}" : '');
 
-                return StandardRefusals::malformed(['recurrence.byDay' => "The day is the event's own: {$words} of the month."]);
+                return StandardRefusals::invalidArgument(['recurrence.byDay' => "The day is the event's own: {$words} of the month."]);
             }
         }
 

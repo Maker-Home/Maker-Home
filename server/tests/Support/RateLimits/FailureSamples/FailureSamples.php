@@ -37,14 +37,14 @@ final class FailureSamples
         $app->instance(FailureScript::class, $script);
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             foreach (RateLimitClass::cases() as $class) {
-                Route::post('/failureSamples/'.$class->value, AnswerAsScripted::class)->middleware([
+                Route::post('/failureSamples/'.$class->value, RespondAsScripted::class)->middleware([
                     CheckPermission::public(),
                     RateLimit::using($class),
                     CheckReauthentication::using(Reauthentication::None),
                     CheckScope::none(),
                     DeclareRefusals::using(...self::DECLARED),
                 ]);
-                Route::post('/failureSamples/marked/'.$class->value, AnswerAsScripted::class)->middleware([
+                Route::post('/failureSamples/marked/'.$class->value, RespondAsScripted::class)->middleware([
                     CheckPermission::public(),
                     RateLimit::countingMarkedAnswers($class),
                     CheckReauthentication::using(Reauthentication::None),

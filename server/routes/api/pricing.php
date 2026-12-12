@@ -26,13 +26,13 @@ use App\Http\Controllers\Api\Pricing\SetEventTaxClass;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
@@ -89,7 +89,7 @@ Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])-
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes', [ListDiscountCodes::class, '__invoke'])->middleware([
@@ -104,7 +104,7 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::CodeTaken),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([

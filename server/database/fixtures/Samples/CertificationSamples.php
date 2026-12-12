@@ -27,7 +27,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
@@ -272,7 +272,7 @@ final readonly class CertificationSamples implements SampleChapter
         $byKey = [];
         foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $deleted]) {
             $area = $areaName === null ? null : $this->sampleAreas->named($areaName);
-            $certification = $this->certifications->create(new CertificationFacts(
+            $certification = $this->certifications->create(new CertificationDetails(
                 $name,
                 $description,
                 $area === null ? null : $this->areas->inUseForUpdate($area->public_id),

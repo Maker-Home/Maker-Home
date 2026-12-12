@@ -18,8 +18,8 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Access\PlaceCertifications;
@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -52,7 +52,7 @@ final class RuleDecisionTest extends TestCase
 
     private \DateTimeImmutable $at;
 
-    private ScriptedStandings $standings;
+    private ScriptedStatuses $standings;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -83,7 +83,7 @@ final class RuleDecisionTest extends TestCase
     private function fresh(): void
     {
         $this->at = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStandings;
+        $this->standings = new ScriptedStatuses;
         $this->standings->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
@@ -183,39 +183,39 @@ final class RuleDecisionTest extends TestCase
     public function test_a_rule_never_lets_in_an_answer_refused_at_any_earlier_step(): void
     {
         $cases = [
-            'out of service' => [fn (): AccessAnswer => $this->badge(inService: false), [AccessReason::OutOfService]],
-            'in use' => [fn (): AccessAnswer => $this->badge(inUse: true), [AccessReason::InUse]],
-            'no membership' => [function (): AccessAnswer {
+            'out of service' => [fn (): AccessResult => $this->badge(inService: false), [AccessReason::OutOfService]],
+            'in use' => [fn (): AccessResult => $this->badge(inUse: true), [AccessReason::InUse]],
+            'no membership' => [function (): AccessResult {
                 $this->standings->standing = null;
 
                 return $this->badge();
             }, [AccessReason::NoMembership]],
-            'pending' => [function (): AccessAnswer {
+            'pending' => [function (): AccessResult {
                 $this->standings->standing = Standing::Pending;
 
                 return $this->badge();
             }, [AccessReason::MembershipPending]],
-            'agreements' => [function (): AccessAnswer {
+            'agreements' => [function (): AccessResult {
                 $this->steps->agreements->notCurrentInOne();
 
                 return $this->badge();
             }, [AccessReason::AgreementMissing]],
-            'age' => [function (): AccessAnswer {
+            'age' => [function (): AccessResult {
                 $this->linesInForce(AgeLine::NotAtAll);
 
                 return $this->badge();
             }, [AccessReason::AgeLimit]],
-            'certification' => [function (): AccessAnswer {
+            'certification' => [function (): AccessResult {
                 $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
 
                 return $this->badge();
             }, [AccessReason::CertificationMissing]],
-            'class pass not valid here' => [function (): AccessAnswer {
+            'class pass not valid here' => [function (): AccessResult {
                 $this->registrations->passes[self::PASS] = $this->registration([3]);
 
                 return $this->pass($this->room);
             }, [AccessReason::PassNotValidHere]],
-            'class pass and its agreements' => [function (): AccessAnswer {
+            'class pass and its agreements' => [function (): AccessResult {
                 $this->registrations->passes[self::PASS] = $this->registration([2]);
                 $this->steps->agreements->notCurrentInOne();
 
@@ -309,11 +309,11 @@ final class RuleDecisionTest extends TestCase
     {
         $denied = new RuleVerdict('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
 
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::RuleDenied], null), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], null, ruleRefusals: [$denied]), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::RuleFailed], null, ruleRefusals: [$denied]), \InvalidArgumentException::class);
-        $this->assertSame([$denied], (new AccessAnswer(false, [AccessReason::RuleDenied], null, ruleRefusals: [$denied]))->ruleRefusals);
-        $this->assertNull(AccessAnswer::allowed()->firstRuleRefusal());
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::RuleDenied], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::Suspended], null, ruleRefusals: [$denied]), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessResult => new AccessResult(false, [AccessReason::RuleFailed], null, ruleRefusals: [$denied]), \InvalidArgumentException::class);
+        $this->assertSame([$denied], (new AccessResult(false, [AccessReason::RuleDenied], null, ruleRefusals: [$denied]))->ruleRefusals);
+        $this->assertNull(AccessResult::allowed()->firstRuleRefusal());
         $this->assertNull((new RuleVerdict('Lenient', AccessRuleVerdict::allow()))->reason());
         $this->assertNull((new RuleVerdict('Quiet', AccessRuleVerdict::noOpinion()))->reason());
     }
@@ -324,7 +324,7 @@ final class RuleDecisionTest extends TestCase
      * @param  bool  $inService  Whether the lathe is in service.
      * @param  bool  $inUse  Whether it is in use.
      */
-    private function badge(bool $inService = true, bool $inUse = false): AccessAnswer
+    private function badge(bool $inService = true, bool $inUse = false): AccessResult
     {
         return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::Badge, 1, $this->lathe, new AreaChain([$this->room, $this->building]), $inUse));
     }
@@ -335,7 +335,7 @@ final class RuleDecisionTest extends TestCase
      * @param  Tool|Area  $place  Where.
      * @param  ?\DateTimeImmutable  $at  When; the test's moment where none is given.
      */
-    private function pass(Tool|Area $place, ?\DateTimeImmutable $at = null): AccessAnswer
+    private function pass(Tool|Area $place, ?\DateTimeImmutable $at = null): AccessResult
     {
         return $this->decision->decide(new AccessQuestion($this->person, $at ?? $this->at, true, null, AccessCredentialType::ClassPass, self::PASS, $place, new AreaChain([$this->room, $this->building])));
     }
@@ -396,10 +396,10 @@ final class RuleDecisionTest extends TestCase
     /**
      * The two lines of an answer, for a person of no name.
      *
-     * @param  AccessAnswer  $answer  The answer.
+     * @param  AccessResult  $answer  The answer.
      * @return list<string>
      */
-    private static function lines(AccessAnswer $answer): array
+    private static function lines(AccessResult $answer): array
     {
         $lines = AccessWords::of($answer, '');
 

@@ -160,7 +160,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
 
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settle');
         $this->callOperationFromRead('POST', '/api/v1/charges/'.$this->unknownId()->value.'/settle', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['providerReference']]]);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'takenOn' => $this->ledgerRows->day(0)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);

@@ -20,7 +20,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\BillingSettings;
 use App\Support\Ledger\DueItem;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -96,7 +96,7 @@ final readonly class ComingCharges
     {
         $today = $this->days->today();
         $renewals = 0;
-        $through = MembershipFacts::addDays($today, $this->settings->integer(BillingSettings::YEARLY_RENEWAL_NOTICE_DAYS));
+        $through = MembershipDetails::addDays($today, $this->settings->integer(BillingSettings::YEARLY_RENEWAL_NOTICE_DAYS));
         foreach ($this->memberships->renewingBetween($today, $through) as $renewing) {
             if ($renewing['plan']->term !== PlanTerm::Yearly) {
                 continue;
@@ -108,7 +108,7 @@ final readonly class ComingCharges
         }
         $cards = 0;
         $noMethod = 0;
-        $through = MembershipFacts::addDays($today, $this->settings->integer(BillingSettings::CARD_EXPIRY_NOTICE_DAYS));
+        $through = MembershipDetails::addDays($today, $this->settings->integer(BillingSettings::CARD_EXPIRY_NOTICE_DAYS));
         foreach ($this->schedule->payersDue($through, MembershipBiller::Here) as $payerId) {
             $payer = Person::query()->where('public_id', $payerId)->first();
             if ($payer === null) {
@@ -207,8 +207,8 @@ final readonly class ComingCharges
         $days = [];
         $pushed = false;
         foreach ($this->schedule->billedThings($payer->public_id, $today) as $thing) {
-            $pushed = $pushed || $thing->nextChargedOn !== $thing->nextDueOn;
-            foreach ([$thing->nextDueOn, $thing->nextChargedOn] as $due) {
+            $pushed = $pushed || $thing->nextChargeDate !== $thing->nextDueDate;
+            foreach ([$thing->nextDueDate, $thing->nextChargeDate] as $due) {
                 if ($due !== null && $due > $today && ($through === null || $due <= $through)) {
                     $days[$due] = true;
                 }

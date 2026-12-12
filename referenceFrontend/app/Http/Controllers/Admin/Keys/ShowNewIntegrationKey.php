@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RegisteredClients;
@@ -47,7 +47,7 @@ final readonly class ShowNewIntegrationKey
     /**
      * @param  PermissionCatalogue  $catalogue  The permissions a key may be given.
      * @param  RegisteredClients  $clients  The clients a key that passes on sign-ins may serve.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  CurrentPerson  $access  Who is making the key.
      * @param  UrlGenerator  $urls  The list of keys, which Back leads to.
      * @param  Factory  $views  Blade.
@@ -55,7 +55,7 @@ final readonly class ShowNewIntegrationKey
     public function __construct(
         private PermissionCatalogue $catalogue,
         private RegisteredClients $clients,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $access,
         private UrlGenerator $urls,
         private Factory $views,

@@ -160,7 +160,7 @@ final readonly class BlockedAddresses
      * One page of the blocks that hold, the newest first.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<BlockedAddress>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BlockedAddress>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {

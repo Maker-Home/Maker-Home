@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * The input of setting a password from the set-up or reset link a browser opened (docs/design.md SEC-20,
  * SEC-21, SEC-32): the password chosen, and the id of the opening the page showed, so the password is set
  * from that link and from no link opened in the browser since. How long it must be is the person's, so it is checked by
- * {@see Passwords} once the link names the person, and answered `malformed` naming `password`.
+ * {@see Passwords} once the link names the person, and answered `invalidArgument` naming `password`.
  */
 #[SecretInput('password')]
 #[Describes('The new password. Its least length is the person\'s, which opening the link answers.', field: 'password')]

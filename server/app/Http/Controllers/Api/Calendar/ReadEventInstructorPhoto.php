@@ -11,8 +11,8 @@ use App\Models\People\Person;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
@@ -61,7 +61,7 @@ final readonly class ReadEventInstructorPhoto
             // A caller who reads every event reads it whole, as its read answers them; only then is that a use.
             || $this->audiences->readsEveryEventInUse($caller);
         if (! $readable || ! in_array($personId->id, array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$eventId])[$eventId->id] ?? []), true)) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

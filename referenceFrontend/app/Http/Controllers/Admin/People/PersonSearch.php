@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Kit\Combobox;
@@ -32,13 +32,13 @@ final readonly class PersonSearch
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal of the person.
+     * @param  AdminResponses  $pages  The page for a refusal of the person.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -71,6 +71,6 @@ final readonly class PersonSearch
             'found' => $found instanceof Refusal ? null : $found,
             'others' => $found instanceof Refusal || $found === null ? [] : array_values(array_filter($found->items, static fn (Person $other): bool => $other->id !== $personId)),
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

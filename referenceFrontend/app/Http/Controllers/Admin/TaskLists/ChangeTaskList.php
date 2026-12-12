@@ -89,7 +89,7 @@ final readonly class ChangeTaskList
         }
         $mode = PostingMode::tryFrom($request->string('mode')->toString());
         if ($mode === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose what the list sends to chat.'], null, null, null, null, null, null, null, null, null, null, null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose what the list sends to chat.'], null, null, null, null, null, null, null, null, null, null, null, null));
 
             return $this->outcome->refused($request, $refusal, 'changeTaskList', self::FORM, $backTo);
         }

@@ -65,8 +65,8 @@ final readonly class RoleService
     /**
      * @param  ConnectionResolverInterface  $connections  The database, whose default connection every change's transaction runs on, asked at each call.
      * @param  NamedLock  $locks  Takes the lock.
-     * @param  RoleHoldings  $holdings  Who holds what now.
-     * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
+     * @param  RoleGrantReader  $holdings  Who holds what now.
+     * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The time a role is retired at.
      * @param  IntegrationKeyService  $keys  Whether a key that acts still holds the global admin permission.
@@ -76,8 +76,8 @@ final readonly class RoleService
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private RoleHoldings $holdings,
-        private HoldingsMemo $memo,
+        private RoleGrantReader $holdings,
+        private GrantsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
@@ -314,7 +314,7 @@ final readonly class RoleService
      * One page of the roles in use, oldest first.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Role>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Role>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {

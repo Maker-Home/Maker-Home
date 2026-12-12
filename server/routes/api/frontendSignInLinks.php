@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\FrontendSignInLinks\RequestSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\SetPasswordFromLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\UndoSignInAddressFromLink;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -32,6 +31,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invoke'])->middleware([
@@ -40,7 +40,7 @@ Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invok
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
@@ -76,7 +76,7 @@ Route::post('/frontendSignIns/signInAddressConfirmations', [ConfirmSignInAddress
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
@@ -86,7 +86,7 @@ Route::post('/frontendSignIns/signInAddressUndos', [UndoSignInAddressFromLink::c
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
@@ -96,7 +96,7 @@ Route::post('/frontendSignIns/messageAddressConfirmations', [ConfirmMessageAddre
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

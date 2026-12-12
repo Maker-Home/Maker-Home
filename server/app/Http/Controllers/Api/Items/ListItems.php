@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Items;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Resources\Items\ItemList;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Services\Items\ListedItems;
 use App\Support\Api\Caller;
@@ -32,13 +32,13 @@ final readonly class ListItems
 {
     /**
      * @param  Items  $items  The items.
-     * @param  ItemAnswers  $answers  The answer for each, and whether the caller is answered whole.
+     * @param  ItemResources  $answers  The answer for each, and whether the caller is answered whole.
      * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
         private PersonRepository $people,
         private ListedItems $listed,
     ) {}
@@ -47,7 +47,7 @@ final readonly class ListItems
      * One page of the items.
      *
      * @param  ListItemsRequest  $request  The filter and the page.
-     * @return ItemList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ItemList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListItemsRequest $request): ItemList|Refusal
     {

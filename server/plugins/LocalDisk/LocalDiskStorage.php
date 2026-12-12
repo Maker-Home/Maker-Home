@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * folder. Each folder made takes the mode of the store's own folder, so every account that uses the store
  * (the server, a worker, a command) reaches what another put there. What is opened or written is held to
  * the folder again at the use, its links resolved, so a link placed after the name was checked is not
- * followed. Anything else is refused as malformed. A folder that is not set, not an absolute path to a folder that exists, or that is
+ * followed. Anything else is refused as invalidArgument. A folder that is not set, not an absolute path to a folder that exists, or that is
  * inside the application's own folders is refused as unavailable.
  *
  * An object is copied in under a hidden name of its own, forced to the disk, checked against its size
@@ -94,7 +94,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Copy an object into the folder under its name.
      *
      * @param  StorageObject  $object  The object.
-     * @return StoredObject|Refusal A refusal with code `malformed` for a name that would reach outside the
+     * @return StoredObject|Refusal A refusal with code `invalidArgument` for a name that would reach outside the
      *                              folder, `unavailable` when the folder is not fit or the copy cannot be
      *                              made whole.
      */
@@ -147,7 +147,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      *
      * @param  StoredObject  $entry  The object.
      * @return \SplFileObject|Refusal A refusal with code `notFound` when the folder no longer holds it,
-     *                                `malformed` for a path outside it, `unavailable` when the folder
+     *                                `invalidArgument` for a path outside it, `unavailable` when the folder
      *                                is not fit.
      */
     #[\Override]
@@ -180,7 +180,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Whether the folder holds an object.
      *
      * @param  StoredObject  $entry  The object.
-     * @return bool|Refusal A refusal with code `malformed` for a path outside it, `unavailable` when
+     * @return bool|Refusal A refusal with code `invalidArgument` for a path outside it, `unavailable` when
      *                      the folder is not fit.
      */
     #[\Override]
@@ -195,7 +195,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Delete a kept object, and the folders it leaves empty.
      *
      * @param  StoredObject  $entry  The object.
-     * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `malformed`
+     * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `invalidArgument`
      *                      for a path outside it, `unavailable` when the folder is not fit.
      */
     #[\Override]
@@ -350,7 +350,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * @param  string  $name  The name or the location.
      * @param  bool  $making  Whether the folders it lands in are made when they are missing.
      * @param  list<string>  $made  Given each folder made, in the order made.
-     * @return string|Refusal A refusal with code `malformed` when it would reach outside the folder,
+     * @return string|Refusal A refusal with code `invalidArgument` when it would reach outside the folder,
      *                        `unavailable` when the folder is not fit or its folders cannot be made.
      */
     private function path(string $name, bool $making, array &$made = []): string|Refusal
@@ -456,7 +456,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      */
     private static function outside(string $detail): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That name would reach outside the folder files are kept in.', $detail);
+        return new Refusal(RefusalCode::InvalidArgument, 'That name would reach outside the folder files are kept in.', $detail);
     }
 
     /**

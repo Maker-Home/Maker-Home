@@ -92,11 +92,11 @@ final class FeedbackReportsTest extends FeedbackTestCase
     public function test_a_report_the_protocol_refuses_names_the_field_at_fault_and_stores_nothing(): void
     {
         $refusals = [
-            [$this->report(['message' => '   ']), 400, 'malformed', 'message'],
-            [$this->report(['id' => 'not-a-uuid']), 400, 'malformed', 'id'],
-            [$this->report(['type' => 'praise']), 400, 'malformed', 'type'],
+            [$this->report(['message' => '   ']), 400, 'invalidArgument', 'message'],
+            [$this->report(['id' => 'not-a-uuid']), 400, 'invalidArgument', 'id'],
+            [$this->report(['type' => 'praise']), 400, 'invalidArgument', 'type'],
             [$this->report(['schemaVersion' => 2]), 400, 'reportVersionUnsupported', 'schemaVersion'],
-            [$this->report(['message' => 'My card 4111 1111 1111 1111 was refused.']), 400, 'malformed', 'message'],
+            [$this->report(['message' => 'My card 4111 1111 1111 1111 was refused.']), 400, 'invalidArgument', 'message'],
         ];
 
         $senders = [];
@@ -105,7 +105,7 @@ final class FeedbackReportsTest extends FeedbackTestCase
             [$senders[], $as] = $this->signedIn();
             $this->send($report, $as)->assertStatus($status)->assertJsonPath('error.code', $code)->assertJsonPath('error.fields.'.$field, fn (mixed $words): bool => is_string($words) && $words !== '');
         }
-        $this->callOperation('POST', '/api/v1/feedbackReports', ['report' => 'not json'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.report', fn (mixed $words): bool => is_string($words));
+        $this->callOperation('POST', '/api/v1/feedbackReports', ['report' => 'not json'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.report', fn (mixed $words): bool => is_string($words));
         $this->assertSame(0, $this->stored(FeedbackReport::class)->whereIn('person_id', array_map(static fn (Person $sender): int => $sender->id, $senders))->count());
     }
 

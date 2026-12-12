@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Http\Requests\Reimbursements\CreateReimbursementRequestRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\People\Person;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -28,12 +28,12 @@ final readonly class CreateReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Makes the request.
-     * @param  ReimbursementRequestAnswers  $answers  The answer.
+     * @param  ReimbursementRequestResources  $answers  The answer.
      * @param  SettingsReader  $settings  The organization's currency.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
         private SettingsReader $settings,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class CreateReimbursementRequest
      *
      * @param  CreateReimbursementRequestRequest  $request  The amount, what it was for, the way, the class and the receipts.
      * @param  Person  $personId  The person the path names, who asks for themselves.
-     * @return ReimbursementRequest|Refusal The request, waiting; a refusal: `malformed` naming `amount.currency`
+     * @return ReimbursementRequest|Refusal The request, waiting; a refusal: `invalidArgument` naming `amount.currency`
      *                                      for another currency than the organization's; `unknownReference`
      *                                      naming `eventId` for a class that is not there or does not name the
      *                                      person as an instructor; `fileRefused` naming the receipt of another
@@ -54,7 +54,7 @@ final readonly class CreateReimbursementRequest
         $amount = $request->amount();
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         if ($amount->currency !== $currency) {
-            return StandardRefusals::malformed(['amount.currency' => "Ask in {$currency}."]);
+            return StandardRefusals::invalidArgument(['amount.currency' => "Ask in {$currency}."]);
         }
         $made = $this->requests->create($personId, $request->eventId(), $amount, $request->description(), $request->way(), $request->receipts());
 

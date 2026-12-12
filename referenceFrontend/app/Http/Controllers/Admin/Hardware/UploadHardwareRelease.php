@@ -75,7 +75,7 @@ final readonly class UploadHardwareRelease
             self::VERSION_FIELD => $version === null ? 'Give its version, such as 0.4.0.' : null,
         ]);
         if ($fields !== [] || $type === null || $version === null) {
-            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, count($fields) === 1 ? (string) reset($fields) : 'Some of what you entered is not right.', $fields), $back);
+            return $this->refused($request, new ShownRefusal(RefusalCode::InvalidArgument->value, count($fields) === 1 ? (string) reset($fields) : 'Some of what you entered is not right.', $fields), $back);
         }
         $uploaded = $this->api->uploadHardwareRelease($type, $version, $upload->bytes);
         if ($uploaded instanceof Refusal) {

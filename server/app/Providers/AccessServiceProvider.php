@@ -26,7 +26,7 @@ use App\Services\Access\AccessReferenceHolder;
 use App\Services\Access\AgeLineTables;
 use App\Services\Access\BuildingRoster;
 use App\Services\Access\CredentialScan;
-use App\Services\Access\OutsideDoors;
+use App\Services\Access\ExteriorDoors;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Access\PresencePhotoPathResolver;
@@ -34,8 +34,8 @@ use App\Services\Access\RosterPhotos;
 use App\Services\Access\ScanActivitySource;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Access\ToolSessionAnnouncements;
-use App\Services\Access\ToolSessionAnswers;
 use App\Services\Access\ToolSessionPathResolver;
+use App\Services\Access\ToolSessionResources;
 use App\Services\Access\ToolSessions;
 use App\Services\Access\ToolSessionsTable;
 use App\Services\Access\UnlockAnnouncements;
@@ -76,7 +76,7 @@ final class AccessServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(AccessDoors::class, OutsideDoors::class);
+        $this->app->singleton(AccessDoors::class, ExteriorDoors::class);
         $this->app->singleton(AccessCertifications::class, AccessCertificationReader::class);
         $this->app->singleton(AccessAgeLines::class, PlaceAgeLines::class);
         $this->app->singleton(AccessHours::class, AreaAccessHours::class);
@@ -92,13 +92,13 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->singleton(AccessReferenceHolder::class);
         $this->app->singleton(BuildingRoster::class);
         $this->app->singleton(CredentialScan::class);
-        $this->app->singleton(OutsideDoors::class);
+        $this->app->singleton(ExteriorDoors::class);
         $this->app->singleton(PlaceAgeLines::class);
         $this->app->singleton(PlaceRequirements::class);
         $this->app->singleton(PresencePhotoPathResolver::class);
         $this->app->singleton(RosterPhotos::class);
         $this->app->singleton(ToolSessionAnnouncements::class);
-        $this->app->singleton(ToolSessionAnswers::class);
+        $this->app->singleton(ToolSessionResources::class);
         $this->app->singleton(ToolSessionPathResolver::class);
         $this->app->singleton(ToolSessions::class);
         $this->app->singleton(UnlockAnnouncements::class);

@@ -84,7 +84,7 @@ final readonly class DiscountCodes
      *
      * @param  NewDiscountCode  $code  Its facts.
      * @return DiscountCode|Refusal A refusal: `codeTaken` naming `code` for a code there is already;
-     *                              `malformed` naming `amountOff` for an amount of nothing or less, or
+     *                              `invalidArgument` naming `amountOff` for an amount of nothing or less, or
      *                              naming `endsOn` for an end before its start; `currencyRefused` naming
      *                              `amountOff` for an amount in another currency.
      *
@@ -93,7 +93,7 @@ final readonly class DiscountCodes
     public function create(NewDiscountCode $code): DiscountCode|Refusal
     {
         if ($code->amountOff !== null && $code->amountOff->amount < 1) {
-            return StandardRefusals::malformed(['amountOff' => 'A code takes off more than nothing.']);
+            return StandardRefusals::invalidArgument(['amountOff' => 'A code takes off more than nothing.']);
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         if ($code->amountOff !== null && $code->amountOff->currency !== $currency) {
@@ -143,7 +143,7 @@ final readonly class DiscountCodes
      *
      * @param  DiscountCode  $code  The code; it is given the stored values after the change.
      * @param  DiscountCodeChange  $change  What changes.
-     * @return DiscountCode|Refusal A refusal: `malformed` naming `endsOn` for an end before its start.
+     * @return DiscountCode|Refusal A refusal: `invalidArgument` naming `endsOn` for an end before its start.
      */
     public function change(DiscountCode $code, DiscountCodeChange $change): DiscountCode|Refusal
     {
@@ -198,7 +198,7 @@ final readonly class DiscountCodes
      * One page of the codes, the newest first.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<DiscountCode>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<DiscountCode>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page): Page|Refusal
     {
@@ -294,10 +294,10 @@ final readonly class DiscountCodes
             return null;
         }
         if ($affiliationTypeKey === null) {
-            return StandardRefusals::malformed(['appliesByItself' => 'A discount that applies by itself is limited to an affiliation.']);
+            return StandardRefusals::invalidArgument(['appliesByItself' => 'A discount that applies by itself is limited to an affiliation.']);
         }
 
-        return $usesAllowed === null && $usesPerPerson === null ? null : StandardRefusals::malformed(['appliesByItself' => 'A discount that applies by itself has no number of uses.']);
+        return $usesAllowed === null && $usesPerPerson === null ? null : StandardRefusals::invalidArgument(['appliesByItself' => 'A discount that applies by itself has no number of uses.']);
     }
 
     /**
@@ -308,6 +308,6 @@ final readonly class DiscountCodes
      */
     private static function daysRefusal(string $startsOn, ?string $endsOn): ?Refusal
     {
-        return $endsOn !== null && $endsOn < $startsOn ? StandardRefusals::malformed(['endsOn' => 'A code ends on or after the day it starts.']) : null;
+        return $endsOn !== null && $endsOn < $startsOn ? StandardRefusals::invalidArgument(['endsOn' => 'A code ends on or after the day it starts.']) : null;
     }
 }

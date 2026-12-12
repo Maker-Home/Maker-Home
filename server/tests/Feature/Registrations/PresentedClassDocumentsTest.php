@@ -10,10 +10,10 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleService;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -92,7 +92,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
             return function () use ($person, $caller, $withDocuments): void {
                 $page = $this->app->make(RegistrationReader::class)->page(new RegistrationFilter(personKey: $person->id), new PageRequest(null, 50));
                 $this->assertInstanceOf(Page::class, $page);
-                $this->app->make(RegistrationAnswers::class)->registrations($page->items, presentedTo: $withDocuments ? $caller : null);
+                $this->app->make(RegistrationResources::class)->registrations($page->items, presentedTo: $withDocuments ? $caller : null);
             };
         };
         // The classes have no instructor, so the calendar lists them to nobody: the admins' list of every event does.
@@ -116,7 +116,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
      */
     private function handout(?PeopleSetChoice $audience): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Handout '.bin2hex(random_bytes(4)), "Bring closed shoes.\n"), $audience, false, ActedBy::system());
+        $made = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Handout '.bin2hex(random_bytes(4)), "Bring closed shoes.\n"), $audience, false, ActedBy::system());
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;

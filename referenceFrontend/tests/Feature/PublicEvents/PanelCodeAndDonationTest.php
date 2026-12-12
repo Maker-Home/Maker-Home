@@ -7,7 +7,7 @@ namespace Tests\Feature\PublicEvents;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\PanelChoices;
 use App\Http\Controllers\Public\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\DonationLine;
@@ -377,7 +377,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     private function drawn(TestResponse $answer, bool $inPlace, bool $refused = false): string
     {
         if ($inPlace && ! $refused) {
-            $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+            $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         } else {
             $answer->assertStatus(303)->assertRedirect(url($this->path()));
         }

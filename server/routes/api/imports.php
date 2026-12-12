@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\Imports\ReadImportRun;
 use App\Http\Controllers\Api\Imports\ReadImportRunNeighbors;
 use App\Http\Controllers\Api\Imports\SettleGoneImportRecord;
 use App\Http\Controllers\Api\Imports\StartImportRun;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -27,6 +26,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/importRuns', [ListImportRuns::class, '__invoke'])->middleware([
@@ -43,7 +43,7 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::FullRunNeeded, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     // A second press with the same key is answered with the first run, and starts none.
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/importRuns/{importRunId}', [ReadImportRun::class, '__invoke'])->middleware([

@@ -84,7 +84,7 @@ final class AppPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
-        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('malformed', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('invalidArgument', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/back', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Sample app'])
             ->assertRedirect('/admin/clients/'.$clientId);

@@ -7,7 +7,7 @@ namespace App\Http\Resources\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
-use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\IntegrationKeys\KeyStatus;
 
 /**
  * The state of the integration key that made the call, as the key itself reads it (docs/design.md
@@ -37,10 +37,10 @@ final readonly class CurrentIntegrationKey
      * The answer for the key that called.
      *
      * @param  IntegrationKeyRecord  $key  The key, live.
-     * @param  KeyStanding  $standing  What it holds now.
+     * @param  KeyStatus  $standing  What it holds now.
      * @param  ?Hardware  $hardware  The answer for the hardware it stands for; null for none.
      */
-    public static function of(IntegrationKeyRecord $key, KeyStanding $standing, ?Hardware $hardware): self
+    public static function of(IntegrationKeyRecord $key, KeyStatus $standing, ?Hardware $hardware): self
     {
         return new self($key->name, $standing->held, $key->heartbeat_interval_seconds, $key->expires_at, $hardware);
     }

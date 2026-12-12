@@ -180,7 +180,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
                 }
             }
             $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => $values], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', $expected);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', $expected);
         }
 
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count(), 'Nothing of a refused call is set.');

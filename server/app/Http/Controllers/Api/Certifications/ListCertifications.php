@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Certifications;
 
 use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Resources\Certifications\Certification;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationList;
+use App\Services\Certifications\CertificationResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -26,18 +26,18 @@ final readonly class ListCertifications
 {
     /**
      * @param  CertificationList  $list  The list as the caller is given it.
-     * @param  CertificationAnswers  $answers  Each row.
+     * @param  CertificationResources  $answers  Each row.
      */
     public function __construct(
         private CertificationList $list,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
     ) {}
 
     /**
      * One page of the certifications.
      *
      * @param  ListCertificationsRequest  $request  The search, the filters and the page.
-     * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Certification>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListCertificationsRequest $request): Page|Refusal
     {

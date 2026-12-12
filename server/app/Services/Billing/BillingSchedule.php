@@ -142,7 +142,7 @@ final readonly class BillingSchedule
      */
     public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
     {
-        return $this->itemsDueOf([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
+        return $this->listItemsDueByPayer([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
     }
 
     /**
@@ -153,7 +153,7 @@ final readonly class BillingSchedule
      * @param  MembershipBiller  $biller  Who bills the things asked about.
      * @return array<string, array<string, list<DueItem>>> By the payer's public id, then the day; a payer or a day with nothing due is left out.
      */
-    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
+    public function listItemsDueByPayer(array $daysByPayer, MembershipBiller $biller): array
     {
         $items = [];
         foreach ($this->sources->all() as $source) {

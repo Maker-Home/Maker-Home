@@ -9,9 +9,9 @@ use App\Contracts\Permissions\ListAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ListCertificationHoldingsRequest;
 use App\Http\Resources\Certifications\CertificationHolding;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
 use App\Services\Permissions\RowsAuthorization;
@@ -36,7 +36,7 @@ final readonly class ListCertificationHoldings
      * @param  Certifications  $certifications  The certification a filter names.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  Authorizer  $permissions  Whether a caller with no limit holds the permission for every record.
-     * @param  CertificationAnswers  $answers  Each row.
+     * @param  CertificationResources  $answers  Each row.
      * @param  ListAuthorization  $rows  The holdings the caller reaches, a course limit's students among them.
      * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
@@ -45,7 +45,7 @@ final readonly class ListCertificationHoldings
         private Certifications $certifications,
         private CertificationLimits $limits,
         private Authorizer $permissions,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ListAuthorization $rows,
         private CertificationSources $sources,
     ) {}
@@ -54,7 +54,7 @@ final readonly class ListCertificationHoldings
      * One page of the holdings.
      *
      * @param  ListCertificationHoldingsRequest  $request  The filters and the page.
-     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did
+     * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did
      *                                            not give, or `permissionMissing` for a caller who reaches
      *                                            only their own holdings or their household's, which a
      *                                            person's own list gives, or who asks for those that carry

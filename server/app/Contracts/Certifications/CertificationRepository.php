@@ -87,7 +87,7 @@ interface CertificationRepository
      * @param  int  $certificationKey  The certification's row key.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder, those the page may show.
-     * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Person>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function listHoldersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal;
 

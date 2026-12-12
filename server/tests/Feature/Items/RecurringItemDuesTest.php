@@ -23,7 +23,7 @@ use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
@@ -55,7 +55,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $this->assertSame(Proration::partTerm($whole, $this->fixture->day(0), $term->price() ?? new Money(0, 'USD'))->amount->amount, $taken->charge->amount);
         $this->assertLessThan(3000, $taken->charge->amount);
         $this->work();
-        $next = MembershipFacts::addDays($whole->lastDay, 1);
+        $next = MembershipDetails::addDays($whole->lastDay, 1);
         $this->assertTrue($day->isOn($next), 'The paid days end the day before a billing day.');
 
         $dues = $this->app->make(RecurringItemDues::class);
@@ -66,7 +66,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $this->assertSame([InvoiceLineType::ItemTerm, $taken->holding?->public_id, 3000, $next], [$items[0]->type, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
         $this->assertSame((new Term($day, PlanTerm::Monthly, $next))->lastDay, $items[0]->term?->endsOn);
         $things = $dues->billedThings($member->public_id, $this->fixture->day(0));
-        $this->assertSame([[$taken->holding?->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueOn], $things));
+        $this->assertSame([[$taken->holding?->public_id, 'active', $whole->lastDay, $next]], array_map(static fn (BilledThing $thing): array => [$thing->forId, $thing->state, $thing->paidThrough, $thing->nextDueDate], $things));
     }
 
     public function test_a_lapsed_member_s_holding_is_renewed_as_a_member_s_is(): void

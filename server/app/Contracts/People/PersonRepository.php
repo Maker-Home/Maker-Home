@@ -108,7 +108,7 @@ interface PersonRepository
      * @param  ?string  $reason  Why it changes; null for none, which a locked name refuses.
      * @param  ?PublicId  $by  The person answerable for the correction, whose own locked name is refused: the person correcting it, or the maker of the integration key that does; null for none.
      * @return Person|Refusal A refusal with code `ownRecord` for the corrector's own locked name, and
-     *                        `malformed` for a locked name without a reason, or a reason or a locked name
+     *                        `invalidArgument` for a locked name without a reason, or a reason or a locked name
      *                        before the update that keeps the reason has run.
      *
      * @throws RecordGone When the person was merged into another.

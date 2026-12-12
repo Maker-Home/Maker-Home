@@ -30,7 +30,7 @@ final readonly class ListBillingRuns
      * One page of them.
      *
      * @param  ListBillingRunsRequest  $request  The two days and the page.
-     * @return Page<BillingRunEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BillingRunEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListBillingRunsRequest $request): Page|Refusal
     {

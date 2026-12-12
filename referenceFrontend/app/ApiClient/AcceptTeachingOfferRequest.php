@@ -12,7 +12,7 @@ final readonly class AcceptTeachingOfferRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable|Omitted  $startsAt  For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as malformed.
+     * @param  \DateTimeImmutable|Omitted  $startsAt  For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as invalidArgument.
      * @param  \DateTimeImmutable|Omitted  $endsAt  When it ends, after it starts. Left out, the start and the course's length.
      * @param  list<AcceptTeachingOfferRequestAreas>|Omitted  $areas  The areas the class's meeting is held in, in order, one or more; the first is the class's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.

@@ -53,7 +53,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Services\Audit\AuditPath;
 use App\Services\Purchases\PurchaseDetailsStore;
-use App\Support\Api\AnswerWriter;
+use App\Support\Api\ResponseWriter;
 use App\Support\Audit\Actor;
 use App\Support\Database\DeferredStep;
 use Illuminate\Database\ConnectionInterface;
@@ -380,7 +380,7 @@ return new class extends Migration implements HasDeferredSteps
             if (isset($body->facts) && $body->facts instanceof stdClass) {
                 unset($body->facts->agreementKey);
             }
-            DB::table('hook_deliveries')->where('id', $delivery->id)->update(['body' => json_encode($body, AnswerWriter::JSON_FLAGS)]);
+            DB::table('hook_deliveries')->where('id', $delivery->id)->update(['body' => json_encode($body, ResponseWriter::JSON_FLAGS)]);
         }
         DB::update(<<<SQL
             UPDATE hook_outbox h SET ids = h.ids || jsonb_build_object('documentId', a.public_id), facts = h.facts - 'agreementKey'

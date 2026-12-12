@@ -75,7 +75,7 @@ final class SavedCardsTest extends TestCase
         $page = $harness->savedCards()->page(new PaymentPageRequest('elsewhere', 2));
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame(RefusalCode::Malformed, $page->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $page->code);
         $this->assertSame([], $harness->gateway->requests());
     }
 

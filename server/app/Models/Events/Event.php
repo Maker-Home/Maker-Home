@@ -17,7 +17,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
 use App\Services\Events\ClassRecords;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\Audit\AuditReference;
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * the record and never change, all but its pricing levels, which are always its course's. Its meetings are
  * {@see EventMeeting}s. What its registrations open is its window and the places of
  * {@see EventAccessArea} and {@see EventAccessTool} rows (EVT-34). Its state is worked out from its moments and whether it is private, never stored.
- * Written only through {@see EventBook}, a class's record through {@see ClassRecords}, and the moment its
+ * Written only through {@see EventRepository}, a class's record through {@see ClassRecords}, and the moment its
  * attendance was submitted through {@see AttendanceSubmissions}.
  *
  * @property int $id

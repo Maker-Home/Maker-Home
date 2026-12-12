@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Limits\ShowPublicCheckout;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -129,7 +129,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_refused_pause_goes_back_to_its_form_in_the_apis_words_with_the_reason_kept(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 400, A::refusal('malformed', 'Say why checkout is paused.', ['reason' => 'Say why.']));
+        $this->api->answer('POST', '/api/v1/checkoutState/pause', 400, A::refusal('invalidArgument', 'Say why checkout is paused.', ['reason' => 'Say why.']));
 
         $refused = $this->from('/admin/limits/checkout/pause')->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => ' ']);
 
@@ -140,7 +140,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
         $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
-        $modal = [AnswerModal::HEADER => '1'];
+        $modal = [RespondToModal::HEADER => '1'];
 
         $form = $this->get('/admin/limits/checkout/pause', $modal)->assertOk();
         $saved = $this->from('/admin/limits/checkout')->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Testing'], $modal);
@@ -148,7 +148,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $form->getContent(), 'data-mh-modal-body'));
         $form->assertSee('data-mh-modal-title="Pause checkout"', false)->assertSee('>Pause checkout</button>', false)->assertSee('name="_method" value="PUT"', false);
         $form->assertSee('name="reason" value="" maxlength="500" required', false)->assertSee('href="http://localhost/admin/limits/checkout" data-mh-modal-close>Cancel</a>', false);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/limits/checkout');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/limits/checkout');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/checkoutState/pause'));
     }
 
@@ -172,7 +172,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
 
         $this->call('DELETE', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPublicCheckout::PARTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/checkoutState/resume'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
@@ -192,7 +192,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
         $this->call('PUT', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Testing'], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
         $html = (string) $this->get($page, InPlace::read(ShowPublicCheckout::PARTS))->assertOk()->getContent();

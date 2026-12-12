@@ -36,13 +36,13 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
 
     /**
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  RegistrationAnswers  $answers  The answer for each.
+     * @param  RegistrationResources  $answers  The answer for each.
      * @param  AttendanceReader  $attendance  Which were checked in at a meeting.
      * @param  NoShows  $noShows  Which are the person's no-shows.
      */
     public function __construct(
         private RegistrationReader $reader,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private AttendanceReader $attendance,
         private NoShows $noShows,
     ) {}
@@ -58,7 +58,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
      * @param  Caller  $caller  Who is calling.
      * @param  RegistrationSort  $sort  The order.
      * @param  ?Attendance  $attendance  The attendance asked for; null for every registration.
-     * @return RegistrationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return RegistrationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page, Caller $caller, RegistrationSort $sort = RegistrationSort::CreatedAtDescending, ?Attendance $attendance = null): RegistrationList|Refusal
     {

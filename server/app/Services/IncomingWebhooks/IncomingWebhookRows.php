@@ -201,7 +201,7 @@ final readonly class IncomingWebhookRows
      * @param  list<int>  $pluginRecordIds  Only these plugins' calls, by their records' row keys; none lists nothing.
      * @param  ?IncomingWebhookState  $state  Only calls in this state.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<IncomingWebhookRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<IncomingWebhookRow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $pluginRecordIds, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {

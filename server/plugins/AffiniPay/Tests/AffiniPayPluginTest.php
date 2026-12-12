@@ -145,7 +145,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
 
         foreach ([$dearer, $saving, $unnamed] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([], $this->harness->gateway->requests(), 'A completion it refuses asks the gateway nothing.');
     }
@@ -199,7 +199,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $answer = $this->harness->complete($other, 2500, false, $token);
 
         $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
         $this->assertNull($this->harness->gateway->transactionBySource($other));
         $this->assertSame(0, $this->harness->gateway->timesTaken($other));
     }
@@ -212,7 +212,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $answer = $this->harness->complete($this->reference('empty'), 2500, false, 'not a token!');
 
         $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
         $this->assertSame([], $this->harness->gateway->requests());
     }
 

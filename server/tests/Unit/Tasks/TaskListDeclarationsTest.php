@@ -12,7 +12,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
-use Tests\Support\Tasks\ListedFacts;
+use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
@@ -89,7 +89,7 @@ final class TaskListDeclarationsTest extends TestCase
     public function test_a_task_list_has_a_name(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new TaskListDeclaration(TaskListKey::GoneQuiet, '  ', [], static fn (): TaskListReader => new ListedFacts([]));
+        new TaskListDeclaration(TaskListKey::GoneQuiet, '  ', [], static fn (): TaskListReader => new ListedDetails([]));
     }
 
     public function test_a_reader_is_made_only_when_asked_for(): void
@@ -98,7 +98,7 @@ final class TaskListDeclarationsTest extends TestCase
         $declaration = new TaskListDeclaration(TaskListKey::GoneQuiet, 'Sample list', [], static function () use (&$made): TaskListReader {
             $made++;
 
-            return new ListedFacts([]);
+            return new ListedDetails([]);
         });
 
         $this->assertSame(0, $made);
@@ -115,11 +115,11 @@ final class TaskListDeclarationsTest extends TestCase
         $own = new TaskDetails(TaskRecordType::Payment, $ownId, null, new \DateTimeImmutable('@1800000000'));
         $added = new TaskDetails(TaskRecordType::HeldPayment, $addedId, null, new \DateTimeImmutable('@1800000000'));
         $before = new TaskListDeclarations;
-        $before->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedFacts([$added]));
-        $before->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedFacts([$own])));
+        $before->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedDetails([$added]));
+        $before->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedDetails([$own])));
         $after = new TaskListDeclarations;
-        $after->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedFacts([$own])));
-        $after->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedFacts([$added]));
+        $after->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedDetails([$own])));
+        $after->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedDetails([$added]));
 
         foreach ([$before, $after] as $declarations) {
             $reader = $declarations->find(TaskListKey::PaymentsWithNoMember)?->reader();
@@ -159,8 +159,8 @@ final class TaskListDeclarationsTest extends TestCase
             }
         };
         $declarations = new TaskListDeclarations;
-        $declarations->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedFacts([]), static fn (): TaskListSummary => $summary));
-        $declarations->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedFacts([]));
+        $declarations->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedDetails([]), static fn (): TaskListSummary => $summary));
+        $declarations->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedDetails([]));
 
         $this->assertSame($summary, $declarations->find(TaskListKey::PaymentsWithNoMember)?->summary());
         $this->assertNull(self::declaration(TaskListKey::GoneQuiet)->summary(), 'A task list that names none posts the plain line.');
@@ -173,6 +173,6 @@ final class TaskListDeclarationsTest extends TestCase
      */
     private static function declaration(TaskListKey $key): TaskListDeclaration
     {
-        return new TaskListDeclaration($key, 'Sample list', [], static fn (): TaskListReader => new ListedFacts([]));
+        return new TaskListDeclaration($key, 'Sample list', [], static fn (): TaskListReader => new ListedDetails([]));
     }
 }

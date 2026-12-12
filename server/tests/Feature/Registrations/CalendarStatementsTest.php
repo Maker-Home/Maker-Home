@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Events\AreaDetails;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\WaitlistSettings;
@@ -97,7 +97,7 @@ final class CalendarStatementsTest extends WaitlistTestCase
     {
         $methods = $refreshedBy === null ? [] : [RenewalMethod::RefresherCourse];
 
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, null, 60, 90, $methods, $grantedBy, $refreshedBy));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails($name.' '.bin2hex(random_bytes(3)), '', null, null, 60, 90, $methods, $grantedBy, $refreshedBy));
     }
 
     /**

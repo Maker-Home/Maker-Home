@@ -33,8 +33,8 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\AgeLineInForce;
@@ -236,24 +236,24 @@ final readonly class AccessDecision
      *
      * @param  AccessQuestion  $question  Who, when, where, on what, and whether the place is in service.
      */
-    public function decide(AccessQuestion $question): AccessAnswer
+    public function decide(AccessQuestion $question): AccessResult
     {
         if ($question->person === null) {
-            return AccessAnswer::refused(AccessReason::CredentialUnknown);
+            return AccessResult::refused(AccessReason::CredentialUnknown);
         }
         if ($question->credentialRefusal !== null) {
-            return AccessAnswer::refused($question->credentialRefusal);
+            return AccessResult::refused($question->credentialRefusal);
         }
         $personStanding = $this->standings->getStatusAt($question->person, $question->at);
         $standing = $personStanding->standing;
         if ($standing === Standing::Suspended) {
-            return AccessAnswer::refused(AccessReason::Suspended);
+            return AccessResult::refused(AccessReason::Suspended);
         }
         if (! $question->inService && $question->credentialType === AccessCredentialType::ClassPass) {
-            return AccessAnswer::refused(AccessReason::OutOfService);
+            return AccessResult::refused(AccessReason::OutOfService);
         }
         if ($question->inUse && $question->credentialType === AccessCredentialType::ClassPass) {
-            return AccessAnswer::refused(AccessReason::InUse);
+            return AccessResult::refused(AccessReason::InUse);
         }
         if ($question->credentialType === AccessCredentialType::ClassPass && $question->credentialKey !== null) {
             return $this->byPass($question->credentialKey, $question, $standing);
@@ -262,9 +262,9 @@ final readonly class AccessDecision
 
         $membership = match ($standing) {
             Standing::Good, Standing::Grace => $this->byPlan($personStanding, $question),
-            Standing::Pending => AccessAnswer::refused(AccessReason::MembershipPending),
-            Standing::Lapsed => AccessAnswer::refused(AccessReason::MembershipLapsed),
-            Standing::Ended, null => AccessAnswer::refused(AccessReason::NoMembership),
+            Standing::Pending => AccessResult::refused(AccessReason::MembershipPending),
+            Standing::Lapsed => AccessResult::refused(AccessReason::MembershipLapsed),
+            Standing::Ended, null => AccessResult::refused(AccessReason::NoMembership),
         };
         $entry = $membership->allowed ? $membership : $this->byRegistration($question->person, $question, $membership);
         $agreements = $this->agreements($question->person, $question, $standing);
@@ -273,7 +273,7 @@ final readonly class AccessDecision
         $answer = self::collected($closed, $stopped ?? $entry, $agreements, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
 
         if ($answer->allowed && $answer->notice === null && $due) {
-            $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
+            $soon = AccessResult::allowed(AccessNotice::CertificationExpiresSoon);
 
             return $answer->agreementsNotAsked ? $soon->withAgreementsNotAsked() : $soon;
         }
@@ -465,7 +465,7 @@ final readonly class AccessDecision
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
      * @param  bool  $membershipAllowed  Whether the membership allowed, so that a registration was not read yet.
-     * @return array{0: list<CertificationShortfall>, 1: bool, 2: ?AccessAnswer} What lacks, whether one that
+     * @return array{0: list<CertificationShortfall>, 1: bool, 2: ?AccessResult} What lacks, whether one that
      *                                                                           counted is due for renewal, and the
      *                                                                           refusal of a registration that stopped
      *                                                                           at the address or the instructor.
@@ -484,7 +484,7 @@ final readonly class AccessDecision
         if ($shortfalls === [] || ! $membershipAllowed) {
             return [$shortfalls, $due, null];
         }
-        $registration = $this->byRegistration($person, $question, AccessAnswer::refused(AccessReason::NoMembership));
+        $registration = $this->byRegistration($person, $question, AccessResult::refused(AccessReason::NoMembership));
         if ($registration->allowed) {
             return [[], false, null];
         }
@@ -603,9 +603,9 @@ final readonly class AccessDecision
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
      * @param  ?Standing  $standing  Where the person stands at the moment.
-     * @return ?AccessAnswer The refusal, or an answer that allows saying the agreements were not asked; null where the person is current in all, or the place requires none.
+     * @return ?AccessResult The refusal, or an answer that allows saying the agreements were not asked; null where the person is current in all, or the place requires none.
      */
-    private function agreements(Person $person, AccessQuestion $question, ?Standing $standing): ?AccessAnswer
+    private function agreements(Person $person, AccessQuestion $question, ?Standing $standing): ?AccessResult
     {
         $place = $question->place;
         $chain = $question->chain ?? ($place === null ? new AreaChain([]) : self::chainOf($place));
@@ -614,7 +614,7 @@ final readonly class AccessDecision
             return null;
         }
 
-        return $this->notAskedYet($person, $question->at, $standing) ? AccessAnswer::allowed()->withAgreementsNotAsked() : AccessAnswer::agreementsMissing($missing);
+        return $this->notAskedYet($person, $question->at, $standing) ? AccessResult::allowed()->withAgreementsNotAsked() : AccessResult::agreementsMissing($missing);
     }
 
     /**
@@ -639,9 +639,9 @@ final readonly class AccessDecision
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question, with the place's chain where the asker read it.
-     * @return ?AccessAnswer The refusal; null where the line lets the person in.
+     * @return ?AccessResult The refusal; null where the line lets the person in.
      */
-    private function aged(Person $person, AccessQuestion $question): ?AccessAnswer
+    private function aged(Person $person, AccessQuestion $question): ?AccessResult
     {
         $place = $question->place;
         if ($place === null) {
@@ -653,7 +653,7 @@ final readonly class AccessDecision
         }
         $band = $this->ages->getBandAt($person, $question->at);
         if ($band === null) {
-            return AccessAnswer::ageLimit(true, null);
+            return AccessResult::ageLimit(true, null);
         }
         foreach ($lines as $index => $line) {
             if ($line->band->from !== $band->from) {
@@ -662,7 +662,7 @@ final readonly class AccessDecision
 
             return match ($line->inForce) {
                 AgeLine::Alone => null,
-                AgeLine::NotAtAll => AccessAnswer::ageLimit(false, self::oldEnoughFrom(array_slice($lines, $index + 1))),
+                AgeLine::NotAtAll => AccessResult::ageLimit(false, self::oldEnoughFrom(array_slice($lines, $index + 1))),
                 AgeLine::WithGuardian => $this->guardianPresent($person, $question, $place),
             };
         }
@@ -697,13 +697,13 @@ final readonly class AccessDecision
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
      * @param  Tool|Area  $place  Where the hardware is located.
-     * @return ?AccessAnswer The refusal; null where a guardian was present.
+     * @return ?AccessResult The refusal; null where a guardian was present.
      */
-    private function guardianPresent(Person $person, AccessQuestion $question, Tool|Area $place): ?AccessAnswer
+    private function guardianPresent(Person $person, AccessQuestion $question, Tool|Area $place): ?AccessResult
     {
         $guardians = $this->guardians->getGuardians($person);
         if ($guardians === []) {
-            return AccessAnswer::guardianRequired(true);
+            return AccessResult::guardianRequired(true);
         }
         $where = $place;
         $noReader = false;
@@ -715,7 +715,7 @@ final readonly class AccessDecision
         }
         $seconds = $this->settings->integer(AccessSettings::GUARDIAN_PRESENCE_SECONDS);
 
-        return $this->presence->listPresent($guardians, $where, $seconds, $question->at) === [] ? AccessAnswer::guardianRequired(false, $noReader) : null;
+        return $this->presence->listPresent($guardians, $where, $seconds, $question->at) === [] ? AccessResult::guardianRequired(false, $noReader) : null;
     }
 
     /**
@@ -724,12 +724,12 @@ final readonly class AccessDecision
      * were not asked is said only of an answer that allows, since a check refused for anything let nobody past.
      *
      * @param  list<AccessReason>  $closed  Step 3's reasons: out of service, then in use, or none.
-     * @param  AccessAnswer  $entry  Step 4's answer, or a class pass's own.
-     * @param  ?AccessAnswer  $agreements  Step 5's refusal, or its answer that the agreements were not asked; null where it found nothing.
-     * @param  ?AccessAnswer  $age  Step 6's refusal; null where it found nothing.
+     * @param  AccessResult  $entry  Step 4's answer, or a class pass's own.
+     * @param  ?AccessResult  $agreements  Step 5's refusal, or its answer that the agreements were not asked; null where it found nothing.
+     * @param  ?AccessResult  $age  Step 6's refusal; null where it found nothing.
      * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
      */
-    private static function collected(array $closed, AccessAnswer $entry, ?AccessAnswer $agreements, ?AccessAnswer $age, array $shortfalls): AccessAnswer
+    private static function collected(array $closed, AccessResult $entry, ?AccessResult $agreements, ?AccessResult $age, array $shortfalls): AccessResult
     {
         $reasons = [
             ...$closed,
@@ -742,7 +742,7 @@ final readonly class AccessDecision
             return $agreements !== null && $agreements->agreementsNotAsked ? $entry->withAgreementsNotAsked() : $entry;
         }
 
-        return new AccessAnswer(
+        return new AccessResult(
             false,
             $reasons,
             null,
@@ -775,11 +775,11 @@ final readonly class AccessDecision
      * @param  PersonStatus  $standing  Where the person stands, good or grace, with each membership that covers them.
      * @param  AccessQuestion  $question  The question.
      */
-    private function byPlan(PersonStatus $standing, AccessQuestion $question): AccessAnswer
+    private function byPlan(PersonStatus $standing, AccessQuestion $question): AccessResult
     {
         $grants = $this->plans->listGrants($standing, $question->at);
         if ($grants === []) {
-            return AccessAnswer::refused(AccessReason::NoMembership);
+            return AccessResult::refused(AccessReason::NoMembership);
         }
         $place = $question->place;
         $chain = $question->chain;
@@ -788,7 +788,7 @@ final readonly class AccessDecision
         }
         $covering = array_values(array_filter($grants, static fn (PlanGrant $grant): bool => self::covers($grant, $place, $chain)));
         if ($covering === []) {
-            return AccessAnswer::refused(AccessReason::PlanNotValidHere);
+            return AccessResult::refused(AccessReason::PlanNotValidHere);
         }
         $areaHours = $place === null ? [] : array_map(static fn (AreaHoursInForce $inForce): WeeklyHours => $inForce->hours, $this->hours->listHours($place, $chain));
         $zone = $this->days->zone();
@@ -796,13 +796,13 @@ final readonly class AccessDecision
         foreach ($covering as $grant) {
             if (HoursAtMoment::inside($question->at, [$grant->hours, ...$areaHours], $zone)) {
                 if ($grant->standing === Standing::Good) {
-                    return AccessAnswer::allowed();
+                    return AccessResult::allowed();
                 }
                 $grace = true;
             }
         }
         if ($grace) {
-            return AccessAnswer::allowed(AccessNotice::PaymentOverdue);
+            return AccessResult::allowed(AccessNotice::PaymentOverdue);
         }
         $opensAt = null;
         foreach ($covering as $grant) {
@@ -812,7 +812,7 @@ final readonly class AccessDecision
             }
         }
 
-        return AccessAnswer::outsideHours($opensAt);
+        return AccessResult::outsideHours($opensAt);
     }
 
     /**
@@ -865,11 +865,11 @@ final readonly class AccessDecision
      * @param  AccessQuestion  $question  The question.
      * @param  ?Standing  $standing  Where the person stands, which step 5 reads.
      */
-    private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $standing): AccessAnswer
+    private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $standing): AccessResult
     {
         $registration = $this->registrations->findByClassPass($classPassKey);
         if ($registration === null || $question->person === null) {
-            return AccessAnswer::refused(AccessReason::CredentialUnknown);
+            return AccessResult::refused(AccessReason::CredentialUnknown);
         }
 
         return self::collected([], $this->passSteps($registration, $question), $this->agreements($question->person, $question, $standing), $this->aged($question->person, $question), [])
@@ -915,7 +915,7 @@ final readonly class AccessDecision
      * @param  RegistrationAccess  $registration  The pass's registration.
      * @param  AccessQuestion  $question  The question.
      */
-    private function passSteps(RegistrationAccess $registration, AccessQuestion $question): AccessAnswer
+    private function passSteps(RegistrationAccess $registration, AccessQuestion $question): AccessResult
     {
         return $this->registrationSteps([$registration], $question)[0];
     }
@@ -927,7 +927,7 @@ final readonly class AccessDecision
      *
      * @param  list<RegistrationAccess>  $registrations  The registrations.
      * @param  AccessQuestion  $question  The question.
-     * @return list<AccessAnswer> Each registration's answer, in the order given.
+     * @return list<AccessResult> Each registration's answer, in the order given.
      */
     private function registrationSteps(array $registrations, AccessQuestion $question): array
     {
@@ -937,22 +937,22 @@ final readonly class AccessDecision
         $answers = [];
         $waiting = [];
         foreach ($registrations as $index => $registration) {
-            $answers[$index] = AccessAnswer::allowed();
+            $answers[$index] = AccessResult::allowed();
             // The place's chain is read only where a meeting names its areas, once for them all.
             if ($registration->heldParts !== [] && $place !== null) {
                 $chain ??= array_map(static fn (Area $area): int => $area->id, ($question->chain ?? self::chainOf($place))->areas);
             }
             $spans = self::spansFor($registration, $registration->heldParts === [] ? [] : ($chain ?? []));
             if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
-                $answers[$index] = AccessAnswer::registrationCanceled($registration->eventCanceled);
+                $answers[$index] = AccessResult::registrationCanceled($registration->eventCanceled);
             } elseif ($registration->refunded) {
-                $answers[$index] = AccessAnswer::registrationRefunded();
+                $answers[$index] = AccessResult::registrationRefunded();
             } elseif (! self::names($registration, $place)) {
-                $answers[$index] = AccessAnswer::refused(AccessReason::PassNotValidHere);
+                $answers[$index] = AccessResult::refused(AccessReason::PassNotValidHere);
             } elseif (($opens = self::windowAt($registration, $spans, $question->at)) === null) {
-                $answers[$index] = AccessAnswer::passNotValidNow(self::nextOpening($registration, $spans, $question->at));
+                $answers[$index] = AccessResult::passNotValidNow(self::nextOpening($registration, $spans, $question->at));
             } elseif ($place instanceof Area && ! $registration->addressProven) {
-                $answers[$index] = AccessAnswer::refused(AccessReason::AddressNotConfirmed);
+                $answers[$index] = AccessResult::refused(AccessReason::AddressNotConfirmed);
             } elseif ($place instanceof Tool && ($registration->access->tools[$place->id] ?? false) && ! self::checkedInByInstructor($registration, $spans, $question->at)) {
                 $waiting[$index] = $opens;
             } elseif ($place instanceof Area && $registration->access->instructorFirstAtOutsideDoors && ($outside ??= $this->doors->isExteriorDoor($place, $question->at))) {
@@ -963,7 +963,7 @@ final readonly class AccessDecision
             $there = $this->instructorsThere(array_map(static fn (int $index): RegistrationAccess => $registrations[$index], array_keys($waiting)), array_values($waiting), $place, $question->at);
             foreach (array_keys($waiting) as $position => $index) {
                 if (! $there[$position]) {
-                    $answers[$index] = AccessAnswer::refused(AccessReason::InstructorNotPresent);
+                    $answers[$index] = AccessResult::refused(AccessReason::InstructorNotPresent);
                 }
             }
         }
@@ -979,20 +979,20 @@ final readonly class AccessDecision
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
-     * @param  AccessAnswer  $membership  The membership's refusal.
+     * @param  AccessResult  $membership  The membership's refusal.
      */
-    private function byRegistration(Person $person, AccessQuestion $question, AccessAnswer $membership): AccessAnswer
+    private function byRegistration(Person $person, AccessQuestion $question, AccessResult $membership): AccessResult
     {
         $stopped = [];
         foreach ($this->registrationSteps($this->registrations->listConfirmed($person, $question->at), $question) as $answer) {
             if ($answer->allowed) {
-                return AccessAnswer::allowed();
+                return AccessResult::allowed();
             }
             $stopped[] = $answer->reasons[0] ?? null;
         }
         foreach ([AccessReason::AddressNotConfirmed, AccessReason::InstructorNotPresent] as $reason) {
             if (in_array($reason, $stopped, true)) {
-                return AccessAnswer::refused($reason);
+                return AccessResult::refused($reason);
             }
         }
 

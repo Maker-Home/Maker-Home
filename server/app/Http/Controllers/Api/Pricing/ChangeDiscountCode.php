@@ -28,7 +28,7 @@ final readonly class ChangeDiscountCode
      *
      * @param  ChangeDiscountCodeRequest  $request  What changes.
      * @param  DiscountCodeRecord  $discountCodeId  The code the path names.
-     * @return DiscountCode|Refusal A refusal: `malformed` naming `endsOn` for an end before its start;
+     * @return DiscountCode|Refusal A refusal: `invalidArgument` naming `endsOn` for an end before its start;
      *                              `unknownReference` naming `forPersonId` for a person not on file or
      *                              merged into another.
      */

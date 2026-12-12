@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\FileBodyRequest;
 use App\Support\Api\FormBodyRequest;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Contract\InQuery;
 use App\Support\Contract\OpaqueBodyRequest;
@@ -81,27 +81,27 @@ final readonly class CheckInput
         $opaque = $formRequest !== null && is_subclass_of($formRequest, OpaqueBodyRequest::class);
         $form = $formRequest !== null && is_subclass_of($formRequest, FormBodyRequest::class);
         if (self::mediaType($request) === self::MULTIPART || $request->files->count() > 0) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'A body is never multipart: a file is sent as its bytes, and a form as '.FormBodyRequest::CONTENT_TYPE.'.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument([], 'A body is never multipart: a file is sent as its bytes, and a form as '.FormBodyRequest::CONTENT_TYPE.'.'));
         }
         if ($formRequest !== null && in_array($request->getMethod(), self::QUERY_METHODS, true) && self::carriesBody($request)) {
-            return new RefusalResponse(StandardRefusals::malformed($this->sentInBody($request), 'A '.$request->getMethod().' takes its fields in its query and carries no body.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument($this->sentInBody($request), 'A '.$request->getMethod().' takes its fields in its query and carries no body.'));
         }
         if (! $opaque && ! $form && ! $file && in_array($request->getMethod(), self::BODY_METHODS, true) && ! $request->isJson() && $request->request->count() > 0) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument([], 'A body is a JSON object, sent as application/json.'));
         }
         if ($form && self::isForm($request) && count(array_filter(explode('&', trim($request->getContent())), static fn (string $pair): bool => $pair !== '')) !== self::leaves($request->request->all())) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'The form could not be read whole: each field is sent once, and the form is no larger than the server reads.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument([], 'The form could not be read whole: each field is sent once, and the form is no larger than the server reads.'));
         }
         if ($sent && $form && ! self::isForm($request)) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a form, sent as '.FormBodyRequest::CONTENT_TYPE.'.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument([], 'A body is a form, sent as '.FormBodyRequest::CONTENT_TYPE.'.'));
         }
         if ($sent && ! $opaque && ! $form && (! $request->isJson() || self::jsonFields($request) === null)) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
+            return new RefusalResponse(StandardRefusals::invalidArgument([], 'A body is a JSON object, sent as application/json.'));
         }
         if ($formRequest !== null && ! $opaque && ! $file && in_array($request->getMethod(), self::BODY_METHODS, true)) {
             $misplaced = $this->misplaced($request, $formRequest, $form);
             if ($misplaced !== []) {
-                return new RefusalResponse(StandardRefusals::malformed($misplaced));
+                return new RefusalResponse(StandardRefusals::invalidArgument($misplaced));
             }
         }
         if ($formRequest === null) {
@@ -115,7 +115,7 @@ final readonly class CheckInput
                     $fields[(string) $field] = 'The operation takes no such field.';
                 }
 
-                return new RefusalResponse(StandardRefusals::malformed($fields));
+                return new RefusalResponse(StandardRefusals::invalidArgument($fields));
             }
 
             return $next($request);
@@ -123,7 +123,7 @@ final readonly class CheckInput
         // A form request bound by an earlier call in the same application would carry that call's input.
         $this->container->forgetInstance($formRequest);
         // The form request copies the request's attributes: it must hold the request's own mark of a withheld answer.
-        AnswerWithheld::begin($request);
+        ResponseWithheld::begin($request);
         // A file's body stays the stream PHP gives: Laravel's own copy of a request would read it whole into a string.
         $made = is_a($formRequest, FileBodyRequest::class, true) ? $formRequest::taken($request, $this->container) : $this->container->make($formRequest);
         $this->container->instance($formRequest, $made);

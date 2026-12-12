@@ -154,7 +154,7 @@ final class RollWriterTest extends TestCase
 
         foreach ([$added, $ended] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
             $this->assertStringNotContainsString('contact-101@example.org', $refused->message.$refused->devMessage, 'A refusal carries no address.');
         }
         $this->assertSame([], $this->account->writes());
@@ -187,7 +187,7 @@ final class RollWriterTest extends TestCase
 
         foreach ($refused as [$why, $answer]) {
             $this->assertInstanceOf(Refusal::class, $answer, "Refused where the renewal type is {$why}.");
-            $this->assertSame(RefusalCode::Malformed, $answer->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
             $this->assertStringContainsString($why, $answer->message, 'The refusal says why.');
         }
         $this->assertSame([], $this->account->writes(), 'Nothing is written for any of them.');
@@ -228,7 +228,7 @@ final class RollWriterTest extends TestCase
         $refused = $this->writer()->writeMembership(RollWrite::notInForce(null, 'contact-101@example.org', 'Ada', 'Sample'));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         $this->assertSame([], $this->account->writes());
         $this->assertStringNotContainsString('contact-101@example.org', $refused->message.$refused->devMessage, 'A refusal carries no address.');
     }
@@ -261,7 +261,7 @@ final class RollWriterTest extends TestCase
         $keyRefused = $writer->writeMembership(RollWrite::notInForce((string) self::MEMBER, null));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         $this->assertInstanceOf(Refusal::class, $limited);
         $this->assertSame(RefusalCode::Unavailable, $limited->code);
         $this->assertInstanceOf(Refusal::class, $keyRefused);

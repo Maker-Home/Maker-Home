@@ -102,7 +102,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
         $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member), 'placeAgreement' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'The old field registers nothing.');
         $made = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment');

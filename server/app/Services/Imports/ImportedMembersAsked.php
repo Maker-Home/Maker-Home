@@ -30,7 +30,7 @@ use App\Support\Access\AccessSettings;
 use App\Support\Agreements\AgreementReaders;
 use App\Support\Areas\AreaChain;
 use App\Support\Imports\ImportSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -242,7 +242,7 @@ final readonly class ImportedMembersAsked
         $count = min(max($this->settings->integer(ImportSettings::REMINDER_COUNT), ImportSettings::LEAST_REMINDER_COUNT), ImportSettings::MOST_REMINDER_COUNT);
         $apart = min(max($this->settings->integer(ImportSettings::REMINDER_DAYS), ImportSettings::LEAST_REMINDER_DAYS), ImportSettings::MOST_REMINDER_DAYS);
 
-        return $before['sent'] < $count && $this->days->dayOf($now) >= MembershipFacts::addDays($this->days->dayOf($before['last']), $apart);
+        return $before['sent'] < $count && $this->days->dayOf($now) >= MembershipDetails::addDays($this->days->dayOf($before['last']), $apart);
     }
 
     /**

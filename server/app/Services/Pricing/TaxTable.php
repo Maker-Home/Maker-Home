@@ -126,7 +126,7 @@ final readonly class TaxTable
      * @param  string  $name  Its name.
      * @param  bool  $taxed  Whether its lines are taxed.
      * @param  ?string  $advisedBy  On whose advice it is set (PAY-72); required where it is taxed.
-     * @return TaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class with
+     * @return TaxClass|Refusal A refusal with code `invalidArgument` naming `advisedBy` for a taxed class with
      *                          nobody's advice, or `taxRateNeeded` for a class switched to taxed that holds
      *                          no rate above nothing in force or dated ahead: a rate is added to it first,
      *                          and may start on a later day.
@@ -136,7 +136,7 @@ final readonly class TaxTable
     public function setClass(string $key, string $name, bool $taxed, ?string $advisedBy): TaxClass|Refusal
     {
         if ($taxed && $advisedBy === null) {
-            return StandardRefusals::malformed(['advisedBy' => 'A class is taxed on somebody\'s advice: say whose.']);
+            return StandardRefusals::invalidArgument(['advisedBy' => 'A class is taxed on somebody\'s advice: say whose.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($key, $name, $taxed, $advisedBy): TaxClass|Refusal {
@@ -190,7 +190,7 @@ final readonly class TaxTable
      * @param  ?TaxClass  $class  The class; null for none, so it is not taxed.
      * @param  ?string  $advisedBy  On whose advice (PAY-72): required where the class is taxed, as it is read
      *                              under its lock, and kept on the type's row; null where nobody's was given.
-     * @return LineTypeTaxClass|Refusal A refusal with code `malformed` naming `advisedBy` for a taxed class
+     * @return LineTypeTaxClass|Refusal A refusal with code `invalidArgument` naming `advisedBy` for a taxed class
      *                                  with nobody's advice.
      *
      * @throws \RuntimeException When another request placing the same type holds it past the wait.
@@ -201,7 +201,7 @@ final readonly class TaxTable
             $this->lockTypeToPlace($type);
             $locked = $class === null ? null : TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($locked !== null && $locked->taxed && $advisedBy === null) {
-                return StandardRefusals::malformed(['advisedBy' => 'A type is put in a taxed class on somebody\'s advice: say whose.']);
+                return StandardRefusals::invalidArgument(['advisedBy' => 'A type is put in a taxed class on somebody\'s advice: say whose.']);
             }
             $row = LineTypeTaxClass::query()->where('line_type', $type->value)->lockForUpdate()->first() ?? new LineTypeTaxClass(['line_type' => $type]);
             $row->tax_class_id = $locked?->id;
@@ -230,7 +230,7 @@ final readonly class TaxTable
      *                                                       advice on the thing's own row, and answers the
      *                                                       thing.
      * @return TThing|Refusal A refusal: `unknownReference` naming `taxClassKey` for a key no class has;
-     *                        `malformed` naming `advisedBy` for a taxed class with nobody's advice.
+     *                        `invalidArgument` naming `advisedBy` for a taxed class with nobody's advice.
      */
     public function setApart(?string $classKey, ?string $advisedBy, \Closure $write): object
     {
@@ -240,7 +240,7 @@ final readonly class TaxTable
                 return new Refusal(RefusalCode::UnknownReference, 'There is no tax class with that key.', 'taxClassKey names no tax class; set the class first.', ['taxClassKey' => 'No class has this key.']);
             }
             if ($class !== null && $class->taxed && $advisedBy === null) {
-                return StandardRefusals::malformed(['advisedBy' => 'A thing is set apart in a taxed class on somebody\'s advice: say whose.']);
+                return StandardRefusals::invalidArgument(['advisedBy' => 'A thing is set apart in a taxed class on somebody\'s advice: say whose.']);
             }
 
             return $write($class, $advisedBy);
@@ -255,7 +255,7 @@ final readonly class TaxTable
      *                        for a day a rate of it already starts on corrects that rate.
      * @param  int  $rateMillionths  The rate, in millionths: 7.5% is 75000.
      * @param  string  $startsOn  The first day it is in force, `Y-m-d`: today or later.
-     * @return Tax|Refusal A refusal with code `malformed` naming `startsOn` for a day before today, read once
+     * @return Tax|Refusal A refusal with code `invalidArgument` naming `startsOn` for a day before today, read once
      *                     the class is locked, so a rate that waited on the lock past midnight is refused; or
      *                     naming `name` for a name that differs from a tax the class has only by case,
      *                     which the refusal names.
@@ -265,12 +265,12 @@ final readonly class TaxTable
         return $this->connections->connection()->transaction(function () use ($class, $name, $rateMillionths, $startsOn): Tax|Refusal {
             TaxClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
             if ($startsOn < $this->days->today()) {
-                return StandardRefusals::malformed(['startsOn' => 'A rate starts today or later: a price already worked out never changes.']);
+                return StandardRefusals::invalidArgument(['startsOn' => 'A rate starts today or later: a price already worked out never changes.']);
             }
             foreach (Tax::query()->where('tax_class_id', $class->id)->distinct()->pluck('name') as $held) {
                 $held = (string) $held;
                 if ($held !== $name && mb_strtolower($held) === mb_strtolower($name)) {
-                    return StandardRefusals::malformed(['name' => "The class has the tax '{$held}': name it exactly so, or a second tax is charged beside it."]);
+                    return StandardRefusals::invalidArgument(['name' => "The class has the tax '{$held}': name it exactly so, or a second tax is charged beside it."]);
                 }
             }
             $tax = new Tax(['tax_class_id' => $class->id, 'name' => $name, 'rate_millionths' => $rateMillionths, 'starts_on' => $startsOn]);

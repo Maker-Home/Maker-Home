@@ -48,7 +48,7 @@ final readonly class SetPersonLegalName
      * @param  SetPersonLegalNameRequest  $request  The legal name and the reason.
      * @param  PersonRecord  $personId  The person the path named.
      * @return Person|Refusal A refusal with code `inChargeElsewhere` while the import source keeps the
-     *                        details; `ownRecord` for a change of the caller's own locked name, or that of the maker of the integration key that calls; `malformed`
+     *                        details; `ownRecord` for a change of the caller's own locked name, or that of the maker of the integration key that calls; `invalidArgument`
      *                        for a change of a locked name without a reason, or for a reason or a change of
      *                        a locked name before the update that keeps the reason.
      */

@@ -55,7 +55,6 @@ use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -64,6 +63,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -78,7 +78,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     KeepIdempotency::class,
     // A repeat sent without a key would register, and charge for the seats, twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistrations::class, '__invoke'])->middleware([
@@ -130,7 +130,7 @@ Route::post('/eventRegistrations/{eventRegistrationId}/reissuePass', [ReissueReg
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::PassNotIssued, RefusalCode::OverLimit),
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A registrant the caller may not see is left out of the list (R129). An instructor of the class reads it too.
@@ -161,7 +161,7 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     KeepIdempotency::class,
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The person, or their guardian, acknowledges the warning for a missed class (EVT-21). A repeat changes nothing.
@@ -192,7 +192,7 @@ Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::TooEarly, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn, RefusalCode::NotRegistered, RefusalCode::CredentialNotAccepted),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Finding a person registered for a class by a typed name, at most five, for a tap that checks them in: a
@@ -281,7 +281,7 @@ Route::post('/events/{eventId}/walkInCodes', [CreateEventWalkInCode::class, '__i
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::RegistrationNotHere, RefusalCode::AttendanceSubmitted),
     // A press sent twice with one key makes one code, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // An event's codes, to its instructors and an admin who reads its roster.
@@ -315,7 +315,7 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::UnknownReference, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A class's signature requests, to its instructors and an admin who reads its roster.
@@ -364,7 +364,7 @@ Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureReque
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CredentialNotAccepted, RefusalCode::AlreadySigned, RefusalCode::NotFound),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,

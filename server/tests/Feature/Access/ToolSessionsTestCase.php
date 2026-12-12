@@ -16,7 +16,7 @@ use App\Models\Access\ToolSession;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -169,7 +169,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
     protected function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }

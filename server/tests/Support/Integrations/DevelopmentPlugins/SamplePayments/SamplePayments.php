@@ -114,20 +114,20 @@ final readonly class SamplePayments implements PaymentInterface
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
         if (PaymentCardDigits::payerEntry()->anyHolds($completion->entry)) {
-            return new Refusal(RefusalCode::Malformed, 'The sample fields take no card.', 'The entry holds what could be a card\'s number.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The sample fields take no card.', 'The entry holds what could be a card\'s number.');
         }
         $kept = $this->context->cache->get('checkout:'.$completion->referenceId);
         $begun = $kept === null ? null : json_decode($kept, true);
         $id = 'sample-co-'.$completion->referenceId;
         if (! is_array($begun) || $begun !== ['amount' => $completion->amount->amount, 'currency' => $completion->amount->currency, 'saveMethod' => $completion->saveMethod]
             || $completion->providerReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
-            return new Refusal(RefusalCode::Malformed, 'That entry is not for this checkout.', 'The sample company completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
+            return new Refusal(RefusalCode::InvalidArgument, 'That entry is not for this checkout.', 'The sample company completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
         $given = $completion->entry['testOutcome'] ?? null;
         $word = is_string($given) ? $given : '';
         $chosen = self::outcomeOf($word);
         if ($chosen === null) {
-            return new Refusal(RefusalCode::Malformed, 'Choose an outcome in the sample fields.', 'The entry names no testOutcome the sample company knows.');
+            return new Refusal(RefusalCode::InvalidArgument, 'Choose an outcome in the sample fields.', 'The entry names no testOutcome the sample company knows.');
         }
         $refunds = $completion->entry['refundOutcome'] ?? null;
         $refundWord = is_string($refunds) && self::outcomeOf($refunds) !== null ? $refunds : PaymentOutcome::Succeeded->value;

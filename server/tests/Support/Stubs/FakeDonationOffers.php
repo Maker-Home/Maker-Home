@@ -39,10 +39,10 @@ final readonly class FakeDonationOffers implements DonationOffers
             return new Refusal(RefusalCode::UnknownReference, 'That is not something a donation can go toward here.', 'The fake takes only its own price.', ['itemPriceId' => 'Not a donation given once.']);
         }
         if ($amount === null) {
-            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The fake\'s price has no amount of its own.', ['amount' => 'Needed for this donation.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give the amount you choose.', 'The fake\'s price has no amount of its own.', ['amount' => 'Needed for this donation.']);
         }
         if ($amount->amount <= 0) {
-            return new Refusal(RefusalCode::Malformed, 'A donation is an amount above nothing.', 'The amount of a donation is above nothing.');
+            return new Refusal(RefusalCode::InvalidArgument, 'A donation is an amount above nothing.', 'The amount of a donation is above nothing.');
         }
         if ($amount->currency !== $this->currency) {
             return new Refusal(RefusalCode::CurrencyRefused, 'Donations are taken in one currency.', 'The fake takes only its own currency.');

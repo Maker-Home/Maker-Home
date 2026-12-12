@@ -14,8 +14,8 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutSessions;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
  * press after an answer that did not arrive repeats that sending ({@see IdempotencyKeys::forForm()}). A
  * checkout this browser's session did not start is not found.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class RetryCheckout
 {
     /**

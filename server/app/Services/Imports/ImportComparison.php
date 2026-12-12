@@ -17,7 +17,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\BillingSwitch\SourceRoll;
 use App\Services\Memberships\MembershipPlans;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\Imports\ImportTally;
 use Psr\Clock\ClockInterface;
 
@@ -101,7 +101,7 @@ final readonly class ImportComparison
 
     /**
      * @param  ImportLinks  $links  The links.
-     * @param  StandingService  $standings  Each membership's standing now.
+     * @param  MembershipStatusService  $standings  Each membership's standing now.
      * @param  ClockInterface  $clock  The time now.
      * @param  HouseholdRepository  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
@@ -110,7 +110,7 @@ final readonly class ImportComparison
      */
     public function __construct(
         private ImportLinks $links,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private ClockInterface $clock,
         private HouseholdRepository $households,
         private MembershipPlans $plans,

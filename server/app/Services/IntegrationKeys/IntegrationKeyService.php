@@ -24,8 +24,8 @@ use App\Models\SignIn\Client;
 use App\Services\Access\ToolSessions;
 use App\Services\Hardware\HardwareChanges;
 use App\Services\Hooks\HardwareSubscriptions;
-use App\Services\Permissions\KeyMakerHoldingsMemo;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\KeyMakerGrantsMemo;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -35,10 +35,10 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentCredentials;
 use App\Support\IntegrationKeys\AllowedNetworks;
-use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\IntegrationKeys\KeyStatus;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\PersonHoldings;
+use App\Support\Permissions\PersonGrants;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -69,7 +69,7 @@ use Psr\Clock\ClockInterface;
  * A key may be tied to a piece of hardware when it is made, a device's key ({@see makeTied()}), which a
  * piece holds one of at a time while it works; the link is kept when the key is replaced. What a
  * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
- * {@see KeyStanding} alone, from what this service reads of the key and its maker: a working key that has
+ * {@see KeyStatus} alone, from what this service reads of the key and its maker: a working key that has
  * outlived its maker goes on working with what it was given and is listed for a system admin to replace or
  * revoke (PRM-8, PRM-12); a key that can no longer be used has outlived nobody.
  *
@@ -102,7 +102,7 @@ final readonly class IntegrationKeyService
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyHealth  $health  Filters the list by quiet.
      * @param  PersonRepository  $people  Finds a key's maker.
-     * @param  RoleHoldings  $holdings  What the maker's roles give now.
+     * @param  RoleGrantReader  $holdings  What the maker's roles give now.
      * @param  SuspensionRepository  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
@@ -111,7 +111,7 @@ final readonly class IntegrationKeyService
      * @param  RequestMemo  $memo  Keeps the key a call came with for a request that only reads, so a later step that finds it by its id reads it no more.
      * @param  HardwareSubscriptions  $hardwareSubscriptions  Keys the own subscription of the hardware a key is tied to.
      * @param  HardwareChanges  $hardwareChanges  Announces a change of a key tied to hardware, and ends what a revoked one made possible.
-     * @param  KeyMakerHoldingsMemo  $makerHoldings  Keeps what each working key's maker holds for the request or the job, so every layer that asks where a key stands reads its maker once.
+     * @param  KeyMakerGrantsMemo  $makerHoldings  Keeps what each working key's maker holds for the request or the job, so every layer that asks where a key stands reads its maker once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -121,7 +121,7 @@ final readonly class IntegrationKeyService
         private CursorPager $pager,
         private KeyHealth $health,
         private PersonRepository $people,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SuspensionRepository $suspensions,
         private RuntimeEnvironment $environment,
         private KeySecretCheck $secrets,
@@ -130,7 +130,7 @@ final readonly class IntegrationKeyService
         private RequestMemo $memo,
         private HardwareSubscriptions $hardwareSubscriptions,
         private HardwareChanges $hardwareChanges,
-        private KeyMakerHoldingsMemo $makerHoldings,
+        private KeyMakerGrantsMemo $makerHoldings,
     ) {}
 
     /**
@@ -632,7 +632,7 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * What a key holds now (R71), as {@see KeyStanding} decides it: nothing once it is revoked or past its
+     * What a key holds now (R71), as {@see KeyStatus} decides it: nothing once it is revoked or past its
      * end; while it is live, what it was given, whatever becomes of its maker (PRM-12), narrowed by the
      * hardware it is tied to where it is.
      *
@@ -645,12 +645,12 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * A key by its id, revoked or not, and where it stands now ({@see KeyStanding}), for a caller that
+     * A key by its id, revoked or not, and where it stands now ({@see KeyStatus}), for a caller that
      * needs both, such as the permission function's reading of where a key tied to hardware holds.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
-     * @return ?array{0: IntegrationKey, 1: KeyStanding} Null for a key not on file, or before the keys'
-     *                                                   table is there.
+     * @return ?array{0: IntegrationKey, 1: KeyStatus} Null for a key not on file, or before the keys'
+     *                                                 table is there.
      */
     public function keyAndStanding(PublicId $integrationKeyId): ?array
     {
@@ -668,7 +668,7 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * Each of some keys by its id, revoked or not, with what it holds now as {@see KeyStanding} decides it
+     * Each of some keys by its id, revoked or not, with what it holds now as {@see KeyStatus} decides it
      * and the type of the hardware it is tied to, read in two statements however many: the keys, and their
      * hardware. A key holds what it was given whatever becomes of its maker, so no maker is read.
      *
@@ -686,34 +686,34 @@ final readonly class IntegrationKeyService
         foreach ($keys as $key) {
             $state = self::stateOf($key, $now);
             [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
-            $held[$key->public_id] = [$key, KeyStanding::heldOf($state, $key->givenPermissions(), $hardwareType, $layout), $hardwareType];
+            $held[$key->public_id] = [$key, KeyStatus::heldOf($state, $key->givenPermissions(), $hardwareType, $layout), $hardwareType];
         }
 
         return $held;
     }
 
     /**
-     * Where a key stands now ({@see KeyStanding}): whether it is accepted, what it holds, and whether it
+     * Where a key stands now ({@see KeyStatus}): whether it is accepted, what it holds, and whether it
      * has outlived its maker.
      *
      * @param  IntegrationKey  $key  The key, revoked or not.
      */
-    public function standingOf(IntegrationKey $key): KeyStanding
+    public function standingOf(IntegrationKey $key): KeyStatus
     {
         return $this->standingsOf([$key])[$key->id];
     }
 
     /**
-     * Where each of some keys stands now ({@see KeyStanding}), each distinct maker read once: who they
+     * Where each of some keys stands now ({@see KeyStatus}), each distinct maker read once: who they
      * are now, where they were merged into another record (MEM-14, R73), whether they are suspended, and
      * what their roles give. What a working key's maker holds is read once for the request or the job
-     * ({@see KeyMakerHoldingsMemo}), however many layers ask; whether the key is live is worked out at
+     * ({@see KeyMakerGrantsMemo}), however many layers ask; whether the key is live is worked out at
      * each ask.
      *
      * @param  list<IntegrationKey>  $keys  The keys, revoked or not.
      * @param  ?array<int, ?Person>  $makers  Each key's maker, as {@see makersOf()} answers, where it was
      *                                        read already; null to read it.
-     * @return array<int, KeyStanding> By the key's row key.
+     * @return array<int, KeyStatus> By the key's row key.
      */
     public function standingsOf(array $keys, ?array $makers = null): array
     {
@@ -733,7 +733,7 @@ final readonly class IntegrationKeyService
             $state = $states[$key->id];
             $makerHolds = $state === IntegrationKeyState::Working ? $this->makerHoldings->get($key->id) : null;
             [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
-            $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $hardwareType, $layout);
+            $standings[$key->id] = KeyStatus::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $hardwareType, $layout);
         }
 
         return $standings;
@@ -752,7 +752,7 @@ final readonly class IntegrationKeyService
             return;
         }
         $makers ??= $this->makersOf($keys);
-        /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
+        /** @var array<int, ?PersonGrants> $holdings By the maker's row key. */
         $holdings = [];
         foreach ($keys as $key) {
             $maker = $makers[$key->id] ?? null;
@@ -830,7 +830,7 @@ final readonly class IntegrationKeyService
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
-     * @return Page<IntegrationKey>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<IntegrationKey>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?bool $quiet, ?bool $revoked, ?bool $outlivesMaker): Page|Refusal
     {

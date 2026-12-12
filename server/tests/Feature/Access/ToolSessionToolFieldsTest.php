@@ -37,8 +37,8 @@ final class ToolSessionToolFieldsTest extends ToolSessionsTestCase
     {
         $tool = $this->tool();
         foreach ([['sessionSeconds' => 59], ['sessionSeconds' => 86401], ['sessionSeconds' => '600'], ['sessionMode' => 'always'], ['sessionMode' => null]] as $body) {
-            $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value, ...$body], $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, $body, $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value, ...$body], $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, $body, $this->manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
 
         $this->assertSame([ToolSessionMode::OnAndOff, 14400], [$this->toolOf($tool)->sessionMode(), $this->toolOf($tool)->sessionSeconds()]);

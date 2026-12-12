@@ -15,7 +15,7 @@ final readonly class RegisterForEventRequestDonation
      * The fields, as the contract names them.
      *
      * @param  string  $itemPriceId  The price paid once of the donation item the gift goes toward, as the item lists it: an item that anyone may give, offered at that price.
-     * @param  RegisterForEventRequestDonationAmount|Omitted  $amount  The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with malformed.
+     * @param  RegisterForEventRequestDonationAmount|Omitted  $amount  The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with invalidArgument.
      */
     public function __construct(
         public string $itemPriceId,

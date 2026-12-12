@@ -34,7 +34,7 @@ final readonly class ListAllPersonalTokens
      * One page of them.
      *
      * @param  ListAllPersonalTokensRequest  $request  The filter and the page.
-     * @return PersonalTokenList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PersonalTokenList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAllPersonalTokensRequest $request): PersonalTokenList|Refusal
     {

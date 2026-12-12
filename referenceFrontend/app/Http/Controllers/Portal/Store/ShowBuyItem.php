@@ -16,8 +16,8 @@ use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\PaymentChoice;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -60,7 +60,7 @@ final readonly class ShowBuyItem
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is buying it.
-     * @param  PortalAnswers  $answers  The page when the API refuses the item or who is calling.
+     * @param  PortalResponses  $answers  The page when the API refuses the item or who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
@@ -71,7 +71,7 @@ final readonly class ShowBuyItem
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

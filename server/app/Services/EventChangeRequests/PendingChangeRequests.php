@@ -7,15 +7,15 @@ namespace App\Services\EventChangeRequests;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Withdraws the request waiting on a class that is moved or canceled by anyone (docs/design.md EVT-11): the
- * events part asks it in the transaction that makes the move or the cancel ({@see EventBook}), with the
+ * events part asks it in the transaction that makes the move or the cancel ({@see EventRepository}), with the
  * class locked, so the request is withdrawn with the change and never outlives it. It withdraws too the
  * request of a person taken off the class ({@see EventInstructors::set()}), in the transaction that takes
  * them off, so a request never outlives its asker's right. Nothing is sent for it,

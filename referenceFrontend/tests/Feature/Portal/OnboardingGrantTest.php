@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowGrant;
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\OnboardingWords;
 use Carbon\CarbonImmutable;
@@ -248,7 +248,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->api->answer('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding');
 
         $calls = $this->api->callsTo('POST', self::GRANTS);
         $this->assertCount(2, $calls);

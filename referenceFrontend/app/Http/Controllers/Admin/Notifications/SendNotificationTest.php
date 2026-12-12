@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SendNotificationTestRequest;
 use App\ApiClient\WordingVersion;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -42,12 +42,12 @@ final readonly class SendNotificationTest
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $answers  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class SendNotificationTest
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'version') ?? '');
         if ($version === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose the version to send yourself a test of.'), $page);
+            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to send yourself a test of.'), $page);
         }
 
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);

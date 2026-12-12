@@ -7,7 +7,7 @@ namespace Tests\Unit\Agreements;
 use App\Enums\Memberships\Standing;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Memberships\GracePeriods;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PaidSpan;
 use PHPUnit\Framework\TestCase;
 
@@ -36,14 +36,14 @@ final class AgreementsSettingsTest extends TestCase
     public function test_a_new_day_is_tomorrow_or_later_and_the_day_stored_may_be_written_again(): void
     {
         $today = (new \DateTimeImmutable)->format('Y-m-d');
-        $stored = MembershipFacts::addDays($today, -40);
+        $stored = MembershipDetails::addDays($today, -40);
         $check = AgreementsSettings::checks(static fn (): string => $today, static fn (): string => $stored)[AgreementsSettings::HOLD_MEMBERSHIPS_FROM];
 
-        $this->assertNull($check(MembershipFacts::addDays($today, 1)), 'Tomorrow is taken.');
-        $this->assertNull($check(MembershipFacts::addDays($today, 90)));
+        $this->assertNull($check(MembershipDetails::addDays($today, 1)), 'Tomorrow is taken.');
+        $this->assertNull($check(MembershipDetails::addDays($today, 90)));
         $this->assertNull($check($stored), 'The day stored is written again.');
         $this->assertNull($check(''), 'The setting is emptied.');
-        foreach ([$today, MembershipFacts::addDays($today, -1), MembershipFacts::addDays($stored, -1), MembershipFacts::addDays($stored, 1)] as $moved) {
+        foreach ([$today, MembershipDetails::addDays($today, -1), MembershipDetails::addDays($stored, -1), MembershipDetails::addDays($stored, 1)] as $moved) {
             $this->assertNotNull($check($moved), "{$moved} is today or earlier, and not the day stored.");
         }
     }
@@ -51,8 +51,8 @@ final class AgreementsSettingsTest extends TestCase
     public function test_a_hold_makes_good_and_grace_pending_and_leaves_every_other_standing(): void
     {
         $first = (new \DateTimeImmutable)->format('Y-m-d');
-        $day = static fn (int $days): string => MembershipFacts::addDays($first, $days);
-        $facts = new MembershipFacts([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
+        $day = static fn (int $days): string => MembershipDetails::addDays($first, $days);
+        $facts = new MembershipDetails([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
 
         $this->assertSame(Standing::Pending, $facts->standingOn($day(9), false, true));
         $this->assertSame(Standing::Pending, $facts->standingOn($day(32), false, true));

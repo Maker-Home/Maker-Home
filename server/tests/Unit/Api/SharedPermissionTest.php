@@ -15,7 +15,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -130,7 +130,7 @@ final class SharedPermissionTest extends TestCase
      */
     private function walk(): PermissionRuleWalk
     {
-        return new PermissionRuleWalk(new OperationDeclarations(new RoutePermission(FormSamples::frame(), $this->router)), new PathRule([], [], [], []), [], new PermissionFacts);
+        return new PermissionRuleWalk(new OperationDeclarations(new RoutePermission(FormSamples::frame(), $this->router)), new PathRule([], [], [], []), [], new PermissionDetails);
     }
 
     /**

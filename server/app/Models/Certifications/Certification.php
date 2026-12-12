@@ -20,7 +20,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -201,7 +201,7 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
      * no area and tied to no course is under none, so only a caller who holds the permission for every
      * record reaches it.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool
@@ -210,12 +210,12 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
         if ($this->area_id !== null && $this->area !== null) {
             $chain = $this->chainKnown !== null && ($this->chainKnown->areas[0] ?? null)?->id === $this->area_id ? $this->chainKnown : $this->area->chain();
             foreach ($chain->publicIds() as $areaId) {
-                $names[] = new HoldingLimit(HoldingLimitType::Area, $areaId);
+                $names[] = new GrantLimit(HoldingLimitType::Area, $areaId);
             }
         }
         foreach ([$this->course_id === null ? null : $this->course, $this->refresher_course_id === null ? null : $this->refresherCourse] as $course) {
             if ($course !== null) {
-                $names[] = new HoldingLimit(HoldingLimitType::Course, $course->public_id);
+                $names[] = new GrantLimit(HoldingLimitType::Course, $course->public_id);
             }
         }
         foreach ($names as $name) {

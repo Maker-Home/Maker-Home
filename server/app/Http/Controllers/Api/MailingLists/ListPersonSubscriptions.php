@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Http\Resources\MailingLists\MailingListPersonSubscriptions;
 use App\Models\People\Person;
-use App\Services\MailingLists\SubscriptionAnswers;
+use App\Services\MailingLists\SubscriptionResources;
 
 /**
  * Read what a person is sent of the mailing lists (docs/design.md MSG-5, POR-9): at the email address
@@ -17,9 +17,9 @@ use App\Services\MailingLists\SubscriptionAnswers;
 final readonly class ListPersonSubscriptions
 {
     /**
-     * @param  SubscriptionAnswers  $answers  The person's lists.
+     * @param  SubscriptionResources  $answers  The person's lists.
      */
-    public function __construct(private SubscriptionAnswers $answers) {}
+    public function __construct(private SubscriptionResources $answers) {}
 
     /**
      * Read it.

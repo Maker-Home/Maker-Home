@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
-use App\Services\Memberships\PlanAnswers;
-use App\Services\Memberships\PlanListSight;
+use App\Services\Memberships\PlanListVisibility;
+use App\Services\Memberships\PlanResources;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -23,12 +23,12 @@ use Illuminate\Http\Request;
 final readonly class ReadPlan
 {
     /**
-     * @param  PlanListSight  $sight  Whether the caller is given the plan.
-     * @param  PlanAnswers  $answers  The plan's answer.
+     * @param  PlanListVisibility  $sight  Whether the caller is given the plan.
+     * @param  PlanResources  $answers  The plan's answer.
      */
     public function __construct(
-        private PlanListSight $sight,
-        private PlanAnswers $answers,
+        private PlanListVisibility $sight,
+        private PlanResources $answers,
     ) {}
 
     /**

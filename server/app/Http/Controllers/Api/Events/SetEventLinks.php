@@ -8,7 +8,7 @@ use App\Http\Requests\Events\SetEventLinksRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -30,11 +30,11 @@ final readonly class SetEventLinks
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, set.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class SetEventLinks
      * @param  SetEventLinksRequest  $request  The links, whole, and which events.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal: `permissionMissing` for an event of the range whose links the
-     *                               caller may not set; `eventCanceled`; `malformed` naming `range` for an event
+     *                               caller may not set; `eventCanceled`; `invalidArgument` naming `range` for an event
      *                               of no run, or a range of more than 400 events.
      */
     public function __invoke(SetEventLinksRequest $request, Event $eventId): CalendarEvent|Refusal

@@ -10,9 +10,9 @@ use App\Http\Requests\Violations\RecordViolationRequest;
 use App\Http\Resources\Violations\Violation;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Violations\ViolationAnswers;
+use App\Services\Violations\ViolationAuthorization;
 use App\Services\Violations\ViolationOwnRecord;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationResources;
 use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -31,17 +31,17 @@ final readonly class RecordViolation
 {
     /**
      * @param  Violations  $violations  Records it.
-     * @param  ViolationReach  $reach  Whether the place is in a limited caller's reach.
+     * @param  ViolationAuthorization  $reach  Whether the place is in a limited caller's reach.
      * @param  ActedByCaller  $actors  Who records: the person signed in, or an integration key.
      * @param  ViolationOwnRecord  $own  Whether the record is the caller's own, or a key's maker's.
-     * @param  ViolationAnswers  $answers  The answer.
+     * @param  ViolationResources  $answers  The answer.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationReach $reach,
+        private ViolationAuthorization $reach,
         private ActedByCaller $actors,
         private ViolationOwnRecord $own,
-        private ViolationAnswers $answers,
+        private ViolationResources $answers,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class RecordViolation
      * @param  Person  $personId  The person the path named, whose violation it is.
      * @return Violation|Refusal A refusal with code `ownRecord` for the caller's own, or a key's maker's;
      *                           `unknownReference` for a type retired or unknown, or a place unknown or outside
-     *                           a limited caller's reach; `malformed` for a moment later than now, or both an area and a tool.
+     *                           a limited caller's reach; `invalidArgument` for a moment later than now, or both an area and a tool.
      */
     public function __invoke(RecordViolationRequest $request, Person $personId): Violation|Refusal
     {
@@ -69,10 +69,10 @@ final readonly class RecordViolation
             return new Refusal(RefusalCode::UnknownReference, 'Choose a violation type from the list.', 'The violation type is unknown or retired.', ['violationTypeId' => 'Choose a violation type from the list.']);
         }
         if ($request->occurredAt() > $this->violations->now()) {
-            return StandardRefusals::malformed(['occurredAt' => 'A violation happened now or earlier.'], 'The moment it happened is later than now.');
+            return StandardRefusals::invalidArgument(['occurredAt' => 'A violation happened now or earlier.'], 'The moment it happened is later than now.');
         }
         if ($request->placeTwice()) {
-            return StandardRefusals::malformed(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
+            return StandardRefusals::invalidArgument(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
         }
         $place = $request->place();
         if ($request->placeUnknown() || ! $this->reach->reachesPlace($caller, Permission::MembersViolationCreate, $place)) {

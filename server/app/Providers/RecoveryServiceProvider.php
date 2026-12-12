@@ -24,7 +24,6 @@ use App\Models\Recovery\RecoveryCase;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryAnnouncements;
-use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryCaseListing;
 use App\Services\Recovery\RecoveryCaseMessages;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
@@ -32,7 +31,8 @@ use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Recovery\RecoveryCasePathResolver;
 use App\Services\Recovery\RecoveryCaseReceivers;
-use App\Services\Recovery\RecoveryCaseRecordAnswer;
+use App\Services\Recovery\RecoveryCaseRecordResource;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryCaseService;
 use App\Services\Recovery\RecoveryCaseStillOpen;
 use App\Services\Recovery\RecoveryClosures;
@@ -96,7 +96,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $this->app->singleton(PaymentsToRecover::class);
         $this->app->singleton(RecoveryAnnouncements::class);
         $this->app->singleton(RecoveryByStepReport::class);
-        $this->app->singleton(RecoveryCaseAnswers::class);
+        $this->app->singleton(RecoveryCaseResources::class);
         $this->app->singleton(RecoveryCaseListReport::class);
         $this->app->singleton(RecoveryCaseListing::class);
         $this->app->singleton(RecoveryCaseMessages::class);
@@ -120,7 +120,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $this->app->singleton(RecoveryResultsReport::class);
         $this->app->singleton(RecoveryRetries::class);
         $this->app->singleton(RecoveryTargets::class);
-        $this->app->singleton(RecoveryCaseRecordAnswer::class);
+        $this->app->singleton(RecoveryCaseRecordResource::class);
     }
 
     /**
@@ -138,7 +138,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $checks->add(RecoverySettings::FINAL_NOTICE_DAYS_BEFORE, SettingChecks::between(1, 14));
 
         $this->app->make(PathRecords::class)->register('recoveryCaseId', fn (): PathRecordResolver => $this->app->make(RecoveryCasePathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(RecoveryCaseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RecoveryCaseRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RecoveryCaseRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RecoveryCaseRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecoveryReferenceHolder::class));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);

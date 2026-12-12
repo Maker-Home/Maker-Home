@@ -14,7 +14,7 @@ use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\AttendanceSubmissions;
@@ -54,7 +54,7 @@ final class EventReportsTest extends AttendanceTestCase
     {
         [$course, , $teacher] = $this->paidClassWithAttendance();
         $canceled = $this->aClass(4, courseId: $course->id);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is ill.'));
         $day = $this->days()->dayOf($this->at(3));
         $this->travelTo($this->at(6));
 

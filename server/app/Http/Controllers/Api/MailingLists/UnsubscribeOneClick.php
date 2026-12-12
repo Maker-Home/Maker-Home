@@ -13,7 +13,7 @@ use App\Http\Resources\MailingLists\MailingListOneClickUnsubscribed;
 use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
@@ -60,7 +60,7 @@ final readonly class UnsubscribeOneClick
         $addressId = $this->links->recordOfSecret(SinglePurposeLinkType::ManageSubscriptions, $request->secret());
         $address = $addressId === null ? null : $this->subscriptions->findAddressById($addressId);
         if ($address === null) {
-            $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+            $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
 
             return new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have expired.', 'The secret names no link that works now.');
         }

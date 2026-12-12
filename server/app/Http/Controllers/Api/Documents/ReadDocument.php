@@ -9,8 +9,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Documents\ReadDocumentRequest;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
-use App\Services\Documents\DocumentAnswers;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Documents\DocumentResources;
 use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -37,13 +37,13 @@ use App\Support\Refusal;
 final readonly class ReadDocument
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read it.
-     * @param  DocumentAnswers  $answers  The answer.
+     * @param  DocumentRepository  $book  Whether the caller may read it.
+     * @param  DocumentResources  $answers  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private DocumentBook $book,
-        private DocumentAnswers $answers,
+        private DocumentRepository $book,
+        private DocumentResources $answers,
         private IncludeReader $includes,
     ) {}
 

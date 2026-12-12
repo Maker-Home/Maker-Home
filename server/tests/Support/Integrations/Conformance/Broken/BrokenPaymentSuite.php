@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Unit\Integrations\FakePaymentPluginTest;
 
 /**
@@ -36,9 +36,9 @@ final class BrokenPaymentSuite extends FakePaymentPluginTest
      * A company whose plugin is broken as asked.
      */
     #[\Override]
-    protected function company(): FakePaymentCompany
+    protected function company(): FakePaymentGateway
     {
-        $company = new FakePaymentCompany;
+        $company = new FakePaymentGateway;
         match ($this->flaw) {
             BrokenPaymentFlaw::SavesAgainAfterRemoval => $company->answersWrong['completeCheckout'] = 'savesAgain',
             BrokenPaymentFlaw::RefundsByCompanyIdAlone => $company->answersWrong['refund'] = 'byCompanyIdAlone',

@@ -48,7 +48,7 @@ final readonly class FormOutcome
     /**
      * Go on to another page, with nothing said, where the page is the whole answer: a step of a flow, such
      * as the checkout page a press opens, or the page of a code to scan; the new record's page after a
-     * Create; the list after a Delete. The controller says why with `#[AnswersWith]`.
+     * Create; the list after a Delete. The controller says why with `#[RespondsWith]`.
      *
      * @param  string  $to  The page's address.
      */

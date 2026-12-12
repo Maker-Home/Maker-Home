@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Admin\ProfileFields;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\AnswersWith;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
  * ({@see RecordTags}). A refusal comes back to the field's page, keeping where it was opened from, in the
  * API's words.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RetireProfileField
 {
     /** The name its version tag is drawn under. */
@@ -33,12 +33,12 @@ final readonly class RetireProfileField
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The field's page and the list.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
     ) {}
 
     /**

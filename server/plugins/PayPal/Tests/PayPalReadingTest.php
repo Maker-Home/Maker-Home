@@ -211,7 +211,7 @@ final class PayPalReadingTest extends TestCase
         $this->assertInstanceOf(PaymentSettlementPage::class, $second);
         $this->assertSame([[$withdrawals[2]], null], [self::ids($second->settlements), $second->nextCursor]);
         $this->assertInstanceOf(Refusal::class, $foreign);
-        $this->assertSame(RefusalCode::Malformed, $foreign->code, 'A payment\'s id is no withdrawal of the period.');
+        $this->assertSame(RefusalCode::InvalidArgument, $foreign->code, 'A payment\'s id is no withdrawal of the period.');
     }
 
     /**

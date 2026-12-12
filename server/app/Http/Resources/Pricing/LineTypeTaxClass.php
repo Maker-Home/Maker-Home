@@ -6,7 +6,7 @@ namespace App\Http\Resources\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\PublicId;
 
 /**
@@ -30,7 +30,7 @@ final readonly class LineTypeTaxClass
      * The lines of an event, or of every class of a course, that are set apart, level by level in the
      * levels' order, the seat before the materials fee; none where none is.
      *
-     * @param  list<PricingLevelFacts>  $levels  The levels.
+     * @param  list<PricingLevelDetails>  $levels  The levels.
      * @return list<self>
      */
     public static function setApart(array $levels): array

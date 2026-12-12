@@ -9,7 +9,7 @@ use App\ApiClient\ClassReviewPicture;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\ClassReviewForm;
@@ -54,7 +54,7 @@ final readonly class ShowClassReview
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
-     * @param  PortalAnswers  $answers  The page when a read is refused.
+     * @param  PortalResponses  $answers  The page when a read is refused.
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The presses' addresses.
      * @param  Factory  $views  Blade.
@@ -64,7 +64,7 @@ final readonly class ShowClassReview
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $organization,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,

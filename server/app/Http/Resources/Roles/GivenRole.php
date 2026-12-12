@@ -17,8 +17,8 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
 use App\Support\Permissions\GivenRoleView;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantNeeds;
-use App\Support\Permissions\HoldingLimit;
 use App\Support\PublicId;
 
 /**
@@ -90,7 +90,7 @@ final readonly class GivenRole implements PersonRecordResource
             $view->grant->created_at,
             $view->grant->ends_at,
             $view->lastUsedAt,
-            $limit instanceof HoldingLimit ? GivenRoleLimit::of($limit) : null,
+            $limit instanceof GrantLimit ? GivenRoleLimit::of($limit) : null,
             $needs->status,
             array_map(UnmetNeed::of(...), $needs->unmet),
             $needs->stopsOn,

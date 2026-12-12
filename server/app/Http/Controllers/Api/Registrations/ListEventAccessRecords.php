@@ -42,7 +42,7 @@ final readonly class ListEventAccessRecords
      *
      * @param  ListEventAccessRecordsRequest  $request  The filter and the page.
      * @param  Event  $eventId  The event the path named.
-     * @return AccessRecordList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return AccessRecordList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListEventAccessRecordsRequest $request, Event $eventId): AccessRecordList|Refusal
     {

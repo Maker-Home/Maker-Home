@@ -14,7 +14,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\RoleLimitChoices;
 use App\Services\Api\RefusalsForPeople;
@@ -23,7 +23,7 @@ use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\Roles\ShellAccess;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -101,7 +101,7 @@ final readonly class ListGivenRoles
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the signed-in person may do, which offers the shell card.
      * @param  RefusalsForPeople  $refusals  A refusal in one card, as the card shows it.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
@@ -112,7 +112,7 @@ final readonly class ListGivenRoles
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private RoleLimitChoices $limits,
@@ -145,7 +145,7 @@ final readonly class ListGivenRoles
         try {
             $holdings = $this->list->page($query);
         } catch (UnexpectedAnswer $failure) {
-            $holdings = UnreadableAnswer::of($failure);
+            $holdings = UnreadableResponse::of($failure);
         }
         if ($holdings instanceof Refusal) {
             return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
@@ -185,7 +185,7 @@ final readonly class ListGivenRoles
         try {
             $stopped = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $stopped = UnreadableAnswer::of($failure);
+            $stopped = UnreadableResponse::of($failure);
         }
 
         return $stopped instanceof Refusal ? $this->refusals->forPerson($stopped, 'listGivenRoles') : $stopped;
@@ -201,7 +201,7 @@ final readonly class ListGivenRoles
         try {
             $listed = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $listed = UnreadableAnswer::of($failure);
+            $listed = UnreadableResponse::of($failure);
         }
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'readSetting');
@@ -212,7 +212,7 @@ final readonly class ListGivenRoles
             try {
                 $read = $this->pool->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, $cursor, self::PAGE)->answer();
             } catch (UnexpectedAnswer $failure) {
-                $read = UnreadableAnswer::of($failure);
+                $read = UnreadableResponse::of($failure);
             }
             if ($read instanceof Refusal) {
                 return $this->refusals->forPerson($read, 'listPermissionHolders');
@@ -287,7 +287,7 @@ final readonly class ListGivenRoles
         try {
             $keys = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $keys = UnreadableAnswer::of($failure);
+            $keys = UnreadableResponse::of($failure);
         }
 
         return $keys instanceof Refusal ? $this->refusals->forPerson($keys, 'listIntegrationKeys') : $keys;
@@ -303,7 +303,7 @@ final readonly class ListGivenRoles
         try {
             $holdings = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $holdings = UnreadableAnswer::of($failure);
+            $holdings = UnreadableResponse::of($failure);
         }
 
         return $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listCertificationHoldings') : $holdings;

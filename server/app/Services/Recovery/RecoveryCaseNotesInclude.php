@@ -50,7 +50,7 @@ final readonly class RecoveryCaseNotesInclude implements RecordInclude
      * @param  RecoveryCase  $case  The case.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCase $case, PageRequest $page, Caller $caller): Page|Refusal
     {

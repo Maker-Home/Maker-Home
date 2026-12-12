@@ -13,8 +13,8 @@ use App\Models\Events\EventMeeting;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
@@ -46,7 +46,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
     {
         $canceled = $this->openClass();
         $code = $this->code($canceled);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
         // Its maker no longer teaches a canceled event, so its code ends, as the code's own rule has it.
         $this->assertRefusedCode($this->registerWith($this->member(), $canceled, $code), 'a canceled event');
         $this->assertRefusedCode($this->buyWith($canceled, $code), 'a canceled event, bought with');
@@ -87,7 +87,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $asksAge = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
         $typed = $this->buy($asksAge, $this->nonmember(['walkInCode' => $this->code($asksAge)]));
         $this->answered($typed, 400, 'a visitor with no date of birth');
-        $this->assertSame('malformed', $typed->json('error.code'));
+        $this->assertSame('invalidArgument', $typed->json('error.code'));
         $this->assertArrayHasKey('dateOfBirth', (array) $typed->json('error.fields'));
     }
 

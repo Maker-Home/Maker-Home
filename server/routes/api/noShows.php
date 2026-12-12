@@ -29,7 +29,6 @@ use App\Http\Controllers\Api\NoShows\ListRegistrationBlocks;
 use App\Http\Controllers\Api\NoShows\ReadNoShowAppeal;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlockNeighbors;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -37,6 +36,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/registrationBlocks', [ListRegistrationBlocks::class, '__invoke'])->middleware([
@@ -119,7 +119,7 @@ Route::post('/eventRegistrations/{eventRegistrationId}/noShowAppeals', [AppealNo
     // Unavailable while the update that keeps appeals has not run.
     DeclareRefusals::using(RefusalCode::NotANoShow, RefusalCode::AppealClosed, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/noShowAppeals/{noShowAppealId}', [ReadNoShowAppeal::class, '__invoke'])->middleware([

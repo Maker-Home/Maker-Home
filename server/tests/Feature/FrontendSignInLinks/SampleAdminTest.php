@@ -33,7 +33,7 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
         $full = $this->pass('linkRequests', ['address' => SampleAdmin::ADDRESS, 'type' => 'signIn']);
         $this->workQueue();
 
-        $short->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['address']]]);
+        $short->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['address']]]);
         $this->assertSame(302, $page->getStatusCode());
         $full->assertStatus(202);
         $this->assertCount($sent + 1, $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, SampleAdmin::ADDRESS));
@@ -49,7 +49,7 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
 
         $refused = $this->pass('newPasswords', ['password' => SampleAdmin::PASSWORD], $handle);
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['password']]]);
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
         $this->assertSame($this->app->make(Passwords::class)->refusalOf($admin, SampleAdmin::PASSWORD), $refused->json('error.fields.password'), 'The words the page says.');
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
         $this->assertCount($before, $this->openSessionsOf($admin));

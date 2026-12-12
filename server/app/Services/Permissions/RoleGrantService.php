@@ -8,7 +8,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Permissions\GivenRoleStatus;
-use App\Enums\Permissions\HoldingType;
+use App\Enums\Permissions\GrantType;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -23,8 +23,8 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Permissions\GivenRoleView;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantLimitRecords;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -50,7 +50,7 @@ use Psr\Clock\ClockInterface;
  * A holding may carry a limit (PRM-5): one record of one type. It is refused with `limitNotAllowed` for a
  * role that gives no permission that may be limited to that type, so a limit never reads as limiting a
  * holding it does not; and with `unknownReference` for a record the part owning the type does not answer
- * for ({@see HoldingLimitRecords}). Both are read under the roles' lock. A person may hold one role under
+ * for ({@see GrantLimitRecords}). Both are read under the roles' lock. A person may hold one role under
  * several limits, a holding for each; one role with one limit is one holding.
  *
  * Giving a role the person already holds answers the holding they have when it ends when asked, and is
@@ -65,14 +65,14 @@ final readonly class RoleGrantService implements SystemAdmins
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RoleService  $roles  The roles, the lock, and whether the person acting may.
-     * @param  RoleHoldings  $holdings  Who holds what now.
-     * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
+     * @param  RoleGrantReader  $holdings  Who holds what now.
+     * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
-     * @param  HoldingUses  $uses  When each holding was last used.
+     * @param  GrantUses  $uses  When each holding was last used.
      * @param  StandingPeople  $standing  Holds the person given a role, who must still stand.
      * @param  RoleAnnouncements  $announcements  Announces a role given and a holding ended.
-     * @param  HoldingLimitRecords  $limitRecords  Whether a limit names a record that is there.
+     * @param  GrantLimitRecords  $limitRecords  Whether a limit names a record that is there.
      * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
      * @param  KeyColumns  $keyColumns  Writes who gave a role.
      * @param  IntegrationKeyService  $keys  The public id of the key that gave a role.
@@ -81,14 +81,14 @@ final readonly class RoleGrantService implements SystemAdmins
     public function __construct(
         private ConnectionResolverInterface $connections,
         private RoleService $roles,
-        private RoleHoldings $holdings,
-        private HoldingsMemo $memo,
+        private RoleGrantReader $holdings,
+        private GrantsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
-        private HoldingUses $uses,
+        private GrantUses $uses,
         private StandingPeople $standing,
         private RoleAnnouncements $announcements,
-        private HoldingLimitRecords $limitRecords,
+        private GrantLimitRecords $limitRecords,
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
@@ -102,9 +102,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  Role  $role  A role in use.
      * @param  ?\DateTimeImmutable  $endsAt  When it ends by itself; null to hold until ended.
      * @param  ActedBy  $by  Who gives it, a person or an integration key; the system for the command line.
-     * @param  ?HoldingLimit  $limit  The limit it carries; null for none.
+     * @param  ?GrantLimit  $limit  The limit it carries; null for none.
      * @return RoleGrant|Refusal The holding, or a refusal: `ownRoles` when the giver, or the key's maker, is the person,
-     *                           `malformed` for an end that is not later than now, which would give a
+     *                           `invalidArgument` for an end that is not later than now, which would give a
      *                           role that is over already, `unknownReference` for a role retired
      *                           meanwhile or a limit's record that is not there, `permissionMissing` when
      *                           the giver no longer holds the global admin permission, `limitNotAllowed`
@@ -113,14 +113,14 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
-    public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ActedBy $by, ?HoldingLimit $limit = null): RoleGrant|Refusal
+    public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ActedBy $by, ?GrantLimit $limit = null): RoleGrant|Refusal
     {
         if ($this->responsible->is($by, $person->id)) {
             return self::ownRoles();
         }
         $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
         if ($end !== null && ! $end->greaterThan($this->clock->now())) {
-            return StandardRefusals::malformed(['endsAt' => 'The end time must be in the future.'], 'endsAt is not later than now, so the role would be over before it was given.');
+            return StandardRefusals::invalidArgument(['endsAt' => 'The end time must be in the future.'], 'endsAt is not later than now, so the role would be over before it was given.');
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $role, $end, $by, $limit): RoleGrant|Refusal {
@@ -185,7 +185,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?\DateTimeImmutable  $endsAt  Its new end; null to hold until ended.
      * @param  ActedBy  $by  Who changes it; the system for the command line.
      * @param  bool  $changesLimit  Whether the limit is changed; when false the limit it has is kept.
-     * @param  ?HoldingLimit  $limit  The limit it carries from now on, where it is changed; null for none.
+     * @param  ?GrantLimit  $limit  The limit it carries from now on, where it is changed; null for none.
      * @return RoleGrant|Refusal The holding as stored now, or a refusal: `ownRoles` for one's own
      *                           holding, `notFound` for one that ended or moved meanwhile,
      *                           `permissionMissing` when the person changing it no longer holds the
@@ -195,7 +195,7 @@ final readonly class RoleGrantService implements SystemAdmins
      *                           is not there, or `roleAlreadyHeld` when the person holds the role under
      *                           that limit already in another holding.
      */
-    public function change(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ActedBy $by, bool $changesLimit = false, ?HoldingLimit $limit = null): RoleGrant|Refusal
+    public function change(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ActedBy $by, bool $changesLimit = false, ?GrantLimit $limit = null): RoleGrant|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($grant, $endsAt, $by, $changesLimit, $limit): RoleGrant|Refusal {
             $stored = $this->storedUnderLock($grant, $by);
@@ -307,7 +307,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?Person  $person  Only this person's holdings.
      * @param  ?\Closure(Person): bool  $shown  Whether the caller is given a mention of a holder; null for every one.
      * @param  GivenRoleStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
-     * @return Page<GivenRoleView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<GivenRoleView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, GivenRoleStatus $status = GivenRoleStatus::Counting): Page|Refusal
     {
@@ -370,7 +370,7 @@ final readonly class RoleGrantService implements SystemAdmins
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
-        $lastUsed = $this->uses->lastUsedAt(HoldingType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
+        $lastUsed = $this->uses->lastUsedAt(GrantType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
         $keyIds = $this->keys->referencesOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
         $lacking = $this->needs->lackingOf($grants);
         $views = [];
@@ -420,10 +420,10 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
-     * @param  ?HoldingLimit  $limit  The limit; null for a holding with none.
+     * @param  ?GrantLimit  $limit  The limit; null for a holding with none.
      * @param  ?int  $exceptKey  A holding to leave out.
      */
-    private function heldUnder(Person $person, Role $role, ?HoldingLimit $limit, ?int $exceptKey = null): ?RoleGrant
+    private function heldUnder(Person $person, Role $role, ?GrantLimit $limit, ?int $exceptKey = null): ?RoleGrant
     {
         $query = $this->holdings->inDate()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id');
         if ($exceptKey !== null) {
@@ -447,9 +447,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * type, or the limit's record is not there; null where it can.
      *
      * @param  Role  $role  The role.
-     * @param  HoldingLimit  $limit  The limit.
+     * @param  GrantLimit  $limit  The limit.
      */
-    private function refusalOfLimit(Role $role, HoldingLimit $limit): ?Refusal
+    private function refusalOfLimit(Role $role, GrantLimit $limit): ?Refusal
     {
         if (array_filter($this->holdings->gives($role), $limit->limits(...)) === []) {
             return new Refusal(
@@ -471,9 +471,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * the person holds its role under that limit in another holding already.
      *
      * @param  RoleGrant  $grant  The holding, as stored and locked.
-     * @param  ?HoldingLimit  $limit  The limit it is to carry; null for none.
+     * @param  ?GrantLimit  $limit  The limit it is to carry; null for none.
      */
-    private function refusalOfLimitChange(RoleGrant $grant, ?HoldingLimit $limit): ?Refusal
+    private function refusalOfLimitChange(RoleGrant $grant, ?GrantLimit $limit): ?Refusal
     {
         $role = Role::query()->whereKey($grant->role_id)->first();
         $person = Person::query()->whereKey($grant->person_id)->first();

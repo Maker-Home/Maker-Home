@@ -13,7 +13,7 @@ use Tests\ApiTestCase;
 /**
  * The operation setPasswordFromLink (docs/design.md SEC-20, SEC-21, R141): the reset link a browser
  * opened sets the password chosen, ends the person's other browsers' sign-ins and signs this browser in
- * with a new handle; a password the account does not take is `malformed` naming `password`, with nothing
+ * with a new handle; a password the account does not take is `invalidArgument` naming `password`, with nothing
  * changed and the link still unused; a password sent for an opening replaced by another link opened in
  * the browser since is refused `anotherLinkOpened`, with nothing changed; a browser with no reset link
  * open is `linkNotWorking`; and a field the operation does not declare is refused.
@@ -72,7 +72,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
 
         $refused = $this->pass('newPasswords', ['password' => 'short'], $handle);
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['password']]]);
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
         $this->assertStringContainsString('at least', (string) $refused->json('error.fields.password'));
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'Nothing changed.');
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
@@ -101,7 +101,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $handle = $this->opened(self::secretOf($issued->address));
 
         $this->pass('newPasswords', ['password' => 'a long enough new password', 'passwordAgain' => 'a long enough new password'], $handle)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['passwordAgain']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['passwordAgain']]]);
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD));
         $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);

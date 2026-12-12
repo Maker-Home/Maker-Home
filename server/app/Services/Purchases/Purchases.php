@@ -535,7 +535,7 @@ final readonly class Purchases
      * @param  string  $nameAsSigned  The name as typed.
      * @param  int  $attendee  For whom: 0 for the buyer.
      * @return PurchaseView|Refusal A refusal with code `purchaseExpired` for a purchase no longer open;
-     *                              `malformed` for an agreement it does not ask for that attendee, or one a
+     *                              `invalidArgument` for an agreement it does not ask for that attendee, or one a
      *                              buyer on record signs on their own record; `guardianNeeded` for one a
      *                              parent or guardian signs; `versionNotCurrent` for a
      *                              version that is not the current one.
@@ -554,7 +554,7 @@ final readonly class Purchases
         }
         $facts = $this->facts($fresh);
         if ($attendee === 0 && $facts->buyer !== null) {
-            return StandardRefusals::malformed(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');
+            return StandardRefusals::invalidArgument(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');
         }
         $asked = null;
         foreach ($this->types->of($fresh->type)->listRequiredAgreements($facts) as $one) {
@@ -563,7 +563,7 @@ final readonly class Purchases
             }
         }
         if ($asked === null || $facts->details === null) {
-            return StandardRefusals::malformed(['documentId' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
+            return StandardRefusals::invalidArgument(['documentId' => 'This purchase does not ask this agreement for this person.'], 'The purchase asks no such agreement for the attendee: read its agreements.');
         }
         if ($asked->guardianSigns) {
             return new Refusal(RefusalCode::GuardianNeeded, 'A parent or guardian signs this for a person under 18. You are registered all the same.', 'The attendee is under 18 and the buyer is not their guardian, so a guardian on record signs it.');

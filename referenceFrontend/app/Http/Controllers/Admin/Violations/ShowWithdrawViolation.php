@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Violations;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -28,7 +28,7 @@ final readonly class ShowWithdrawViolation
      * @param  OrganizationTime  $time  The organization's time zone, which the title's day is in.
      * @param  IdempotencyKeys  $keys  The key the form sends, kept across a refusal.
      * @param  ViolationModals  $modals  Where the form leads back to.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -37,7 +37,7 @@ final readonly class ShowWithdrawViolation
         private OrganizationTime $time,
         private IdempotencyKeys $keys,
         private ViolationModals $modals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

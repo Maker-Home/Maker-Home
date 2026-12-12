@@ -13,17 +13,17 @@ use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplicat
 use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Services\InstructorApplications\CourseApplications;
-use App\Services\InstructorApplications\InstructorApplicationAnswers;
 use App\Services\InstructorApplications\InstructorApplicationLists;
 use App\Services\InstructorApplications\InstructorApplicationNotices;
 use App\Services\InstructorApplications\InstructorApplicationPathResolver;
 use App\Services\InstructorApplications\InstructorApplicationReader;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
+use App\Services\InstructorApplications\InstructorApplicationResources;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\InstructorApplications\InstructorApplicationsTaskList;
 use App\Services\InstructorApplications\InstructorApplicationTables;
 use App\Services\InstructorApplications\PersonOfInstructorApplication;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
@@ -52,7 +52,7 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(InstructorApplicationTables::class);
         $this->app->singleton(CourseApplications::class);
-        $this->app->singleton(InstructorApplicationAnswers::class);
+        $this->app->singleton(InstructorApplicationResources::class);
         $this->app->singleton(InstructorApplicationLists::class);
         $this->app->singleton(InstructorApplicationPathResolver::class);
         $this->app->singleton(InstructorApplicationReader::class);
@@ -68,7 +68,7 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationAnswer => $this->app->make(InstructorApplicationAnswers::class)->of([$application])[0]));
+        $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationAnswer => $this->app->make(InstructorApplicationResources::class)->of([$application])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorApplicationReferenceHolder::class));
         $this->app->make(RecordNames::class)->add('instructorApplicationId', fn (string $id): ?string => $this->app->make(InstructorApplicationReader::class)->courseNameOf($id));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorApplications, 'Instructor applications', [TaskListKey::InstructorApplications->startingRole()], fn (): TaskListReader => $this->app->make(InstructorApplicationsTaskList::class)));

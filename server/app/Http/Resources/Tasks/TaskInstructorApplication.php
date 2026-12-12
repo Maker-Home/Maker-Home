@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
-use App\Support\Tasks\InstructorApplicationFacts;
+use App\Support\Tasks\InstructorApplicationDetails;
 
 /**
  * What an instructor application is for, as the API gives it on a task of the list of instructor
@@ -22,9 +22,9 @@ final readonly class TaskInstructorApplication
     /**
      * The answer for what an application is for.
      *
-     * @param  InstructorApplicationFacts  $facts  What the task list found.
+     * @param  InstructorApplicationDetails  $facts  What the task list found.
      */
-    public static function of(InstructorApplicationFacts $facts): self
+    public static function of(InstructorApplicationDetails $facts): self
     {
         return new self($facts->courseName);
     }

@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * daily job asks. It reads the referrals not settled that were made within the window, the longer of
  * {@see ReferralSettings::MONTHS_IN_ROW} months of 31 days and {@see ReferralSettings::ANNUAL_DAYS} days, each
  * with 31 days more; one older is never read again. Where each stands is worked out once for them all
- * ({@see ReferralStanding}), so a run reads them in a fixed number of statements however many there are, and
+ * ({@see ReferralStatusService}), so a run reads them in a fixed number of statements however many there are, and
  * only one that has qualified costs more. It settles whatever {@see ReferralSettings::ON} says now: a
  * referral recorded was promised.
  *
@@ -62,7 +62,7 @@ final readonly class ReferralSettling
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each settling. Its default connection is asked at each call.
-     * @param  ReferralStanding  $standing  Which referrals have qualified.
+     * @param  ReferralStatusService  $standing  Which referrals have qualified.
      * @param  SettingsReader  $settings  The window, the reward, and whether one household may refer itself.
      * @param  MembershipStatuses  $standings  Where the referrer stands now, and the memberships that cover them.
      * @param  HouseholdRepository  $households  The household each person is in.
@@ -76,7 +76,7 @@ final readonly class ReferralSettling
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private ReferralStanding $standing,
+        private ReferralStatusService $standing,
         private SettingsReader $settings,
         private MembershipStatuses $standings,
         private HouseholdRepository $households,
@@ -159,7 +159,7 @@ final readonly class ReferralSettling
      */
     private function reward(Referral $referral, Person $referrer, PersonStatus $standing): ?ReferralSettlement
     {
-        $source = ReferralStanding::sourceRecordOf($referral);
+        $source = ReferralStatusService::sourceRecordOf($referral);
         if (ReferralRewardType::tryFrom($this->settings->text(ReferralSettings::REWARD)) === ReferralRewardType::Credit) {
             if (! ($standing->standing?->isMember() ?? false)) {
                 return ReferralSettlement::ReferrerNotMember;

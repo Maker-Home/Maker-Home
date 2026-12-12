@@ -104,9 +104,9 @@ final class StubFakesTest extends TestCase
 
         $this->assertInstanceOf(DueItem::class, $offers->getDueItem($price, new Money(500, 'USD'), null));
         $this->assertRefused(RefusalCode::UnknownReference, $offers->getDueItem('anotherPriceOfADonation', new Money(500, 'USD'), null));
-        $this->assertRefused(RefusalCode::Malformed, $offers->getDueItem($price, null, null));
-        $this->assertRefused(RefusalCode::Malformed, $offers->getDueItem($price, new Money(0, 'USD'), null));
-        $this->assertRefused(RefusalCode::Malformed, $offers->getDueItem($price, new Money(-500, 'USD'), null));
+        $this->assertRefused(RefusalCode::InvalidArgument, $offers->getDueItem($price, null, null));
+        $this->assertRefused(RefusalCode::InvalidArgument, $offers->getDueItem($price, new Money(0, 'USD'), null));
+        $this->assertRefused(RefusalCode::InvalidArgument, $offers->getDueItem($price, new Money(-500, 'USD'), null));
         $this->assertRefused(RefusalCode::CurrencyRefused, $offers->getDueItem($price, new Money(500, 'EUR'), null));
     }
 

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\InstructorApplications\AcceptInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
-use App\Services\InstructorApplications\InstructorApplicationAnswers;
+use App\Services\InstructorApplications\InstructorApplicationResources;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -31,14 +31,14 @@ final readonly class AcceptInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Accepts it.
-     * @param  InstructorApplicationAnswers  $answers  The answer.
+     * @param  InstructorApplicationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage courses itself.
      * @param  KeyColumns  $keyColumns  Whether the records an acceptance writes keep the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,

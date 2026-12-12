@@ -17,9 +17,9 @@ use App\Models\Registrations\Registration;
 use App\Services\ClassReviews\ClassReviews;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
@@ -66,7 +66,7 @@ final readonly class AttendanceSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventRepository  $book  Each class's meetings.
      * @param  EventInstructors  $instructors  Who teaches it.
      * @param  Courses  $courses  The class's course.
      * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which the teacher is put on first.
@@ -78,7 +78,7 @@ final readonly class AttendanceSamples implements SampleChapter
      */
     public function __construct(
         private EventLists $lists,
-        private EventBook $book,
+        private EventRepository $book,
         private EventInstructors $instructors,
         private Courses $courses,
         private CourseInstructors $courseInstructors,

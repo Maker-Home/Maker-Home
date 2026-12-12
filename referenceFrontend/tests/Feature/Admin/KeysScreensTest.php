@@ -255,7 +255,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         return [
             'a permission not held' => ['permissionNotHeld', 'An API key cannot be given a permission you do not have.', 'permissions', 'You do not have members.person.list.', 'keyPermissionsError'],
-            'an end gone by' => ['malformed', 'The request is not valid.', 'expiresAt', 'Give a time after now.', 'keyExpiresAt-error'],
+            'an end gone by' => ['invalidArgument', 'The request is not valid.', 'expiresAt', 'Give a time after now.', 'keyExpiresAt-error'],
         ];
     }
 
@@ -263,7 +263,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_each_refusal_of_what_a_key_is_given_is_drawn_beside_the_field_it_names(string $code, string $message, string $field, string $words, string $id): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', $code === 'malformed' ? 400 : 422, A::refusal($code, $message, [$field => $words]));
+        $this->api->answer('POST', '/api/v1/integrationKeys', $code === 'invalidArgument' ? 400 : 422, A::refusal($code, $message, [$field => $words]));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertRedirect('/admin/keys/new');
         $page = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
@@ -303,7 +303,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_the_api_refuses_comes_back_to_its_form_with_the_field_marked(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The expiration has gone by.', ['expiresAt' => 'Give a time after now.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'The expiration has gone by.', ['expiresAt' => 'Give a time after now.']));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
@@ -477,7 +477,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_range_the_api_refuses_by_its_place_is_drawn_beside_the_box_of_ranges(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'ranges' => "203.0.113.7\nnowhere"])->assertRedirect('/admin/keys/new');
         $form = $this->get('/admin/keys/new')->assertOk();

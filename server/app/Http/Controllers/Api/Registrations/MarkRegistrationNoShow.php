@@ -9,10 +9,10 @@ use App\Http\Resources\Registrations\Registrant;
 use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\RosterAuthorization;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -27,15 +27,15 @@ final readonly class MarkRegistrationNoShow
 {
     /**
      * @param  CheckIns  $checkIns  Marks it.
-     * @param  RegistrationAnswers  $answers  The roster's row.
+     * @param  RegistrationResources  $answers  The roster's row.
      * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
-     * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
+     * @param  ResponseWriter  $writer  Writes the check-in a refusal carries.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private RosterAuthorization $reach,
-        private AnswerWriter $writer,
+        private ResponseWriter $writer,
     ) {}
 
     /**

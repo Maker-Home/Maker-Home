@@ -32,7 +32,7 @@ use Tests\Support\Api\GuardedWrites;
  * table nests it, setting an item apart takes the item's, and putting a type of line in a class takes the tax
  * table's, which alone names a type. Each is refused without it and from a tag another's change moved past,
  * with nothing written and no audit entry, and taken from the current one, answering its record with its new
- * tag. A weak tag and `*` are refused as malformed. How many uses a code has, worked out from its claims,
+ * tag. A weak tag and `*` are refused as invalidArgument. How many uses a code has, worked out from its claims,
  * leaves its tag.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:

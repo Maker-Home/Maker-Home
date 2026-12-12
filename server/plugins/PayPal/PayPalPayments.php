@@ -131,7 +131,7 @@ use Psr\Log\LoggerInterface;
  * with a status it documents for a call it did nothing with; an answer of a call that acts which may have
  * come after PayPal acted (PayPal failing on its side, a 409 for a request still in progress, a status or
  * a body not documented, no answer in time) throws, so the core holds its outcome as unknown and settles
- * it by reading it ({@see PayPalAnswer::notDone()}). A completion made before the payer approved is
+ * it by reading it ({@see PayPalResponse::notDone()}). A completion made before the payer approved is
  * refused as unavailable and leaves the order open. A refund looks for itself on the order first and is
  * asked for only once the order was read. An amount the system counts in minor units is sent in the units
  * PayPal takes, and the system's reference as PayPal can keep it ({@see PayPalValues}).
@@ -231,7 +231,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * while one on the list may hold the payment.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for, with its way back where the client gives one.
-     * @return PaymentCheckout|Refusal A refusal with code `malformed` for one begun before under the
+     * @return PaymentCheckout|Refusal A refusal with code `invalidArgument` for one begun before under the
      *                                 reference otherwise, one whose
      *                                 order begun before is approved, completed or holds a capture,
      *                                 and one begun too often; `unavailable` when PayPal was not
@@ -253,14 +253,14 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         $type = $request->amount->amount === 0 ? 'setup' : 'order';
         if ($type === 'order' && PayPalValues::amount($request->amount) === null) {
-            return self::malformed('PayPal takes this currency in whole units only, and the amount holds a part of one.');
+            return self::invalidArgument('PayPal takes this currency in whole units only, and the amount holds a part of one.');
         }
         $begun = $this->begun($request->referenceId);
         $requestId = $request->idempotencyKey;
         if ($begun !== []) {
             $last = $begun[array_key_last($begun)];
             if (! self::beganAs($last, $request->amount, $request->saveMethod)) {
-                return self::malformed('A checkout was begun under this reference for another amount or saving.');
+                return self::invalidArgument('A checkout was begun under this reference for another amount or saving.');
             }
             $open = $this->stillOpen($settings, $begun);
             if ($open instanceof Refusal) {
@@ -270,7 +270,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
                 return $this->started($last, $settings);
             }
             if (count($begun) >= self::MOST_BEGUN) {
-                return self::malformed('A checkout was begun under this reference as often as the plugin begins one.');
+                return self::invalidArgument('A checkout was begun under this reference as often as the plugin begins one.');
             }
             // Run out, or begun again with another state or way back, whose return the old one cannot carry.
             $requestId .= ':again:'.$last['id'];
@@ -301,7 +301,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * first, and one that already holds a capture answers its capture.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the script's entry or the query the payer came back with.
-     * @return PaymentCheckoutResult|Refusal A refusal with code `malformed` for a checkout not begun here,
+     * @return PaymentCheckoutResult|Refusal A refusal with code `invalidArgument` for a checkout not begun here,
      *                                       begun otherwise, or an entry or a return of another checkout or
      *                                       naming none; `unavailable` when PayPal was not asked, turned the
      *                                       call away, or holds the order for the payer to approve still.
@@ -322,15 +322,15 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         $begun = $this->begun($completion->referenceId);
         if ($begun === []) {
-            return self::malformed('No checkout was begun at PayPal under this reference.');
+            return self::invalidArgument('No checkout was begun at PayPal under this reference.');
         }
         $kept = array_pop($begun);
         if (! self::beganAs($kept, $completion->amount, $completion->saveMethod)) {
-            return self::malformed('The checkout was begun for another amount or saving.');
+            return self::invalidArgument('The checkout was begun for another amount or saving.');
         }
         $approved = $completion->providerReference === $kept['id'] ? self::approvedIn($kept, $completion->entry) : null;
         if ($approved === null) {
-            return self::malformed('The entry or the return is of another checkout than the one begun last under this reference, or names none.');
+            return self::invalidArgument('The entry or the return is of another checkout than the one begun last under this reference, or names none.');
         }
         $twins = array_values(array_diff(self::idsOf($kept), [$approved]));
 
@@ -352,7 +352,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A failed charge that never works for a method the vault does not hold,
      *                               or an amount with a part of a unit PayPal takes in whole units; a
-     *                               refusal with code `malformed` for a charge sent before under the
+     *                               refusal with code `invalidArgument` for a charge sent before under the
      *                               reference for another amount; `unavailable` when PayPal was not
      *                               asked, turned the call away, or did not show what was read.
      *
@@ -375,7 +375,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         $charged = $this->charged($request->referenceId) ?? ['orders' => [], 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'failed' => null];
         if ($charged['amount'] !== $request->amount->amount || $charged['currency'] !== $request->amount->currency) {
-            return self::malformed('A charge was sent under this reference for another amount.');
+            return self::invalidArgument('A charge was sent under this reference for another amount.');
         }
         $open = null;
         foreach ($charged['orders'] as $orderId) {
@@ -782,7 +782,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         if ($captured->succeeded() || $captured->issue() === 'ORDER_ALREADY_CAPTURED') {
             $order = $captured->succeeded() ? $captured : $this->api->getOrder($settings, $orderId);
-            $capture = $order instanceof PayPalAnswer && $order->succeeded() ? PayPalTranslation::captureOf($order->body) : null;
+            $capture = $order instanceof PayPalResponse && $order->succeeded() ? PayPalTranslation::captureOf($order->body) : null;
             if ($capture === null) {
                 throw new PluginFailure('PayPal says the order of a charge was captured, and shows no capture of it.');
             }
@@ -1047,14 +1047,14 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * @param  PaymentCheckoutRequest  $request  The checkout.
      * @param  string  $requestId  The idempotency key of the creation.
      * @param  string  $source  Its payment source: `paypal` or `card`.
-     * @return PayPalAnswer|Refusal The answer, which created it; a refusal with code `unavailable` when
-     *                              PayPal was not asked, or turned the call away.
+     * @return PayPalResponse|Refusal The answer, which created it; a refusal with code `unavailable` when
+     *                                PayPal was not asked, or turned the call away.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
      *                       PayPal made the order.
      */
-    private function createOrder(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalAnswer|Refusal
+    private function createOrder(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalResponse|Refusal
     {
         $paymentSource = new PaymentSource;
         if ($source === 'paypal') {
@@ -1101,14 +1101,14 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * @param  PaymentCheckoutRequest  $request  The checkout.
      * @param  string  $requestId  The idempotency key of the creation.
      * @param  string  $source  Its payment source: `paypal` or `card`.
-     * @return PayPalAnswer|Refusal The answer, which created it; a refusal with code `unavailable` when
-     *                              PayPal was not asked, or turned the call away.
+     * @return PayPalResponse|Refusal The answer, which created it; a refusal with code `unavailable` when
+     *                                PayPal was not asked, or turned the call away.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When an answer is cut off past the size limit, or does not say whether
      *                       PayPal made the setup token.
      */
-    private function createSetup(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalAnswer|Refusal
+    private function createSetup(PayPalSettings $settings, PaymentCheckoutRequest $request, string $requestId, string $source): PayPalResponse|Refusal
     {
         $paymentSource = new SetupTokenRequestPaymentSource;
         if ($source === 'paypal') {
@@ -1162,7 +1162,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      *
      * @param  PayPalSettings  $settings  The settings.
      * @param  non-empty-list<array{type: string, id: string, paypal: ?string, card: ?string, amount: int, currency: string, saveMethod: bool, wayBack: string}>  $begun  The checkouts, in the order begun.
-     * @return bool|Refusal Whether the last is still open; a refusal with code `malformed` where one is
+     * @return bool|Refusal Whether the last is still open; a refusal with code `invalidArgument` where one is
      *                      approved, completed or holds a capture, and `unavailable` where one could not be read.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
@@ -1189,7 +1189,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
                 }
                 $status = $answer->body['status'] ?? null;
                 if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED', 'TOKENIZED'], true) || PayPalTranslation::captureOf($answer->body) !== null) {
-                    return self::malformed('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
+                    return self::invalidArgument('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
                 }
                 $open = $open && $status !== 'VOIDED';
             }
@@ -1282,11 +1282,11 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * PayPal's id for an order or a setup token it made for a checkout.
      *
-     * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to making it, which made it, or the refusal.
+     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to making it, which made it, or the refusal.
      *
      * @throws PluginNonsense When the answer names no id.
      */
-    private function made(PayPalAnswer|Refusal $answer): string|Refusal
+    private function made(PayPalResponse|Refusal $answer): string|Refusal
     {
         if ($answer instanceof Refusal) {
             return $answer;
@@ -1542,8 +1542,8 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      *
      * @param  string  $why  Why, for the developer.
      */
-    private static function malformed(string $why): Refusal
+    private static function invalidArgument(string $why): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'PayPal cannot be asked that.', $why);
+        return new Refusal(RefusalCode::InvalidArgument, 'PayPal cannot be asked that.', $why);
     }
 }

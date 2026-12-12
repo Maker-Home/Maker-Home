@@ -209,10 +209,10 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
             ->assertJsonPath('error.fields.scopes', 'You can\'t give a token Certifications: read and change, because you can\'t change certifications yourself.');
         $this->callOperation('POST', $path, ['name' => 'No', 'scopes' => ['eventsRead', 'rolePowers']], $browser)->assertStatus(422)
             ->assertJsonPath('error.message', 'You can\'t give a token admin work, because you hold no role.');
-        $this->callOperation('POST', $path, ['name' => 'No', 'scopes' => ['everything', 'eventsRead']], $browser)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('POST', $path, ['name' => 'No', 'scopes' => ['everything', 'eventsRead']], $browser)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.scopes', 'Everything you can do stands alone.');
         foreach ([[], ['unknownScope'], ['payLink'], ['eventsRead', 'eventsRead']] as $sent) {
-            $this->callOperation('POST', $path, ['name' => 'No', 'scopes' => $sent], $browser)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('POST', $path, ['name' => 'No', 'scopes' => $sent], $browser)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->assertSame($before, $this->stored(SignInSession::class)->where('person_id', $member->id)->count(), 'Nothing refused makes a token.');
 

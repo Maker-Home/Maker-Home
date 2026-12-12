@@ -9,8 +9,8 @@ use App\Enums\CredentialType;
 use App\Http\Resources\People\Suspension;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 use Tests\ApiTestCase;
@@ -39,7 +39,7 @@ final class SuspensionAnswerTest extends TestCase
 
     public function test_who_suspended_is_named_to_a_person_signed_in(): void
     {
-        $fields = (new AnswerWriter($this->permissions))->fields($this->suspension(), $this->caller);
+        $fields = (new ResponseWriter($this->permissions))->fields($this->suspension(), $this->caller);
 
         $this->assertEquals((object) ['id' => $this->suspender->value, 'name' => 'Sample Admin'], ApiTestCase::withoutTags($fields['suspendedBy'] ?? null));
         $this->assertSame('Left the door propped open.', $fields['reason'] ?? null);
@@ -49,7 +49,7 @@ final class SuspensionAnswerTest extends TestCase
     {
         $link = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
 
-        $fields = (new AnswerWriter($this->permissions))->fields($this->suspension(), $link);
+        $fields = (new ResponseWriter($this->permissions))->fields($this->suspension(), $link);
 
         $this->assertArrayHasKey('suspendedBy', $fields);
         $this->assertNull($fields['suspendedBy']);

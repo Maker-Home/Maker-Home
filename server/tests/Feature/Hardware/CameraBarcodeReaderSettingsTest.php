@@ -13,7 +13,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,8 +65,8 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => $password])->assertStatus(200);
         $this->assertSame($entries + 1, $this->hardwareEntries($camera['id'], 'updated'), 'The same secret again writes nothing.');
 
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => "two\nlines"])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => ''])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => "two\nlines"])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => ''])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'password' => null])->assertStatus(200)->assertJsonPath('settings.password', null);
         $this->assertNull($this->current($camera['key'])->json('hardware.settings.password'), 'Null clears it.');
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $camera['id'])->sole()->encrypted_settings);
@@ -103,7 +103,7 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
             ['openSeconds', ['address' => '192.0.2.1', 'openSeconds' => 4]],
         ];
         foreach ($refused as [$field, $values]) {
-            $answer = $this->setSettings($manager['headers'], $camera['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $answer = $this->setSettings($manager['headers'], $camera['id'], $values)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['settings.'.$field], array_keys((array) $answer->json('error.fields')), "{$field} is refused by its name, and nothing else is.");
         }
         $this->setSettings($manager['headers'], $camera['id'], ['address' => 'doorbell.local:554', 'cameraType' => 'reolinkDoorbell', 'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'refusedSays' => 'speech', 'refusedSpeech' => 'Not allowed'])
@@ -183,7 +183,7 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $signedIn = $this->callers->admin();
         $access = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->roleMayHold()));
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), $access));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
 
         return $signedIn['headers'];
     }

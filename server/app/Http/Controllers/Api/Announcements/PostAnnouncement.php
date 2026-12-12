@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Http\Resources\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementAnswers;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Announcements\AnnouncementResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -34,14 +34,14 @@ use App\Support\Refusal;
 final readonly class PostAnnouncement
 {
     /**
-     * @param  AnnouncementBook  $announcements  The announcements.
-     * @param  AnnouncementAnswers  $answers  The answer.
+     * @param  AnnouncementRepository  $announcements  The announcements.
+     * @param  AnnouncementResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who posts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
-        private AnnouncementBook $announcements,
-        private AnnouncementAnswers $answers,
+        private AnnouncementRepository $announcements,
+        private AnnouncementResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
     ) {}
@@ -54,7 +54,7 @@ final readonly class PostAnnouncement
      *                              its plugin does not list, or at no plugin that is on and posts to one;
      *                              `unavailable` when a plugin cannot list its places now; `settingsNeeded`
      *                              naming each setting an email needs that is empty; `channelUnsupported` for
-     *                              a channel no transport in use carries now; `malformed` naming `startsAt`
+     *                              a channel no transport in use carries now; `invalidArgument` naming `startsAt`
      *                              for a start that passed while the post was made.
      */
     public function __invoke(PostAnnouncementRequest $request): Announcement|Refusal

@@ -21,11 +21,11 @@ use Illuminate\Validation\Validator;
  * into an area held then is made all the same.
  */
 #[Describes('Move or cancel.', field: 'type', checkedBeyondRules: true)]
-#[Describes('Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own. Needed while somebody is signed up for the class, and refused with malformed where it is left out then. While nobody is, it may be left out, and the change is then made as an admin\'s own with no reason is: a cancel, and a move of a published class, still say why.', field: 'reason')]
+#[Describes('Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own. Needed while somebody is signed up for the class, and refused with invalidArgument where it is left out then. While nobody is, it may be left out, and the change is then made as an admin\'s own with no reason is: a cancel, and a move of a published class, still say why.', field: 'reason')]
 #[Describes('For a move: every meeting the class would have, each with its areas, one to twelve, none overlapping another, as giving a class its meetings takes them. One sent with the id of a meeting the class has moves that one; one with none is new; one it has that is not sent would be removed. Each starts later than now, but one the class has sent at its own start. Needed for a move and refused for a cancel.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('A meeting of the class that this one moves.', field: 'meetings.*.id')]
-#[Describes('The meeting\'s start, at most a year ahead; one later is refused with malformed.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start and at most twelve hours after it. Left out, it is the start and the course\'s length, worked out when the request is made and kept with it; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed.', field: 'meetings.*.endsAt')]
+#[Describes('The meeting\'s start, at most a year ahead; one later is refused with invalidArgument.', field: 'meetings.*.startsAt')]
+#[Describes('Its end, after its start and at most twelve hours after it. Left out, it is the start and the course\'s length, worked out when the request is made and kept with it; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with invalidArgument.', field: 'meetings.*.endsAt')]
 #[Describes(EventFields::MEETING_AREAS_WORDS, field: 'meetings.*.areas')]
 #[Describes(EventFields::MEETING_AREA_ID_WORDS, field: 'meetings.*.areas.*.areaId')]
 #[Describes(EventFields::MEETING_AREA_STARTS_WORDS, field: 'meetings.*.areas.*.startsAt')]

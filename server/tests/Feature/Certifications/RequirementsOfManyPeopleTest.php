@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationRequirements;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
@@ -101,7 +101,7 @@ final class RequirementsOfManyPeopleTest extends CertificationsTestCase
      */
     private function sign(Document $agreement, Person $person): void
     {
-        $version = $this->app->make(DocumentBook::class)->current($agreement);
+        $version = $this->app->make(DocumentRepository::class)->current($agreement);
         $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Signed Name', AgreementSigningPlace::Portal, null)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }

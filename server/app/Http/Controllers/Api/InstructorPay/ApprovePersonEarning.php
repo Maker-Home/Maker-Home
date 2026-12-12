@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\InstructorPay;
 
 use App\Http\Resources\InstructorPay\PersonEarning as Answer;
 use App\Models\InstructorPay\PersonEarning;
-use App\Services\InstructorPay\PersonEarningAnswers;
+use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -27,13 +27,13 @@ final readonly class ApprovePersonEarning
 {
     /**
      * @param  PersonEarnings  $earnings  Records the approval.
-     * @param  PersonEarningAnswers  $answers  The answer.
+     * @param  PersonEarningResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who acts: the person signed in, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records the act writes keep the key yet.
      */
     public function __construct(
         private PersonEarnings $earnings,
-        private PersonEarningAnswers $answers,
+        private PersonEarningResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

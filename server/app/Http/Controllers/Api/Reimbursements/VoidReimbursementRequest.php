@@ -8,7 +8,7 @@ use App\Http\Requests\Reimbursements\VoidReimbursementRequestRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -28,12 +28,12 @@ final readonly class VoidReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Voids it.
-     * @param  ReimbursementRequestAnswers  $answers  The answer.
+     * @param  ReimbursementRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who voids it: the person signed in, or an integration key.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
         private ActedByCaller $actors,
     ) {}
 

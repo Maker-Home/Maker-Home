@@ -144,7 +144,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $given = $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'recoveryCode', 'answer' => $codes[0]]);
 
         $byPassword->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-        $wrong->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $wrong->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $wrong->json('error.fields')), 'A wrong answer is named by the field it was sent in.');
         $given->assertStatus(204);
         $this->assertSame($before, $browser['handle'], 'A reauthentication given with a second factor keeps the handle.');

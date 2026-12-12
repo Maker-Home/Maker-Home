@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Teaching;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -35,7 +35,7 @@ final readonly class ShowAskToCancel
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
@@ -44,7 +44,7 @@ final readonly class ShowAskToCancel
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,

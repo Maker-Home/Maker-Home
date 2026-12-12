@@ -225,7 +225,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
 
         foreach ($answers as $case => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::Malformed, $answer->code, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
         }
         $this->assertSame([0, 0, 0], [$this->harness->paypal->timesTaken($request->referenceId), $this->harness->paypal->timesTaken($other->referenceId), $this->harness->paypal->timesTaken($fields->referenceId)]);
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$card.'/capture'));

@@ -30,7 +30,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Permissions\PersonMentions;
@@ -72,7 +72,7 @@ final readonly class BillingAccounts
      * @param  Authorizer  $permissions  Whether the caller may see the saved method.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipDays  $days  Today.
-     * @param  LegacySubscriptionAnswers  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
+     * @param  LegacySubscriptionResources  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
      * @param  MembershipDueItems  $due  The memberships whose renewal is held.
      * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
      */
@@ -88,7 +88,7 @@ final readonly class BillingAccounts
         private Authorizer $permissions,
         private PersonMentions $mentions,
         private MembershipDays $days,
-        private LegacySubscriptionAnswers $legacySubscriptions,
+        private LegacySubscriptionResources $legacySubscriptions,
         private MembershipDueItems $due,
         private RenewalHolds $holds,
     ) {}
@@ -130,7 +130,7 @@ final readonly class BillingAccounts
             array_map(fn (BilledThing $thing): BillingThing => BillingThing::of(
                 $thing,
                 in_array($thing->forId, $byInvoice, true),
-                isset($memberships[$thing->forId]) && $thing->nextDueOn !== null ? $this->holds->heldFor($memberships[$thing->forId], $today) : [],
+                isset($memberships[$thing->forId]) && $thing->nextDueDate !== null ? $this->holds->heldFor($memberships[$thing->forId], $today) : [],
             ), $things),
             $this->legacySubscriptions->forMemberships(array_values(array_map(static fn (Membership $membership): int => $membership->id, $memberships))),
         );
@@ -182,11 +182,11 @@ final readonly class BillingAccounts
         foreach ($payerIds as $payerId) {
             $daysOf[$payerId] = [];
             foreach ($billed[$payerId] ?? [] as $thing) {
-                if ($thing->nextChargedOn !== $thing->nextDueOn) {
+                if ($thing->nextChargeDate !== $thing->nextDueDate) {
                     $pushed[$payerId] = true;
                 }
-                if ($thing->nextDueOn !== null && $thing->nextDueOn >= $from && $thing->nextDueOn <= $until) {
-                    $daysOf[$payerId][$thing->nextDueOn] = true;
+                if ($thing->nextDueDate !== null && $thing->nextDueDate >= $from && $thing->nextDueDate <= $until) {
+                    $daysOf[$payerId][$thing->nextDueDate] = true;
                 }
             }
         }
@@ -201,7 +201,7 @@ final readonly class BillingAccounts
                 }
             }
         }
-        $itemsDue = $this->schedule->itemsDueOf(array_filter(array_map(static fn (array $days): array => array_map(strval(...), array_keys($days)), $daysOf), static fn (array $days): bool => $days !== []), MembershipBiller::Here);
+        $itemsDue = $this->schedule->listItemsDueByPayer(array_filter(array_map(static fn (array $days): array => array_map(strval(...), array_keys($days)), $daysOf), static fn (array $days): bool => $days !== []), MembershipBiller::Here);
         foreach ($payerIds as $payerId) {
             foreach (array_keys($daysOf[$payerId]) as $day) {
                 $day = (string) $day;
@@ -247,7 +247,7 @@ final readonly class BillingAccounts
      * @param  string  $until  The last day, `Y-m-d`.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return Page<BillingRunEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BillingRunEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function runs(string $from, string $until, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -286,7 +286,7 @@ final readonly class BillingAccounts
     {
         $soonest = null;
         foreach ($things as $thing) {
-            if (isset($memberships[$thing->forId]) && $thing->nextDueOn !== null && ($soonest === null || $thing->nextDueOn < $soonest->nextDueOn)) {
+            if (isset($memberships[$thing->forId]) && $thing->nextDueDate !== null && ($soonest === null || $thing->nextDueDate < $soonest->nextDueDate)) {
                 $soonest = $thing;
             }
         }
@@ -307,8 +307,8 @@ final readonly class BillingAccounts
     {
         $soonest = null;
         foreach ($things as $thing) {
-            if ($thing->nextDueOn !== null && ($soonest === null || $thing->nextDueOn < $soonest)) {
-                $soonest = $thing->nextDueOn;
+            if ($thing->nextDueDate !== null && ($soonest === null || $thing->nextDueDate < $soonest)) {
+                $soonest = $thing->nextDueDate;
             }
         }
         if ($soonest === null) {

@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\PersonSections;
@@ -35,7 +35,7 @@ final readonly class ShowReviewNewestViolation
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The page's reads sent together.
      * @param  OrganizationTime  $time  The organization's time zone, which the line's day is in.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  UrlGenerator  $urls  The person's page.
      * @param  Factory  $views  Blade.
      */
@@ -43,7 +43,7 @@ final readonly class ShowReviewNewestViolation
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $time,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

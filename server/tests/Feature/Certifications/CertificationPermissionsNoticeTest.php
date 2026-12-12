@@ -18,7 +18,7 @@ use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +78,7 @@ final class CertificationPermissionsNoticeTest extends NotificationsTestCase
     private function certificationHeldBy(Person $holder): Certification
     {
         return DB::transaction(function () use ($holder): Certification {
-            $made = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(6)), '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
+            $made = $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.bin2hex(random_bytes(6)), '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
             $locked = $this->app->make(Certifications::class)->inUseForUpdate($made->public_id) ?? throw new \LogicException('It was just made.');
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $locked, GrantMethod::Hand, ActedBy::system(), null));
 

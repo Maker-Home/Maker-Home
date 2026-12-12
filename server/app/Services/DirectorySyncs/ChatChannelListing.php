@@ -52,7 +52,7 @@ final readonly class ChatChannelListing
      *
      * @param  PageRequest  $page  The page.
      * @param  ?string  $pluginId  Only this transport's; null for every one in use that keeps channels' members.
-     * @return Page<ChatChannel>|Refusal A refusal with code `malformed` for a cursor this list did not give; `unavailable`,
+     * @return Page<ChatChannel>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give; `unavailable`,
      *                                   naming the chat service, for the page after the channels of every
      *                                   one that answered, where one cannot be asked now.
      */

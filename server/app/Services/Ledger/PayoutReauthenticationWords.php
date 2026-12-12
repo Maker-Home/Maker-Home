@@ -20,12 +20,12 @@ final readonly class PayoutReauthenticationWords
     /**
      * @param  LedgerReader  $reader  The order and its words.
      * @param  Authorizer  $permissions  Whether the person may confirm the order.
-     * @param  PayerSight  $sight  Whether they may be given its payer.
+     * @param  PayerVisibility  $sight  Whether they may be given its payer.
      */
     public function __construct(
         private LedgerReader $reader,
         private Authorizer $permissions,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
     ) {}
 
     /**

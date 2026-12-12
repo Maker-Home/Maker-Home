@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\EventChangeRequests\DecideEventChangeRequestRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\EventChangeRequests\EventChangeRequest as EventChangeRequestRecord;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -31,14 +31,14 @@ final readonly class ApproveEventChangeRequest
 {
     /**
      * @param  EventChangeRequests  $requests  Approves it.
-     * @param  EventChangeRequestAnswers  $answers  The answer.
+     * @param  EventChangeRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who approves it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may make the move or the cancel itself.
      * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestAnswers $answers,
+        private EventChangeRequestResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -52,7 +52,7 @@ final readonly class ApproveEventChangeRequest
      * @return EventChangeRequest|Refusal A refusal: `permissionMissing` for a caller who may not move or
      *                                    cancel a class; `unavailable` for a key while the update that keeps
      *                                    it has not run; `changeRequestDecided`; `areaClash`; `eventEnded`;
-     *                                    `eventCanceled`; `malformed`, `unknownReference` or
+     *                                    `eventCanceled`; `invalidArgument`, `unknownReference` or
      *                                    `meetingHasAttendance` for a move the class can no longer take,
      *                                    each naming no field.
      */

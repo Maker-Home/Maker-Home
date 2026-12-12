@@ -138,7 +138,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
 
         $this->assertSame('now', $this->callOperation('GET', '/api/v1/reports/toolCertifiedMembers', null, $admin)->assertStatus(200)->json('period'));
         $this->callOperation('POST', '/api/v1/reports/toolCertifiedMembers/runs', ['on' => $this->day(-1)], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['on']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['on']]]);
         $run = $this->runReport('toolCertifiedMembers', [], $admin);
         $this->assertSame([$this->day(), $this->day()], [$run->json('from'), $run->json('to')], 'It is run for the moment it is asked.');
     }

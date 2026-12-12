@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\System\MigrationList;
 use App\Http\Controllers\Admin\System\ShowSystemStatus;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
@@ -284,7 +284,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/system?stepsState=failed';
 
         $this->call('POST', '/admin/system/migrations/'.self::FAILED.'/retry', ['stepsState' => 'failed'], [], [], InPlace::pressed(ShowSystemStatus::RETRY_TARGET, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(database: [...self::database(), 'stepsWaiting' => [self::FAILED]], plugins: false));
         $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::FAILED, 'applied', 7, true, 'waiting', [self::step(1, 'waiting'), self::step(null, 'waiting')])], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ShowSystemStatus::RETRY_TARGET))->assertOk()->getContent();

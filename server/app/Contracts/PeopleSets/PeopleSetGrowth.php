@@ -9,7 +9,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 /**
  * A set of people whose record says whether it only grows (docs/design.md SLK-4, SLK-12): a directory
  * sync that follows a set that only grows adds people and removes nobody. A set without this reading is
- * answered by its key alone ({@see PeopleSetKey::onlyGrows()}). A set that reads so that loses people names
+ * answered by its key alone ({@see PeopleSetKey::isGrowOnly()}). A set that reads so that loses people names
  * who left it, and only they are removed.
  */
 interface PeopleSetGrowth extends PeopleSet
@@ -20,7 +20,7 @@ interface PeopleSetGrowth extends PeopleSet
      * @param  list<string>  $recordIds  The public ids of the records the set names.
      * @return array<string, bool> By the record's public id, each of those asked.
      */
-    public function onlyGrows(array $recordIds): array;
+    public function listGrowOnlyRecords(array $recordIds): array;
 
     /**
      * The people who were in the set of a record and have left it now. A channel that follows the set

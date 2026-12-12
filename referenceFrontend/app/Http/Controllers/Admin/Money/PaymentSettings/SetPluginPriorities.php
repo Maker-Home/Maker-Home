@@ -72,7 +72,7 @@ final readonly class SetPluginPriorities
         $matrix = PluginUses::fromText(FormInput::text($request, 'matrix'));
         $sent = FormInput::group($request, self::FIELD);
         if ($matrix === null || $sent === []) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then save.'), SetPluginUse::FORM, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Open the page again, then save.'), SetPluginUse::FORM, $page, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -88,7 +88,7 @@ final readonly class SetPluginPriorities
             }
         }
         if ($faults !== []) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved.', $faults), SetPluginUse::FORM, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved.', $faults), SetPluginUse::FORM, $page, []);
         }
         $set = $this->api->setSetting(SetPluginUse::SETTING, new SetSettingRequest($matrix->value()), $etag);
         if ($set instanceof Refusal) {

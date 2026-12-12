@@ -12,7 +12,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * A closure (docs/design.md EVT-27): a period the board declares the organization closed, as for a storm,
  * with its reason, the announcement posted with it (MSG-12) and who declared it, and, once lifted, when, by
  * whom and the reopening announcement posted then. Where it stands is worked out
- * ({@see ClosureBook::stateOf()}). Written only through {@see ClosureBook}.
+ * ({@see ClosureRepository::stateOf()}). Written only through {@see ClosureRepository}.
  *
  * @property int $id
  * @property string $public_id

@@ -16,9 +16,9 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Audit\AuditReference;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  * shared place carry), each empty until it is written, the channels it goes by, who made it, and its one
  * send: when it is to start, who ordered it, and when it started, finished or was canceled. Its status is
  * worked out from those ({@see status()}), never kept. Its lists and its shared places are records of their
- * own. Made, changed and removed only through {@see BroadcastBook}.
+ * own. Made, changed and removed only through {@see BroadcastRepository}.
  *
  * Once a send is ordered its words and its lists are not changed, so what was sent is what it says. A
  * holding limited to a mailing list sends a broadcast only where every list of the broadcast is under the
@@ -156,7 +156,7 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
      * under one of the limits, and it posts to no shared place. A post reaches whoever is in the place,
      * whatever list they are on, so a broadcast that posts is under no list's limit (MSG-7).
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      *
      * @throws \LogicException When its lists were not read with it, which only the book does.
      */
@@ -168,7 +168,7 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
             return false;
         }
         foreach ($listIds as $listId) {
-            $covered = array_filter($limits, static fn (HoldingLimit $limit): bool => $limit->equals(new HoldingLimit(HoldingLimitType::MailingList, $listId)));
+            $covered = array_filter($limits, static fn (GrantLimit $limit): bool => $limit->equals(new GrantLimit(HoldingLimitType::MailingList, $listId)));
             if ($covered === []) {
                 return false;
             }

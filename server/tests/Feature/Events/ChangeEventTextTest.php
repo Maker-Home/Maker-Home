@@ -7,7 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +43,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         $before = $this->stored(Event::class)->whereKey($event->id)->sole()->getAttributes();
 
         foreach ([['seats' => 2], ['cancelHoursBefore' => 1], ['private' => true], ['listingChoices' => []], ['pricingLevels' => [['memberPrice' => ['amount' => 1, 'currency' => 'USD']]]], ['title' => 'Another']] as $body) {
-            $this->changeText($event, ['description' => 'New words.', ...$body], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->changeText($event, ['description' => 'New words.', ...$body], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->changeText($event, [], $as)->assertStatus(400);
 
@@ -60,7 +60,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         $this->changeText($class, ['description' => 'New words.'], $admin)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
 
         $event = $this->eventWithAgeLines([], $this->at(10));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'The room flooded.'));
         $this->changeText($event, ['description' => 'New words.'], $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
     }
 }

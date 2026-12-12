@@ -14,14 +14,14 @@ use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepRefused;
 use App\Support\SignInPages\LinkActOutcome;
-use App\Support\SignInPages\LinkFacts;
+use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\LinkOpened;
 use App\Support\SignInPages\LinkPresses;
 use App\Support\SignInPages\OpenedLink;
@@ -263,18 +263,18 @@ final readonly class SignInFlows
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  LinkType  ...$types  The types the caller takes.
-     * @return LinkFacts|Refusal A refusal with code `linkNotWorking` when no such link is open in the
-     *                           browser, or, for a link that names its person, that person may no longer
-     *                           sign in.
+     * @return LinkDetails|Refusal A refusal with code `linkNotWorking` when no such link is open in the
+     *                             browser, or, for a link that names its person, that person may no longer
+     *                             sign in.
      */
-    public function openedFacts(Request $request, LinkType ...$types): LinkFacts|Refusal
+    public function openedFacts(Request $request, LinkType ...$types): LinkDetails|Refusal
     {
         $link = $this->links->openedIn($request->session(), ...$types);
         if ($link === null) {
             return self::linkNotWorking();
         }
         if (in_array($link->type, [LinkType::UndoSignInAddress, LinkType::MessageAddress], true)) {
-            return new LinkFacts($link->type, null, null, null, null, null, null, $link->type === LinkType::MessageAddress ? $link->new_address : null);
+            return new LinkDetails($link->type, null, null, null, null, null, null, $link->type === LinkType::MessageAddress ? $link->new_address : null);
         }
         $person = $this->accounts->byKey($link->person_id);
         if ($person === null) {
@@ -285,7 +285,7 @@ final readonly class SignInFlows
         // name and the new address, and never the address the person signs in with now.
         $confirmsAddress = $link->type === LinkType::SignInAddress;
 
-        return new LinkFacts(
+        return new LinkDetails(
             $link->type,
             $person->display_name,
             $confirmsAddress ? null : $this->signInAddresses->findForPerson($person)?->value,
@@ -412,7 +412,7 @@ final readonly class SignInFlows
      * @return SignInOutcome|Refusal Signed in, with the set-up of a second factor next for a role holder
      *                               signed in from a set-up link who has none; the second factor next, given for the link, with
      *                               nothing changed. A refusal with code `anotherLinkOpened`, with nothing changed, when the press
-     *                               names an opening and another link was opened in this browser since; `malformed` naming
+     *                               names an opening and another link was opened in this browser since; `invalidArgument` naming
      *                               `password` for one the account does not take; `linkNotWorking` when no such link works in this
      *                               browser and none was pressed in it moments ago, its person may no longer sign in, or the step
      *                               refused to finish.
@@ -434,7 +434,7 @@ final readonly class SignInFlows
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
-            return new Refusal(RefusalCode::Malformed, $refusal, 'The password is not one the account takes.', ['password' => $refusal]);
+            return new Refusal(RefusalCode::InvalidArgument, $refusal, 'The password is not one the account takes.', ['password' => $refusal]);
         }
         $step = $this->secondFactor->getLinkStep($link);
         if ($step !== null) {
@@ -651,7 +651,7 @@ final readonly class SignInFlows
     private function signInWithBoth(Request $request, Person $person, SignInFactor $firstFactor, SignInFactor $secondFactor): SignInOutcome
     {
         $signIn = new SignInInProgress($person->publicId(), $firstFactor, CarbonImmutable::instance($this->clock->now())->utc());
-        $session = $this->secondFactor->finishSignIn($signIn, $secondFactor, $this->signIns->deviceOf($request), AddressFacts::of($request)->callerAddress());
+        $session = $this->secondFactor->finishSignIn($signIn, $secondFactor, $this->signIns->deviceOf($request), AddressDetails::of($request)->callerAddress());
         if ($session instanceof Refusal) {
             throw new StepRefused($session);
         }

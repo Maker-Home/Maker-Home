@@ -8,7 +8,7 @@ use App\Http\Requests\Reimbursements\ApproveReimbursementRequestRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -29,12 +29,12 @@ final readonly class ApproveReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Approves it.
-     * @param  ReimbursementRequestAnswers  $answers  The answer.
+     * @param  ReimbursementRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who approves it: the person signed in, or an integration key.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
         private ActedByCaller $actors,
     ) {}
 
@@ -45,7 +45,7 @@ final readonly class ApproveReimbursementRequest
      * @param  ReimbursementRequestRecord  $reimbursementRequestId  The request the path names.
      * @return ReimbursementRequest|Refusal A refusal: `noCredential` for a caller who is neither a person on
      *                                      record nor an integration key; `reimbursementRequestEnded` for a
-     *                                      request that no longer waits; `malformed` for an amount below
+     *                                      request that no longer waits; `invalidArgument` for an amount below
      *                                      nothing or in another currency, or one that differs from what was
      *                                      asked with no reason, or of nothing as credit; `notFound` for a person
      *                                      merged into another while the credit was on its way.

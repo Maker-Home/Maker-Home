@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Api\Recovery;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
-use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerListVisibility;
 use App\Services\Lists\DayRanges;
-use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryCaseListing;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -28,20 +28,20 @@ use App\Support\Refusal;
  * Every case is its payer's money, so the list is refused to a caller who may not see the money of everyone,
  * and a filter by contact to one who may not see what admins record of everyone, naming the permission that would show the first it lacks (R129),
  * and the refusal is counted as a security event once the operation's transaction has ended (SEC-10,
- * SEC-28, API-5): the one answer a case's place in the list asks too ({@see PayerListSight}).
+ * SEC-28, API-5): the one answer a case's place in the list asks too ({@see PayerListVisibility}).
  */
 final readonly class ListRecoveryCases
 {
     /**
      * @param  RecoveryCaseListing  $listing  The cases kept to the filter.
-     * @param  RecoveryCaseAnswers  $answers  Each as it stands.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's cases.
+     * @param  RecoveryCaseResources  $answers  Each as it stands.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's cases.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
-        private RecoveryCaseAnswers $answers,
-        private PayerListSight $sight,
+        private RecoveryCaseResources $answers,
+        private PayerListVisibility $sight,
         private DayRanges $ranges,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ListRecoveryCases
      * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a caller who may
      *                                          not see the money of every payer, or what a filter sent reads,
      *                                          `secondFactorNeeded` where only their roles would let them and
-     *                                          those powers are not live, or `malformed` for a cursor this
+     *                                          those powers are not live, or `invalidArgument` for a cursor this
      *                                          list did not give.
      */
     public function __invoke(ListRecoveryCasesRequest $request): Page|Refusal

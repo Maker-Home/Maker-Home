@@ -29,13 +29,13 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\QueuedJobTries;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\SharedPlace;
 use App\Support\People\UpdateDetailsRequest;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\BroadcastFixture;
@@ -231,7 +231,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
         if (! $consents) {
             return $number;
         }
-        $book = $this->app->make(TextConsentBook::class);
+        $book = $this->app->make(TextConsentRepository::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
 
@@ -248,7 +248,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     protected function limitedSender(MailingList $list): array
     {
         [$sender, $as] = $this->signedIn([Permission::MessagesBroadcastView]);
-        $this->grantPermissions($sender, [Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementEdit, Permission::MessagesAnnouncementDelete, Permission::MessagesBroadcastSend, Permission::MessagesBroadcastCancelSend], new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
+        $this->grantPermissions($sender, [Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementEdit, Permission::MessagesAnnouncementDelete, Permission::MessagesBroadcastSend, Permission::MessagesBroadcastCancelSend], new GrantLimit(HoldingLimitType::MailingList, $list->public_id));
 
         return [$sender, $as];
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * New mailing list leads to its page, and is drawn disabled where the person may not make one. Its pager
  * redraws the list in place ({@see self::PART}). An address the list's reader had to mend is answered with a
  * redirect to the address as mended. It opens only for a person whose role views the lists
- * ({@see AdminAnswers::unlessRoleGives()}), since the API's list is open to anyone.
+ * ({@see AdminResponses::unlessRoleGives()}), since the API's list is open to anyone.
  */
 final readonly class ListMailingLists
 {
@@ -37,14 +37,14 @@ final readonly class ListMailingLists
      * @param  MailingListList  $mailingLists  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar, and its address, which each row carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private MailingListList $mailingLists,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

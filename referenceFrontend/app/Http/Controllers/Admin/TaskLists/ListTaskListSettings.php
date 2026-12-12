@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\TaskList;
 use App\ApiClient\TaskListKey;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
@@ -38,14 +38,14 @@ final readonly class ListTaskListSettings
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a task list's refusal fit to show.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 

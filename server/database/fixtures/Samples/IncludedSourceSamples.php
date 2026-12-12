@@ -21,7 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\IncludedWith;
 use App\Support\Items\ItemChange;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\AreaPermissions;
@@ -156,7 +156,7 @@ final readonly class IncludedSourceSamples
         $member = $context->people[self::STEWARD] ?? null;
         $shop = $context->areas[self::STEWARD_AREA] ?? null;
         if ($member !== null && $shop !== null) {
-            $given = self::accepted($this->grants->give($member, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $shop->id)));
+            $given = self::accepted($this->grants->give($member, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $shop->id)));
             $made += $given->wasRecentlyCreated ? 1 : 0;
         }
 

@@ -8,12 +8,12 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\PermissionHolder;
 use App\Http\Resources\Roles\PermissionHolderList;
-use App\Services\Permissions\CertificationSourceAnswers;
+use App\Services\Permissions\CertificationSourceResources;
 use App\Services\Permissions\PersonMentions;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\Caller;
 use App\Support\Api\SectionPager;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\Refusal;
 
 /**
@@ -25,16 +25,16 @@ use App\Support\Refusal;
 final readonly class ListPermissionHolders
 {
     /**
-     * @param  RoleHoldings  $holdings  Who holds what.
+     * @param  RoleGrantReader  $holdings  Who holds what.
      * @param  SectionPager  $pager  Pages the list.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  CertificationSourceAnswers  $certifications  The certifications that give it, for the page.
+     * @param  CertificationSourceResources  $certifications  The certifications that give it, for the page.
      */
     public function __construct(
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private SectionPager $pager,
         private PersonMentions $mentions,
-        private CertificationSourceAnswers $certifications,
+        private CertificationSourceResources $certifications,
     ) {}
 
     /**
@@ -42,20 +42,20 @@ final readonly class ListPermissionHolders
      *
      * @param  Permission  $permissionKey  The permission the path named.
      * @param  PagedListRequest  $request  The page.
-     * @return PermissionHolderList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PermissionHolderList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(Permission $permissionKey, PagedListRequest $request): PermissionHolderList|Refusal
     {
         $shown = $this->mentions->givenTo(Caller::of($request));
-        $holders = array_values(array_filter($this->holdings->holders($permissionKey), static fn (PermissionHolding $holding): bool => $shown($holding->person)));
+        $holders = array_values(array_filter($this->holdings->holders($permissionKey), static fn (PermissionHolderGrants $holding): bool => $shown($holding->person)));
         $page = $this->pager->page([$holders], $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
-        /** @var list<PermissionHolding> $items */
+        /** @var list<PermissionHolderGrants> $items */
         $items = $page->items;
-        $certifications = $this->certifications->of(array_map(static fn (PermissionHolding $holding): array => $holding->certifications, $items), Caller::of($request));
+        $certifications = $this->certifications->of(array_map(static fn (PermissionHolderGrants $holding): array => $holding->certifications, $items), Caller::of($request));
 
-        return new PermissionHolderList(array_map(static fn (PermissionHolding $holding, int $row): PermissionHolder => PermissionHolder::of($holding, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PermissionHolderList(array_map(static fn (PermissionHolderGrants $holding, int $row): PermissionHolder => PermissionHolder::of($holding, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

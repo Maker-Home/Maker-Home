@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonPhotoInput;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -162,7 +162,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->call('PATCH', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
             'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
             'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE),
-        ], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        ], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
 
         $calls = array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET'));
@@ -285,7 +285,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
         $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
-        $this->api->answer('PUT', self::PERSON.'/dateOfBirth', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
+        $this->api->answer('PUT', self::PERSON.'/dateOfBirth', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02'];
 

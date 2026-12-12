@@ -7,7 +7,7 @@ namespace App\Contracts\Events;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
-use App\Support\Events\RegistrationFact;
+use App\Support\Events\RegistrationDetail;
 use App\Support\Events\RegistrationOther;
 
 /**
@@ -27,7 +27,7 @@ interface RegistrationDetails
      * @param  Person  $person  The person, the caller of the calendar.
      * @param  list<Event>  $events  The events.
      * @param  Caller  $caller  The call, for which each registration held is built as its read builds it.
-     * @return array<int, RegistrationFact> By the events' row keys, every event given among them.
+     * @return array<int, RegistrationDetail> By the events' row keys, every event given among them.
      */
     public function listForPerson(Person $person, array $events, Caller $caller): array;
 

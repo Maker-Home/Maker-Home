@@ -27,7 +27,6 @@ use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCaseNeighbors;
 use App\Http\Controllers\Api\Recovery\ReleaseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\SendRecoveryCaseReminder;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -36,6 +35,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invoke'])->middleware([
@@ -84,7 +84,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages::class, '__invoke'])->middleware([
@@ -119,7 +119,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseRem
     KeepIdempotency::class,
     // A repeat sent without a key would send the message again.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A person the caller does not reach, or whose money they may not see, is refused, as an id that names nobody is (R129).

@@ -10,7 +10,7 @@ use App\ApiClient\DocumentList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
@@ -51,7 +51,7 @@ final readonly class ShowRecordPaperSignature
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the agreements' refusal fit to show.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
@@ -60,7 +60,7 @@ final readonly class ShowRecordPaperSignature
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Factory $views,

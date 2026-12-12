@@ -16,8 +16,8 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Registrations\SignatureRequestAnswers;
 use App\Services\Registrations\SignatureRequestEmails;
+use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Caller;
@@ -46,7 +46,7 @@ final readonly class CreatePersonSignatureRequest
     /**
      * @param  SignatureRequests  $requests  Makes a code.
      * @param  SignatureRequestEmails  $emails  Sends the link.
-     * @param  SignatureRequestAnswers  $answers  The answer.
+     * @param  SignatureRequestResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who presses: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a request keeps the key that made it yet.
      * @param  AgreementDocuments  $book  The agreement to sign.
@@ -56,7 +56,7 @@ final readonly class CreatePersonSignatureRequest
     public function __construct(
         private SignatureRequests $requests,
         private SignatureRequestEmails $emails,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private AgreementDocuments $book,
@@ -74,7 +74,7 @@ final readonly class CreatePersonSignatureRequest
      *                                                        `permissionMissing` for a maker who no longer
      *                                                        may, as the permission step answers one;
      *                                                        `unavailable` for a key while the update that
-     *                                                        keeps it has not run; `malformed` for an address
+     *                                                        keeps it has not run; `invalidArgument` for an address
      *                                                        sent with a code; `unknownReference` naming
      *                                                        `documentId`; `alreadySigned` for a person
      *                                                        current in it; `ageNeeded` for a person with
@@ -99,7 +99,7 @@ final readonly class CreatePersonSignatureRequest
         $email = $request->email();
         $delivery = $request->delivery();
         if ($delivery === SignatureRequestDelivery::Code && $email !== null) {
-            return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
+            return StandardRefusals::invalidArgument(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
         }
         $agreement = $this->book->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {

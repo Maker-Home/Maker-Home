@@ -49,7 +49,7 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\RecordedImportSource;
 use Tests\Support\Imports\RecordedSources;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\MemoryPluginStore;
 
 /**
@@ -166,9 +166,9 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $without = $this->base + 2;
         $reference = 'I-'.strtoupper(bin2hex(random_bytes(6)));
         $email = 'payer-'.$payer.'@example.org';
-        $paymentCompany = new FakePaymentCompany;
+        $paymentCompany = new FakePaymentGateway;
         $paymentCompany->subscriptionPayments[] = new PaymentSubscriptionPayment($reference, 'PAY-'.$reference, new Money(2500, 'USD'), $this->clock->now()->modify('-10 days'), $email);
-        $this->swap(FakePaymentCompany::class, $paymentCompany);
+        $this->swap(FakePaymentGateway::class, $paymentCompany);
         $due = RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(20)));
         $this->account->hold(
             RecordedAccount::contact($payer, 'Ivy', $this->clock->now(), self::LEVEL, ['Renewal due' => $due, 'Paypal Subscription ID' => $reference, 'Paypal Email' => $email]),

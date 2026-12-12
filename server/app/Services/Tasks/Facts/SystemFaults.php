@@ -20,7 +20,7 @@ use App\Services\Integrations\UnfitPluginReports;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Tasks\FaultGroups;
 use App\Support\Backups\BackupState;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicId;
 use App\Support\Tasks\FaultFingerprints;
 use App\Support\Tasks\FaultOccurrence;
@@ -230,10 +230,10 @@ final readonly class SystemFaults implements TaskListReader
     {
         $occurrences = [];
         $titles = [];
-        $rows = $this->store->table(WorkingTable::FailedJobs)->where('payload', 'like', '%'.QueuedJobFacts::opening().'%')->orderBy('id')->get(['id', 'payload', 'exception', 'failed_at']);
+        $rows = $this->store->table(WorkingTable::FailedJobs)->where('payload', 'like', '%'.QueuedJobDetails::opening().'%')->orderBy('id')->get(['id', 'payload', 'exception', 'failed_at']);
         foreach ($rows as $row) {
             $payload = json_decode((string) $row->payload, true);
-            $job = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+            $job = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
             if ($job === null) {
                 continue;
             }

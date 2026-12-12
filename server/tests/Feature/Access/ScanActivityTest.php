@@ -22,7 +22,7 @@ use App\Services\Activity\ActivitySources;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\MergedBound;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -227,7 +227,7 @@ final class ScanActivityTest extends AreasTestCase
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $own))['key']);
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $other)['key']);
         $steward = $this->callers->admin();
-        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $own));
+        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $own));
         $this->grantPermissions($steward['person'], [Permission::MembersPersonView, Permission::MembersActivityView]);
 
         $offered = $this->activity($person, $steward['headers'])->assertStatus(200);

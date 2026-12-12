@@ -16,7 +16,7 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\ActedBy;
 use App\Support\People\UpdateDetailsRequest;
 use Database\Fixtures\MembershipFixture;
@@ -126,7 +126,7 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
             }
             (new UntiedChatAccount(['person_id' => $member->id, 'plugin_id' => $plugins[0]->id, 'account' => 'X'.$this->unknownId()]))->save();
             (new ImportLink(['plugin_id' => $plugins[0]->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.$this->unknownId(), 'person_id' => $member->id]))->save();
-            $this->app->make(DoNotSendList::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, NotWorkingReason::Complained, null);
+            $this->app->make(SuppressionListService::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, NotWorkingReason::Complained, null);
         });
     }
 

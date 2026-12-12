@@ -220,7 +220,7 @@ final class CourseOperationsTest extends CoursesTestCase
         [$a, $b] = [(string) $made->json('pricingLevels.0.id'), (string) $made->json('pricingLevels.1.id')];
 
         $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['name' => 'Kit B', 'memberPrice' => self::money(3000)], ['memberPrice' => self::money(0)]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.name']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.name']]]);
         $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['name' => 'One'], ['name' => 'one']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pricingLevels.1.name']]]);
         $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [['id' => $this->unknownId()->value, 'name' => 'Lost']]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['pricingLevels.0.id']]]);
         $changed = $this->callOperationFromRead('PATCH', $path, ['pricingLevels' => [

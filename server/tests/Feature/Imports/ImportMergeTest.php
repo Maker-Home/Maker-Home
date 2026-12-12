@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
@@ -229,7 +229,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->hold($source->name(), ...$given);
         $gone = $this->importFrom($source);
         $households = $this->app->make(HouseholdRepository::class);
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $household = $households->findForPerson($kept);
         $this->assertNotNull($household);
         $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:fam')->sole();

@@ -45,7 +45,7 @@ use Illuminate\Validation\Validator;
 #[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
 #[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
 #[Describes('The code\'s id.', field: 'walkInCode.id')]
-#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with malformed.', field: 'pricingLevelIds')]
+#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with invalidArgument.', field: 'pricingLevelIds')]
 #[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 #[PartOf('pricingLevelIds', 'eventId')]
 #[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]

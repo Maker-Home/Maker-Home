@@ -34,8 +34,8 @@ use App\Support\Items\NoUnitsHeld;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
-use App\Support\Permissions\HoldingLimitRecords;
-use App\Support\Permissions\NoScopeSubjects;
+use App\Support\Permissions\GrantLimitRecords;
+use App\Support\Permissions\NoScopeSubjectResolver;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Search\SearchSources;
@@ -57,7 +57,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
 use Tests\Support\Items\FakeUnitOccupancy;
-use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Permissions\FixedScopeSubjectResolver;
 use Tests\Support\Purchases\TestPurchaseType;
 use Tests\Support\Search\SampleSearchSource;
 use Tests\Support\Stubs\FakeCheckoutGuard;
@@ -96,7 +96,7 @@ final class WaitingStubsTest extends TestCase
         $this->assertContains('No part owns the type of link waitlistEntry, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the task list disputes, so what belongs on it reaches nobody.', $waiting);
         $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
-        $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
+        $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjectResolver is still answered by its default, App\Support\Permissions\NoScopeSubjectResolver.', $waiting);
         $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
         $this->assertContains('No part finds the records of the type of link payOverdue, so no link of it is sent.', $waiting);
         $this->assertContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting);
@@ -287,7 +287,7 @@ final class WaitingStubsTest extends TestCase
         $this->assertNotContains('The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Stubs\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
         $this->assertNotContains('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Stubs\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
         $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinkRepository is still answered by its default, App\Support\Stubs\RefusingSinglePurposeLinkRepository.', $waiting, 'The links part fulfils the single-purpose links.');
-        $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
+        $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjectResolver is still answered by its default, App\Support\Permissions\NoScopeSubjectResolver.', $waiting, 'The links part fulfils the subjects of a scope.');
         $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCaseRepository is still answered by its default, App\Support\Stubs\RefusingRecoveryCaseRepository.', $waiting, 'The recovery part fulfils the cases of failed payments.');
         $this->assertNotContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Stubs\NoGraceExtensions.', $waiting, 'The memberships part fulfils the extensions of grace.');
         $this->assertContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Stubs\NoGraceExtensions.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
@@ -328,8 +328,8 @@ final class WaitingStubsTest extends TestCase
     {
         return new WaitingStubs(
             new PausedCheckoutGuard, new RefusingSinglePurposeLinkRepository, new RefusingPriceQuotes, new RefusingRecoveryCaseRepository, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
-            new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
-            new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new TaskListDeclarations, new ClaimingOrders, new HoldingLimitRecords,
+            new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjectResolver, new NoUnitsHeld,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new TaskListDeclarations, new ClaimingOrders, new GrantLimitRecords,
             new LinkSubjects, new NotificationCatalogue, new SearchSources, new PurchaseTypes, new StubBindingsMade, $whole,
         );
     }
@@ -371,7 +371,7 @@ final class WaitingStubsTest extends TestCase
 
         return new WaitingStubs(
             new FakeCheckoutGuard, new FakeSinglePurposeLinkRepository, $prices ?? new FakePriceQuotes, new FakeRecoveryCaseRepository, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
-            $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
+            $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjectResolver, new FakeUnitOccupancy,
             $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $taskLists ?? $this->taskLists(), $this->claimingOrders(), $this->limitRecords(),
             $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $purchaseTypes ?? $this->purchaseTypes(), $made ?? new StubBindingsMade,
         );
@@ -414,9 +414,9 @@ final class WaitingStubsTest extends TestCase
     /**
      * The records of every type a holding can be limited to, each answered for.
      */
-    private function limitRecords(): HoldingLimitRecords
+    private function limitRecords(): GrantLimitRecords
     {
-        $records = new HoldingLimitRecords;
+        $records = new GrantLimitRecords;
         foreach (HoldingLimitType::cases() as $type) {
             $records->add($type, static fn (string $recordId): bool => false);
         }

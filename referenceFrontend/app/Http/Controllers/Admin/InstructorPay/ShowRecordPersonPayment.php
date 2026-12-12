@@ -9,7 +9,7 @@ use App\ApiClient\PersonEarning;
 use App\ApiClient\PersonPaymentDue;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
@@ -41,7 +41,7 @@ final readonly class ShowRecordPersonPayment
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $organization  Today, where the organization is.
      * @param  ClockInterface  $clock  Now.
      * @param  Factory  $views  Blade.
@@ -49,7 +49,7 @@ final readonly class ShowRecordPersonPayment
     public function __construct(
         private ApiPool $pool,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private Factory $views,

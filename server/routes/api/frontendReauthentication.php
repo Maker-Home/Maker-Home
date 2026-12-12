@@ -23,7 +23,6 @@ use App\Http\Controllers\Api\FrontendReauthentication\BeginReauthentication;
 use App\Http\Controllers\Api\FrontendReauthentication\OpenReauthenticationLink;
 use App\Http\Controllers\Api\FrontendReauthentication\SendReauthenticationLink;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Each acts on a reauthentication of the caller's own sign-in session: one asked by the call, or one its path names.
@@ -67,6 +67,6 @@ Route::post('/frontendReauthentications/{reauthenticationId}/links', [SendReauth
     ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

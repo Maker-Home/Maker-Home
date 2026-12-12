@@ -264,7 +264,7 @@ final class PaymentContractValuesTest extends TestCase
         ];
         foreach ($refusals as $what => $refusal) {
             $this->assertInstanceOf(Refusal::class, $refusal, $what);
-            $this->assertSame(RefusalCode::Malformed, $refusal->code, $what);
+            $this->assertSame(RefusalCode::InvalidArgument, $refusal->code, $what);
             $this->assertStringNotContainsString('4111', $refusal->message.$refusal->devMessage, 'A refusal never repeats the entry.');
         }
         $this->assertNull(PaymentCheckoutCompletion::refusalOfEntry(['amount' => 4500, 'orderNumber' => '100204', 'customer' => '882711', 'nonce' => 'cnon:single-use-token-abc']));

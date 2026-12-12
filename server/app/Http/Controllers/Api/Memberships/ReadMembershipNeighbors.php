@@ -8,7 +8,7 @@ use App\Http\Requests\Memberships\ReadMembershipNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Memberships\Membership;
-use App\Services\Memberships\MembershipListSight;
+use App\Services\Memberships\MembershipListVisibility;
 use App\Services\Memberships\MembershipService;
 use App\Support\Api\Caller;
 use App\Support\Memberships\MembershipView;
@@ -27,11 +27,11 @@ final readonly class ReadMembershipNeighbors
 {
     /**
      * @param  MembershipService  $memberships  The memberships.
-     * @param  MembershipListSight  $sight  Whether the caller may read the list.
+     * @param  MembershipListVisibility  $sight  Whether the caller may read the list.
      */
     public function __construct(
         private MembershipService $memberships,
-        private MembershipListSight $sight,
+        private MembershipListVisibility $sight,
     ) {}
 
     /**

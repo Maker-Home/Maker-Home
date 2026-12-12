@@ -16,7 +16,7 @@ use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerLegalNames;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\InvoiceFilter;
@@ -189,7 +189,7 @@ final readonly class InvoiceListReport implements ListReport
     #[\Override]
     public function listPermissions(): array
     {
-        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerSight::NEEDED);
+        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerVisibility::NEEDED);
     }
 
     /**

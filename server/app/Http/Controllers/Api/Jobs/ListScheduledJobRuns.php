@@ -25,7 +25,7 @@ final readonly class ListScheduledJobRuns
      * One page of them.
      *
      * @param  ListScheduledJobRunsRequest  $request  The filters and the page.
-     * @return ScheduledJobRunList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ScheduledJobRunList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListScheduledJobRunsRequest $request): ScheduledJobRunList|Refusal
     {

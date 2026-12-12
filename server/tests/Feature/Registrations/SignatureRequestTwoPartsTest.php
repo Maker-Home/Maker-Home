@@ -77,7 +77,7 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
 
         $refused = $this->sign($made)->assertStatus(422)->assertJsonPath('error.code', 'signerNeeded')->assertJsonPath('error.fields.signer', 'Say who is signing.');
         $this->assertSame("Say who is signing: {$minor->display_name} or a parent or guardian.", $refused->json('error.message'));
-        $this->sign($made, ['signer' => 'someoneElse'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->sign($made, ['signer' => 'someoneElse'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(0, $this->signedThrough($made));
     }
 

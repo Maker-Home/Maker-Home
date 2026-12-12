@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 final readonly class HoursFields
 {
     /** The words of the field itself. */
-    public const string WORDS = 'The weekly periods it is open in, at most twenty-one, sent whole; empty for every hour. Times are wall-clock in the organization\'s time zone. Two periods of one day may touch, one closing at 12:00 and the next opening at 12:00, and may not overlap: an overlap, a period that does not close after it opens, and a time not of the form HH:MM are refused as malformed, naming the field at fault.';
+    public const string WORDS = 'The weekly periods it is open in, at most twenty-one, sent whole; empty for every hour. Times are wall-clock in the organization\'s time zone. Two periods of one day may touch, one closing at 12:00 and the next opening at 12:00, and may not overlap: an overlap, a period that does not close after it opens, and a time not of the form HH:MM are refused as invalidArgument, naming the field at fault.';
 
     /** The words of a period's day. */
     public const string DAY_WORDS = 'The day of the period.';
@@ -49,7 +49,7 @@ final readonly class HoursFields
      * The hours as sent, checked.
      *
      * @param  ApiRequest  $request  The request, validated by {@see rules()}.
-     * @return WeeklyHours|Refusal|null The hours; a refusal with code `malformed` from {@see WeeklyHours::check()};
+     * @return WeeklyHours|Refusal|null The hours; a refusal with code `invalidArgument` from {@see WeeklyHours::check()};
      *                                  null where the field was not sent.
      */
     public static function hours(ApiRequest $request): WeeklyHours|Refusal|null

@@ -9,8 +9,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\PortalRefusals;
@@ -89,7 +89,7 @@ final readonly class ShowPay
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  PortalAnswers  $answers  The page when who is calling cannot be read.
+     * @param  PortalResponses  $answers  The page when who is calling cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  ClockInterface  $clock  Now, for this year.
@@ -99,7 +99,7 @@ final readonly class ShowPay
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private ClockInterface $clock,

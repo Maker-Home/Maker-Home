@@ -12,7 +12,7 @@ use App\Models\Documents\Document;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
@@ -269,7 +269,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $unknown = $this->unknownId()->value;
         $this->assertSame($this->callOperation('GET', '/api/v1/documents/'.$unknown)->assertStatus(404)->json('error'), $this->callOperation('GET', '/api/v1/documents/'.$unknown.'/neighbors')->assertStatus(404)->assertJsonPath('error.code', 'notFound')->json('error'), 'An unknown id is answered as reading it answers it.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'sort' => 'title'] as $field => $value) {
-            $this->callOperation('GET', "{$path}?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', "{$path}?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 
@@ -410,7 +410,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
      */
     private function made(string $title, ?PeopleSetChoice $audience = null, bool $inMenu = true): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title, "Text.\n"), $audience, $inMenu, ActedBy::system());
+        $made = $this->app->make(DocumentRepository::class)->create(new DocumentWriting($title, "Text.\n"), $audience, $inMenu, ActedBy::system());
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;
@@ -423,7 +423,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
      */
     private function agreement(string $title): Document
     {
-        $signed = $this->app->make(DocumentBook::class)->setSigning($this->made($title), false, null, null);
+        $signed = $this->app->make(DocumentRepository::class)->setSigning($this->made($title), false, null, null);
         $this->assertInstanceOf(Document::class, $signed);
 
         return $signed;
@@ -436,7 +436,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
      */
     private function retired(Document $document): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DocumentBook::class)->retire($document, ActedBy::system(), null));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(DocumentRepository::class)->retire($document, ActedBy::system(), null));
     }
 
     /**

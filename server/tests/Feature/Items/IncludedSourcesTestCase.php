@@ -22,11 +22,11 @@ use App\Services\Items\RecurringItemDues;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemChange;
 use App\Support\Ledger\DueItem;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -53,9 +53,9 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
      * @param  Person  $person  Who holds it.
      * @param  Role  $role  The role.
      * @param  ?CarbonImmutable  $endsAt  When it ends; null for no end.
-     * @param  ?HoldingLimit  $limit  The limit it carries; null for none.
+     * @param  ?GrantLimit  $limit  The limit it carries; null for none.
      */
-    protected function holds(Person $person, Role $role, ?CarbonImmutable $endsAt = null, ?HoldingLimit $limit = null): void
+    protected function holds(Person $person, Role $role, ?CarbonImmutable $endsAt = null, ?GrantLimit $limit = null): void
     {
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::system(), $limit));
     }
@@ -80,7 +80,7 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
      */
     protected function certification(?int $validityDays, int $renewalOpensDays, int $renewableDays): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Instructor '.$this->unknownId()->value, '', null, $validityDays, $renewalOpensDays, $renewableDays, [], null, null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Instructor '.$this->unknownId()->value, '', null, $validityDays, $renewalOpensDays, $renewableDays, [], null, null));
     }
 
     /**

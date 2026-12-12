@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\DirectorySyncs;
 
 use App\Http\Resources\DirectorySyncs\DirectorySync;
 use App\Models\DirectorySyncs\DirectorySync as DirectorySyncRecord;
-use App\Services\DirectorySyncs\DirectorySyncAnswers;
+use App\Services\DirectorySyncs\DirectorySyncResources;
 
 /**
  * Read a directory sync (docs/design.md SLK-4): the channel at its chat plugin, the set of people it
@@ -16,9 +16,9 @@ use App\Services\DirectorySyncs\DirectorySyncAnswers;
 final readonly class ReadDirectorySync
 {
     /**
-     * @param  DirectorySyncAnswers  $answers  The answer.
+     * @param  DirectorySyncResources  $answers  The answer.
      */
-    public function __construct(private DirectorySyncAnswers $answers) {}
+    public function __construct(private DirectorySyncResources $answers) {}
 
     /**
      * The channel.

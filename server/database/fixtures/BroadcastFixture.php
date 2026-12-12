@@ -8,7 +8,7 @@ use App\Contracts\RandomSource;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\MailingLists\MailingList;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\ActedBy;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
@@ -33,11 +33,11 @@ final readonly class BroadcastFixture
     public const string SHORT = 'Open house at six.';
 
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
      * @param  RandomSource  $random  The tail of every name.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private RandomSource $random,
     ) {}
 

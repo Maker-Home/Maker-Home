@@ -22,7 +22,7 @@ use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\Ledger;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\Page;
@@ -95,7 +95,7 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
      * @param  ItemUnits  $units  The locker a holding brought holds.
      * @param  GuardianshipRepository  $guardianships  Takes a guardian off a young member's record.
      * @param  DeliveryReports  $deliveries  Takes the reports of the bounces.
-     * @param  DoNotSendList  $doNotSend  Whether an address is listed already.
+     * @param  SuppressionListService  $doNotSend  Whether an address is listed already.
      * @param  SecurityEvents  $events  Counts the wrong passwords.
      * @param  AddressFingerprints  $fingerprints  The form a sign-in address is counted by.
      * @param  IntegrationKeyService  $keys  Makes the quiet keys.
@@ -109,7 +109,7 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
         private ItemUnits $units,
         private GuardianshipRepository $guardianships,
         private DeliveryReports $deliveries,
-        private DoNotSendList $doNotSend,
+        private SuppressionListService $doNotSend,
         private SecurityEvents $events,
         private AddressFingerprints $fingerprints,
         private IntegrationKeyService $keys,

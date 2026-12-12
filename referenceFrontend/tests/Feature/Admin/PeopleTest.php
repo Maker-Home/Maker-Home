@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
@@ -177,7 +177,7 @@ final class PeopleTest extends AdminTestCase
     public function test_a_new_person_refused_comes_back_to_its_page_with_what_was_typed_and_created_goes_to_their_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate);
-        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['legalName' => 'Give the person a name.']));
+        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['legalName' => 'Give the person a name.']));
         $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
 
         $this->from('/admin/people/new')->post('/admin/people', ['legalName' => ' ', 'phone' => '+15555550123', 'idempotencyKey' => str_repeat('ab', 16)])
@@ -185,7 +185,7 @@ final class PeopleTest extends AdminTestCase
         $again = (string) $this->get('/admin/people/new')->assertOk()->getContent();
         $created = $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'New Person', 'idempotencyKey' => str_repeat('cd', 16)]);
 
-        $this->assertMatchesRegularExpression('#<div class="mh-record__refusal" data-testid="detailsRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $again);
+        $this->assertMatchesRegularExpression('#<div class="mh-record__refusal" data-testid="detailsRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="invalidArgument">#', $again);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="create-legalName"/', $again, 'The refusal stands at its field.');
         $this->assertStringContainsString('Give the person a name.', $again);
         $this->assertStringContainsString('value="+15555550123"', $again, 'What was typed is put back.');
@@ -245,7 +245,7 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good', 'memberships' => []]));
-        $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/suspend', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
+        $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/suspend', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
         $this->from('/admin/people/'.self::OTHER)->post('/admin/people/'.self::OTHER.'/suspension', ['reason' => 'Kept words', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost/admin/people/'.self::OTHER);
@@ -273,7 +273,7 @@ final class PeopleTest extends AdminTestCase
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
-        $this->api->answer('GET', self::PEOPLE, 400, self::refusal('malformed', 'A search is at least two letters.', ['search' => 'Type at least two letters.']));
+        $this->api->answer('GET', self::PEOPLE, 400, self::refusal('invalidArgument', 'A search is at least two letters.', ['search' => 'Type at least two letters.']));
 
         $this->get('/admin/people?search=a')->assertStatus(400)->assertSee('A search is at least two letters.')->assertSee('data-testid="listBar"', false);
 
@@ -348,7 +348,7 @@ final class PeopleTest extends AdminTestCase
     public function test_a_refused_new_person_comes_back_with_the_field_marked_and_what_was_typed(): void
     {
         $this->holding(PermissionKey::MembersPersonCreate);
-        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
+        $this->api->answer('POST', self::PEOPLE, 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
 
         $this->post('/admin/people', ['legalName' => 'Kept Name', 'email' => 'not an address'])->assertRedirect('http://localhost/admin/people/new');
         $page = $this->get('/admin/people/new')->assertOk();
@@ -514,12 +514,12 @@ final class PeopleTest extends AdminTestCase
         $path = self::PEOPLE.'/'.self::OTHER;
         $form = '/admin/people/'.self::OTHER;
         $this->api->answer('PUT', $path.'/legalName', 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
-        $this->api->answer('PUT', $path.'/dateOfBirth', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
+        $this->api->answer('PUT', $path.'/dateOfBirth', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
         $this->api->answer('PUT', $path.'/legalName', 422, self::refusal('inChargeElsewhere', 'The import source is in charge of the name.'));
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['legalName' => 'Right Name']));
         $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100'];
 
-        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1'])
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [RespondToModal::HEADER => '1'])
             ->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
         $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Another', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
@@ -624,7 +624,7 @@ final class PeopleTest extends AdminTestCase
 
         $opener = $this->get('/admin/people/'.self::OTHER)->assertOk();
         $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
 
         $opener->assertSee('data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian"', false);
@@ -738,7 +738,7 @@ final class PeopleTest extends AdminTestCase
 
         $opener = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personDetails');
         $this->call('PATCH', $page, [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.$page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::DETAILS);
 
@@ -762,14 +762,14 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', $path.'/guardians', 204);
 
         $this->call('POST', $page.'/guardians/'.self::THIRD.'/removal', [], [], [], InPlace::pressed(ShowPerson::GUARDIANS, 'http://localhost'.$page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
         $guardians = InPlace::part($html, 'personGuardians');
         $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], [], [], InPlace::pressed('findResults', 'http://localhost'.$find.'?search=found'))
             ->assertRedirect('http://localhost'.$find.'?search=found');
         $found = InPlace::part((string) $this->get($find.'?search=found', InPlace::read('findResults'))->assertOk()->getContent(), 'findResults');
         $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], [], [], InPlace::pressed('findResults', 'http://localhost'.$find.'?search=found'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.$page);
 
         $this->assertStringContainsString('data-testid="noGuardians"', $guardians);
         $this->assertStringNotContainsString('data-testid="done"', $html);

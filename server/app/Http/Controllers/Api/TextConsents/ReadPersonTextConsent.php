@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\TextConsents;
 
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 
 /**
  * Read a person's consent to texts (docs/design.md MSG-9, POR-9): the wording they are shown before they
@@ -16,9 +16,9 @@ use App\Services\Notifications\TextConsentBook;
 final readonly class ReadPersonTextConsent
 {
     /**
-     * @param  TextConsentBook  $consents  The consents.
+     * @param  TextConsentRepository  $consents  The consents.
      */
-    public function __construct(private TextConsentBook $consents) {}
+    public function __construct(private TextConsentRepository $consents) {}
 
     /**
      * Read it.

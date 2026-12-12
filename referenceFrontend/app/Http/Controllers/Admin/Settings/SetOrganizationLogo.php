@@ -57,7 +57,7 @@ final readonly class SetOrganizationLogo
         $back = $this->urls->route('admin.settings');
         $upload = $this->uploads->read($request->files->get(self::FILE_FIELD), 'Choose a logo to upload.');
         $set = $upload->fault !== null
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault,
+            ? new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, $upload->fault,
                 'The logo form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->setOrganizationLogo($upload->bytes);
 

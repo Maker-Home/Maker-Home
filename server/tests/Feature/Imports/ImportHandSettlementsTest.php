@@ -27,7 +27,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
@@ -222,7 +222,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $payer = $this->stored(Person::class)->whereKey($this->link($source, 'y0')->localId())->sole();
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'y1')->localId())->sole();
         $households = $this->app->make(HouseholdRepository::class);
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $household = $households->findForPerson($wrong);
         $this->assertNotNull($household);
         $this->assertNotNull($standings->getStatusOnDate($wrong, $this->day(1))->membership);
@@ -261,7 +261,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $member = $this->stored(Person::class)->whereKey($this->link($source, 'z2')->localId())->sole();
         $shared = $this->link($source, 'z1:fam', ImportLinkType::Membership)->localId();
         $households = $this->app->make(HouseholdRepository::class);
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $household = $households->findForPerson($wrong);
         $this->assertNotNull($household);
         $right = $this->people->person();
@@ -380,7 +380,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $counts = $this->counts();
 
         $settle('memberships', 't2:one', $this->day(-1))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $settle('people', 'p2', $this->day(-1))->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
+        $settle('people', 'p2', $this->day(-1))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
         $settle('people', 'q1')->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
         $queued = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $queued);
@@ -410,7 +410,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         foreach (['p1:fam' => ImportLinkType::Membership, 'p2:fam' => ImportLinkType::Membership, 'p2' => ImportLinkType::Person, 'hr' => ImportLinkType::Household] as $reference => $type) {
             $this->assertSame(ImportLinkEnd::Settled, $this->link($source, $reference, $type)->end_type, $reference);
         }
-        $standings = $this->app->make(StandingService::class);
+        $standings = $this->app->make(MembershipStatusService::class);
         $this->assertSame(Standing::Grace, $standings->getMembershipStatusAt($shared, $this->app->make(MembershipDays::class)->momentOf($this->day(0))), 'Ended yesterday, a membership the source bills reads grace for its plan\'s grace days, as the field says.');
         $this->assertNull($this->app->make(HouseholdRepository::class)->findForPerson($p2), 'The person settled is out of the household.');
         $this->assertNull($standings->getStatusOnDate($p2, $this->day(1))->membership, 'And stands through its membership no more the next day.');

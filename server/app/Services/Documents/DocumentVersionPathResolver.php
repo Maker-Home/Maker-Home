@@ -21,9 +21,9 @@ final readonly class DocumentVersionPathResolver implements PathRecordResolver
     public const string NUMBER_PATTERN = '^[1-9][0-9]{0,8}$';
 
     /**
-     * @param  DocumentBook  $book  The documents and their versions.
+     * @param  DocumentRepository  $book  The documents and their versions.
      */
-    public function __construct(private DocumentBook $book) {}
+    public function __construct(private DocumentRepository $book) {}
 
     /**
      * The version a number names.

@@ -10,7 +10,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Files\StoredFile;
 use App\Services\Agreements\SignatureScans;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Files\StoredFiles;
 use App\Services\Memberships\MembershipDays;
@@ -44,7 +44,7 @@ final class StoredFilesKeptAsWrittenTest extends SignedDocumentsTestCase
         $this->assertKept($file, $bytes, 'after removeAllOf()');
         $this->assertThrows(fn (): ?bool => DB::transaction(fn (): ?bool => $this->stored(DocumentVersion::class)->whereKey($version->id)->sole()->delete()), AuditPathViolation::class);
         $this->assertKept($file, $bytes, 'after deleting the version');
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($agreement, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($agreement, ActedBy::system(), null));
         $this->assertKept($file, $bytes, 'after retiring its document');
     }
 

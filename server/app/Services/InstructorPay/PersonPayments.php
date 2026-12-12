@@ -69,7 +69,7 @@ final readonly class PersonPayments
      * @return PersonPayment|Refusal A refusal: `unavailable` while the tables are not there;
      *                               `unknownReference` naming each id that names no line;
      *                               `earningNotPayable` naming each line that waits, is another
-     *                               person's or is paid already; `malformed` for lines in two
+     *                               person's or is paid already; `invalidArgument` for lines in two
      *                               currencies; `nothingOwed` where the lines total nothing or less.
      */
     public function record(Person $instructor, array $earningIds, LedgerOutsideMethod $method, ?string $reference, string $paidOn, ?string $note, ActedBy $by): PersonPayment|Refusal
@@ -116,7 +116,7 @@ final readonly class PersonPayments
             }
             $currencies = array_values(array_unique(array_map(static fn (PersonEarning $line): string => $line->currency, $lines)));
             if (count($currencies) > 1) {
-                return StandardRefusals::malformed(['earningIds' => 'A payment covers lines of one currency.']);
+                return StandardRefusals::invalidArgument(['earningIds' => 'A payment covers lines of one currency.']);
             }
             if (array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)) <= 0) {
                 return new Refusal(RefusalCode::NothingOwed, 'These lines total nothing, so there is nothing to pay.', 'The lines named total nothing or less.');

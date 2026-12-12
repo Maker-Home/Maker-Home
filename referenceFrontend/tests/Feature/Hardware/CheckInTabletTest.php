@@ -7,7 +7,7 @@ namespace Tests\Feature\Hardware;
 use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
 use App\Http\Controllers\Public\Signing\SigningCodes;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Hardware\HardwareKeys;
 use App\Support\Hardware\TabletAnswers;
 use App\Support\Hardware\TabletSigning;
@@ -208,7 +208,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
         $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletClass::ANSWERED, self::screen()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::screen());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::screen());
         $html = (string) $this->get(self::screen(), InPlace::read(ShowTabletClass::ANSWERED))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTabletClass::ANSWERED);

@@ -194,7 +194,7 @@ final readonly class HandLinks
      *                            waits or runs; `unavailable` while a migration the hand settlements need
      *                            is pending; `unknownReference` naming `sourceReference` for a record the
      *                            newest finished run of the whole source did not list as no longer given,
-     *                            or settled since; `malformed` naming `endsOn` for a day given for a
+     *                            or settled since; `invalidArgument` naming `endsOn` for a day given for a
      *                            record that is not a membership's; `inChargeElsewhere` for a day given
      *                            for a membership this system bills, which it ends itself;
      *                            `stillDependedOn` for a person's record whose person pays for a household
@@ -217,7 +217,7 @@ final readonly class HandLinks
         }
         if ($endsOn !== null) {
             if ($linkType !== ImportLinkType::Membership) {
-                return StandardRefusals::malformed(['endsOn' => 'Only a membership is ended on a day.']);
+                return StandardRefusals::invalidArgument(['endsOn' => 'Only a membership is ended on a day.']);
             }
             $membership = Membership::query()->whereKey($link->localId())->firstOrFail();
             if (! $membership->isInChargeElsewhere()) {

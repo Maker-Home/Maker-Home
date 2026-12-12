@@ -19,7 +19,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemTaken;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -44,7 +44,7 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
         $ended = $this->member();
         $retiredHolder = $this->member();
         $this->holds($everywhere, $role);
-        $this->holds($forAnArea, $role, limit: new HoldingLimit(HoldingLimitType::Area, $this->area()->public_id));
+        $this->holds($forAnArea, $role, limit: new GrantLimit(HoldingLimitType::Area, $this->area()->public_id));
         $this->holds($ended, $role, CarbonImmutable::now()->addHour());
         $retired = $this->role();
         $retiredItem = $this->numberedItem([new IncludedUnitInput(IncludedUnitType::Role, $retired->public_id, 1)]);
@@ -192,9 +192,9 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
         $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'certification', 'certificationId' => $this->unknownId()->value, 'units' => 1]]], $as)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.certificationId' => 'Nothing with this id could be found.']);
         $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 1], ['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'includedUnits');
     }
 }

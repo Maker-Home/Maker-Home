@@ -12,7 +12,7 @@ use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
 use App\Services\IntegrationKeys\CallerKeyBehindFrontend;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\OpaqueBodyOperation;
@@ -85,7 +85,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         }
         $key = null;
         if ($request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
-            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), AddressFacts::of($request)->callerAddress(), $request->headers->get('User-Agent'));
+            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), AddressDetails::of($request)->callerAddress(), $request->headers->get('User-Agent'));
             if ($key === null) {
                 return StandardRefusals::noCredential();
             }

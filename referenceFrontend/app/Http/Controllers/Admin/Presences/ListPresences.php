@@ -8,7 +8,7 @@ use App\ApiClient\AccessArea;
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Hardware\PresenceWords;
@@ -89,7 +89,7 @@ final readonly class ListPresences
             'more' => $refused === null && $cursor !== null,
             'listRefusal' => $refused,
             'chips' => $refused === null ? $this->chips($areaId) : [],
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 
     /**

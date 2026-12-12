@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Models\Events\Event;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Registrations\RegistrationCanceled;
@@ -143,7 +143,7 @@ final class CertificationOnItsWayTest extends OnItsWayTestCase
         $this->registrations->canceled($seat, $canceledSeat);
         $class = $this->classOf($earlierCourse, 4);
         $this->registrations->registered($class, $canceledClass);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The instructor is away.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The instructor is away.'));
 
         $this->register($canceledSeat, $later, $this->signedIn(person: $canceledSeat)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->register($canceledClass, $later, $this->signedIn(person: $canceledClass)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');

@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\TimeEntries\TimeEntries;
-use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Services\TimeEntries\TimeEntryResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -28,13 +28,13 @@ final readonly class CorrectTimeEntry
 {
     /**
      * @param  TimeEntries  $entries  Corrects the entry.
-     * @param  TimeEntryAnswers  $answers  The answer.
+     * @param  TimeEntryResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who corrects it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the entry keeps the key yet.
      */
     public function __construct(
         private TimeEntries $entries,
-        private TimeEntryAnswers $answers,
+        private TimeEntryResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -47,7 +47,7 @@ final readonly class CorrectTimeEntry
      * @param  Person  $personId  The instructor the path names.
      * @return TimeEntry|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
      *                           `notFound` for a class that is not timed, and for a person who
-     *                           does not teach the class and has no entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
+     *                           does not teach the class and has no entry at the meeting; `eventCanceled`; `invalidArgument` for a stop that is not
      *                           after its start; `unavailable` for a key while the update that keeps it
      *                           has not run.
      */

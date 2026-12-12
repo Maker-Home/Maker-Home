@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\LegacySubscriptions;
 use App\Http\Requests\LegacySubscriptions\SetLegacySubscriptionMembershipRequest;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,11 +23,11 @@ final readonly class SetLegacySubscriptionMembership
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Links it.
-     * @param  LegacySubscriptionAnswers  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $answers  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionAnswers $answers,
+        private LegacySubscriptionResources $answers,
     ) {}
 
     /**

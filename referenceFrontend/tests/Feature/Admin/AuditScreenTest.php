@@ -210,7 +210,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_refusal_of_the_list_is_shown_above_the_entries_in_the_apis_words_under_the_bar(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 400, A::refusal('malformed', 'Check the search.', ['recordType' => 'This is too long.']));
+        $this->api->answer('GET', '/api/v1/auditEntries', 400, A::refusal('invalidArgument', 'Check the search.', ['recordType' => 'This is too long.']));
 
         $response = $this->get('/admin/audit?recordType=person');
 

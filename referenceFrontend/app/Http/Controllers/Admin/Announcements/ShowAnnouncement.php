@@ -8,7 +8,7 @@ use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Broadcast;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -55,7 +55,7 @@ final readonly class ShowAnnouncement
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  The broadcast's refusal, as the card shows it.
      * @param  CurrentPerson  $person  Whether the person may read the broadcast and change the announcement.
      * @param  OrganizationTime  $time  The organization's time, in which Starts and Ends are filled.
@@ -65,7 +65,7 @@ final readonly class ShowAnnouncement
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private CurrentPerson $person,
         private OrganizationTime $time,

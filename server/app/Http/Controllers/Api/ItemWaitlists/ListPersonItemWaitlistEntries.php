@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\ItemWaitlists;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntryList;
 use App\Models\People\Person;
-use App\Services\Items\ItemWaitlistAnswers;
 use App\Services\Items\ItemWaitlistReader;
+use App\Services\Items\ItemWaitlistResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,11 +23,11 @@ final readonly class ListPersonItemWaitlistEntries
 {
     /**
      * @param  ItemWaitlistReader  $reader  The entries.
-     * @param  ItemWaitlistAnswers  $answers  The answer for each.
+     * @param  ItemWaitlistResources  $answers  The answer for each.
      */
     public function __construct(
         private ItemWaitlistReader $reader,
-        private ItemWaitlistAnswers $answers,
+        private ItemWaitlistResources $answers,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ final readonly class ListPersonItemWaitlistEntries
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return ItemWaitlistEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ItemWaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): ItemWaitlistEntryList|Refusal
     {

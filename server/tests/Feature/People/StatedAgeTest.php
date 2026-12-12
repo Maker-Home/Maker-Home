@@ -45,7 +45,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
         $this->state($person, 'adult', $as)->assertStatus(200)->assertJsonPath('statedAge', 'adult');
         $this->state($person, null, $as)->assertStatus(200)->assertJsonPath('statedAge', null);
         $this->assertNull($this->fresh($person)->stated_age);
-        $this->state($person, 'teenager', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->state($person, 'teenager', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $changes = array_filter($this->hooks->announced, static fn (array $one): bool => $one[0] === HookName::PersonUpdated && $one[1]['personId'] === $person->public_id);
         $this->assertSame([['statedAge'], ['statedAge'], ['statedAge']], array_values(array_map(static fn (array $one): array => $one[2], $changes)));

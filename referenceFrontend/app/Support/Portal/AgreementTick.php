@@ -46,7 +46,7 @@ final class AgreementTick
     public static function refusal(): Refusal
     {
         return new Refusal(new RefusalError(
-            RefusalCode::Malformed->value,
+            RefusalCode::InvalidArgument->value,
             self::NOT_TICKED,
             'The frontend did not sign: the box that says the person agrees was not ticked.',
             [self::FIELD => 'Tick this box to sign.'],

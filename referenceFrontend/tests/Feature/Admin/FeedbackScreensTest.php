@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Feedback\ShowFeedbackReport;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -180,10 +180,10 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
 
         $this->call('POST', $page.'/close?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'status' => 'done', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'?'.$kept);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
         $closed = (string) $this->get($page.'?'.$kept, InPlace::read(ShowFeedbackReport::PARTS))->assertOk()->getContent();
         $this->call('POST', $page.'/reopen?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'?'.$kept);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
         $this->call('DELETE', $page.'?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports?status=new'));
         $this->call('DELETE', $page.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/people'), ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports'));
 

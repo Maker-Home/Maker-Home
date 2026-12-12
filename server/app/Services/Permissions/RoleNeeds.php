@@ -6,7 +6,7 @@ namespace App\Services\Permissions;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\CertificationGrantSources;
-use App\Contracts\Permissions\NeededByRoles;
+use App\Contracts\Permissions\RoleRequirements;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
@@ -23,7 +23,7 @@ use App\Models\Permissions\RolePermission;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\GrantNeeds;
-use App\Support\Permissions\NeededStanding;
+use App\Support\Permissions\RequiredStatus;
 use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -33,7 +33,7 @@ use Illuminate\Database\Query\Builder;
  * The certifications a role needs (docs/design.md PRM-7, PRM-8, CERT-8, CERT-9), read when asked: what each
  * role needs, what each holding of a role lacks of it and when what it has stops, who would stop were a
  * role to need others, and which roles of a holder need a certification. Whether a holding counts is
- * {@see RoleHoldings::current()}'s alone, one condition for every reader; this class decides nothing of
+ * {@see RoleGrantReader::current()}'s alone, one condition for every reader; this class decides nothing of
  * it, and is where the answers and the words read what it lacks. What it needs is written by
  * {@see RoleService}, as the role is made or changed.
  *
@@ -44,11 +44,11 @@ use Illuminate\Database\Query\Builder;
  * day is a row of the working table `role_need_announcements`, written in the transaction that
  * announces it, so a second run on a day announces nothing more.
  */
-final readonly class RoleNeeds implements NeededByRoles
+final readonly class RoleNeeds implements RoleRequirements
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement the job makes. Its default connection is asked at each call.
-     * @param  RoleHoldings  $holdings  The holdings in date and those that count, and what a role gives.
+     * @param  RoleGrantReader  $holdings  The holdings in date and those that count, and what a role gives.
      * @param  CertificationGrantSources  $certifications  Where each holder's holding of a needed certification stands.
      * @param  HookAnnouncer  $hooks  Announces a system admin's role kept working.
      * @param  WorkingStore  $store  Writes the claims of each day's announcement.
@@ -56,7 +56,7 @@ final readonly class RoleNeeds implements NeededByRoles
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private CertificationGrantSources $certifications,
         private HookAnnouncer $hooks,
         private WorkingStore $store,
@@ -405,11 +405,11 @@ final readonly class RoleNeeds implements NeededByRoles
      * never held where they have no holding of it with a grant; otherwise the holding's state.
      *
      * @param  Certification  $certification  The certification, deleted or not.
-     * @param  ?NeededStanding  $standing  Where the holder's holding of it stands; null where they have none with a grant.
+     * @param  ?RequiredStatus  $standing  Where the holder's holding of it stands; null where they have none with a grant.
      *
      * @throws \LogicException When the holding counts, which the caller rules out.
      */
-    private static function reason(Certification $certification, ?NeededStanding $standing): UnmetNeedReason
+    private static function reason(Certification $certification, ?RequiredStatus $standing): UnmetNeedReason
     {
         if ($certification->retired_at !== null) {
             return UnmetNeedReason::Deleted;

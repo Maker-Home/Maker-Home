@@ -70,7 +70,7 @@ final readonly class BuildingRoster
      * @param  PageRequest  $page  The page asked for.
      * @param  ?Area  $area  The area at the top it is kept to; null for the whole building.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return Page<RosterEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RosterEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ?Area $area, \DateTimeImmutable $at): Page|Refusal
     {

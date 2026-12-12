@@ -12,7 +12,7 @@ final readonly class SetPersonProfileFieldsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values to set, each field named once. A field named twice, a field not in use, and one whose values the caller does not see of the person are each refused as malformed naming it, and nothing is set.
+     * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values to set, each field named once. A field named twice, a field not in use, and one whose values the caller does not see of the person are each refused as invalidArgument naming it, and nothing is set.
      */
     public function __construct(
         public array $values,

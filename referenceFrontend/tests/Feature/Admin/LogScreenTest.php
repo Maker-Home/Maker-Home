@@ -127,7 +127,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
-        $this->refuse('GET', '/api/v1/logEntries', 400, 'malformed', 'Check the search.', ['requestId' => 'This is not a request id.']);
+        $this->refuse('GET', '/api/v1/logEntries', 400, 'invalidArgument', 'Check the search.', ['requestId' => 'This is not a request id.']);
 
         $html = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertStatus(400)->getContent();
 

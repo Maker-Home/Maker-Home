@@ -103,7 +103,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('malformed', 'Enter a web address that starts with http:// or https://.', ['linkAddress' => 'Enter a web address that starts with http:// or https://.']));
+        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'Enter a web address that starts with http:// or https://.', ['linkAddress' => 'Enter a web address that starts with http:// or https://.']));
 
         $this->assertBackWithRefusal($this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]),
             '/admin/documents/new', 'Enter a web address that starts with http:// or https://.', 'document-linkAddress');

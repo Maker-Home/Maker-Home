@@ -25,7 +25,7 @@ use App\Services\Purchases\Purchases;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
@@ -110,7 +110,7 @@ final readonly class StartEventPurchase
      * @return PurchaseStarted|Refusal A refusal: `permissionMissing` naming `events.event.view` for a draft or a
      *                                 private event, to a caller who does not read every event, and
      *                                 `notFound` for it to one who does;
-     *                                 `unknownReference` for a child the caller may not register; `malformed` for what a caller
+     *                                 `unknownReference` for a child the caller may not register; `invalidArgument` for what a caller
      *                                 signed in sends that is on record, or what one nobody signed in
      *                                 leaves out, or an earlier purchase of another event; `notFound` too
      *                                 for an earlier purchase named with a secret not its own;
@@ -152,7 +152,7 @@ final readonly class StartEventPurchase
             }
         }
         $sent = $request->walkInCode();
-        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressFacts::of($request)->callerAddress());
+        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressDetails::of($request)->callerAddress());
         if ($code instanceof Refusal) {
             return $code;
         }
@@ -165,7 +165,7 @@ final readonly class StartEventPurchase
             $buyer === null ? $email : null,
             $request->dateOfBirth(),
             $request->children(),
-            AddressFacts::of($request)->callerAddress(),
+            AddressDetails::of($request)->callerAddress(),
             $request->guestCount(),
             $earlier,
             walkInCode: $code,
@@ -182,7 +182,7 @@ final readonly class StartEventPurchase
      * @param  PurchaseReplacement  $replacing  What was sent.
      * @param  Event  $event  The event bought from now.
      * @return Purchase|Refusal A refusal with code `notFound` for a purchase that does not exist or a secret
-     *                          not its own, each recorded; `malformed` for a purchase of anything but
+     *                          not its own, each recorded; `invalidArgument` for a purchase of anything but
      *                          seats at this event.
      */
     private function earlier(StartEventPurchaseRequest $request, PurchaseReplacement $replacing, Event $event): Purchase|Refusal
@@ -198,7 +198,7 @@ final readonly class StartEventPurchase
             return $proven;
         }
         if ($purchase->type !== PurchaseType::EventRegistration || $purchase->subject_type !== PurchaseSubjectType::Event || $purchase->subject_reference !== $event->public_id) {
-            return StandardRefusals::malformed(['replacementFor.purchaseId' => 'That purchase is not of seats at this event, so it is not replaced.'], 'The purchase replaced is not a purchase of seats at the event the path names.');
+            return StandardRefusals::invalidArgument(['replacementFor.purchaseId' => 'That purchase is not of seats at this event, so it is not replaced.'], 'The purchase replaced is not a purchase of seats at the event the path names.');
         }
 
         return $purchase;

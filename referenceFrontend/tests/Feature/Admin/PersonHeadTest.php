@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\PersonPageAnswers;
@@ -246,7 +246,7 @@ final class PersonHeadTest extends AdminTestCase
 
         $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
         $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::STANDING);
         $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Again.', 'etag' => self::NEWER], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
@@ -280,7 +280,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#action="'.preg_quote(e('http://localhost'.self::PAGE.'/suspension?from='.rawurlencode('/admin/people?standing=lapsed')), '#').'"#', $head, 'Suspend carries the list the page was opened from.');
         $answer = $this->call('POST', self::PAGE.'/suspension?from='.rawurlencode('/admin/people?standing=lapsed'), ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, $opened))
             ->assertNoContent();
-        $goes = (string) $answer->headers->get(AnswerModal::GO_HEADER);
+        $goes = (string) $answer->headers->get(RespondToModal::GO_HEADER);
         $redrawn = InPlace::part((string) $this->get($goes, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent(), 'personHead');
 
         $this->assertStringContainsString('from=', $goes, 'The press goes back to the page with its list.');
@@ -333,7 +333,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good']));
 
         $this->call('POST', self::PAGE.'/reinstatement', ['etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::STANDING);
 
@@ -351,7 +351,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => false]));
 
         $this->call('POST', '/admin/sessions/secondFactorResets/'.self::OTHER, [], [], [], InPlace::pressed(ShowPerson::SECOND_FACTOR, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SECOND_FACTOR))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::SECOND_FACTOR);
 

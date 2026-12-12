@@ -13,7 +13,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 
@@ -50,9 +50,9 @@ trait CarriedPermissions
      *
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  What the role gives.
-     * @param  HoldingLimit  $limit  The limit it is held with.
+     * @param  GrantLimit  $limit  The limit it is held with.
      */
-    protected function giveWithin(Person $person, array $permissions, HoldingLimit $limit): void
+    protected function giveWithin(Person $person, array $permissions, GrantLimit $limit): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited role '.bin2hex(random_bytes(6)), $permissions));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), $limit));

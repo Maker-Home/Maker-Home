@@ -167,7 +167,7 @@ final readonly class NotificationWordings
      * @param  list<Wording>  $wordings  The wording sent, each of a version of its own.
      * @param  array<string, string>  $otherProblems  What else the caller found wrong with what was
      *                                                sent, by field, answered with the wording's own.
-     * @return true|Refusal A refusal with code `malformed` for wording in a version none of the
+     * @return true|Refusal A refusal with code `invalidArgument` for wording in a version none of the
      *                      notification's channels carries, naming a parameter it has no value for, or
      *                      with a subject its version does not take, every fault at once, each under the
      *                      field at fault, with the caller's own; `wordingDropsParameter` for wording of
@@ -182,7 +182,7 @@ final readonly class NotificationWordings
         }
         $problems = [...$problems, ...$otherProblems];
         if ($problems !== []) {
-            return StandardRefusals::malformed($problems);
+            return StandardRefusals::invalidArgument($problems);
         }
         $dropped = [];
         foreach ($wordings as $wording) {
@@ -279,7 +279,7 @@ final readonly class NotificationWordings
      * @param  NotificationEntry  $entry  The notification.
      * @param  list<Wording>  $wordings  The new wording, each of a version of its own; empty to leave it.
      * @param  ?list<SharedPlace>  $places  The new shared places, whole; null to leave them.
-     * @return true|Refusal A refusal as {@see judge()} answers, `malformed` also for a shared place given
+     * @return true|Refusal A refusal as {@see judge()} answers, `invalidArgument` also for a shared place given
      *                      to a notification that tells people (SLK-9); `unknownReference` for a place at
      *                      a plugin that is not a transport able to post to one; `unavailable` while the
      *                      migration that keeps wording by version is pending, or while another change of

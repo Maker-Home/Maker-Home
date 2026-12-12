@@ -45,7 +45,7 @@ final readonly class ItemDonationOffers implements DonationOffers
      * @param  ?Money  $amount  The amount given, where the price has none; null where it has its own.
      * @param  ?string  $payerPersonId  The public id of the person giving; null for one not yet on record.
      * @return DueItem|Refusal A refusal with code `unknownReference` naming `itemPriceId` for a price that is
-     *                         not a donation's paid once that anyone may give now; `malformed` naming
+     *                         not a donation's paid once that anyone may give now; `invalidArgument` naming
      *                         `amount` for an amount left out where the price has none or given where it
      *                         has one; `currencyRefused` for an amount in another currency.
      */
@@ -58,16 +58,16 @@ final readonly class ItemDonationOffers implements DonationOffers
         }
         [$price, $item] = $found;
         if ($price->price_amount === null && $amount === null) {
-            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this donation.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this donation.']);
         }
         if ($price->price_amount !== null && $amount !== null) {
-            return new Refusal(RefusalCode::Malformed, 'This donation has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this donation.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'This donation has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this donation.']);
         }
         if ($amount !== null && $amount->currency !== $price->price_currency) {
             return new Refusal(RefusalCode::CurrencyRefused, 'This is not in the currency the organization charges in.', "The amount is in {$amount->currency}, and the organization charges in {$price->price_currency}.", ['amount' => "An amount in {$price->price_currency}."]);
         }
         if ($amount !== null && $amount->amount <= 0) {
-            return new Refusal(RefusalCode::Malformed, 'Give an amount above nothing.', 'A donation is above nothing.', ['amount' => 'Above nothing.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give an amount above nothing.', 'A donation is above nothing.', ['amount' => 'Above nothing.']);
         }
 
         return new DueItem(InvoiceLineType::Donation, $item->public_id, ItemLineWords::of($item, ItemPriceTerm::Once, null), $amount ?? $price->price() ?? throw new \LogicException('A price paid once has an amount, or the giver gives one.'));

@@ -76,10 +76,10 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         [$event, $teacher] = $this->teachingClass();
         $picture = base64_encode(self::png());
 
-        $this->ask($event, $teacher, ['receiptsBase64' => []])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->ask($event, $teacher, ['receiptsBase64' => [$picture, $picture, $picture, $picture]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->ask($event, $teacher, ['amount' => $this->amount(0)])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->ask($event, $teacher, ['receiptsBase64' => ['not base64!']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->ask($event, $teacher, ['receiptsBase64' => []])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($event, $teacher, ['receiptsBase64' => [$picture, $picture, $picture, $picture]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($event, $teacher, ['amount' => $this->amount(0)])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($event, $teacher, ['receiptsBase64' => ['not base64!']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
     }
@@ -105,7 +105,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->ask($event, $member)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['eventId']]]);
         $this->ask($event, $otherTeacher)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->ask(null, $member, ['eventId' => $this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->ask(null, $member, ['method' => 'cash'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->ask(null, $member, ['method' => 'cash'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
         $this->assertSame(1, $this->stored(ReimbursementRequest::class)->where('person_id', $member->id)->count());

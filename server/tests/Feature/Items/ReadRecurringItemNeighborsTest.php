@@ -134,7 +134,7 @@ final class ReadRecurringItemNeighborsTest extends RecurringItemsTestCase
         $this->neighborsOf($held[0], $unknownItem, $as)->assertStatus(200)->assertJsonPath('inList', false);
         $this->neighborsOf($this->unknownId()->value, '', $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'undeclared' => '1', 'state' => 'sideways'] as $field => $value) {
-            $this->neighborsOf($held[0], "?{$field}={$value}", $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->neighborsOf($held[0], "?{$field}={$value}", $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 
 /**
  * Whom the hook `agreement.signatureExpiring` still tells, read again as each of its notices is sent
@@ -69,7 +69,7 @@ final readonly class SignatureExpiringAsked
         }
         $now = $this->days->now();
         // The days ahead a run looks at, and at least the hook's day, so the parts told are those a run finds.
-        $lastDay = max($day, MembershipFacts::addDays($this->days->dayOf($now), ExpiringSignatureMoments::daysAhead($this->settings->integer(AgreementsSettings::EXPIRING_NOTICE_DAYS))));
+        $lastDay = max($day, MembershipDetails::addDays($this->days->dayOf($now), ExpiringSignatureMoments::daysAhead($this->settings->integer(AgreementsSettings::EXPIRING_NOTICE_DAYS))));
         $expiring = $this->signatures->expiringOfEach([$person], $agreement, $now, $lastDay)[$person->id] ?? null;
         if ($expiring === null || $expiring['expiresOn'] !== $day) {
             return null;

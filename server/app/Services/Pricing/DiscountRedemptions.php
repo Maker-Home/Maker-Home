@@ -287,7 +287,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
 
     /**
      * One page of a code's claims, released ones included, the newest first, each with whether it counts as
-     * a use now; or only one order's. A cursor this list did not give is refused with code `malformed`.
+     * a use now; or only one order's. A cursor this list did not give is refused with code `invalidArgument`.
      *
      * @param  DiscountCode  $code  The code.
      * @param  ?string  $orderReference  The reference of the one order whose claims are wanted, of any

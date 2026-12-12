@@ -113,7 +113,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
             return $unreadable;
         }
         if (PaymentCardDigits::payerEntry()->anyHolds($entry)) {
-            return new Refusal(RefusalCode::Malformed, 'Card details are typed only into the payment company\'s own fields, never sent here.', 'The payer\'s entry holds what could be a card\'s number, which this system never takes (PAY-1).');
+            return new Refusal(RefusalCode::InvalidArgument, 'Card details are typed only into the payment company\'s own fields, never sent here.', 'The payer\'s entry holds what could be a card\'s number, which this system never takes (PAY-1).');
         }
 
         return null;
@@ -128,10 +128,10 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
     private static function unreadable(array $entry): ?Refusal
     {
         if (count($entry, COUNT_RECURSIVE) > self::MAX_ENTRIES) {
-            return new Refusal(RefusalCode::Malformed, 'The payment details sent are more than a checkout takes.', 'A payer\'s entry holds at most '.self::MAX_ENTRIES.' values.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The payment details sent are more than a checkout takes.', 'A payer\'s entry holds at most '.self::MAX_ENTRIES.' values.');
         }
         if (! PaymentCardDigits::isPlain($entry)) {
-            return new Refusal(RefusalCode::Malformed, 'The payment details sent could not be read.', 'A payer\'s entry holds text, whole numbers, yes or no, nothing, and lists and maps of them, and nothing else.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The payment details sent could not be read.', 'A payer\'s entry holds text, whole numbers, yes or no, nothing, and lists and maps of them, and nothing else.');
         }
 
         return null;

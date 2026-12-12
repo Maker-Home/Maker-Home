@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
-use App\Console\Front\HostFacts;
+use App\Console\Front\HostDetails;
 use App\Console\Front\Workplace;
 use App\Contracts\OperatorDetails;
 use App\Support\Audit\AuditPathViolation;
@@ -30,13 +30,13 @@ final readonly class SystemOperatorDetails implements OperatorDetails
      * @param  bool  $inServerContainer  Whether this process runs in the server's container.
      * @param  ?string  $statedHost  The host `mh` stated, or null when none was.
      * @param  ?string  $statedAccount  The account `mh` stated, or null when none was.
-     * @param  HostFacts  $process  This process's own machine and account.
+     * @param  HostDetails  $process  This process's own machine and account.
      */
     public function __construct(
         private bool $inServerContainer,
         private ?string $statedHost,
         private ?string $statedAccount,
-        private HostFacts $process,
+        private HostDetails $process,
     ) {}
 
     /**

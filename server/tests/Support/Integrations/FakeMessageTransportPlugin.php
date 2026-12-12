@@ -184,7 +184,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         }
         $this->chatChannelPagesRead++;
         if ($cursor !== null && ($this->chatChannelsPerPage === null || ! ctype_digit($cursor))) {
-            return new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake gives its pages\' cursors alone.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The page asked for is not one the fake gave.', 'The fake gives its pages\' cursors alone.');
         }
         $places = [];
         foreach ($this->chatChannels as $id => $place) {
@@ -307,7 +307,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
             return new Refusal(RefusalCode::ChannelUnsupported, 'The fake does not keep this chat channel.', 'The fake has no such chat channel.');
         }
 
-        return $cursor === null ? new ChatChannelMemberPage($this->chatChannels[$channelId]['members'], null) : new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake has one page.');
+        return $cursor === null ? new ChatChannelMemberPage($this->chatChannels[$channelId]['members'], null) : new Refusal(RefusalCode::InvalidArgument, 'The page asked for is not one the fake gave.', 'The fake has one page.');
     }
 
     /**

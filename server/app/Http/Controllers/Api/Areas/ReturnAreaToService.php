@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Areas;
 use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area as AreaRecord;
 use App\Services\Areas\Areas;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -21,11 +21,11 @@ final readonly class ReturnAreaToService
 {
     /**
      * @param  Areas  $areas  The areas.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private Areas $areas,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

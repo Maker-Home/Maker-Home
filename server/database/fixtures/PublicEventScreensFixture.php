@@ -11,7 +11,7 @@ use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
@@ -35,7 +35,7 @@ final readonly class PublicEventScreensFixture
      * @param  CourseFixture  $courses  The courses' shapes.
      * @param  Courses  $coursesPart  Answers a course's facts.
      * @param  EventFixture  $events  The events.
-     * @param  EventBook  $book  Cancels one.
+     * @param  EventRepository  $book  Cancels one.
      * @param  SignInPagesFixture  $signIns  People who sign in with a password.
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
@@ -46,7 +46,7 @@ final readonly class PublicEventScreensFixture
         private CourseFixture $courses,
         private Courses $coursesPart,
         private EventFixture $events,
-        private EventBook $book,
+        private EventRepository $book,
         private SignInPagesFixture $signIns,
         private MembershipFixture $memberships,
         private ClockInterface $clock,

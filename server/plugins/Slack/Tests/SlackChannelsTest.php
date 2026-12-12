@@ -66,9 +66,9 @@ final class SlackChannelsTest extends TestCase
         $members = $this->harness->transport()->listMembers(RecordedSlack::CHANNEL, 'bm90LWEtY3Vyc29y');
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame(RefusalCode::Malformed, $page->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $page->code);
         $this->assertInstanceOf(Refusal::class, $members);
-        $this->assertSame(RefusalCode::Malformed, $members->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $members->code);
     }
 
     /**

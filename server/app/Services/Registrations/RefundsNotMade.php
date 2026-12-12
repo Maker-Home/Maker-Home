@@ -21,7 +21,7 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Tasks\RefundNotMadeFacts;
+use App\Support\Tasks\RefundNotMadeDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
@@ -171,7 +171,7 @@ final readonly class RefundsNotMade
      * costs the same however many there are.
      *
      * @param  ?PublicId  $paymentId  Only this payment; null for every one.
-     * @return list<array{payment: Payment, facts: RefundNotMadeFacts, since: \DateTimeImmutable}>
+     * @return list<array{payment: Payment, facts: RefundNotMadeDetails, since: \DateTimeImmutable}>
      */
     public function payments(?PublicId $paymentId = null): array
     {
@@ -211,7 +211,7 @@ final readonly class RefundsNotMade
             }
             $listed[] = [
                 'payment' => $payment,
-                'facts' => new RefundNotMadeFacts(
+                'facts' => new RefundNotMadeDetails(
                     self::ids(array_column($owedLines, 'registrationId')),
                     new Money($owed, $payment->currency),
                     $cause,

@@ -11,8 +11,8 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use Database\Fixtures\EventFixture;
 
@@ -136,7 +136,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
     public function test_an_offer_for_a_class_is_refused_where_its_instructor_was_taken_off_the_list_the_class_was_canceled_or_eight_teach_it(): void
     {
         [, $asAdmin] = $this->eventsAdmin();
-        foreach (['notCourseInstructor' => 422, 'eventCanceled' => 409, 'malformed' => 400] as $code => $status) {
+        foreach (['notCourseInstructor' => 422, 'eventCanceled' => 409, 'invalidArgument' => 400] as $code => $status) {
             $course = $this->demandCourse();
             [$teacher, $as] = $this->teacherOf($course);
             $class = $this->classIn($course, 48);
@@ -145,7 +145,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
             if ($code === 'notCourseInstructor') {
                 $this->revokeInstructor($course->id, $teacher->id);
             } elseif ($code === 'eventCanceled') {
-                $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The room is closed.'));
+                $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The room is closed.'));
             } else {
                 for ($named = 0; $named < EventInstructors::MOST; $named++) {
                     $person = $this->people->person();

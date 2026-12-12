@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Enums\Catalogue\HookName;
 use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\WebhookSubscriptions;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use Database\Fixtures\IntegrationScreensFixture;
@@ -31,7 +31,7 @@ final class IntegrationScreensFixtureTest extends TestCase
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
         $this->assertStringContainsString('@', $made['address']);
-        $this->assertContains($made['person']->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertContains($made['person']->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($made['person']));
         $this->assertNotSame('', $made['authenticatorSecret']);
         $this->assertCount(10, $made['recoveryCodes']);

@@ -63,7 +63,7 @@ final readonly class RecordPaperSignature
         $documentId = FormInput::text($request, 'documentId');
         $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$documentId] ?? '');
         if ($documentId === '' || $version === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentId' => 'Choose the agreement.']), self::FORM, $backTo, $request->only(self::TYPED));
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', ['documentId' => 'Choose the agreement.']), self::FORM, $backTo, $request->only(self::TYPED));
         }
         $minor = FormInput::text($request, 'minor') === '1';
         $guardianName = FormInput::filled($request, 'guardianNameAsSigned');

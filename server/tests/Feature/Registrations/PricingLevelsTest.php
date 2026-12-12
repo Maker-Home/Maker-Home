@@ -11,7 +11,7 @@ use App\Models\Events\Event;
 use App\Models\Events\PricingLevel;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Pricing\PricingQuotes;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
@@ -89,7 +89,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
         $member = $this->member();
         $this->signAgreement($member);
 
-        $this->buyWith($event, null)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevelIds.0']]]);
+        $this->buyWith($event, null)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelIds.0']]]);
         $this->registerWith($member, $event, null, ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pricingLevelIds.0']]]);
         $this->buyWith($event, null, more: ['pricingLevelIds' => [$this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->buyWith($event, null, more: ['pricingLevelIds' => [$this->levelIds($event)['VIP'], $this->levelIds($event)['VIP']]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pricingLevelIds']]]);
@@ -138,7 +138,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
         $member = $this->member();
         $this->signAgreement($member);
         $this->registerWith($member, $event, null, ['pricingLevelIds' => [$ids['VIP']]])->assertStatus(201);
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
 
         $changed = $book->change($event, new EventInput(['pricingLevels'], pricingLevels: [new PricingLevelInput($ids['Regular'], 'Regular', null, $this->money(2000), $this->money(3000), null, null)]));
 
@@ -174,7 +174,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
         [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $path = '/api/v1/events/'.$event->public_id.'/lineTypes/materialsFee/taxClass';
 
-        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
+        $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'pricingLevelId' => $ids['VIP']], $as)->assertStatus(200)
             ->assertJsonPath('taxClasses', [['lineType' => 'materialsFee', 'taxClassKey' => $class->key, 'pricingLevelId' => $ids['VIP']]]);
 
@@ -189,7 +189,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
         $this->registerWith($member, $class, null)->assertStatus(201);
         $courseLevel = $this->stored(PricingLevel::class)->where('course_id', $class->course_id)->sole();
 
-        $this->app->make(EventBook::class)->cancel($class, 'The instructor is ill.');
+        $this->app->make(EventRepository::class)->cancel($class, 'The instructor is ill.');
 
         $copy = $this->stored(PricingLevel::class)->where('event_id', $class->id)->sole();
         $this->assertSame([3000, 4500, 800], [$copy->member_price_amount, $copy->nonmember_price_amount, $copy->materials_fee_amount]);

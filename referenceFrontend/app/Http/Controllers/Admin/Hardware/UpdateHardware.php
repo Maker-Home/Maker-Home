@@ -62,7 +62,7 @@ final readonly class UpdateHardware
         }
         $releaseId = FormInput::filled($request, self::RELEASE_FIELD);
         if ($releaseId === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose a version.', [self::RELEASE_FIELD => 'Choose a version.']), self::FORM, $backTo, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose a version.', [self::RELEASE_FIELD => 'Choose a version.']), self::FORM, $backTo, []);
         }
         $ordered = $this->api->installHardwareRelease($hardwareId, new InstallHardwareReleaseRequest($releaseId, FormInput::filled($request, self::STATED_FIELD)), $etag);
         if ($ordered instanceof Refusal) {

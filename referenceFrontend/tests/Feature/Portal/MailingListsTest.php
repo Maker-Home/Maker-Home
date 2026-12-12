@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\MailingLists\ShowMailingLists;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -88,7 +88,7 @@ final class MailingListsTest extends PortalTestCase
         $this->api->answer('PUT', $this->lists().'/'.A::id('classes'), 200, self::option('classes', 'Sample classes', true));
 
         $this->call('PUT', '/portal/lists/'.A::id('classes'), ['subscribed' => '1'], [], [], InPlace::pressed(ShowMailingLists::LISTS, url('/portal/lists')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/lists'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/lists'));
         $this->api->answer('GET', $this->lists(), 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => [self::option('classes', 'Sample classes', true)]]);
         $html = (string) $this->get('/portal/lists', InPlace::read(ShowMailingLists::LISTS))->assertOk()->getContent();
 

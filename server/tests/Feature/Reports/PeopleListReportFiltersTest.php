@@ -14,7 +14,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -156,7 +156,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $newestFirst = array_values(array_intersect($this->reported($as, [], '-createdAt'), $made));
         $this->assertSame(array_reverse($made), $newestFirst, 'Newest first.');
         $this->assertSame(array_values(array_intersect($this->listed($as, ['sort' => '-displayName']), $made)), array_values(array_intersect($this->reported($as, [], '-displayName'), $made)), 'By display name, last first, as the list orders it.');
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => 'colour'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => 'colour'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
 
     /**
@@ -176,7 +176,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             $course->agreements_asked = false;
             $course->save();
         });
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
 
         return [$course, $certification, $class];

@@ -12,8 +12,8 @@ use App\ApiClient\NotificationTextConsent;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\NotificationChoices;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\ChoicesRefusals;
@@ -46,7 +46,7 @@ final readonly class ShowNotificationForm
      * @param  NotificationChoices  $choices  Every one of the person's choices.
      * @param  OrganizationTime  $organization  The name of the chat service a direct message goes by.
      * @param  PortalPerson  $person  Whose choice it is.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  UrlGenerator  $urls  The Notifications page and where the form is sent.
      * @param  Factory  $views  Blade.
@@ -56,7 +56,7 @@ final readonly class ShowNotificationForm
         private NotificationChoices $choices,
         private OrganizationTime $organization,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,

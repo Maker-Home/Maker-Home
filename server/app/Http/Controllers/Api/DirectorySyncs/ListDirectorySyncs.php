@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\DirectorySyncs;
 
 use App\Http\Requests\DirectorySyncs\ListDirectorySyncsRequest;
 use App\Http\Resources\DirectorySyncs\DirectorySync;
-use App\Services\DirectorySyncs\DirectorySyncAnswers;
+use App\Services\DirectorySyncs\DirectorySyncResources;
 use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -19,18 +19,18 @@ final readonly class ListDirectorySyncs
 {
     /**
      * @param  DirectorySyncs  $channels  The channels.
-     * @param  DirectorySyncAnswers  $answers  Each row.
+     * @param  DirectorySyncResources  $answers  Each row.
      */
     public function __construct(
         private DirectorySyncs $channels,
-        private DirectorySyncAnswers $answers,
+        private DirectorySyncResources $answers,
     ) {}
 
     /**
      * One page of them.
      *
      * @param  ListDirectorySyncsRequest  $request  The filters and the page.
-     * @return Page<DirectorySync>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<DirectorySync>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListDirectorySyncsRequest $request): Page|Refusal
     {

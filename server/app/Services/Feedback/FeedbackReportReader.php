@@ -56,7 +56,7 @@ final readonly class FeedbackReportReader
      * @param  ?string  $page  Only reports sent from a page whose address holds this text, in any case; null for any.
      * @param  ?string  $senderId  Only reports this person sent, by public id, none where it names nobody; null for anyone's.
      * @param  PageRequest  $request  The page.
-     * @return Page<FeedbackReport>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<FeedbackReport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?FeedbackType $type, ?FeedbackStatus $status, ?string $page, ?string $senderId, PageRequest $request): Page|Refusal
     {

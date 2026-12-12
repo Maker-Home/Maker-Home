@@ -15,11 +15,11 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -38,7 +38,7 @@ use Illuminate\Http\Request;
  * again with one row more or one less. A person who may not record violations is refused before anything is
  * sent.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class RecordViolation
 {
     /** The field of the file. */
@@ -99,7 +99,7 @@ final readonly class RecordViolation
             return $this->outcome->refusedShown($request, $occurredAt, ShowRecordViolation::FORM, $backTo);
         }
         if ($faults !== [] || $occurredAt === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was recorded. Some of what you entered is not right.', $faults), ShowRecordViolation::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was recorded. Some of what you entered is not right.', $faults), ShowRecordViolation::FORM, $backTo);
         }
         $typed = ViolationInput::from($request);
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, ShowRecordViolation::FORM);

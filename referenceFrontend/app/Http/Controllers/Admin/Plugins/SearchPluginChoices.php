@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin\Plugins;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PluginSettingChoiceList;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Kit\NoPermission;
 use App\Support\Search\TypedWords;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * in the kit's sentence, and nothing is asked; a refused list is drawn in the server's words, a plugin not
  * connected among them.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchPluginChoices
 {
     /** The address's field of the plugin's list. */
@@ -77,6 +77,6 @@ final readonly class SearchPluginChoices
             'found' => $found instanceof PluginSettingChoiceList ? $found->items : [],
             'more' => $found instanceof PluginSettingChoiceList && $found->nextCursor !== null,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

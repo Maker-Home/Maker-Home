@@ -146,7 +146,7 @@ final class SearchStateTest extends SearchTestCase
         $before = $this->waiting();
 
         foreach ([['groups' => 'people'], ['group' => 'nothing'], ['group' => ''], ['group' => null]] as $body) {
-            $this->callOperation('POST', '/api/v1/searchState/rebuild', $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('POST', '/api/v1/searchState/rebuild', $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
 
         $this->assertSame($before, $this->waiting());

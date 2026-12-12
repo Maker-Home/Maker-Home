@@ -17,7 +17,7 @@ final readonly class EventAccessInput
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.
-     * @param  list<EventAccessInputUnlockAreas>|Omitted  $unlockAreas  The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with malformed.
+     * @param  list<EventAccessInputUnlockAreas>|Omitted  $unlockAreas  The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with invalidArgument.
      */
     public function __construct(
         public array $areaIds,

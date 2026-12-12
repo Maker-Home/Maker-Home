@@ -8,7 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -79,7 +79,7 @@ abstract class SignedDocumentsTestCase extends DocumentsTestCase
      */
     protected function dayAhead(int $days): string
     {
-        return MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), $days);
+        return MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), $days);
     }
 
     /**

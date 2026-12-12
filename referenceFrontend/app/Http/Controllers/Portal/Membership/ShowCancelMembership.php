@@ -12,12 +12,12 @@ use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -40,14 +40,14 @@ final readonly class ShowCancelMembership
 
     /**
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
-     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
@@ -64,7 +64,7 @@ final readonly class ShowCancelMembership
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $memberships = $this->person->memberships();
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         if ($told === null || ! MembershipChoices::mayCancel($told)) {
             return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }

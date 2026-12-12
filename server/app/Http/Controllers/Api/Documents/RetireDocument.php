@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
-use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Documents\DocumentResources;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
@@ -22,13 +22,13 @@ use Illuminate\Http\Request;
 final readonly class RetireDocument
 {
     /**
-     * @param  DocumentBook  $book  The documents.
-     * @param  DocumentAnswers  $answers  The answer.
+     * @param  DocumentRepository  $book  The documents.
+     * @param  DocumentResources  $answers  The answer.
      * @param  DocumentAuthors  $authors  Who is retiring it.
      */
     public function __construct(
-        private DocumentBook $book,
-        private DocumentAnswers $answers,
+        private DocumentRepository $book,
+        private DocumentResources $answers,
         private DocumentAuthors $authors,
     ) {}
 

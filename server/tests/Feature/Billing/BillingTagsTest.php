@@ -28,7 +28,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * The writes of billing take their membership's tag (docs/design.md API-26, MIG-27, PAY-13), the clock
  * stopped: having it renew by invoice, clearing that, and resuming a renewal held. Each is refused without it
  * and from a tag another's change moved past, with nothing written and no audit entry, and taken from the
- * current one, answering the membership with its new tag. A weak tag and `*` are refused as malformed, and a
+ * current one, answering the membership with its new tag. A weak tag and `*` are refused as invalidArgument, and a
  * personal token and an integration key are held to it as a person is, and a token its person narrowed is
  * asked it where it reads the membership and not where it does not. What a payer's account shows, worked
  * out at each read, holds still as the clock moves.

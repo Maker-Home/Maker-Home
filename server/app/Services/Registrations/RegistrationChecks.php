@@ -30,8 +30,8 @@ use App\Services\Agreements\AskedAgreements;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Events\EventAgreements;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Services\Events\EventTermsReader;
 use App\Services\Memberships\MembershipDays;
@@ -40,7 +40,7 @@ use App\Support\Events\AgeLines;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\GuestRule;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -98,7 +98,7 @@ final readonly class RegistrationChecks
     public const string WAITLIST_SEATS = 'waitlistSeats';
 
     /**
-     * @param  EventBook  $events  An event's meetings and age lines.
+     * @param  EventRepository  $events  An event's meetings and age lines.
      * @param  EventTermsReader  $terms  When registration closes.
      * @param  SeatsTaken  $seats  The seats taken.
      * @param  RegistrationReader  $registrations  Who is registered already.
@@ -121,7 +121,7 @@ final readonly class RegistrationChecks
      * @param  Minors  $minors  Whether a person with no date of birth is under 18 by an age saved in its place.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private EventTermsReader $terms,
         private SeatsTaken $seats,
         private RegistrationReader $registrations,
@@ -380,12 +380,12 @@ final readonly class RegistrationChecks
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
      * @param  int  $quantity  The seats wanted.
      * @param  ?string  $email  The email a caller nobody signed in typed; null for a person.
-     * @param  ?PricingLevelFacts  $level  The level waited for, whose list it is, where the event waits by level; null for the event's one list. Its seats left, not the event's, decide `eventNotFull`.
+     * @param  ?PricingLevelDetails  $level  The level waited for, whose list it is, where the event waits by level; null for the event's one list. Its seats left, not the event's, decide `eventNotFull`.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
      *                  `registrationBlocked` for a person signed in, `emailRefused` for an address typed,
      *                  `audienceExcludes`, `certificationRequired`, `alreadyRegistered` or `eventNotFull`.
      */
-    public function joinRefusal(Event $event, ?Person $person, int $quantity, ?string $email = null, ?PricingLevelFacts $level = null): ?Refusal
+    public function joinRefusal(Event $event, ?Person $person, int $quantity, ?string $email = null, ?PricingLevelDetails $level = null): ?Refusal
     {
         $refusal = $this->openRefusal($event) ?? ($person === null ? $this->emailRefusal($email) : $this->blockedRefusal([$person], $person, false, false));
         if ($refusal !== null) {
@@ -604,10 +604,10 @@ final readonly class RegistrationChecks
      * @param  bool  $list  Whether the field is a list, which each person's place is added to; false for one level's alone.
      * @param  bool  $counted  Whether the numbers are asked; false for a price quote, which gives no seat.
      * @param  ?EventWaitlistEntry  $offer  The place whose offered seat is taken, of a level's list; its level's seats are then counted without the waitlist's, less the other places' live offers, and never more than it asks (EVT-31). Null for none.
-     * @return list<PricingLevelFacts>|Refusal In the order of the people. A refusal: `malformed` for a
-     *                                         person with no level named where the event offers several;
-     *                                         `unknownReference` for a level not the event's or retired;
-     *                                         `pricingLevelSoldOut` for a level whose number is reached.
+     * @return list<PricingLevelDetails>|Refusal In the order of the people. A refusal: `invalidArgument` for a
+     *                                           person with no level named where the event offers several;
+     *                                           `unknownReference` for a level not the event's or retired;
+     *                                           `pricingLevelSoldOut` for a level whose number is reached.
      */
     public function chosenLevels(Event $event, array $ids, int $guestCount, string $field, bool $list = true, bool $counted = true, ?EventWaitlistEntry $offer = null): array|Refusal
     {
@@ -619,11 +619,11 @@ final readonly class RegistrationChecks
             // A seat offered of a level's list is taken at that level (EVT-31).
             $id ??= $offered?->id;
             if ($offered !== null && $id !== $offered->id) {
-                return StandardRefusals::malformed([$named($place) => 'The seat offered is for '.($offered->name ?? 'its option').'.'], 'A seat offered of a pricing level\'s list is taken at that level.');
+                return StandardRefusals::invalidArgument([$named($place) => 'The seat offered is for '.($offered->name ?? 'its option').'.'], 'A seat offered of a pricing level\'s list is taken at that level.');
             }
             if ($id === null) {
                 if ($rules->several()) {
-                    return StandardRefusals::malformed([$named($place) => 'Choose an option for each person.'], 'The event offers several pricing levels, and none was named for a seat.');
+                    return StandardRefusals::invalidArgument([$named($place) => 'Choose an option for each person.'], 'The event offers several pricing levels, and none was named for a seat.');
                 }
                 $chosen[] = $rules->first();
 
@@ -635,7 +635,7 @@ final readonly class RegistrationChecks
             }
             $chosen[] = $level;
         }
-        if (! $counted || array_filter($chosen, static fn (PricingLevelFacts $level): bool => $level->limit !== null) === []) {
+        if (! $counted || array_filter($chosen, static fn (PricingLevelDetails $level): bool => $level->limit !== null) === []) {
             return $chosen;
         }
         $asked = [];
@@ -676,10 +676,10 @@ final readonly class RegistrationChecks
      * naming the level where the event offers several.
      *
      * @param  EventRuleSet  $rules  The event's rules as they stand.
-     * @param  PricingLevelFacts  $level  The level, one of the rules' own, as they price it.
+     * @param  PricingLevelDetails  $level  The level, one of the rules' own, as they price it.
      * @param  EventPriceFor  $for  Which price the person pays.
      */
-    public static function seatCharge(EventRuleSet $rules, PricingLevelFacts $level, EventPriceFor $for): SeatCharge
+    public static function seatCharge(EventRuleSet $rules, PricingLevelDetails $level, EventPriceFor $for): SeatCharge
     {
         $fee = $level->materialsFee;
 
@@ -897,7 +897,7 @@ final readonly class RegistrationChecks
             return null;
         }
         if ($this->events->isOver($meetings)) {
-            return EventBook::ended();
+            return EventRepository::ended();
         }
         $closesAt = $this->terms->termsOf($event, $meetings)->closesAt;
         if ($closesAt === null || $this->days->now() >= $closesAt) {
@@ -1264,7 +1264,7 @@ final readonly class RegistrationChecks
         if ($person->date_of_birth !== null) {
             return $this->ages->getBandAt($person, $start)?->from;
         }
-        if ($person->exists && $this->minors->isUnder18On($reads === null ? $this->minors->getAgeOnRecord($person) : ($reads->ages[$person->id] ??= $this->minors->getAgeOnRecord($person)), $start)) {
+        if ($person->exists && $this->minors->isUnder18OnDate($reads === null ? $this->minors->getAgeOnRecord($person) : ($reads->ages[$person->id] ??= $this->minors->getAgeOnRecord($person)), $start)) {
             return null;
         }
         $bands = $this->ages->listBands();

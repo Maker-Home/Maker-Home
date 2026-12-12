@@ -11,7 +11,7 @@ namespace App\Support\Api;
 final readonly class MalformedAddress
 {
     /** What the refusal is called, as the API names the same refusal. */
-    public const string CODE = 'malformed';
+    public const string CODE = 'invalidArgument';
 
     /**
      * @param  string  $headerName  The header that held it.

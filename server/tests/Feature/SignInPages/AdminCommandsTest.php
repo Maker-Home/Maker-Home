@@ -18,7 +18,7 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SystemAdminsOnFile;
@@ -54,7 +54,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
 
     public function test_the_first_admin_is_made_with_a_set_up_link_and_written_for_themselves(): void
     {
-        $this->swap(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleHoldings::class)) extends SystemAdminsOnFile
+        $this->swap(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleGrantReader::class)) extends SystemAdminsOnFile
         {
             /**
              * Nobody is a system admin yet.
@@ -245,6 +245,6 @@ final class AdminCommandsTest extends SignInPagesTestCase
      */
     private function holdsGlobalAdmin(int $personKey): bool
     {
-        return in_array($personKey, $this->app->make(RoleHoldings::class)->lastingSystemAdmins(), true);
+        return in_array($personKey, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins(), true);
     }
 }

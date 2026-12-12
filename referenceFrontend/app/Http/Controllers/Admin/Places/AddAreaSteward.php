@@ -64,7 +64,7 @@ final readonly class AddAreaSteward
         $personId = $picked !== '' ? $picked : trim(FormInput::text($request, self::PERSON));
         $backTo = $this->urls->route('admin.areas.stewards.find', ['placeId' => $placeId]);
         if ($personId === '') {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was sent. Choose the person to make a steward.', [self::PERSON => 'Find the person and pick them.']), self::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was sent. Choose the person to make a steward.', [self::PERSON => 'Find the person and pick them.']), self::FORM, $backTo);
         }
         $given = $this->api->giveRole($personId, new GiveRoleRequest(trim(FormInput::text($request, self::ROLE)), Omitted::Field, new GivenRoleLimitInput(HoldingLimitType::Area, $placeId)));
         if ($given instanceof Refusal) {

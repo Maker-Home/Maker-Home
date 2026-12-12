@@ -24,12 +24,12 @@ use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\SignAgainMoments;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\People\NewPerson;
@@ -128,7 +128,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $outside = $this->people->person();
         $this->sign($agreement, $member);
         $this->sign($agreement, $outside);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn($start, 0);
@@ -511,7 +511,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
      */
     private function dayAhead(int $days): string
     {
-        return MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), $days);
+        return MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), $days);
     }
 
     /**

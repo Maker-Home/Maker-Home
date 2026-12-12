@@ -11,9 +11,9 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
-use App\Services\Memberships\ContinuousStanding;
+use App\Services\Memberships\ContinuousStatus;
 use App\Services\Memberships\MembershipPlans;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -25,7 +25,7 @@ use Carbon\CarbonImmutable;
 /**
  * The voting roll, declared as a report (docs/design.md MEM-17, VOT-2, REP-1): each person a membership
  * covers on a day, whether they may vote and whether they may stand for the board, worked out from the
- * standing on record ({@see ContinuousStanding}). Each member of a household is a row of their own. How
+ * standing on record ({@see ContinuousStatus}). Each member of a household is a row of their own. How
  * many months of unbroken good standing standing for the board asks is a parameter, six where it is left
  * out. It needs the permission that lists memberships, and holds personal data. A row tells that its
  * person is covered by a membership, which is of the class `account`, so a row is kept only for a caller
@@ -41,10 +41,10 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
     public const int MOST_MONTHS = 24;
 
     /**
-     * @param  ContinuousStanding  $standing  Who is covered on a day, and since when each has been in good standing.
+     * @param  ContinuousStatus  $standing  Who is covered on a day, and since when each has been in good standing.
      * @param  MembershipPlans  $plans  The plan each membership is on, on the day.
      */
-    public function __construct(private ContinuousStanding $standing, private MembershipPlans $plans) {}
+    public function __construct(private ContinuousStatus $standing, private MembershipPlans $plans) {}
 
     /**
      * Its key.
@@ -213,7 +213,7 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
         $plans = $this->plans->plansOn(array_values($covered), $day);
         $from = CarbonImmutable::createFromFormat('!Y-m-d', $day)?->subMonthsNoOverflow($months)->format('Y-m-d')
             ?? throw new \LogicException("{$day} is not a day written Y-m-d.");
-        $dayBefore = MembershipFacts::addDays($day, -1);
+        $dayBefore = MembershipDetails::addDays($day, -1);
         $rows = [];
         foreach (Person::query()->whereIn('id', array_keys($covered))->whereNull('merged_into_person_id')->orderBy('display_name')->orderBy('id')->lazy(500)->chunk(500) as $chunk) {
             /** @var list<Person> $people */

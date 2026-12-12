@@ -61,7 +61,7 @@ final readonly class CreateReportSchedule
         $form = $this->urls->route('admin.reports.schedules.create');
         $frequency = ReportScheduleFrequency::tryFrom(FormInput::text($request, 'frequency'));
         if ($frequency === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Choose how often it is sent.', ['frequency' => 'Choose Daily, Weekly or Monthly.']), self::FORM, $form);
+            return $this->outcome->refusedShown($request, new ShownRefusal('invalidArgument', 'Choose how often it is sent.', ['frequency' => 'Choose Daily, Weekly or Monthly.']), self::FORM, $form);
         }
         $made = $this->api->createReportSchedule(self::body($request, $frequency), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {

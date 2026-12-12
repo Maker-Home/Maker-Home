@@ -14,7 +14,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Support\Events\EventAccess;
@@ -129,7 +129,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $start = CarbonImmutable::now()->utc()->addDays(2)->startOfMinute();
         $roomKey = $this->stored(Place::class)->where('public_id', $room)->firstOrFail()->id;
         $class = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($class, new EventAccess([$roomKey], [], 900, 900, false, [$roomKey => 7200])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($class, new EventAccess([$roomKey], [], 900, 900, false, [$roomKey => 7200])));
         $this->travelTo($start->subMinutes(15));
         $this->assertNotNull($this->current($roomDoor['key'])->json('hardware.unlockedUntil'), 'Before, the room\'s door is kept unlocked for the class.');
         $this->travelBack();
@@ -154,7 +154,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, $access));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();
         $this->app->make(SignedAgreementFixture::class)->current($registrant);

@@ -9,8 +9,8 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * here too (`press` = {@see self::BACK}): it posts nothing, and draws the New page again with what was typed
  * and the same key.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class PostAnnouncement
 {
     /** The form's name on its page. */

@@ -12,8 +12,8 @@ final readonly class RequestEventChangeRequestMeetings
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with malformed.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length, worked out when the request is made and kept with it; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed.
+     * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with invalidArgument.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length, worked out when the request is made and kept with it; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with invalidArgument.
      * @param  list<RequestEventChangeRequestMeetingsAreas>|Omitted  $areas  The areas the meeting is held in, in order, one or more for an event in areas and none for another place; the first area of the first meeting is the event's place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.
      * @param  string|Omitted  $id  A meeting of the class that this one moves.
      */

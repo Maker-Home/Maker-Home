@@ -8,7 +8,7 @@ use App\Http\Requests\Messages\AnswerPhoneConfirmationRequest;
 use App\Http\Resources\Messages\NotificationPhoneConfirmation;
 use App\Models\People\Person;
 use App\Services\Notifications\PhoneConfirmations;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 
 /**
@@ -43,7 +43,7 @@ final readonly class AnswerPhoneConfirmation
      */
     public function __invoke(AnswerPhoneConfirmationRequest $request, Person $personId): NotificationPhoneConfirmation|Refusal
     {
-        $answered = $this->confirmations->answer($personId, $request->code(), AddressFacts::of($request)->callerAddress());
+        $answered = $this->confirmations->answer($personId, $request->code(), AddressDetails::of($request)->callerAddress());
 
         return $answered instanceof Refusal ? $answered : NotificationPhoneConfirmation::of($personId->publicId(), $answered);
     }

@@ -16,9 +16,9 @@ use App\Models\Events\Event;
 final readonly class EventPathResolver implements PathRecordResolver
 {
     /**
-     * @param  EventBook  $book  The events.
+     * @param  EventRepository  $book  The events.
      */
-    public function __construct(private EventBook $book) {}
+    public function __construct(private EventRepository $book) {}
 
     /**
      * The event an id names.

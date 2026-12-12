@@ -103,7 +103,7 @@ final readonly class SignedNoticeReadBack
      *
      * @param  SignedNotice  $notice  The notification.
      * @param  PaymentReport  $said  What its body says.
-     * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to the read.
+     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to the read.
      * @param  string  $idField  The field of the answer that holds the thing's id.
      * @param  string  $what  What was asked, for an admin.
      * @param  \DateTimeImmutable  $arrivedAt  When the call arrived, for an answer that gives no moment.
@@ -113,7 +113,7 @@ final readonly class SignedNoticeReadBack
      * @throws PluginFailure When the read could not be made.
      * @throws PluginNonsense When the answer is of another thing than was asked for.
      */
-    private function read(SignedNotice $notice, PaymentReport $said, PayPalAnswer|Refusal $answer, string $idField, string $what, \DateTimeImmutable $arrivedAt): PaymentReport|false|null
+    private function read(SignedNotice $notice, PaymentReport $said, PayPalResponse|Refusal $answer, string $idField, string $what, \DateTimeImmutable $arrivedAt): PaymentReport|false|null
     {
         $answer = self::answered($answer, $what);
         if ($answer->notFound()) {
@@ -135,15 +135,15 @@ final readonly class SignedNoticeReadBack
      * The report of a saved account removed, where PayPal no longer holds it.
      *
      * @param  PaymentReport  $said  What the notification's body says.
-     * @param  PayPalAnswer|Refusal  $answer  PayPal's answer to a read of the payment token.
+     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to a read of the payment token.
      * @param  \DateTimeImmutable  $arrivedAt  When the notification arrived.
      * @return ?PaymentReport Null when PayPal still holds it.
      *
      * @throws PluginFailure When the read could not be made.
      */
-    private function removed(PaymentReport $said, PayPalAnswer|Refusal $answer, \DateTimeImmutable $arrivedAt): ?PaymentReport
+    private function removed(PaymentReport $said, PayPalResponse|Refusal $answer, \DateTimeImmutable $arrivedAt): ?PaymentReport
     {
-        if ($answer instanceof PayPalAnswer && $answer->notFound()) {
+        if ($answer instanceof PayPalResponse && $answer->notFound()) {
             return new PaymentReport(PaymentReportType::MethodRemoved, $said->providerReference, $arrivedAt);
         }
         self::answered($answer, 'reading a saved account');
@@ -154,12 +154,12 @@ final readonly class SignedNoticeReadBack
     /**
      * PayPal's answer to a read, where it answered the read: a success, or its own not found.
      *
-     * @param  PayPalAnswer|Refusal  $answer  The answer.
+     * @param  PayPalResponse|Refusal  $answer  The answer.
      * @param  string  $what  What was asked, for an admin.
      *
      * @throws PluginFailure When the read could not be made: no access token, or any other answer.
      */
-    private static function answered(PayPalAnswer|Refusal $answer, string $what): PayPalAnswer
+    private static function answered(PayPalResponse|Refusal $answer, string $what): PayPalResponse
     {
         if ($answer instanceof Refusal) {
             throw self::unread($answer);

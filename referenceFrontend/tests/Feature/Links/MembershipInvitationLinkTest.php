@@ -126,7 +126,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
         // The press reads the invitation first, and the page drawn again reads it afresh.
         $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(2000, 1250, 750)))
             ->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(1900, 1100, 800)));
-        $this->api->answer('POST', $this->response(), 400, A::refusal('malformed', 'The refund is now $11.00. Review it again.', ['refundAmount' => 'The refund is now $11.00. Review it again.']));
+        $this->api->answer('POST', $this->response(), 400, A::refusal('invalidArgument', 'The refund is now $11.00. Review it again.', ['refundAmount' => 'The refund is now $11.00. Review it again.']));
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => '1250', 'refundCurrency' => 'USD']);
 
         $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()

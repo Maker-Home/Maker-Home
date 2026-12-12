@@ -29,7 +29,7 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\StaticSettings;
 
 /**
@@ -94,7 +94,7 @@ final class ConcurrentOwnMembershipAccept
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
-        $app->instance(FakePaymentCompany::class, new FakePaymentCompany);
+        $app->instance(FakePaymentGateway::class, new FakePaymentGateway);
         $act = match ($work) {
             'accept' => self::accepting($app, $values[0], $values[1], new Money((int) $values[2], $currency)),
             'bill' => self::billing($app, $values[0], $values[1]),

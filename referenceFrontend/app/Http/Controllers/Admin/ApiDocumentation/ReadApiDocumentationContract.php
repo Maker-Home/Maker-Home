@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\ApiDocumentation;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
@@ -21,11 +21,11 @@ final readonly class ReadApiDocumentationContract
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
     ) {}
 
     /**

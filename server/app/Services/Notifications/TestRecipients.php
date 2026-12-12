@@ -43,7 +43,7 @@ final readonly class TestRecipients
      *                          null where none was.
      * @param  Permission  $toAnother  The permission that sends the message to other people, asked where
      *                                 the person named is not the caller.
-     * @return Person|Refusal A refusal: `malformed` naming `toPersonId` where nobody was named and no person
+     * @return Person|Refusal A refusal: `invalidArgument` naming `toPersonId` where nobody was named and no person
      *                        calls; `permissionMissing` for another person named by a caller without the
      *                        permission; `unknownReference` naming `toPersonId` for a person the caller may
      *                        not read, answered as the step answers an id of none.
@@ -53,7 +53,7 @@ final readonly class TestRecipients
         if ($named === null || ($caller->personId !== null && $caller->personId->value === $named->publicId()->value)) {
             $own = $named ?? ($caller->personId === null ? null : $this->people->find($caller->personId->value));
 
-            return $own ?? new Refusal(RefusalCode::Malformed, 'Name the person the test goes to.', 'A caller with no person has no address; toPersonId names the person the test goes to.', ['toPersonId' => 'Needed where no person is signed in.']);
+            return $own ?? new Refusal(RefusalCode::InvalidArgument, 'Name the person the test goes to.', 'A caller with no person has no address; toPersonId names the person the test goes to.', ['toPersonId' => 'Needed where no person is signed in.']);
         }
         $mayReach = $this->permissions->checkAllRecords($caller, $toAnother);
         if ($mayReach !== true) {

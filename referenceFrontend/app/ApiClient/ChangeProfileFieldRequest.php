@@ -16,7 +16,7 @@ final readonly class ChangeProfileFieldRequest
      *
      * @param  string|Omitted  $name  Its name, as a person reads it.
      * @param  ProfileFieldVisibility|Omitted  $visibility  Who sees a person's value of it from now on, the values set before included. A class wider than the field's is refused while it has values; a narrower one is taken.
-     * @param  bool|Omitted  $inWebsiteDirectory  Whether a member may show their value in the website directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.
+     * @param  bool|Omitted  $inWebsiteDirectory  Whether a member may show their value in the website directory. A field that is, or would be, one only admins see is refused as invalidArgument naming this field while it is offered there.
      * @param  list<string>|Omitted  $choices  Its whole list of choices as it will stand, in the order people see them, with the rules of making a field: for a field of type choice or multipleChoice alone, and refused for the others. A choice taken off or reworded stays on each person who has it.
      */
     public function __construct(

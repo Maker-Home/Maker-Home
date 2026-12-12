@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\SignInPages\LinkType;
 use App\Models\SignInPages\SignInLink;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Notifications\MessageNotYetSent;
@@ -139,6 +139,6 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
      */
     private function listed(string $address, NotWorkingReason $reason): void
     {
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($address, $reason, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($address, $reason, null)));
     }
 }

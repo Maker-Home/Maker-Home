@@ -10,9 +10,9 @@ use App\ApiClient\RegistrationMatch;
 use App\Enums\PageReason;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Hardware\TabletAnswers;
 use App\Support\Hardware\TabletSigning;
@@ -52,7 +52,7 @@ use Illuminate\Http\Response;
  * ({@see ShowTabletAgreements}), for a person who came to sign and not for the class. The page is never
  * stored.
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class ShowTabletClass
 {
     /** The line under the heading, which reads the page again. */
@@ -190,7 +190,7 @@ final readonly class ShowTabletClass
         if ($found instanceof Refusal) {
             $shown = $this->refusals->forPerson($found, 'searchEventRegistrations');
 
-            return $shown->knownCode() === RefusalCode::Malformed ? null : $shown;
+            return $shown->knownCode() === RefusalCode::InvalidArgument ? null : $shown;
         }
 
         return array_map(fn (RegistrationMatch $match): array => [

@@ -67,13 +67,13 @@ final readonly class MailingListInput
      *
      * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
-     * @return CreateMailingListRequest|ShownRefusal `malformed`, on its field, for a form that cannot be sent.
+     * @return CreateMailingListRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
     public static function toCreate(Request $request, array $sets): CreateMailingListRequest|ShownRefusal
     {
         $type = MailingListType::tryFrom(FormInput::text($request, self::TYPE));
         if ($type === null) {
-            return self::malformed(self::TYPE, 'Choose the type of list.');
+            return self::invalidArgument(self::TYPE, 'Choose the type of list.');
         }
         $name = FormInput::text($request, self::NAME);
         $description = FormInput::filled($request, self::DESCRIPTION) ?? Omitted::Field;
@@ -84,13 +84,13 @@ final readonly class MailingListInput
         $set = $sets[$key] ?? null;
         $setKey = ChangeDirectorySyncRequestPeopleSetSet::tryFrom($key);
         if ($set === null || $setKey === null) {
-            return self::malformed(self::SET_FIELD, 'Choose who is on the list.');
+            return self::invalidArgument(self::SET_FIELD, 'Choose who is on the list.');
         }
         $recordId = Omitted::Field;
         if ($set->recordType instanceof PeopleSetRecordType) {
             $recordId = FormInput::filled($request, self::recordField($set->recordType));
             if ($recordId === null) {
-                return self::malformed(self::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
+                return self::invalidArgument(self::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
             }
         }
 
@@ -118,8 +118,8 @@ final readonly class MailingListInput
      * @param  string  $field  The field at fault, as the operation names it.
      * @param  string  $sentence  What to do.
      */
-    private static function malformed(string $field, string $sentence): ShownRefusal
+    private static function invalidArgument(string $field, string $sentence): ShownRefusal
     {
-        return new ShownRefusal(RefusalCode::Malformed->value, $sentence, [$field => $sentence]);
+        return new ShownRefusal(RefusalCode::InvalidArgument->value, $sentence, [$field => $sentence]);
     }
 }

@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Api\Broadcasts;
 
 use App\Http\Resources\Broadcasts\Broadcast;
 use App\Models\Broadcasts\Broadcast as BroadcastRecord;
-use App\Services\Announcements\AnnouncementBook;
-use App\Services\Broadcasts\BroadcastAnswers;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Broadcasts\BroadcastRepository;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -21,14 +21,14 @@ use Illuminate\Http\Request;
 final readonly class CancelBroadcastSend
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
-     * @param  BroadcastAnswers  $answers  The answer.
-     * @param  AnnouncementBook  $announcements  Whether the broadcast sends an announcement.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
+     * @param  BroadcastResources  $answers  The answer.
+     * @param  AnnouncementRepository  $announcements  Whether the broadcast sends an announcement.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
-        private BroadcastAnswers $answers,
-        private AnnouncementBook $announcements,
+        private BroadcastRepository $broadcasts,
+        private BroadcastResources $answers,
+        private AnnouncementRepository $announcements,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class CancelBroadcastSend
     public function __invoke(Request $request, BroadcastRecord $broadcastId): Broadcast|Refusal
     {
         if ($this->announcements->holds($broadcastId)) {
-            return AnnouncementBook::broadcastHeld();
+            return AnnouncementRepository::broadcastHeld();
         }
         $broadcast = $this->broadcasts->cancelSend($broadcastId);
 

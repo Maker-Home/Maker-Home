@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Invoices;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -59,7 +59,7 @@ final readonly class ShowInvoice
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  IdempotencyKeys  $keys  The key the charge carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Who is signed in, whose own invoice they may pay themselves.
      */
@@ -68,7 +68,7 @@ final readonly class ShowInvoice
         private Stepping $stepping,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private CurrentPerson $access,
     ) {}

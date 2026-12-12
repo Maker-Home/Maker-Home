@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
@@ -34,7 +34,7 @@ final readonly class ShowAddRequirement
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Places  $places  The tools and areas.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The certifications' refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +42,7 @@ final readonly class ShowAddRequirement
         private CurrentPerson $access,
         private ApiPool $pool,
         private Places $places,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}

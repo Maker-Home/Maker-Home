@@ -62,7 +62,7 @@ final readonly class PersonEarningReader
      * @param  ?string  $eventId  The class's public id; null for every one.
      * @param  ?PersonEarningStatus  $status  Their status; null for every one.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<PersonEarning>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonEarning>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?string $personId, ?string $eventId, ?PersonEarningStatus $status, PageRequest $page): Page|Refusal
     {

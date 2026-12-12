@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Contract\References;
-use App\Support\Tasks\TaskResolutionFacts;
+use App\Support\Tasks\TaskResolutionDetails;
 
 /**
  * The last resolution of a task that came back after it, as the API gives it (docs/design.md QUE-2): who
@@ -29,10 +29,10 @@ final readonly class TaskResolution
     /**
      * The answer for a resolution.
      *
-     * @param  TaskResolutionFacts  $resolution  The resolution.
+     * @param  TaskResolutionDetails  $resolution  The resolution.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of the person who resolved it.
      */
-    public static function of(TaskResolutionFacts $resolution, \Closure $mentionGiven): self
+    public static function of(TaskResolutionDetails $resolution, \Closure $mentionGiven): self
     {
         return new self(
             $resolution->person !== null && $mentionGiven($resolution->person) ? Reference::of($resolution->person) : null,

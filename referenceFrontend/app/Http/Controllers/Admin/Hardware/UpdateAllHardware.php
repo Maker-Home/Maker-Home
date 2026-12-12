@@ -83,7 +83,7 @@ final readonly class UpdateAllHardware
         }
         $release = array_values(array_filter($releases, static fn (HardwareRelease $one): bool => $one->id === $releaseId))[0] ?? null;
         if ($release === null) {
-            return $this->sayRefused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose a version.', [UpdateHardware::RELEASE_FIELD => 'Choose a version.']), $backTo);
+            return $this->sayRefused($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose a version.', [UpdateHardware::RELEASE_FIELD => 'Choose a version.']), $backTo);
         }
         $read = $this->reads->hardware();
         if ($read instanceof Refusal) {
@@ -128,7 +128,7 @@ final readonly class UpdateAllHardware
             return $this->sayRefused($request, new ShownRefusal($first->code, $said.' '.count($refused).' refused. '.$name.': '.$first->message, [], $first->permission), $backTo);
         }
         if ($ordered === 0) {
-            return $this->sayRefused($request, new ShownRefusal(RefusalCode::Malformed->value, $said), $backTo);
+            return $this->sayRefused($request, new ShownRefusal(RefusalCode::InvalidArgument->value, $said), $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), 'Updates ordered');

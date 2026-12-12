@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Checkout\CheckoutWait;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -31,14 +31,14 @@ final readonly class ShowCharge
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Factory $views,
     ) {}
 

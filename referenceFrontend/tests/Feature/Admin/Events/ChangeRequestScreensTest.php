@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventChangeRequestList;
 use App\Http\Controllers\Admin\Events\ShowChangeRequest;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListRegistry;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -157,7 +157,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'Booked.']));
 
         $this->call('POST', self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowChangeRequest::WHOLE, self::page()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::page());
         $this->scriptPage($decided);
         $html = (string) $this->get(self::page(), InPlace::read(ShowChangeRequest::WHOLE))->assertOk()->getContent();
 
@@ -167,7 +167,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('POST', self::page('/decline'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'], [], [], InPlace::fromModal(self::page()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::page());
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve'), 'Approve makes one call.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline'), 'Decline makes one call.');
     }

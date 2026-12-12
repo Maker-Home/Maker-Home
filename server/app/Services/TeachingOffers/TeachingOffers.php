@@ -18,9 +18,9 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\Events\ClassScheduling;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * and by the database. An admin who manages events accepts it: for a class, the instructor is added to the
  * class's instructors through {@see EventInstructors::add()}, under the class's lock and with every bound
  * it has; for a course, a
- * draft class of the course is made at the start chosen through {@see EventBook::create()}, as an admin's
+ * draft class of the course is made at the start chosen through {@see EventRepository::create()}, as an admin's
  * making of a class is, a double booking of its area refused as for anyone until it is allowed, and the
  * instructor is named on it. A refusal part way undoes the whole acceptance. An admin declines it with a
  * reason ({@see self::decline()}); its instructor alone withdraws it ({@see self::withdraw()}). Each is announced, and the instructor is told of an acceptance and
@@ -67,7 +67,7 @@ final readonly class TeachingOffers
      * @param  TeachingOfferReader  $reader  The offers there already.
      * @param  TeacherNeeds  $needs  Whether the course or the class needs a teacher.
      * @param  CourseInstructorList  $courseInstructors  Whether the person is on the course's list of instructors.
-     * @param  EventBook  $events  Makes the class of an offer for a course.
+     * @param  EventRepository  $events  Makes the class of an offer for a course.
      * @param  EventInstructors  $instructors  Names the instructor on the class.
      * @param  HookAnnouncer  $hooks  Announces each offer made, accepted, declined and withdrawn.
      * @param  EventDays  $days  The time now.
@@ -80,7 +80,7 @@ final readonly class TeachingOffers
         private TeachingOfferReader $reader,
         private TeacherNeeds $needs,
         private CourseInstructorList $courseInstructors,
-        private EventBook $events,
+        private EventRepository $events,
         private EventInstructors $instructors,
         private HookAnnouncer $hooks,
         private EventDays $days,
@@ -96,7 +96,7 @@ final readonly class TeachingOffers
      * @param  TeachingOfferInput  $input  What they offer.
      * @return TeachingOffer|Refusal A refusal: `unknownReference` naming `courseId` for a course not found
      *                               or retired, or `eventId` for a class not found, of no course, a draft
-     *                               or private, before anything else is asked; `malformed` naming
+     *                               or private, before anything else is asked; `invalidArgument` naming
      *                               `starts.N` for a start that is not later than now, more than a year
      *                               ahead, or the same second as one before it;
      *                               `notCourseInstructor` for a person not on the course's list of
@@ -176,24 +176,24 @@ final readonly class TeachingOffers
      * @param  ActedBy  $by  Who accepts it: a person, or an integration key.
      * @param  TeachingOfferAcceptance  $acceptance  For an offer for a course, the class to make.
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the caller may read every event; null to name every event.
-     * @return TeachingOffer|Refusal A refusal: `offerEnded` for an offer ended already; `malformed` naming
+     * @return TeachingOffer|Refusal A refusal: `offerEnded` for an offer ended already; `invalidArgument` naming
      *                               `startsAt` where an offer for a course is sent none, or a field sent for
-     *                               an offer for a class; what {@see EventBook::create()} refuses of the class
-     *                               (`unknownReference` naming an area's `areaId`, `malformed` naming `endsAt` for a
+     *                               an offer for a class; what {@see EventRepository::create()} refuses of the class
+     *                               (`unknownReference` naming an area's `areaId`, `invalidArgument` naming `endsAt` for a
      *                               meeting with no end and no length to take it from, or `areas` at fault, `areaClash`); or what
      *                               {@see EventInstructors::add()} refuses (`notCourseInstructor` for an
      *                               instructor taken off the course's list since, `eventCanceled`, or
-     *                               `malformed` naming `personIds` past the most instructors of a class).
+     *                               `invalidArgument` naming `personIds` past the most instructors of a class).
      *
      * @throws \LogicException Never: an offer for a course is accepted only with a start.
      */
     public function accept(TeachingOffer $offer, ActedBy $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
     {
         if ($offer->forCourse() && $acceptance->startsAt === null) {
-            return StandardRefusals::malformed(['startsAt' => 'Choose when the class starts.'], 'An offer for a course is accepted with the start of the class made of it.');
+            return StandardRefusals::invalidArgument(['startsAt' => 'Choose when the class starts.'], 'An offer for a course is accepted with the start of the class made of it.');
         }
         if (! $offer->forCourse() && $acceptance->sent !== []) {
-            return StandardRefusals::malformed([$acceptance->sent[0] => 'An offer for a class is accepted as it is.'], 'An offer for a class takes no start, end or area.');
+            return StandardRefusals::invalidArgument([$acceptance->sent[0] => 'An offer for a class is accepted as it is.'], 'An offer for a class takes no start, end or area.');
         }
         try {
             return $this->connections->connection()->transaction(function () use ($offer, $by, $acceptance, $readsEveryEvent): TeachingOffer|Refusal {
@@ -383,15 +383,15 @@ final readonly class TeachingOffers
         $seen = [];
         foreach ($starts as $index => $start) {
             if ($start <= $now) {
-                return StandardRefusals::malformed(["starts.{$index}" => 'The start time must be in the future.'], 'A start offered is not later than now.');
+                return StandardRefusals::invalidArgument(["starts.{$index}" => 'The start time must be in the future.'], 'A start offered is not later than now.');
             }
             if ($start > $latest) {
-                return StandardRefusals::malformed(["starts.{$index}" => 'You can offer a date at most a year ahead.'], 'A start offered is more than '.ClassScheduling::MOST_DAYS_AHEAD.' days ahead.');
+                return StandardRefusals::invalidArgument(["starts.{$index}" => 'You can offer a date at most a year ahead.'], 'A start offered is more than '.ClassScheduling::MOST_DAYS_AHEAD.' days ahead.');
             }
             // Compared as an offer keeps its starts, to the second.
             $moment = $start->format('U');
             if (in_array($moment, $seen, true)) {
-                return StandardRefusals::malformed(["starts.{$index}" => 'You gave this date already.'], 'A start offered is the same second as one before it.');
+                return StandardRefusals::invalidArgument(["starts.{$index}" => 'You gave this date already.'], 'A start offered is the same second as one before it.');
             }
             $seen[] = $moment;
         }

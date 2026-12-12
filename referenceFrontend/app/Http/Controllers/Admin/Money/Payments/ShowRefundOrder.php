@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -53,7 +53,7 @@ final readonly class ShowRefundOrder
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The task list and the payment, for Back alone.
@@ -62,7 +62,7 @@ final readonly class ShowRefundOrder
         private CurrentPerson $access,
         private ApiPool $pool,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private Stepping $stepping,
         private UrlGenerator $urls,

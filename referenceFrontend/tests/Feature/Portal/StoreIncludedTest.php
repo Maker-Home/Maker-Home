@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Http\Controllers\Portal\Store\ShowStore;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Support\Admin\MembershipWords;
 use Tests\Feature\Checkout\CheckoutTestCase;
@@ -207,7 +207,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store/charges/'.A::id('charge'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store/charges/'.A::id('charge'));
 
         $sent = $this->api->callsTo('POST', self::renewals());
         $this->assertCount(1, $sent);
@@ -226,7 +226,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => $kept, 'charge' => null]);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store');
         $this->scriptStore([$kept]);
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::RECURRING))->assertOk()->getContent();
 

@@ -12,7 +12,7 @@ use App\Enums\Items\ItemInclude;
 use App\Jobs\Items\OfferItemUnits;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Items\ItemWaitlistEntriesInclude;
-use App\Services\Items\ItemWaitlistEntryRecordAnswer;
+use App\Services\Items\ItemWaitlistEntryRecordResource;
 use App\Services\Items\ItemWaitlistNotices;
 use App\Services\Items\ItemWaitlistPathResolver;
 use App\Services\Items\ItemWaitlistReferenceHolder;
@@ -43,7 +43,7 @@ final class ItemWaitlistsServiceProvider extends ServiceProvider
     {
         $this->app->make(RecordIncludes::class)->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
         $this->app->make(PathRecords::class)->register('itemWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(ItemWaitlistPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(ItemWaitlistEntryRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemWaitlistEntryRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(ItemWaitlistEntryRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemWaitlistEntryRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ItemWaitlistReferenceHolder::class));
 
         foreach (ItemWaitlistSettings::declarations() as $declaration) {

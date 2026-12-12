@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\AttendanceSubmissions;
@@ -33,13 +33,13 @@ final readonly class SubmitEventAttendance
 {
     /**
      * @param  AttendanceSubmissions  $submissions  Submits it.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      * @param  ActedByCaller  $actors  Who submits it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
      */
     public function __construct(
         private AttendanceSubmissions $submissions,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

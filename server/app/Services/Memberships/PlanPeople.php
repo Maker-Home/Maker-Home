@@ -95,7 +95,7 @@ final readonly class PlanPeople
      * @param  PlanPersonAsk  $ask  The legal name, the address and the age band given.
      * @param  ActedBy  $by  Who adds them: the payer, an admin acting for them, or an integration key.
      * @return true|Refusal A refusal with code `ageBandUnknown` for a band that starts no band as set now;
-     *                      `malformed` for an adult with no email or an address of the caller's or the payer's
+     *                      `invalidArgument` for an adult with no email or an address of the caller's or the payer's
      *                      own, a key's maker's standing for the caller's; `householdFull` where the plan holds no more people; `inChargeElsewhere`,
      *                      `membershipEnded` or `householdConflict` as the membership and the household refuse;
      *                      `guardianNotAdult` for a child where the payer is not 18 or more by a recorded date of birth.
@@ -112,7 +112,7 @@ final readonly class PlanPeople
         }
         $child = $this->children->isChildBand($ask->ageBand);
         if (! $child && $ask->email === null) {
-            return StandardRefusals::malformed(['email' => 'An adult is invited by their email address.'], 'An adult is invited, and an invitation goes to an email address.');
+            return StandardRefusals::invalidArgument(['email' => 'An adult is invited by their email address.'], 'An adult is invited, and an invitation goes to an email address.');
         }
 
         return $this->connections->connection()->transaction(function () use ($membership, $ask, $by, $child): true|Refusal {
@@ -122,7 +122,7 @@ final readonly class PlanPeople
             }
             [$stored, $payer] = $held;
             if ($ask->email !== null && $this->isOwnAddress($ask->email, $payer, ...$this->owners($by))) {
-                return StandardRefusals::malformed(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
+                return StandardRefusals::invalidArgument(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
             }
             $household = $this->householdFor($stored, $payer);
             if ($household instanceof Refusal) {
@@ -191,7 +191,7 @@ final readonly class PlanPeople
      * @param  ?string  $email  The address to give; null to send to the one they have.
      * @param  ActedBy  $by  Who asks: a person, or an integration key; recorded nowhere but the audit trail.
      * @return true|Refusal A refusal with code `notFound` for a person not on the plan or its payer;
-     *                      `malformed` for an address given to a person not added as a child, or once a link
+     *                      `invalidArgument` for an address given to a person not added as a child, or once a link
      *                      was asked for them, for an address of the caller's (a key's maker's) or the payer's own, for an address given where theirs is confirmed,
      *                      or for none where none was ever given; `inChargeElsewhere` or `membershipEnded`.
      *
@@ -212,13 +212,13 @@ final readonly class PlanPeople
             }
             // An adult's sign-in address is theirs, or an admin's to change after seeing their ID (MEM-21).
             if ($email !== null && ($place->added_as_age_band === null || ! $this->children->isChildBand($place->added_as_age_band))) {
-                return StandardRefusals::malformed(['email' => 'Only a child added to the plan is given an email address here. An adult sets their own.'], 'The payer gives a sign-in address only to a person added as a child (MEM-2, MEM-21, PRM-15).');
+                return StandardRefusals::invalidArgument(['email' => 'Only a child added to the plan is given an email address here. An adult sets their own.'], 'The payer gives a sign-in address only to a person added as a child (MEM-2, MEM-21, PRM-15).');
             }
             // An address is given once, so no second address replaces the first and no mailbox is told of a
             // change that would show whether another record signs in with one of them (SEC-16). A wrong one is
             // corrected by taking the child off and adding them again, or by an admin (MEM-21).
             if ($email !== null && $place->link_asked_at !== null) {
-                return StandardRefusals::malformed(['email' => 'An email address was given already. To use another, remove this person and add them again.'], 'An address is given once; after a link was asked, Send again sends to the address on record (MEM-2, SEC-16).');
+                return StandardRefusals::invalidArgument(['email' => 'An email address was given already. To use another, remove this person and add them again.'], 'An address is given once; after a link was asked, Send again sends to the address on record (MEM-2, SEC-16).');
             }
             if ($this->sessions->listEverSignedIn([$person->id]) !== []) {
                 return true;
@@ -226,17 +226,17 @@ final readonly class PlanPeople
             $address = $this->signIns->findForPerson($person);
             if ($email !== null) {
                 if ($this->isOwnAddress($email, $payer, ...$this->owners($by))) {
-                    return StandardRefusals::malformed(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
+                    return StandardRefusals::invalidArgument(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
                 }
                 if ($address?->confirmed_at !== null) {
-                    return StandardRefusals::malformed(['email' => 'Their email address is confirmed, so only they change it.'], 'A confirmed sign-in address is the person\'s own to change (MEM-20).');
+                    return StandardRefusals::invalidArgument(['email' => 'Their email address is confirmed, so only they change it.'], 'A confirmed sign-in address is the person\'s own to change (MEM-20).');
                 }
                 // An address another record signs in with is not given, and the answer is the same (SEC-16).
                 $this->signIns->setUnconfirmedAddress($person, $email);
             } elseif ($address === null && $place->link_asked_at === null) {
                 // Once a link was asked for, one is asked again whatever became of the address given, so the
                 // answer never tells whether another record signs in with it (SEC-16).
-                return StandardRefusals::malformed(['email' => 'Give an email address to send the link to.'], 'The person has no sign-in address, so the link is sent to one given.');
+                return StandardRefusals::invalidArgument(['email' => 'Give an email address to send the link to.'], 'The person has no sign-in address, so the link is sent to one given.');
             }
             $this->households->noteLinkAsked($household, $person);
             $this->setUpLinks->send($person);

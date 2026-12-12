@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Hardware\Tablet;
 
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Hardware\TabletSigning;
 use App\Support\Hardware\TabletState;
 use Illuminate\Http\Response;
@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * nothing where this browser keeps no tablet's key or no live code for that request, and answers 204
  * whatever it did.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class MarkTabletSigningHidden
 {
     /**

@@ -160,7 +160,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('malformed', 'That code did not work. Try the one your app shows now.', ['answer' => 'That code did not work.']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('invalidArgument', 'That code did not work. Try the one your app shows now.', ['answer' => 'That code did not work.']));
 
         $answer = $this->from('/portal/security/password')->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode', 'recoveryCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
 
@@ -180,7 +180,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('malformed', 'That is not your password.', ['passwordInUse' => 'That is not your password.']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('invalidArgument', 'That is not your password.', ['passwordInUse' => 'That is not your password.']));
 
         $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => 'notIt', 'code' => self::CODE]);
 
@@ -193,7 +193,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptReauthentication();
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('malformed', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('invalidArgument', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
 
         $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode'], 'password' => 'short', 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => self::CODE]);
 
@@ -207,7 +207,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('malformed', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
+        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 400, A::refusal('invalidArgument', 'Choose a longer password.', ['password' => 'At least 12 characters.']));
         $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
         $this->get('/portal/security/password')->assertSee('With a recovery code');
         $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'password' => 'short', 'recoveryCode' => 'abcd-efgh']);

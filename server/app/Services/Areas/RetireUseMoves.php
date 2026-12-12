@@ -11,9 +11,9 @@ use App\Models\Events\EventMeeting;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRanges;
+use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaRetirement;
 use App\Support\Certifications\CertificationChange;
@@ -44,7 +44,7 @@ final readonly class RetireUseMoves
 {
     /**
      * @param  EventRanges  $ranges  Moves a coming event, as a move of its place by hand moves it.
-     * @param  EventBook  $events  The meetings of an event moved, and the access of an event.
+     * @param  EventRepository  $events  The meetings of an event moved, and the access of an event.
      * @param  Courses  $courses  The access of a course.
      * @param  Certifications  $certifications  Moves a certification.
      * @param  PlaceAgeLines  $ageLines  Sets the lines of the area that takes it.
@@ -52,7 +52,7 @@ final readonly class RetireUseMoves
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventBook $events,
+        private EventRepository $events,
         private Courses $courses,
         private Certifications $certifications,
         private PlaceAgeLines $ageLines,

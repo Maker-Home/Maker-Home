@@ -28,7 +28,7 @@ use App\Services\Payments\ChargeList;
 use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
-use App\Services\Payments\ChargeRecordAnswer;
+use App\Services\Payments\ChargeRecordResource;
 use App\Services\Payments\ChargeSettling;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\CreditFirstCharges;
@@ -147,7 +147,7 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
-        $paths->registerResource(ChargeRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ChargeRecordAnswer::class));
+        $paths->registerResource(ChargeRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(ChargeRecordResource::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
 
         $this->app->make(PersonFieldRecords::class)->add(PaymentMethod::class);

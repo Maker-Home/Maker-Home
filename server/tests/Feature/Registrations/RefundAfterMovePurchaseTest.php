@@ -10,8 +10,8 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Events\EventRepository;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Events\EventPlaceInput;
@@ -63,7 +63,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
     {
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $moved = $this->app->make(EventBook::class)->schedule($stored, new EventSchedule(
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
             [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])],
             new EventPlaceInput(EventPlaceType::Area),
             'The room is being painted',
@@ -91,7 +91,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
      */
     private function answerOf(Registration $registration): RegistrationAnswer
     {
-        return $this->app->make(RegistrationAnswers::class)->registrations([$registration])[0];
+        return $this->app->make(RegistrationResources::class)->registrations([$registration])[0];
     }
 
     /**

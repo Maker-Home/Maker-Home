@@ -15,7 +15,7 @@ use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractFrame;
-use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\PermissionDetails;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
@@ -24,7 +24,7 @@ use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
 use Tests\Unit\Contract\Samples\People\ReadOmittedSketch;
 use Tests\Unit\Contract\Samples\SampleSketches;
-use Tests\Unit\Contract\Samples\SketchAnswer;
+use Tests\Unit\Contract\Samples\SketchResource;
 
 /**
  * `mh api generate` takes no option, writes the contract from the code and the client from the contract,
@@ -51,7 +51,7 @@ final class ContractCommandsTest extends TestCase
         $this->swap(ContractFiles::class, $this->files);
         $this->swap(ContractFrame::class, SampleSketches::frame());
         // The samples are every route the command sees, so the facts of the permissions are theirs: none.
-        $this->swap(PermissionFacts::class, new PermissionFacts([], [], [], [], [], [], [], [], [], [], [], []));
+        $this->swap(PermissionDetails::class, new PermissionDetails([], [], [], [], [], [], [], [], [], [], [], []));
         $this->app->make(Router::class)->setRoutes(new RouteCollection);
         SampleSketches::register($this->app);
     }
@@ -64,8 +64,8 @@ final class ContractCommandsTest extends TestCase
         $this->assertStringContainsString('Wrote api/openapi.json and the client\'s', $printed);
         $this->assertSame($this->generated(), file_get_contents($this->files->contractPath()));
         $this->assertFileExists($this->files->clientFolder().'/ApiClient.php');
-        $this->assertFileExists($this->files->clientFolder().'/SketchAnswer.php', 'The client of the contract just written.');
-        $this->assertStringContainsString(var_export(SketchAnswer::class, true).' => null,', (string) file_get_contents($this->files->recordAnswersPath()), 'The map of the records the reads answer.');
+        $this->assertFileExists($this->files->clientFolder().'/SketchResource.php', 'The client of the contract just written.');
+        $this->assertStringContainsString(var_export(SketchResource::class, true).' => null,', (string) file_get_contents($this->files->recordResourcesPath()), 'The map of the records the reads answer.');
     }
 
     public function test_generate_a_second_time_changes_nothing(): void
@@ -154,14 +154,14 @@ final class ContractCommandsTest extends TestCase
 
     public function test_generate_fails_and_says_which_files_are_in_place_when_one_cannot_be_put_in_place(): void
     {
-        mkdir($this->files->clientFolder().'/SketchAnswer.php/held', 0o777, true);
+        mkdir($this->files->clientFolder().'/SketchResource.php/held', 0o777, true);
 
         [$exitCode, $printed] = $this->runCommand('mh:api:generate');
 
         $this->assertSame(1, $exitCode, $printed);
         $this->assertStringContainsString('Not every file could be put in place:', $printed);
         $this->assertStringContainsString('In place: '.$this->files->contractPath(), $printed);
-        $this->assertStringContainsString('Not in place: '.$this->files->clientFolder().'/SketchAnswer.php', $printed);
+        $this->assertStringContainsString('Not in place: '.$this->files->clientFolder().'/SketchResource.php', $printed);
         $this->assertStringNotContainsString('Wrote api/openapi.json', $printed);
         $this->assertSame([], [...glob(dirname($this->files->contractPath()).'/*.writing') ?: [], ...glob($this->files->clientFolder().'/*.writing') ?: []]);
     }
@@ -285,7 +285,7 @@ final class ContractCommandsTest extends TestCase
      */
     private function written(): array
     {
-        $files = ['api/openapi.json' => (string) file_get_contents($this->files->contractPath()), 'server/bootstrap/recordAnswers.php' => (string) file_get_contents($this->files->recordAnswersPath())];
+        $files = ['api/openapi.json' => (string) file_get_contents($this->files->contractPath()), 'server/bootstrap/recordResources.php' => (string) file_get_contents($this->files->recordResourcesPath())];
         foreach (glob($this->files->clientFolder().'/*.php') ?: [] as $path) {
             $files['client/'.basename($path)] = (string) file_get_contents($path);
         }

@@ -77,7 +77,7 @@ final class JoinReplacingTest extends JoiningTestCase
 
         $this->travel(1)->minutes();
         $this->join($this->fixture->plan(), $this->visitor(['replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]))->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['replacementFor.purchaseId' => 'That purchase is not of this plan, so it is not replaced.']);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['replacementFor.purchaseId' => 'That purchase is not of this plan, so it is not replaced.']);
         $this->join($plan, $this->visitor(['dateOfBirth' => $this->people->bornYearsAgo(15)->format('Y-m-d'), 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]))->assertStatus(422)
             ->assertJsonPath('error.code', 'guardianNeeded');
         $this->assertSame(PurchaseState::Open, $this->stateOf($firstId), 'Where the new joining is refused, the earlier one stays open.');
@@ -89,7 +89,7 @@ final class JoinReplacingTest extends JoiningTestCase
         $this->assertTrue(TableText::anyHolds(['audit_entries'], $firstId), 'The search looks where the replacing is recorded.');
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'jobs', 'hook_outbox'], $firstSecret), 'The secret sent is kept nowhere.');
         $this->assertSame(PurchaseState::Open, $this->stateOf($secondId));
-        $this->join($plan, ['replacementFor' => ['purchaseId' => $firstId]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, ['replacementFor' => ['purchaseId' => $firstId]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_an_earlier_joining_whose_payment_is_going_through_is_not_replaced(): void
@@ -111,7 +111,7 @@ final class JoinReplacingTest extends JoiningTestCase
         $plan = $this->fixture->plan();
         [$firstId] = $this->joined($plan, [], $headers);
 
-        $this->join($plan, ['replacementFor' => ['purchaseId' => $firstId, 'secret' => 'anything']], $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, ['replacementFor' => ['purchaseId' => $firstId, 'secret' => 'anything']], $headers)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         [$secondId] = $this->joined($plan, [], $headers);
 
         $this->assertSame(PurchaseState::Canceled, $this->stateOf($firstId));
@@ -126,7 +126,7 @@ final class JoinReplacingTest extends JoiningTestCase
         [, $datedHeaders] = $this->signedIn();
         $plan = $this->fixture->plan();
 
-        $this->join($plan, [], $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['dateOfBirth' => 'Give your date of birth to join.']);
+        $this->join($plan, [], $headers)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['dateOfBirth' => 'Give your date of birth to join.']);
         $this->join($plan, ['dateOfBirth' => $this->people->bornYearsAgo(17)->format('Y-m-d')], $headers)->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
         $this->join($plan, ['dateOfBirth' => $this->people->bornYearsAgo(40)->format('Y-m-d')], $datedHeaders)->assertStatus(400)
             ->assertJsonPath('error.fields', ['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.']);

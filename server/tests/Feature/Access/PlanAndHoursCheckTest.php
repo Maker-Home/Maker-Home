@@ -24,8 +24,8 @@ use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\PlanService;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaChain;
 use App\Support\Hours\WeeklyHours;
@@ -468,7 +468,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
      * @param  Tool|Area|null  $place  Where; null for nowhere.
      * @param  ?\DateTimeImmutable  $at  When; null for now.
      */
-    private function ask(Person $person, Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessAnswer
+    private function ask(Person $person, Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessResult
     {
         return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $at ?? CarbonImmutable::now()->toDateTimeImmutable(), true, null, AccessCredentialType::Badge, 1, $place, $place === null ? null : $this->chainOf($place)));
     }

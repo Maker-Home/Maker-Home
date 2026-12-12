@@ -8,8 +8,8 @@ use App\Http\Requests\Violations\WithdrawViolationRequest;
 use App\Http\Resources\Violations\Violation;
 use App\Models\Violations\Violation as ViolationRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Violations\ViolationAnswers;
 use App\Services\Violations\ViolationOwnRecord;
+use App\Services\Violations\ViolationResources;
 use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,14 +26,14 @@ final readonly class WithdrawViolation
     /**
      * @param  Violations  $violations  Withdraws it.
      * @param  ActedByCaller  $actors  Who withdraws it.
-     * @param  ViolationAnswers  $answers  The answer.
+     * @param  ViolationResources  $answers  The answer.
      * @param  ViolationOwnRecord  $own  Whether the violation is the caller's own, or a key's maker's.
      */
     public function __construct(
         private ViolationOwnRecord $own,
         private Violations $violations,
         private ActedByCaller $actors,
-        private ViolationAnswers $answers,
+        private ViolationResources $answers,
     ) {}
 
     /**

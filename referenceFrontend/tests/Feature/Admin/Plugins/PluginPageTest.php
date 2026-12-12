@@ -120,7 +120,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('invalidArgument', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
         $page = url(self::PAGE);
         $form = ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => $key], 'drawn' => ['senderAddress' => 'sender@example.org']];

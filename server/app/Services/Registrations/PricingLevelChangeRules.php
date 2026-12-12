@@ -18,13 +18,13 @@ use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Events\EventRuleSet;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineFigures;
@@ -45,7 +45,7 @@ use App\Support\Registrations\PricingLevelChangeRule;
 final readonly class PricingLevelChangeRules
 {
     /**
-     * @param  EventBook  $events  An event's rules and meetings.
+     * @param  EventRepository  $events  An event's rules and meetings.
      * @param  RegistrationReader  $reader  A registration's lines.
      * @param  RegistrationTermsReader  $terms  When an event's first meeting starts.
      * @param  RegistrationChecks  $checks  Whether a person is priced as a member, and what a seat is billed.
@@ -56,7 +56,7 @@ final readonly class PricingLevelChangeRules
      * @param  EventDays  $days  The moment now, and the organization's clock.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private RegistrationReader $reader,
         private RegistrationTermsReader $terms,
         private RegistrationChecks $checks,
@@ -197,11 +197,11 @@ final readonly class PricingLevelChangeRules
      * @param  Registration  $registration  The registration.
      * @param  Event  $event  Its event.
      * @param  EventRuleSet  $rules  Its event's rules.
-     * @param  PricingLevelFacts  $level  The level it changes to.
+     * @param  PricingLevelDetails  $level  The level it changes to.
      * @param  bool  $paid  Whether the difference was paid already, so what costs more is now paid too and only what costs less is asked.
      * @return PricingLevelChangeQuote|Refusal What the price quote refuses.
      */
-    public function quote(Registration $registration, Event $event, EventRuleSet $rules, PricingLevelFacts $level, bool $paid = false): PricingLevelChangeQuote|Refusal
+    public function quote(Registration $registration, Event $event, EventRuleSet $rules, PricingLevelDetails $level, bool $paid = false): PricingLevelChangeQuote|Refusal
     {
         $currency = $registration->price_currency;
         $nothing = new Money(0, $currency);

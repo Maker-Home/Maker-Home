@@ -21,16 +21,16 @@ use App\Services\TeachingOffers\TeacherNeededPlaces;
 use App\Services\TeachingOffers\TeacherNeededValues;
 use App\Services\TeachingOffers\TeacherNeededWarning;
 use App\Services\TeachingOffers\TeacherNeeds;
-use App\Services\TeachingOffers\TeachingOfferAnswers;
 use App\Services\TeachingOffers\TeachingOfferLists;
 use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Services\TeachingOffers\TeachingOfferPathResolver;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOfferReferenceHolder;
+use App\Services\TeachingOffers\TeachingOfferResources;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Services\TeachingOffers\TeachingOffersTaskList;
 use App\Services\TeachingOffers\TeachingOfferTables;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
@@ -73,7 +73,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
         $this->app->singleton(TeacherNeededValues::class);
         $this->app->singleton(TeacherNeededWarning::class);
         $this->app->singleton(TeacherNeeds::class);
-        $this->app->singleton(TeachingOfferAnswers::class);
+        $this->app->singleton(TeachingOfferResources::class);
         $this->app->singleton(TeachingOfferLists::class);
         $this->app->singleton(TeachingOfferPathResolver::class);
         $this->app->singleton(TeachingOfferReader::class);
@@ -88,7 +88,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('teachingOfferId', fn (): PathRecordResolver => $this->app->make(TeachingOfferPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferAnswer => $this->app->make(TeachingOfferAnswers::class)->of([$offer])[0]));
+        $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferAnswer => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TeachingOfferReferenceHolder::class));
         $this->app->make(RecordNames::class)->add('teachingOfferId', fn (string $id): ?string => $this->app->make(TeachingOfferReader::class)->courseNameOf($id));
         $settings = $this->app->make(SettingDeclarations::class);

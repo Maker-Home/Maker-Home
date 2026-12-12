@@ -55,7 +55,7 @@ final readonly class PeopleSearchSource implements SearchSource
 
     /**
      * @param  Authorizer  $permissions  Who may list people and see what of them.
-     * @param  PersonListSight  $sight  Whether a caller searches contact details.
+     * @param  PersonListVisibility  $sight  Whether a caller searches contact details.
      * @param  MembershipStatuses  $standings  Where each person stands now.
      * @param  SuspensionRepository  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
@@ -64,7 +64,7 @@ final readonly class PeopleSearchSource implements SearchSource
      */
     public function __construct(
         private Authorizer $permissions,
-        private PersonListSight $sight,
+        private PersonListVisibility $sight,
         private MembershipStatuses $standings,
         private SuspensionRepository $suspensions,
         private ClockInterface $clock,

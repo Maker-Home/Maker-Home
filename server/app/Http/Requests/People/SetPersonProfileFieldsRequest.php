@@ -16,9 +16,9 @@ use App\Support\People\ProfileFieldValueToSet;
  * stays as it is. The value is held to its field's type where it is set, and an empty string reaches that
  * check as sent.
  */
-#[Describes('The values to set, each field named once. A field named twice, a field not in use, and one whose values the caller does not see of the person are each refused as malformed naming it, and nothing is set.', field: 'values')]
+#[Describes('The values to set, each field named once. A field named twice, a field not in use, and one whose values the caller does not see of the person are each refused as invalidArgument naming it, and nothing is set.', field: 'values')]
 #[Describes('The key of a field in use.', field: 'values.*.fieldKey')]
-#[Describes('The value in its field\'s type\'s form: a string for text (one line, up to 1,000 characters), a number for a number, a string YYYY-MM-DD for a date, true or false for yes or no, the choice\'s text for one choice, and a list of the choices\' texts for several. A choice the person has now is taken though the field no longer offers it. Null clears it. A value that does not fit the field\'s type is refused as malformed naming it, and nothing is set.', field: 'values.*.value')]
+#[Describes('The value in its field\'s type\'s form: a string for text (one line, up to 1,000 characters), a number for a number, a string YYYY-MM-DD for a date, true or false for yes or no, the choice\'s text for one choice, and a list of the choices\' texts for several. A choice the person has now is taken though the field no longer offers it. Null clears it. A value that does not fit the field\'s type is refused as invalidArgument naming it, and nothing is set.', field: 'values.*.value')]
 #[Example(['values' => [['fieldKey' => 'pronouns', 'value' => 'they/them'], ['fieldKey' => 'yearsMaking', 'value' => 7.5], ['fieldKey' => 'wantsToTeach', 'value' => true], ['fieldKey' => 'interests', 'value' => ['Wood shop', 'Electronics']], ['fieldKey' => 'hamCallSign', 'value' => null]]])]
 final class SetPersonProfileFieldsRequest extends ApiRequest
 {

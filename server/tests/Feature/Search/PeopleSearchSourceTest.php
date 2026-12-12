@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\Person;
 use App\Services\People\PeopleSearchSource;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Support\Notifications\PhoneNumbers;
 use App\Support\Notifications\TextSettings;
 use App\Support\People\UpdateDetailsRequest;
@@ -81,7 +81,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         [, $profiles] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
-        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
+        $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
         $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
         $word = $this->word();
         $person = $this->renamed($this->shown($this->people->person(), "Rowan {$word}"), "Rowena {$word}legal");
@@ -100,7 +100,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
-        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
+        $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
         $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
         $person = $this->people->personWithEveryDetail();
         $this->drain();

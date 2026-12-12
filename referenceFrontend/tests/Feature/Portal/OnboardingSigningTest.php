@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Portal\OnboardingSignatureRequests;
 use Carbon\CarbonImmutable;
 use Psr\Log\LoggerInterface;
@@ -76,7 +76,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $key = str_repeat('c', 32);
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('first', 'open', ['secret' => self::SECRET]));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'idempotencyKey' => $key], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $call = $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[0];
         $this->assertSame(['documentId' => 'liabilityxxxxxxxxxxxxx', 'delivery' => 'code'], $call['body']);
@@ -118,7 +118,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $this->assertSame(['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'delivery' => 'code'], $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[1]['body']);
         $this->scriptPage([$this->request('second', 'open'), $this->request('first', 'ended')]);
@@ -134,7 +134,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $calls = count($this->api->calls);
         $this->call('DELETE', self::PAGE.'/signingCode', [], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $this->assertCount($calls, $this->api->calls, 'Close calls nothing.');
         $this->assertNull(session(OnboardingSignatureRequests::SESSION));
@@ -172,7 +172,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org']));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'email' => '', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $this->api->forgetAnswers();
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true]));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'email' => 'other@example.org', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
@@ -191,7 +191,7 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_a_refused_email_stays_in_the_modal_at_its_field_with_what_was_typed(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/signatureRequests/email');

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Http\Resources\MailingLists\MailingListView;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\MailingListAnswers;
+use App\Services\MailingLists\MailingListResources;
 
 /**
  * Read one mailing list (docs/design.md MSG-3, MIG-25): what it is, its size now and who is in charge of it.
@@ -14,9 +14,9 @@ use App\Services\MailingLists\MailingListAnswers;
 final readonly class ReadMailingList
 {
     /**
-     * @param  MailingListAnswers  $answers  The answer.
+     * @param  MailingListResources  $answers  The answer.
      */
-    public function __construct(private MailingListAnswers $answers) {}
+    public function __construct(private MailingListResources $answers) {}
 
     /**
      * Read it.

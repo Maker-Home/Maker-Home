@@ -8,14 +8,14 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\ListFilterType;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -35,7 +35,7 @@ use Illuminate\Http\Response;
  * is a link to the list's address with the field set to their id, at its first page, the open view kept,
  * so with script off it opens the list with the person set, as a view does.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindListPerson
 {
     /** The page's title. */
@@ -110,6 +110,6 @@ final readonly class FindListPerson
             'found' => $found instanceof Refusal ? null : $found,
             'links' => $links,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

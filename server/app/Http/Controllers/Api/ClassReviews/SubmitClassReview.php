@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassReviews;
 use App\Http\Requests\ClassReviews\SubmitClassReviewRequest;
 use App\Http\Resources\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReview as ClassReviewRecord;
-use App\Services\ClassReviews\ClassReviewAnswers;
+use App\Services\ClassReviews\ClassReviewResources;
 use App\Services\ClassReviews\ClassReviews;
 use App\Support\Refusal;
 
@@ -21,11 +21,11 @@ final readonly class SubmitClassReview
 {
     /**
      * @param  ClassReviews  $reviews  Answers it.
-     * @param  ClassReviewAnswers  $answers  The answer.
+     * @param  ClassReviewResources  $answers  The answer.
      */
     public function __construct(
         private ClassReviews $reviews,
-        private ClassReviewAnswers $answers,
+        private ClassReviewResources $answers,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class SubmitClassReview
      * @param  SubmitClassReviewRequest  $request  The answers, and whether the words may be quoted.
      * @param  ClassReviewRecord  $classReviewId  The review the path names.
      * @return ClassReview|Refusal A refusal: `alreadyAnswered` for a review answered already; `reviewClosed`
-     *                             for one that closed unanswered; `malformed` for an answer that names no
+     *                             for one that closed unanswered; `invalidArgument` for an answer that names no
      *                             question of the review or does not fit its question.
      */
     public function __invoke(SubmitClassReviewRequest $request, ClassReviewRecord $classReviewId): ClassReview|Refusal

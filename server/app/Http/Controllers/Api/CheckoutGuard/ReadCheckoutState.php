@@ -8,7 +8,7 @@ use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Http\Resources\CheckoutGuard\CheckoutState;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -46,10 +46,10 @@ final readonly class ReadCheckoutState
     {
         $condition = $this->conditions->now();
         if ($condition->state === CheckoutGuardState::Challenged) {
-            if (Caller::of($request)->isSomebody(AddressFacts::of($request))) {
+            if (Caller::of($request)->isSomebody(AddressDetails::of($request))) {
                 return CheckoutState::asSomebodyReads($condition);
             }
-            $challenge = $this->challenges->issue(AddressFacts::of($request)->callerAddress());
+            $challenge = $this->challenges->issue(AddressDetails::of($request)->callerAddress());
 
             return $challenge instanceof Refusal
                 ? new CheckoutState(CheckoutGuardState::Paused, null, null, null)

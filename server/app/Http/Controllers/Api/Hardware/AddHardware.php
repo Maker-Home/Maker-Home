@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Hardware;
 
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Resources\Hardware\Hardware;
-use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePlaces;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -34,14 +34,14 @@ final readonly class AddHardware
     /**
      * @param  HardwareService  $hardware  Adds the piece.
      * @param  HardwarePlaces  $places  Where it is located, and whether the caller may leave it nowhere.
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      * @param  ActedByCaller  $actors  Who adds it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a piece keeps the key yet.
      */
     public function __construct(
         private HardwareService $hardware,
         private HardwarePlaces $places,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -50,7 +50,7 @@ final readonly class AddHardware
      * Add it.
      *
      * @param  AddHardwareRequest  $request  Its name, its type and its location.
-     * @return Hardware|Refusal A refusal with code `malformed` for a type of place its type does not
+     * @return Hardware|Refusal A refusal with code `invalidArgument` for a type of place its type does not
      *                          allow, `unknownReference` for a place not found, `permissionMissing` for
      *                          none, from a caller who may add hardware only in some areas, or
      *                          `locationFull` for a place with eight pieces, or `unavailable` for a key,

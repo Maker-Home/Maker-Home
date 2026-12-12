@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Store\ShowStore;
 use App\Http\Controllers\Portal\Store\ShowStoreItem;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -201,7 +201,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/itemWaitlistEntries', 201, $this->entry('wait', 'waiting'));
 
         $this->call('POST', self::palletPage().'/waitlistEntries', ['idempotencyKey' => $key], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::palletPage());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::palletPage());
         $sent = $this->api->callsTo('POST', $this->person().'/itemWaitlistEntries')[0];
         $this->assertSame(['itemId' => A::id('pallet')], $sent['body']);
         $this->assertSame($key, $sent['headers']['Idempotency-Key']);
@@ -231,7 +231,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $form = ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
         $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::palletPage());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::palletPage());
         $this->scriptPallet([$this->entry('wait', 'left')]);
         $html = (string) $this->get(self::palletPage(), InPlace::read(ShowStoreItem::WAITLIST))->assertOk()->getContent();
         self::assertSaysNoNeverShownWord($html);
@@ -251,7 +251,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $form = ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
         $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store');
         $this->scriptStore([$this->entry('offer', 'left')]);
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::OFFERS))->assertOk()->getContent();
         self::assertSaysNoNeverShownWord($html);

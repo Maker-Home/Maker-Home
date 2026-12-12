@@ -56,7 +56,7 @@ final readonly class GiveFreeMonths
         }
         $months = FormInput::wholeNumberOf(FormInput::text($request, 'months'));
         if ($months === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['months' => 'Give a whole number of months, from 1 to 12.']), self::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', ['months' => 'Give a whole number of months, from 1 to 12.']), self::FORM, $backTo);
         }
         $given = $this->api->giveFreeMonths($membershipId, new GiveFreeMonthsRequest($months, FormInput::text($request, 'reason')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($given instanceof Refusal) {

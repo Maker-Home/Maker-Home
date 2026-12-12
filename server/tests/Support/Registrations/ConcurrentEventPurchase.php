@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\Registrations\EventWalkInCode;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\EventPurchases;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
@@ -71,7 +71,7 @@ final class ConcurrentEventPurchase
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
+        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
         $code = $walkInCodeId === null ? null : ((new EventWalkInCode)->newQuery()->where('public_id', $walkInCodeId)->first() ?? throw new \RuntimeException('No such code.'));
         $purchases = $app->make(EventPurchases::class);
         $locks = $app->make(NamedLock::class);

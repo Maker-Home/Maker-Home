@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Plugins;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Plugins\Plugin;
-use App\Http\Resources\Plugins\PluginAnswers;
+use App\Http\Resources\Plugins\PluginResources;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Integrations\InstalledPlugin;
@@ -25,9 +25,9 @@ use Illuminate\Http\Request;
 final readonly class ReadPlugin
 {
     /**
-     * @param  PluginAnswers  $answers  Makes the answer.
+     * @param  PluginResources  $answers  Makes the answer.
      */
-    public function __construct(private PluginAnswers $answers) {}
+    public function __construct(private PluginResources $answers) {}
 
     /**
      * Read it.

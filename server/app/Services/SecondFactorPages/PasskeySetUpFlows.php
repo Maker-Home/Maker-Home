@@ -118,7 +118,7 @@ final readonly class PasskeySetUpFlows
      * @param  string  $name  What the person calls it.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return FactorSetUp|Refusal A refusal with code `notFound` where no set-up waits for it (the set-up
-     *                             is begun again), or `malformed` naming `name` for an empty or too long
+     *                             is begun again), or `invalidArgument` naming `name` for an empty or too long
      *                             name, or `passkey` for an answer that does not verify against the options.
      *
      * @throws \LogicException When a transaction is open, since the options' use is claimed before it.
@@ -139,7 +139,7 @@ final readonly class PasskeySetUpFlows
      *                            and the one that waits is meant.
      * @return PasskeySetUpOutcome Registered; not waiting, the set-up named replaced by a newer one or none
      *                             waiting; the factor to be given first, for a set-up begun on the password
-     *                             alone by a person who has one now; or the answer refused, `malformed`
+     *                             alone by a person who has one now; or the answer refused, `invalidArgument`
      *                             naming `name` or `passkey`.
      *
      * @throws \LogicException When a transaction is open, since the options' use is claimed before it.

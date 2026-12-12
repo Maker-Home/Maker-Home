@@ -14,7 +14,7 @@ final readonly class SetEventTaxClassRequest
      *
      * @param  string|null  $taxClassKey  The key of the tax class to set the event's line apart in; null puts it back in the class of its type, classSeat or materialsFee. Nothing follows the last letter or digit, not even a line feed.
      * @param  string|Omitted  $advisedBy  On whose advice the event's line is set apart in the class, such as the accountant who confirmed it. Required where the class is taxed; left out, no advice is recorded.
-     * @param  string|Omitted  $pricingLevelId  The pricing level whose line is set apart, by its id. Left out where the event offers one level, which is then the one; required where it offers several, or the call is refused with malformed.
+     * @param  string|Omitted  $pricingLevelId  The pricing level whose line is set apart, by its id. Left out where the event offers one level, which is then the one; required where it offers several, or the call is refused with invalidArgument.
      */
     public function __construct(
         public ?string $taxClassKey,

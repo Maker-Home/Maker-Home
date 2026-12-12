@@ -11,7 +11,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
@@ -37,12 +37,12 @@ final readonly class SetEventInstructors
     /**
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRanges  $ranges  The event, or the range of its run, set.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see each person named.
      */
     public function __construct(
         private EventInstructors $instructors,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
         private PersonViews $views,
         private EventRanges $ranges,
     ) {}
@@ -56,7 +56,7 @@ final readonly class SetEventInstructors
      *                               record, or one the caller may not see who does not teach it already;
      *                               `notCourseInstructor` naming the field of each person named newly
      *                               on a class who is not on any of the events' courses' lists;
-     *                               `eventCanceled`; `malformed` naming `range` for an event of no run, or a
+     *                               `eventCanceled`; `invalidArgument` naming `range` for an event of no run, or a
      *                               range of more than 400 events.
      */
     public function __invoke(SetEventInstructorsRequest $request, Event $eventId): CalendarEvent|Refusal

@@ -13,7 +13,7 @@ final readonly class IssueSignInCodeRequest
      * The fields, as the contract names them.
      *
      * @param  string  $redirectUri  One of the return addresses the key's client registered, exactly as registered. The exchange at the token address names it again.
-     * @param  string  $codeChallenge  The PKCE challenge: the SHA-256 digest of the verifier the exchange will send, base64url-encoded with no padding. A value that is not such a digest is refused as malformed, naming this field.
+     * @param  string  $codeChallenge  The PKCE challenge: the SHA-256 digest of the verifier the exchange will send, base64url-encoded with no padding. A value that is not such a digest is refused as invalidArgument, naming this field.
      */
     public function __construct(
         public string $redirectUri,

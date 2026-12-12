@@ -301,13 +301,13 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentInUse', "You can't turn off signing while Woodshop requires it. Take it off that area's requirements first."));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('malformed', 'Give the document a title.', ['title' => 'Give it a title.']));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'Give the document a title.', ['title' => 'Give it a title.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 400, A::refusal('malformed', 'A signature counts for a year at most.', ['signatureLifetimeDays' => 'Give 366 days or fewer.']));
+        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 400, A::refusal('invalidArgument', 'A signature counts for a year at most.', ['signatureLifetimeDays' => 'Give 366 days or fewer.']));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
 
         $this->patch(self::page(), self::sentAgreement(['signing' => '0']))->assertRedirect(self::page());

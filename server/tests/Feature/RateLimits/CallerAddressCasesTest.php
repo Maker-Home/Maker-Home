@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Services\RateLimits\TrustedCallerAddress;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\PublicIdGenerator;
 use App\Support\RateLimits\RateLimitSettings;
@@ -67,7 +67,7 @@ final class CallerAddressCasesTest extends TestCase
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], $server);
 
         $facts = $addresses->getConnectionAddress($request);
-        if ($facts instanceof AddressFacts) {
+        if ($facts instanceof AddressDetails) {
             $facts = $addresses->getCallerAddress($request, $facts, $this->caller((string) $case['caller'], $permissions));
         }
 
@@ -79,7 +79,7 @@ final class CallerAddressCasesTest extends TestCase
 
             return;
         }
-        $this->assertInstanceOf(AddressFacts::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $facts);
         $this->assertSame([
             'connectionAddress' => $expect['connectionAddress'],
             'statedAddress' => $expect['statedAddress'],
@@ -104,7 +104,7 @@ final class CallerAddressCasesTest extends TestCase
 
         $facts = $this->app->make(CallerAddress::class)->getConnectionAddress($request);
 
-        $this->assertInstanceOf(AddressFacts::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $facts);
         $this->assertNull($facts->statedAddress);
         $this->assertSame('198.51.100.7', $facts->callerAddress());
     }

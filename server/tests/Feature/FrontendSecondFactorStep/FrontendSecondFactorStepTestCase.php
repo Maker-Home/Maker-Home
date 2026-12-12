@@ -24,7 +24,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignIn\FrontendCodes;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\Refusal;
@@ -278,7 +278,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
             $request->headers->set(FirstPartyCall::HANDLE_HEADER, $handle);
         }
         $request->attributes->set(FirstPartyCall::ORIGIN_ATTRIBUTE, $this->frontend->origin);
-        (new AddressFacts(self::FRONTEND_CONNECTION, '203.0.113.40', AddressVoucher::FrontendKey, $this->frontend->key->publicId()))->keepOn($request);
+        (new AddressDetails(self::FRONTEND_CONNECTION, '203.0.113.40', AddressVoucher::FrontendKey, $this->frontend->key->publicId()))->keepOn($request);
         (new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->frontend->key->publicId()))->keepOn($request);
         $this->swap('request', $request);
         $done = null;

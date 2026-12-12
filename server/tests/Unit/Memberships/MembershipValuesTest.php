@@ -9,7 +9,7 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Services\Memberships\MembershipAnnouncements;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PaidSpan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -68,7 +68,7 @@ final class MembershipValuesTest extends TestCase
     public function test_a_span_covers_its_first_and_last_day_and_no_other(): void
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d');
-        $day = static fn (int $offset): string => MembershipFacts::addDays($today, $offset);
+        $day = static fn (int $offset): string => MembershipDetails::addDays($today, $offset);
         $span = new PaidSpan($day(0), $day(30));
 
         $this->assertTrue($span->covers($day(0)));

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\MailingLists;
 use App\Http\Requests\MailingLists\ChangeMailingListRequest;
 use App\Http\Resources\MailingLists\MailingListView;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\MailingListAnswers;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\MailingLists\MailingListResources;
 use App\Support\Refusal;
 
 /**
@@ -20,12 +20,12 @@ use App\Support\Refusal;
 final readonly class ChangeMailingList
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
-     * @param  MailingListAnswers  $answers  The answer.
+     * @param  MailingListRepository  $lists  The lists.
+     * @param  MailingListResources  $answers  The answer.
      */
     public function __construct(
-        private MailingListBook $lists,
-        private MailingListAnswers $answers,
+        private MailingListRepository $lists,
+        private MailingListResources $answers,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class ChangeMailingList
      * @param  ChangeMailingListRequest  $request  The change.
      * @param  MailingList  $mailingListId  The list the path names.
      * @return MailingListView|Refusal A refusal with code `inChargeElsewhere` for a change of a list the
-     *                                 import source is in charge of, and `malformed` for opening a computed
+     *                                 import source is in charge of, and `invalidArgument` for opening a computed
      *                                 list to the public or changing a retired list.
      */
     public function __invoke(ChangeMailingListRequest $request, MailingList $mailingListId): MailingListView|Refusal

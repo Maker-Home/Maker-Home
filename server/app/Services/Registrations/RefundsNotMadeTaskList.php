@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\RefundNotMadeFacts;
+use App\Support\Tasks\RefundNotMadeDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
@@ -33,7 +33,7 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf($this->refunds->payments());
+        return $this->getDetails($this->refunds->payments());
     }
 
     /**
@@ -53,16 +53,16 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf($this->refunds->payments($recordId))[0] ?? null;
+        return $this->getDetails($this->refunds->payments($recordId))[0] ?? null;
     }
 
     /**
      * The items of some payments.
      *
-     * @param  list<array{payment: Payment, facts: RefundNotMadeFacts, since: \DateTimeImmutable}>  $owed  The payments, with what is owed back of each.
+     * @param  list<array{payment: Payment, facts: RefundNotMadeDetails, since: \DateTimeImmutable}>  $owed  The payments, with what is owed back of each.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $owed): array
+    private function getDetails(array $owed): array
     {
         $payers = Person::query()->whereIn('id', array_map(static fn (array $each): int => $each['payment']->payer_person_id, $owed))->get()->keyBy('id');
         $items = [];

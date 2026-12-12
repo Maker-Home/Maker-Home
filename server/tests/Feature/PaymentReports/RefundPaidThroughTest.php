@@ -108,7 +108,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         $this->callOperationFromRead('POST', $this->orderPath($fee['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Not dues.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'paidThroughStays');
         $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Odd.', 'movesPaidThroughBack' => 'yes'], [...$as, ...$this->key()])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$term['payment']->id, $fee['payment']->id])->count());
         $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2499, 'currency' => self::CURRENCY], 'reason' => 'Part.'], [...$as, ...$this->key()])->assertStatus(201);

@@ -120,7 +120,7 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
         $this->donate($id, $secret, $this->oncePrice($fixed), null)->assertStatus(200)->assertJsonPath('price.total.amount', 4500);
 
         $given = $this->callOperationFromRead('POST', '/api/v1/items/'.$chosen->public_id.'/purchases', ['itemPriceId' => $this->oncePrice($chosen), 'amount' => 800, 'name' => 'Sample Giver', 'email' => 'giver-'.bin2hex(random_bytes(4)).'@example.org'])->assertStatus(201);
-        $this->donate((string) $given->json('purchase.id'), (string) $given->json('secret'), $this->oncePrice($fixed), null)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->donate((string) $given->json('purchase.id'), (string) $given->json('secret'), $this->oncePrice($fixed), null)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_donation_item_s_price_is_asked_of_the_price_quote_by_its_id(): void

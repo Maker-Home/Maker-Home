@@ -38,7 +38,7 @@ final readonly class SignPurchaseAgreement
      * @param  Purchase  $purchaseId  The purchase the path named.
      * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
      *                                a purchase no longer open; `versionNotCurrent` for a version that is
-     *                                not the current one; `malformed` for an agreement the purchase does not
+     *                                not the current one; `invalidArgument` for an agreement the purchase does not
      *                                ask for that person, or one a buyer on record signs on their own record.
      */
     public function __invoke(SignPurchaseAgreementRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal

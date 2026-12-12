@@ -84,7 +84,7 @@ final readonly class CertificationPermissionsForm
     {
         $within = GivenWithin::tryFrom(FormInput::text($request, self::WITHIN));
         if ($within === null) {
-            return new ShownRefusal('malformed', 'Choose where the permissions reach.', [self::WITHIN => 'Choose one.']);
+            return new ShownRefusal('invalidArgument', 'Choose where the permissions reach.', [self::WITHIN => 'Choose one.']);
         }
 
         return new self(RoleForm::permissions($request), $within);

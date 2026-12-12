@@ -61,8 +61,8 @@ final class DidNotCompleteTest extends AttendanceTestCase
     {
         [, , $registration, , $as] = $this->checkedInClass();
 
-        $this->mark($registration, ['status' => 'incomplete'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE, 'certificationIds' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->mark($registration, ['status' => 'incomplete'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->mark($registration, ['status' => 'incomplete', 'note' => self::NOTE, 'certificationIds' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('not_completed_at'), 'Nothing is marked.');
     }
 

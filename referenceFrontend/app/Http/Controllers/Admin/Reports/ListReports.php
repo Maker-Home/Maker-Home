@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Area;
 use App\ApiClient\Refusal;
 use App\ApiClient\Report;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,13 +27,13 @@ final readonly class ListReports
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $pages,
     ) {}
 

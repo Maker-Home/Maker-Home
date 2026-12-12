@@ -13,7 +13,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -125,7 +125,7 @@ final readonly class SignAgainMoments
      */
     public static function momentOn(string $signAgainBy, string $today): string
     {
-        return $today >= MembershipFacts::addDays($signAgainBy, -self::DUE_SOON_DAYS) ? self::DUE_SOON : self::ASKED;
+        return $today >= MembershipDetails::addDays($signAgainBy, -self::DUE_SOON_DAYS) ? self::DUE_SOON : self::ASKED;
     }
 
     /**

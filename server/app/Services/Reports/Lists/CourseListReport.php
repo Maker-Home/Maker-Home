@@ -20,10 +20,10 @@ use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
-use App\Services\Courses\CourseAnswers;
+use App\Services\Courses\CourseResources;
 use App\Services\Courses\Courses;
 use App\Services\Events\PricingLevels;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -37,7 +37,7 @@ use App\Support\Reports\ReportSort;
  * a view, exported and sent on a schedule: every course that is on file by the end of a day, those not retired or the retired ones alone,
  * by name, or in another of the list's orders, under the filters of the list `listCourses` by the same names. It reads its rows through the
  * list's own query ({@see Courses::listQuery()}), each value checked by the list's own rules, and each
- * value from what the list's answer reads it from ({@see CourseAnswers::courses()}): the prices, the
+ * value from what the list's answer reads it from ({@see CourseResources::courses()}): the prices, the
  * length and the seats from the course, its last class and its next class as the list works them out, and its demand by the
  * same rule the list's filters keep to, so whether it needs a teacher is as the list says now. It needs
  * the permission that views courses, and holds no personal data: a row is about a course and names nobody.
@@ -311,7 +311,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             $levels = $this->levels->ofCourses(array_map(static fn (Course $course): int => $course->id, $batch));
             foreach ($batch as $course) {
                 // The prices are its first level's, which is its only one where it offers one (EVT-43).
-                $offered = array_values(array_filter($levels[$course->id], static fn (PricingLevelFacts $level): bool => ! $level->retired));
+                $offered = array_values(array_filter($levels[$course->id], static fn (PricingLevelDetails $level): bool => ! $level->retired));
                 $rows[] = new ReportRowValues(null, [
                     'name' => $course->name,
                     'pricingLevels' => count($offered),

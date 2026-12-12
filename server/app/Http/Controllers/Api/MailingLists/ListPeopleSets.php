@@ -34,7 +34,7 @@ final readonly class ListPeopleSets
      * One page of them.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<MailingListPeopleSet>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MailingListPeopleSet>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

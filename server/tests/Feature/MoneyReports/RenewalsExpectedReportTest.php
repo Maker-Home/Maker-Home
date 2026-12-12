@@ -145,9 +145,9 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $this->assertSame(array_map($this->publicIdOf(...), [$soon->payer_person_id, $fourth->payer_person_id]), $found([]), 'Four weeks end on the 27th day after today.');
         $this->assertSame(array_map($this->publicIdOf(...), $ours), $found(['parameters' => ['weeks' => '13']]));
         foreach (['0', '14', 'four'] as $weeks) {
-            $this->runReport(['parameters' => ['weeks' => $weeks]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->runReport(['parameters' => ['weeks' => $weeks]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
-        $this->runReport(['on' => $today], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->runReport(['on' => $today], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     #[Group('slow')]

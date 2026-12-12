@@ -8,7 +8,7 @@ use App\Contracts\Hooks\HookListener;
 use App\Enums\Catalogue\HookName;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
 use App\Support\Hooks\HookAnnouncement;
@@ -35,12 +35,12 @@ final readonly class TellRegistrationsOfMovedEvent implements HookListener
     private const array MOVES = ['meetings', 'place'];
 
     /**
-     * @param  EventBook  $events  Finds the event.
+     * @param  EventRepository  $events  Finds the event.
      * @param  Registrations  $registrations  Its registrations.
      * @param  Dispatcher  $jobs  Pushes each notice.
      */
     public function __construct(
-        private EventBook $events,
+        private EventRepository $events,
         private Registrations $registrations,
         private Dispatcher $jobs,
     ) {}

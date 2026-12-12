@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Violations;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Violations\ListViolationsRequest;
 use App\Http\Resources\Violations\Violation;
-use App\Services\Violations\ViolationAnswers;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationAuthorization;
+use App\Services\Violations\ViolationResources;
 use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -25,20 +25,20 @@ final readonly class ListViolations
 {
     /**
      * @param  Violations  $violations  The violations.
-     * @param  ViolationReach  $reach  What a limited caller reaches.
-     * @param  ViolationAnswers  $answers  Each row.
+     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
+     * @param  ViolationResources  $answers  Each row.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationReach $reach,
-        private ViolationAnswers $answers,
+        private ViolationAuthorization $reach,
+        private ViolationResources $answers,
     ) {}
 
     /**
      * One page of the violations.
      *
      * @param  ListViolationsRequest  $request  The filters and the page.
-     * @return Page<Violation>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Violation>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListViolationsRequest $request): Page|Refusal
     {

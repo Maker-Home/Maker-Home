@@ -11,8 +11,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -51,7 +51,7 @@ final readonly class ShowAskToMove
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and whether they may schedule a class.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -62,7 +62,7 @@ final readonly class ShowAskToMove
         private CurrentPerson $access,
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,

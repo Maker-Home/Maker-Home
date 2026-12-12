@@ -46,7 +46,7 @@ final readonly class PreviewMembershipPlanChange
      * @return MembershipPlanChangePreview|Refusal A refusal: `inChargeElsewhere` for a membership the import
      *                                             source bills; `membershipEnded`; `notRenewing` for one
      *                                             canceled or assigned; `notInGoodStanding`;
-     *                                             `planChangeWaiting`; `malformed` naming `planId` for the plan
+     *                                             `planChangeWaiting`; `invalidArgument` naming `planId` for the plan
      *                                             it is on; `unknownReference` naming `planId` for a plan the
      *                                             caller may not choose; `stillDependedOn` for a plan too small
      *                                             for the household; `permissionMissing` for a move down

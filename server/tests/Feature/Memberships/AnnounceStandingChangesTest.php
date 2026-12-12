@@ -19,7 +19,7 @@ use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\PlanService;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\ActedBy;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\PlanChange;
 use App\Support\Scheduling\JobArguments;
@@ -279,7 +279,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
 
         $this->travelTo(CarbonImmutable::parse($today.' 00:00:30', self::BEHIND_UTC)->addDay());
         $this->runTheJob();
-        $this->assertSame([MembershipFacts::addDays($today, 1)], array_column($this->announced(HookName::MembershipLapsed, $membership->public_id), 'onDay'));
+        $this->assertSame([MembershipDetails::addDays($today, 1)], array_column($this->announced(HookName::MembershipLapsed, $membership->public_id), 'onDay'));
     }
 
     /**

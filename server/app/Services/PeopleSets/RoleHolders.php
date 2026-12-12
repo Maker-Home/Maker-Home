@@ -10,7 +10,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -23,11 +23,11 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class RoleHolders implements PeopleSetOfRecords
 {
     /**
-     * @param  RoleHoldings  $holdings  The holdings that count now, and the condition of a role's needed certifications.
+     * @param  RoleGrantReader  $holdings  The holdings that count now, and the condition of a role's needed certifications.
      * @param  MembershipDays  $days  The organization's day of the moment asked about.
      */
     public function __construct(
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private MembershipDays $days,
     ) {}
 

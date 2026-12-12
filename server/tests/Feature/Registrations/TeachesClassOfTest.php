@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use Database\Fixtures\CallerFixture;
@@ -26,7 +26,7 @@ final class TeachesClassOfTest extends AttendanceTestCase
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
         $elsewhere = $this->registered($other);
-        $persons = $this->app->make(PathPersons::class);
+        $persons = $this->app->make(PathPersonIds::class);
         $callers = $this->app->make(CallerFixture::class);
         $caller = $callers->caller($teacher);
 

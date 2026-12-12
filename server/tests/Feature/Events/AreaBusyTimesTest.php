@@ -10,8 +10,8 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Membership;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingAreaInput;
@@ -82,7 +82,7 @@ final class AreaBusyTimesTest extends EventsTestCase
         $classroom = $this->ground->area('Classroom');
         $shop = $this->ground->area('Wood shop');
         $start = $this->at(3);
-        $made = $this->app->make(EventBook::class)->create(new EventInput(['title', 'categoryIds', 'private', 'registration'], title: 'Private use', categoryIds: [$this->ground->category()->id], private: true, registration: EventRegistration::None), null, new EventPlaceInput(EventPlaceType::Area), [
+        $made = $this->app->make(EventRepository::class)->create(new EventInput(['title', 'categoryIds', 'private', 'registration'], title: 'Private use', categoryIds: [$this->ground->category()->id], private: true, registration: EventRegistration::None), null, new EventPlaceInput(EventPlaceType::Area), [
             new MeetingInput(null, $start, $start->modify('+3 hours'), [new MeetingAreaInput($classroom->id, $start, $start->modify('+1 hour')), new MeetingAreaInput($shop->id)]),
         ]);
         $this->assertInstanceOf(Event::class, $made);

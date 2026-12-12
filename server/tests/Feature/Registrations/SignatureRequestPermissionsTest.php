@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Events\Event;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -91,8 +91,8 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_a_person_checked_in_a_class_canceled_or_submitted_and_another_way_are_refused(): void
     {
         $at = $this->arrivedWaiting();
-        $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'text']), 400, 'a way not offered')->assertJsonPath('error.code', 'malformed');
-        $this->answered($this->press($at['checkInId'], $at['as'], body: []), 400, 'no way')->assertJsonPath('error.code', 'malformed');
+        $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'text']), 400, 'a way not offered')->assertJsonPath('error.code', 'invalidArgument');
+        $this->answered($this->press($at['checkInId'], $at['as'], body: []), 400, 'no way')->assertJsonPath('error.code', 'invalidArgument');
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
 
         $this->signAgreement($at['person']);
@@ -103,7 +103,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         );
 
         $canceled = $this->arrivedWaiting();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
         $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();

@@ -17,12 +17,12 @@ use App\Support\Refusal;
 final readonly class NotificationChoicesReferenceHolder implements PersonReferenceHolder
 {
     /**
-     * @param  NotificationPreferenceBook  $preferences  The choices.
-     * @param  TextConsentBook  $consents  The consents to texts.
+     * @param  NotificationPreferenceRepository  $preferences  The choices.
+     * @param  TextConsentRepository  $consents  The consents to texts.
      */
     public function __construct(
-        private NotificationPreferenceBook $preferences,
-        private TextConsentBook $consents,
+        private NotificationPreferenceRepository $preferences,
+        private TextConsentRepository $consents,
     ) {}
 
     /**

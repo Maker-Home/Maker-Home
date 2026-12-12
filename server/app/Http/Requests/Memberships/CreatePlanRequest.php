@@ -65,7 +65,7 @@ final class CreatePlanRequest extends ApiRequest
     /**
      * The plan to make.
      *
-     * @return NewPlan|Refusal The plan, or a refusal with code `malformed` from {@see HoursFields::hours()}.
+     * @return NewPlan|Refusal The plan, or a refusal with code `invalidArgument` from {@see HoursFields::hours()}.
      */
     public function plan(): NewPlan|Refusal
     {

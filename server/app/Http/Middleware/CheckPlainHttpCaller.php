@@ -9,7 +9,7 @@ use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Services\Hardware\LegacyHardware;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\PlainHttp;
 use App\Support\Api\RefusalResponse;
@@ -66,7 +66,7 @@ final readonly class CheckPlainHttpCaller
         }
         $caller = Caller::of($request);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request);
-        $connection = AddressFacts::of($request)->connectionAddress;
+        $connection = AddressDetails::of($request)->connectionAddress;
         $keyId = $caller->integrationKeyId;
         if ($keyId !== null && $this->takes($caller->credential, $keyId, $vouching, $connection)) {
             return $next($request);

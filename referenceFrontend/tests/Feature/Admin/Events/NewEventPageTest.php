@@ -115,7 +115,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->holding(...self::MAKER);
         $this->scriptChoices();
         $words = 'Give it a note of 2000 characters at most.';
-        $this->api->answer('POST', '/api/v1/events', 400, self::refused('malformed', $words, ['note' => $words]));
+        $this->api->answer('POST', '/api/v1/events', 400, self::refused('invalidArgument', $words, ['note' => $words]));
 
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'course' => self::COURSE, 'note' => 'Bring gloves.'])
             ->assertRedirect('http://localhost/admin/events/new?course='.self::COURSE);

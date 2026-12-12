@@ -136,7 +136,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         $tied = array_values(array_filter($subjects, static fn (Person $subject): bool => in_array($subject->id, $guardianOf, true)));
         $ages = $this->minors->getAgesOnRecordByPerson([$caller, ...$tied]);
         $now = $this->clock->now();
-        $callerUnder18 = $this->minors->isUnder18On($ages[$caller->id], $now);
+        $callerUnder18 = $this->minors->isUnder18OnDate($ages[$caller->id], $now);
         foreach ($subjects as $subject) {
             if ($subject->isMerged()) {
                 continue;
@@ -150,7 +150,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
             if ($household !== null && ($places[$subject->id] ?? null) === $household->id) {
                 $relationships[] = $household->payer_person_id === $caller->id ? Relationship::Payer : ($callerUnder18 ? Relationship::HouseholdUnder18 : Relationship::HouseholdAdult);
             }
-            if (in_array($subject->id, $guardianOf, true) && $this->minors->isUnder18On($ages[$subject->id], $now)) {
+            if (in_array($subject->id, $guardianOf, true) && $this->minors->isUnder18OnDate($ages[$subject->id], $now)) {
                 $relationships[] = Relationship::Guardian;
             }
             if ($callerUnder18 && in_array($subject->id, $childOf, true)) {

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
@@ -502,7 +502,7 @@ final class PersonAgreementsTest extends AdminTestCase
             ->assertRedirect('http://localhost'.self::PAGE);
         $recorded = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->call('PUT', self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan', ['etag' => self::SIGNATURE_TAG], [], ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $attached = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('/paperSignatures/new" data-testid="recordPaper"', $card, 'A plain link: the form is a page of its own.');

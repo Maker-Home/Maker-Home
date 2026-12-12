@@ -98,7 +98,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $this->callOperationFromRead('DELETE', "/api/v1/purchases/{$id}/discountCode?secret={$wrong}")->assertStatus(404);
         $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $wrong, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 500, 'currency' => self::CURRENCY]])->assertStatus(404);
         $this->callOperationFromRead('DELETE', "/api/v1/purchases/{$id}/donation?secret={$wrong}")->assertStatus(404);
-        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => $code->code, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/discountCode", ['secret' => $started->secret, 'code' => ''])->assertStatus(400);
         $this->callOperationFromRead('PUT', "/api/v1/purchases/{$id}/donation", ['secret' => $started->secret, 'itemPriceId' => FakeDonationOffers::PRICE_ID, 'amount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400);
 

@@ -17,9 +17,9 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +34,7 @@ use Illuminate\Http\Request;
  * back to the page the card Recurring was drawn on ({@see RecurringPage}), where Keep it is pressed again.
  * A refusal goes back to the modal, in the API's words.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class SaveCardToKeep
 {
     /**

@@ -34,13 +34,13 @@ final class SentTogetherTest extends SecondFactorPagesTestCase
         $this->useDatabaseCache();
         $free = $this->settings->integer(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING);
         for ($answer = 0; $answer < $free; $answer++) {
-            $this->assertSame('malformed', $this->runTogether([['code', ['sessionId' => $session->public_id, 'code' => $this->wrongCode($made['secret'])]]])[0]);
+            $this->assertSame('invalidArgument', $this->runTogether([['code', ['sessionId' => $session->public_id, 'code' => $this->wrongCode($made['secret'])]]])[0]);
         }
         $countKey = 'secondFactor.answers.'.hash('sha256', 'secondFactor:session:'.$session->public_id);
 
         $outcomes = $this->runTogether(array_fill(0, 4, ['code', ['sessionId' => $session->public_id, 'code' => $this->wrongCode($made['secret'])]]));
 
-        $this->assertSame(['malformed', 'overLimit', 'overLimit', 'overLimit'], $outcomes, 'One answer past the free ones is checked, and the rest wait.');
+        $this->assertSame(['invalidArgument', 'overLimit', 'overLimit', 'overLimit'], $outcomes, 'One answer past the free ones is checked, and the rest wait.');
         $this->assertSame($free + 1, (int) $this->app->make(RateLimiter::class)->attempts($countKey), 'Each refused answer gave its place back.');
         $this->assertSame(1, DB::table('cache')->where('key', 'like', '%secondFactor.wait.%')->count(), 'One wait.');
     }
@@ -53,7 +53,7 @@ final class SentTogetherTest extends SecondFactorPagesTestCase
 
         $outcomes = $this->runTogether(array_fill(0, 2, ['code', ['sessionId' => $session->public_id, 'code' => $code]]));
 
-        $this->assertSame(['malformed', 'proven'], $outcomes);
+        $this->assertSame(['invalidArgument', 'proven'], $outcomes);
     }
 
     public function test_two_removals_of_a_persons_last_two_factors_together_leave_no_recovery_code(): void

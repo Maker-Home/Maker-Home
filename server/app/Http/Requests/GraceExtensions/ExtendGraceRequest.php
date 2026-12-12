@@ -11,7 +11,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Memberships\GraceExtensionSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Illuminate\Validation\Validator;
 
 /**
@@ -55,7 +55,7 @@ final class ExtendGraceRequest extends ApiRequest
                 }
                 $today = $days->today();
                 $most = $settings->integer(GraceExtensionSettings::MOST_DAYS);
-                $latest = MembershipFacts::addDays($today, $most);
+                $latest = MembershipDetails::addDays($today, $most);
                 if ($day < $today) {
                     $validator->errors()->add('until', 'Choose a day from today on.');
                 } elseif ($day > $latest) {

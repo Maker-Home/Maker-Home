@@ -51,7 +51,7 @@ final class EventAccessFields
     public const string OUTSIDE_DOORS_WORDS = 'Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.';
 
     /** What the doors kept unlocked are. */
-    public const string UNLOCK_AREAS_WORDS = 'The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with malformed.';
+    public const string UNLOCK_AREAS_WORDS = 'The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with invalidArgument.';
 
     /** What a door kept unlocked's area id is. */
     public const string UNLOCK_AREA_ID_WORDS = 'An area\'s id, one of areaIds.';

@@ -26,7 +26,6 @@ use App\Http\Controllers\Api\Reimbursements\ReadReimbursementReceipt;
 use App\Http\Controllers\Api\Reimbursements\ReadReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\VoidReimbursementRequest;
 use App\Http\Controllers\Api\Reimbursements\WithdrawReimbursementRequest;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -35,6 +34,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person asks for their own alone, which every person signed in may; a class it names must name them as an
@@ -47,7 +47,7 @@ Route::post('/people/{personId}/reimbursementRequests', [CreateReimbursementRequ
     DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Every request, for a role that reads reimbursements; a person reads their own through the list of their own.

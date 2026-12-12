@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Certifications\ShowGrantCertification;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
@@ -674,7 +674,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
         $this->get('/admin/certificationHoldings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding);
-        $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
+        $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
         $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.A::id('laser'));
 
         $answer = $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => '', 'fromCertification' => '1', 'etag' => self::TAG]);
@@ -810,7 +810,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
 
         $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$revoked]));
         $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
@@ -834,7 +834,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $search = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada', InPlace::fromModal($page))->assertOk();
         $this->call('POST', '/admin/people/'.A::id('ada').'/certifications', ['certificationId' => $id, 'note' => 'Checked.', 'fromCertification' => '1', 'idempotencyKey' => str_repeat('g', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
 
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-combobox-act data-mh-page data-testid="grantTo"', false);
@@ -854,7 +854,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $holding);
 
         $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#access');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'#access');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings'));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$holding]));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/certificationHoldings', 200, A::list([$revoked]));
@@ -867,7 +867,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
         $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#access');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'#access');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke'));
 
         $this->assertStringNotContainsString('data-testid="revokeCertification"', InPlace::part((string) $this->get($page, InPlace::read('personCertifications'))->assertOk()->getContent(), 'personCertifications'));
@@ -887,7 +887,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'Someone changed this tool just now. Look again before you remove it.'));
 
         $this->call('POST', '/admin/tools/'.$id.'/requirements', ['certificationId' => A::id('fire'), 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $after = $this->get($page, InPlace::read('placeRequires'))->assertOk();
 
         $card = InPlace::part((string) $after->getContent(), 'placeRequires');
@@ -897,7 +897,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->call('DELETE', '/admin/tools/'.$id.'/requirements/'.A::id('fire'), ['etag' => self::TAG], [], [], InPlace::pressed('placeRequires', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/tools/'.$id.'/requirements'), 'Remove sends the list once, after the one Add.');
         $this->assertStringNotContainsString('Fire safety', InPlace::part((string) $this->get($page, InPlace::read('placeRequires'))->assertOk()->getContent(), 'placeRequires'));
 

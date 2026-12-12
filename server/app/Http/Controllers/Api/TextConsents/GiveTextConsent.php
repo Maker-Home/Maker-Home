@@ -8,7 +8,7 @@ use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Http\Requests\TextConsents\GiveTextConsentRequest;
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
 use App\Support\Refusal;
 
 /**
@@ -22,9 +22,9 @@ use App\Support\Refusal;
 final readonly class GiveTextConsent
 {
     /**
-     * @param  TextConsentBook  $consents  The consents.
+     * @param  TextConsentRepository  $consents  The consents.
      */
-    public function __construct(private TextConsentBook $consents) {}
+    public function __construct(private TextConsentRepository $consents) {}
 
     /**
      * Give it.

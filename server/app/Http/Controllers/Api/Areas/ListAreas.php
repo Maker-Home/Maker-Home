@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Areas;
 use App\Http\Requests\Areas\ListAreasRequest;
 use App\Http\Resources\Areas\AccessArea;
 use App\Services\Areas\AreaList;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -26,18 +26,18 @@ final readonly class ListAreas
 {
     /**
      * @param  AreaList  $list  The list as the caller is given it.
-     * @param  PlaceAnswers  $answers  Each row.
+     * @param  PlaceResources  $answers  Each row.
      */
     public function __construct(
         private AreaList $list,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**
      * One page of the areas.
      *
      * @param  ListAreasRequest  $request  The filters and the page.
-     * @return Page<AccessArea>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<AccessArea>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAreasRequest $request): Page|Refusal
     {

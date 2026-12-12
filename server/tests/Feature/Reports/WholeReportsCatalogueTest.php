@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Models\People\Person;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Database\Fixtures\CourseFixture;
 
 /**
@@ -78,7 +78,7 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
     private function limited(array $viewed, HoldingLimitType $type, string $recordId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $this->grantPermissions($person, self::viewing($viewed), new HoldingLimit($type, $recordId));
+        $this->grantPermissions($person, self::viewing($viewed), new GrantLimit($type, $recordId));
 
         return $headers;
     }

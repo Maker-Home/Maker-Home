@@ -32,7 +32,7 @@ final readonly class ListPersonEventRegistrations
      *
      * @param  ListPersonEventRegistrationsRequest  $request  The attendance and the order asked for, and the page.
      * @param  Person  $personId  The person the path named.
-     * @return RegistrationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return RegistrationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPersonEventRegistrationsRequest $request, Person $personId): RegistrationList|Refusal
     {

@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -89,7 +89,7 @@ final class PartsToSignTest extends SignatureRequestsTestCase
             $this->registered($event, $person);
         }
         $four = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
-        $answers = $this->app->make(RegistrationAnswers::class);
+        $answers = $this->app->make(RegistrationResources::class);
         $answers->registrants($event, $four);
 
         $this->assertSame($this->ofTheAgreements(static fn (): mixed => $answers->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $answers->registrants($event, $four)));

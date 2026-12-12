@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Classes\ShowClasses;
 use App\Http\Controllers\Portal\Classes\ShowCourse;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -430,7 +430,7 @@ final class ClassesTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
         $this->scriptList([self::course('quiet', 'Welding basics')]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
 
@@ -529,7 +529,7 @@ final class ClassesTest extends PortalTestCase
         $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
 
         $this->call('POST', '/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']], [], [], InPlace::fromModal(url('/portal/classes')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
         $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
 
@@ -544,7 +544,7 @@ final class ClassesTest extends PortalTestCase
         $this->api->answer('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']));
 
         $this->call('POST', '/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['monday'], 'timesOfDay' => ['evening']], [], [], InPlace::pressed(ShowCourse::SIDE, $course))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $course);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $course);
         $this->scriptCourse(self::course('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']), false)]));
         $html = (string) $this->get('/portal/classes/'.A::id('quiet'), InPlace::read(ShowCourse::SIDE))->assertOk()->getContent();
 

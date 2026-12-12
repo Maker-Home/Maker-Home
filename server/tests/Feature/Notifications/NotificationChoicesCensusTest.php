@@ -11,7 +11,7 @@ use App\Enums\WorkingTable;
 use App\Models\Notifications\NotificationPreference;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\Person;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Support\Notifications\NotificationEntry;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -78,7 +78,7 @@ final class NotificationChoicesCensusTest extends NotificationChoicesTestCase
      */
     private function choose(Person $person, NotificationEntry $entry, array $channels): void
     {
-        $book = $this->app->make(NotificationPreferenceBook::class);
+        $book = $this->app->make(NotificationPreferenceRepository::class);
         $choice = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->change($person, $entry, $channels)));
         $this->assertInstanceOf(NotificationPreference::class, $choice);
     }

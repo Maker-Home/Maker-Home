@@ -87,7 +87,7 @@ final readonly class StoredLog
      * @param  LogFilter  $filter  Which lines.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string, fingerprint: ?string}>|Refusal
-     *                                                                                                                                                                             A refusal with code `malformed` for a cursor this list did not give.
+     *                                                                                                                                                                             A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(LogFilter $filter, PageRequest $page): Page|Refusal
     {

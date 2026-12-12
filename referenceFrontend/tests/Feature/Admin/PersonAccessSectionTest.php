@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\ShowPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
@@ -263,7 +263,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
 
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::ACCESS);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
         $unassigned = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::ACCESS);
@@ -285,7 +285,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')])]));
 
         $this->call('POST', self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation', [], [], [], InPlace::pressed(PersonAccessReader::BADGE, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::ACCESS);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
         $html = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::BADGE))->assertOk()->getContent();
 
         $badge = InPlace::part($html, 'personBadge');

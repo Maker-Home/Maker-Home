@@ -25,7 +25,7 @@ interface DonationOffers
      * @param  ?string  $payerPersonId  The public id of the person giving; null for one not yet on record.
      * @return DueItem|Refusal Refused with `unavailable` where donations are not taken; with
      *                         `unknownReference` naming `itemPriceId` for a price that is not a donation's
-     *                         paid once, offered, of an item offered that anyone may give; with `malformed`
+     *                         paid once, offered, of an item offered that anyone may give; with `invalidArgument`
      *                         naming `amount` for an amount left out where the price has none, given where
      *                         it has one, or not above nothing; and with `currencyRefused` for an amount in
      *                         another currency.

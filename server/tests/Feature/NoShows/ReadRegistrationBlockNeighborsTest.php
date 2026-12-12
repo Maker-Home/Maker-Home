@@ -169,7 +169,7 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
 
         $this->callOperation('GET', $this->path($this->unknownId()->value), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'id', 'undeclared' => '1', 'status' => 'waiting', 'personId' => 'x'] as $field => $value) {
-            $this->callOperation('GET', $this->path($block->public_id)."?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', $this->path($block->public_id)."?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

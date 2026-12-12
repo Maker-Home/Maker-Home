@@ -53,7 +53,7 @@ final readonly class EventLists implements ComingEventCounts
     /**
      * @param  ConnectionResolverInterface  $connections  The records. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
-     * @param  EventBook  $book  The events a page names.
+     * @param  EventRepository  $book  The events a page names.
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryRepository  $categories  A category asked for by its id.
      * @param  CourseRepository  $courses  A course asked for by its id.
@@ -64,7 +64,7 @@ final readonly class EventLists implements ComingEventCounts
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
-        private EventBook $book,
+        private EventRepository $book,
         private EventDays $days,
         private EventCategoryRepository $categories,
         private CourseRepository $courses,
@@ -87,7 +87,7 @@ final readonly class EventLists implements ComingEventCounts
      *                              caller nobody signed in.
      * @param  bool  $everyEvent  Whether the caller reads every event: they are listed drafts and private
      *                            events where a state asks for them, and every event whole.
-     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ListPage<Event>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function calendar(CalendarFilter $filter, bool $members, PageRequest $request, array $ownKeys = [], bool $everyEvent = false): ListPage|Refusal
     {
@@ -399,7 +399,7 @@ final readonly class EventLists implements ComingEventCounts
      *
      * @param  QueryBuilder  $inner  The query.
      * @param  PageRequest  $request  The page.
-     * @return ListPage<Event>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ListPage<Event>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     private function paged(QueryBuilder $inner, PageRequest $request): ListPage|Refusal
     {

@@ -10,7 +10,7 @@ use App\Support\Api\ShownRefusal;
  * Something a person does on a page that may have to wait for a reauthentication (docs/design.md SEC-59):
  * the call to the API, made from the data the form gave. It is made once when the form is sent and,
  * when the API answered that a reauthentication is needed, once more when the form is sent again after the
- * person has given it in the dialog that confirms it is you (App\Services\Admin\SystemScreenAnswers).
+ * person has given it in the dialog that confirms it is you (App\Services\Admin\SystemScreenResponses).
  */
 interface ProvenAction
 {

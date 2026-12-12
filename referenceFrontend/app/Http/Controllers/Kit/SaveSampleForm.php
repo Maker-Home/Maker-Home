@@ -38,7 +38,7 @@ final readonly class SaveSampleForm
     public function __invoke(Request $request): RedirectResponse
     {
         if (trim(FormInput::text($request, 'name')) === '') {
-            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the sample a name.']), null, $this->urls->route('kit.modal'));
+            return $this->outcome->refusedShown($request, new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the sample a name.']), null, $this->urls->route('kit.modal'));
         }
 
         return $this->outcome->done($request, $this->urls->route('kit.group', ['group' => KitGroup::Forms->value]), 'Sample saved');

@@ -67,7 +67,7 @@ final readonly class SuspensionService implements SuspensionRepository
         $now = $this->now();
         $ends = $until === null ? null : CarbonImmutable::instance($until)->utc();
         if ($ends !== null && $ends <= $now) {
-            return StandardRefusals::malformed(['until' => 'A suspension ends after it starts, which is now.']);
+            return StandardRefusals::invalidArgument(['until' => 'A suspension ends after it starts, which is now.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension|Refusal {

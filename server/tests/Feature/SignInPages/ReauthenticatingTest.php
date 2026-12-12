@@ -87,7 +87,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         $refused = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, 'not the password at all'));
 
         $this->assertInstanceOf(Refusal::class, $refused->answer);
-        $this->assertSame(RefusalCode::Malformed, $refused->answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->answer->code);
         $this->assertSame(['password' => 'That is not your password.'], ApiTestCase::withoutTags($refused->answer->fields));
         $this->assertTrue($refused->back);
         $this->assertNull($this->reauthenticationNow($reauthentication)->given_at);
@@ -165,7 +165,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         $this->assertTrue($this->giving()->asksPasswordInUse($reauthentication));
         foreach (['none sent' => $none, 'a wrong one' => $wrong] as $case => $refused) {
             $this->assertInstanceOf(Refusal::class, $refused->answer, $case);
-            $this->assertSame(RefusalCode::Malformed, $refused->answer->code, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->answer->code, $case);
             $this->assertSame([Reauthenticating::PASSWORD_IN_USE_FIELD], array_keys($refused->answer->fields), $case.': the password in use is judged before the code.');
         }
         $this->assertTrue($given->isGiven());

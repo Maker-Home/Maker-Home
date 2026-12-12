@@ -127,7 +127,7 @@ final readonly class DiscountCodeRule implements PriceRule
         $typed = null;
         if ($request->code !== null) {
             $code = $this->redemptions->findByCode($request->code);
-            if ($code === null || ! $this->redemptions->usable($code, $payer, $request->onDay, $request->order, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
+            if ($code === null || ! $this->redemptions->usable($code, $payer, $request->date, $request->order, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
                 return PriceVerdict::denied(PriceDenialReason::CodeRefused, self::REFUSED);
             }
             $offs = $this->offs($code, $request, $holders);
@@ -140,7 +140,7 @@ final readonly class DiscountCodeRule implements PriceRule
             $typed = ['rule' => self::NAME, 'words' => $code->words, 'offs' => $offs];
         }
         $best = null;
-        foreach ($this->redemptions->applyingByThemselves($request->onDay) as $discount) {
+        foreach ($this->redemptions->applyingByThemselves($request->date) as $discount) {
             if ($discount->for_person_id !== null && $discount->for_person_id !== $payer?->id) {
                 continue;
             }
@@ -167,7 +167,7 @@ final readonly class DiscountCodeRule implements PriceRule
      */
     private function offs(DiscountCode $code, PriceRequest $request, array $holders): ?array
     {
-        $holding = $this->redemptions->holding($code, $holders, $request->onDay);
+        $holding = $this->redemptions->holding($code, $holders, $request->date);
         $applies = [];
         foreach ($request->items as $position => $item) {
             if (($holding[$position] ?? false) && self::appliesTo($code, $item)) {

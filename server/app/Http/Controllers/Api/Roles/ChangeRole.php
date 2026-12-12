@@ -8,7 +8,7 @@ use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Http\Resources\Roles\Role;
 use App\Models\Permissions\Role as RoleRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleService;
 use App\Support\Api\Caller;
@@ -26,13 +26,13 @@ final readonly class ChangeRole
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleHoldings  $holdings  The permissions it holds afterwards.
+     * @param  RoleGrantReader  $holdings  The permissions it holds afterwards.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  RoleNeeds  $needs  The certifications it needs afterwards.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private ActedByCaller $actors,
         private RoleNeeds $needs,
     ) {}

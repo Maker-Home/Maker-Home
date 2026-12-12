@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassDemand\ClassDemandTaskList;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
@@ -99,7 +99,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
 
         $class = $this->classIn($course, 48);
         $this->assertFalse($this->demandOf($course)['needsTeacher'], 'A class is coming.');
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The instructor is ill.'));
         $this->assertTrue($this->demandOf($course)['needsTeacher'], 'Once the class is canceled, none is coming.');
     }
 
@@ -124,7 +124,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $last = $this->filledClass($course, 72, 1);
         $this->filledClass($course, 240, 1);
         $this->travel(80)->hours();
-        $lastStart = CarbonImmutable::parse($this->app->make(EventBook::class)->meetingsOf([$last])[$last->id][0]->starts_at)->utc()->format('Y-m-d\TH:i:s\Z');
+        $lastStart = CarbonImmutable::parse($this->app->make(EventRepository::class)->meetingsOf([$last])[$last->id][0]->starts_at)->utc()->format('Y-m-d\TH:i:s\Z');
 
         $atTwo = $this->recentOf($course);
         $this->assertSame([3, 2, $lastStart, true], $atTwo, 'Three started, two with a place waiting, at the setting of two.');

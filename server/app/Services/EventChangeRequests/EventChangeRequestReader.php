@@ -71,7 +71,7 @@ final readonly class EventChangeRequestReader
      * @param  ?int  $askedBy  Only those this person asked, by their row key; null for anyone's.
      * @param  ?EventChangeRequestState  $state  Only those in this state; null for any.
      * @param  PageRequest  $page  The page.
-     * @return Page<EventChangeRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<EventChangeRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Event $event, ?int $askedBy, ?EventChangeRequestState $state, PageRequest $page): Page|Refusal
     {

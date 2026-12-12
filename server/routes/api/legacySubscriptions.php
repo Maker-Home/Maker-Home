@@ -27,7 +27,6 @@ use App\Http\Controllers\Api\LegacySubscriptions\ReadHeldPayment;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscription;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscriptionComparison;
 use App\Http\Controllers\Api\LegacySubscriptions\SetLegacySubscriptionMembership;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -35,6 +34,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Every row names its person whole with their money, so the list is refused to a caller who may not see everyone's (R129).
@@ -52,7 +52,7 @@ Route::post('/legacySubscriptions', [CreateLegacySubscription::class, '__invoke'
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::MembershipEnded, RefusalCode::AlreadyAssigned),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The member reads their own, and the payer and the adults on their account read it too (PRM-15).

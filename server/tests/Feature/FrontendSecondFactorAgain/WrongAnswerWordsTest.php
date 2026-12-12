@@ -10,7 +10,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 /**
  * A wrong answer to the second factor given again is told in the words of the way it came
  * (docs/design.md SEC-2, R274): the person chose the way, so naming it tells nobody anything. Each is
- * `malformed` naming `answer`, and the words a person reads under that field say which way was wrong: a
+ * `invalidArgument` naming `answer`, and the words a person reads under that field say which way was wrong: a
  * code, a recovery code or a passkey.
  */
 final class WrongAnswerWordsTest extends AgainTestCase
@@ -36,7 +36,7 @@ final class WrongAnswerWordsTest extends AgainTestCase
         foreach ($answers as $way => $answer) {
             $refused = $this->give($browser, ['way' => $way, 'answer' => $answer]);
 
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['answer' => $words[$way]], ApiTestCase::withoutTags((array) $refused->json('error.fields')), $way);
         }
     }

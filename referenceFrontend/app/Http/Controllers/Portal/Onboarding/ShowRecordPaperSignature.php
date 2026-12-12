@@ -9,7 +9,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\OnboardingAgreements;
@@ -40,7 +40,7 @@ final readonly class ShowRecordPaperSignature
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $answers  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The time zone today is in.
      * @param  ClockInterface  $clock  Today.
@@ -50,7 +50,7 @@ final readonly class ShowRecordPaperSignature
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private ClockInterface $clock,

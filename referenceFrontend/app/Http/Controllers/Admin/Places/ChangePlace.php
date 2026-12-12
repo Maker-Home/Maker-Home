@@ -358,7 +358,7 @@ final readonly class ChangePlace
             $lines[(int) $fromAge] = $line;
         }
         if ($faults !== []) {
-            return new ShownRefusal(RefusalCode::Malformed->value, self::NOT_SENT, $faults);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, self::NOT_SENT, $faults);
         }
         ksort($lines);
 

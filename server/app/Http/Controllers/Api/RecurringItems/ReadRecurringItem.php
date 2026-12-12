@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadRecurringItem
 {
     /**
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      */
-    public function __construct(private RecurringItemAnswers $answers) {}
+    public function __construct(private RecurringItemResources $answers) {}
 
     /**
      * The holding.

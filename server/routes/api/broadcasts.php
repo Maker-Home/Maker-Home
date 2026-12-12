@@ -28,7 +28,6 @@ use App\Http\Controllers\Api\Broadcasts\RemoveBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcastTest;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -37,6 +36,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $view = [
@@ -59,7 +59,7 @@ Route::post('/broadcasts', [CreateBroadcast::class, '__invoke'])->middleware([
     KeepIdempotency::class,
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/broadcasts/{broadcastId}', [ReadBroadcast::class, '__invoke'])->middleware($view);
@@ -96,7 +96,7 @@ Route::post('/broadcasts/{broadcastId}/sendTest', [SendBroadcastTest::class, '__
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::Unavailable, RefusalCode::UnknownReference),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke'])->middleware([
@@ -105,7 +105,7 @@ Route::post('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke']
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::InChargeElsewhere, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::of('broadcastId'),
 ]);
 Route::post('/broadcasts/{broadcastId}/cancelSend', [CancelBroadcastSend::class, '__invoke'])->middleware([

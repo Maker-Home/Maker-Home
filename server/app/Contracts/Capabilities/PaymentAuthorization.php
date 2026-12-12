@@ -32,7 +32,7 @@ interface PaymentAuthorization
      *
      * @param  PaymentCaptureRequest  $request  What to take.
      * @return PaymentCharge|Refusal A refusal with code `notFound` for a hold it does not have under that
-     *                               reference and id; `malformed` for one voided, or for more than it
+     *                               reference and id; `invalidArgument` for one voided, or for more than it
      *                               holds; `unavailable` when nothing was done.
      */
     public function capture(PaymentCaptureRequest $request): PaymentCharge|Refusal;
@@ -43,7 +43,7 @@ interface PaymentAuthorization
      * @param  string  $referenceId  The system's own id for the charge that was held.
      * @param  string  $providerReference  The payment company's own id for the hold.
      * @return true|Refusal A refusal with code `notFound` for a hold it does not have under that
-     *                      reference and id; `malformed` for one already captured, which is never voided;
+     *                      reference and id; `invalidArgument` for one already captured, which is never voided;
      *                      `unavailable` when nothing was done.
      */
     public function void(string $referenceId, string $providerReference): true|Refusal;

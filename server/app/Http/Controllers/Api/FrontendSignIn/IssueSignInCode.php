@@ -46,7 +46,7 @@ final readonly class IssueSignInCode
      * @param  IssueSignInCodeRequest  $request  The return address and the challenge, on the browser's session.
      * @return SignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in to a
      *                            live sign-in session; `returnAddressRefused` for an address the key's client
-     *                            did not register, or a client removed; `malformed` naming `codeChallenge` for a challenge that is
+     *                            did not register, or a client removed; `invalidArgument` naming `codeChallenge` for a challenge that is
      *                            not one made with SHA-256.
      */
     public function __invoke(IssueSignInCodeRequest $request): SignInCode|Refusal

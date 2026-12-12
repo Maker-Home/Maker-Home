@@ -64,7 +64,7 @@ final class MoneyArithmeticAllowlist
         'server/app/Services/Memberships/MembershipMetrics.php  MembershipMetrics::statements' => 'A count of rows divided into batches.',
         'server/app/Services/InstructorPay/PayArrangementReader.php  PayArrangementReader::sharesInForce' => 'A hundred percent divided equally among a class\'s instructors: a percent of a count of people.',
         'server/app/Services/InstructorPay/Reports/InstructorPayReportWords.php  InstructorPayReportWords::hours' => 'Seconds written as hours.',
-        'server/app/Services/PaymentReports/CompanyReferences.php  CompanyReferences::mismatchOf' => 'Days between two dates.',
+        'server/app/Services/PaymentReports/ProviderReferences.php  ProviderReferences::mismatchOf' => 'Days between two dates.',
         'server/app/Services/Reports/Money/MoneyReportWords.php  MoneyReportWords::rate' => 'A tax rate in millionths written as a percent.',
         'server/plugins/Square/SquareReading.php  SquareReading::outsidePayments' => 'A list of pairs walked by its place.',
         'server/plugins/AffiniPay/TransactionReading.php  TransactionReading::page' => 'A page\'s size halved.',

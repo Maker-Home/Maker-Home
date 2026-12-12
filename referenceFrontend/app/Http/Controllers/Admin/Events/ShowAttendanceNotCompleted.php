@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Events\RosterCompletion;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
@@ -21,12 +21,12 @@ final readonly class ShowAttendanceNotCompleted
 {
     /**
      * @param  RosterCompletion  $completion  The form.
-     * @param  AdminAnswers  $answers  The page where the person's roles do not open events.
+     * @param  AdminResponses  $answers  The page where the person's roles do not open events.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
         private RosterCompletion $completion,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

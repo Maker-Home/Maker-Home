@@ -218,11 +218,11 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
         $held = $this->membershipsOf($person);
         $inForce = $write->wanted === SourceRollWanted::InForce;
         if ($inForce && $held === []) {
-            return new Refusal(RefusalCode::Malformed, 'The record holds no membership at the source, so it is not put in force there.', 'The write in force keeps the level a record has.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The record holds no membership at the source, so it is not put in force there.', 'The write in force keeps the level a record has.');
         }
         foreach ($held as $index) {
             if ($inForce && ($this->records[$index]->fields[ImportFields::RENEWS_AUTOMATICALLY] ?? null) !== false) {
-                return new Refusal(RefusalCode::Malformed, 'The record renews automatically at the source, or whether it does is not given, so it is not put in force there.', 'The fake source puts in force only a record that says it does not renew automatically.');
+                return new Refusal(RefusalCode::InvalidArgument, 'The record renews automatically at the source, or whether it does is not given, so it is not put in force there.', 'The fake source puts in force only a record that says it does not renew automatically.');
             }
         }
         $changed = false;
@@ -265,7 +265,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
         $offset = 0;
         if ($request->cursor !== null) {
             if (preg_match('/^'.self::CURSOR.'(\d+)$/', $request->cursor, $match) !== 1) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
             }
             $offset = (int) $match[1];
         }
@@ -273,7 +273,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
             return new ImportPage([], null, $this->unread[$request->type->value]);
         }
         if ($request->outline && ! in_array($request->type, [ImportType::Invoices, ImportType::Payments, ImportType::Events], true)) {
-            return StandardRefusals::malformed(['outline' => 'This source gives no outline of '.$request->type->value.'.']);
+            return StandardRefusals::invalidArgument(['outline' => 'This source gives no outline of '.$request->type->value.'.']);
         }
         $people = $request->onlyPeople === null ? null : array_fill_keys($request->onlyPeople, true);
         $only = $request->onlyRecords === null ? null : array_fill_keys($request->onlyRecords, true);
@@ -346,11 +346,11 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
         }
         $found = array_values(array_filter($people, static fn (ImportedRecord $record): bool => mb_strtolower((string) ImportFields::text($record->fields, ImportFields::EMAIL)) === mb_strtolower((string) $write->email)));
         if (count($found) > 1) {
-            return new Refusal(RefusalCode::Malformed, 'More than one record at the source has this person\'s email address, and none is chosen.', 'The fake source holds two records of one address.');
+            return new Refusal(RefusalCode::InvalidArgument, 'More than one record at the source has this person\'s email address, and none is chosen.', 'The fake source holds two records of one address.');
         }
         $record = $found[0] ?? null;
         if ($record !== null && ! $write->namesMatch((string) ImportFields::text($record->fields, ImportFields::NAME), '')) {
-            return new Refusal(RefusalCode::Malformed, 'A record at the source has this person\'s email address under another name, so it is not taken for theirs.', 'The fake source holds the address under another name.');
+            return new Refusal(RefusalCode::InvalidArgument, 'A record at the source has this person\'s email address under another name, so it is not taken for theirs.', 'The fake source holds the address under another name.');
         }
 
         return $record?->externalId;

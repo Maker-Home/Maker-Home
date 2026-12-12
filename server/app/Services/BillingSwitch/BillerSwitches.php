@@ -80,7 +80,7 @@ final readonly class BillerSwitches
      *                            run of the payer holds it past the wait; `notFound` for a payer merged
      *                            away; to this system, the first refusal of {@see BillerSwitchReadiness},
      *                            or what writing the billing day refuses; back to the source,
-     *                            `malformed`, `sourceRecordStale` or `runInProgress`.
+     *                            `invalidArgument`, `sourceRecordStale` or `runInProgress`.
      */
     public function set(Membership $membership, MembershipBiller $to, ?string $reason): Membership|Refusal
     {
@@ -203,7 +203,7 @@ final readonly class BillerSwitches
         if ($reason === null) {
             $message = 'You can\'t hand this membership back without a reason.';
 
-            return new Refusal(RefusalCode::Malformed, $message, 'A hand-back to the import source gives a reason.', ['reason' => $message]);
+            return new Refusal(RefusalCode::InvalidArgument, $message, 'A hand-back to the import source gives a reason.', ['reason' => $message]);
         }
         $facts = $this->readiness->facts([$stored])[$stored->id];
         if (! $facts->source->isLinked()) {
@@ -242,6 +242,6 @@ final readonly class BillerSwitches
      */
     private static function notHandedBack(string $message, string $devMessage): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, $message, $devMessage, ['membership' => $message]);
+        return new Refusal(RefusalCode::InvalidArgument, $message, $devMessage, ['membership' => $message]);
     }
 }

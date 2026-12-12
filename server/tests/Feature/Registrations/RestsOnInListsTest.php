@@ -12,10 +12,10 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,7 +35,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $resting = $this->registrations->registered($later, $member)->registrations[0];
         [, $as] = $this->signedIn(person: $member);
-        $title = $this->app->make(EventBook::class)->rulesOf($earlier)->title;
+        $title = $this->app->make(EventRepository::class)->rulesOf($earlier)->title;
 
         $this->callOperation('GET', '/api/v1/events/'.$later->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $title], 'endsOn' => $this->endsOn($earlier)]]])
@@ -90,7 +90,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $many = $this->classOf($this->course(requires: $safety), 12);
         $fewPage = $this->rosterOf($few, $earlier, $safety, 2);
         $manyPage = $this->rosterOf($many, $earlier, $safety, 8);
-        $answers = $this->app->make(RegistrationAnswers::class);
+        $answers = $this->app->make(RegistrationResources::class);
         $answers->registrants($few, $fewPage);
 
         $this->assertSame(
@@ -171,7 +171,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
      */
     private function endsOn(Event $class): string
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
 
         return $this->app->make(MembershipDays::class)->dayOf($book->meetingsOf([$class])[$class->id][0]->ends_at);
     }

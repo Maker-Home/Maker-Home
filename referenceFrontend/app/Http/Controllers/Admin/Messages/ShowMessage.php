@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Messages;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationMessageList;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -36,7 +36,7 @@ final readonly class ShowMessage
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal of the message.
+     * @param  AdminResponses  $pages  The page for a refusal of the message.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the thread fit to show.
      * @param  OrganizationTime  $time  The organization's time zone, in which the thread's moments are said.
      * @param  Factory  $views  Blade.
@@ -44,7 +44,7 @@ final readonly class ShowMessage
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private Factory $views,

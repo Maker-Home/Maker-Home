@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Events\EventChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,13 +27,13 @@ final readonly class ShowSetCourse
     /**
      * @param  OpenRecords  $records  Finds the suggestion.
      * @param  EventChoices  $choices  The courses to choose from.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private OpenRecords $records,
         private EventChoices $choices,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

@@ -212,7 +212,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
@@ -235,7 +235,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['range' => 'That would change more than 400 events at once.']));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'That would change more than 400 events at once.']));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
@@ -283,7 +283,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $saved = self::managed(['etag' => self::MOVED_TAG], ['meetings' => [['etag' => '"r4fc4baf3cffe3a38a0cab7153df39b1d"', ...$event['meetings'][0], 'startsAt' => $moved, 'endsAt' => self::at('+3 days +2 hours'), 'day' => substr($moved, 0, 10)]]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', 'Some of what was entered needs another look.', ['note' => 'A note is at most 500 characters.']));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['note' => 'A note is at most 500 characters.']));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $saved);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed($moved);

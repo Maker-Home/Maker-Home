@@ -6,11 +6,11 @@ namespace Tests\Unit\Contract;
 
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\SetResponseStatus;
 use App\Http\Requests\ApiRequest;
 use App\Services\Contract\ClientGenerator;
 use App\Services\Contract\ContractFiles;
@@ -76,7 +76,7 @@ final class FirstPartyClientTest extends TestCase
         $this->assertStringContainsString('        #[\SensitiveParameter] public string $response,', $client['SignInSketchRequestAnswer.php']);
         $this->assertStringContainsString('        public string|Omitted $type = Omitted::Field,', $client['SignInSketchRequestAnswer.php']);
         $this->assertStringContainsString('public function signInSketch(#[\SensitiveParameter] SignInSketchRequest $body): true|Refusal', $client['ApiClient.php']);
-        $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchAnswer|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchResource|Refusal', $client['ApiClient.php']);
         $this->assertStringContainsString('public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response;', $client['ApiTransport.php']);
     }
 
@@ -202,7 +202,7 @@ final class FirstPartyClientTest extends TestCase
                 RateLimit::using(RateLimitClass::SignIn),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::none(),
-                AnswerStatus::using(204),
+                SetResponseStatus::using(204),
                 OperationDeclarations::FIRST_PARTY_ONLY,
             ]);
         });

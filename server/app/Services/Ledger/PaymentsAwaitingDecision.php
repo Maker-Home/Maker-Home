@@ -32,7 +32,7 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values($this->reader->paymentsAwaitingDecision()->get()->all()));
+        return $this->getDetails(array_values($this->reader->paymentsAwaitingDecision()->get()->all()));
     }
 
     /**
@@ -52,7 +52,7 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->reader->paymentsAwaitingDecision()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getDetails(array_values($this->reader->paymentsAwaitingDecision()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
      * @param  list<Payment>  $payments  The payments.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $payments): array
+    private function getDetails(array $payments): array
     {
         $payers = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->get()->keyBy('id');
         $items = [];

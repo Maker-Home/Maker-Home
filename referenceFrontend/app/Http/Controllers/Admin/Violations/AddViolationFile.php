@@ -73,7 +73,7 @@ final readonly class AddViolationFile
         }
         $upload = $this->uploads->read($request->files->get(self::FILE_FIELD), 'Choose a picture or a PDF to add.');
         if ($upload->fault !== null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, $upload->fault, [self::FILE_FIELD => $upload->fault]), ShowViolation::FILE_FORM, $form, [IdempotencyKeys::FIELD => $key]);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, $upload->fault, [self::FILE_FIELD => $upload->fault]), ShowViolation::FILE_FORM, $form, [IdempotencyKeys::FIELD => $key]);
         }
         $added = $this->api->addViolationFile($violationId, $upload->bytes, $key);
         if ($added instanceof Refusal) {

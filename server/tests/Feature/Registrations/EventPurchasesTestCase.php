@@ -20,7 +20,7 @@ use App\Models\Events\Event;
 use App\Models\Payments\Charge;
 use App\Models\Purchases\Purchase;
 use App\Services\Checkouts\CheckoutOutcomes;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Payments\ChargeFollowUps;
@@ -105,7 +105,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
@@ -134,7 +134,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             agreementsAsked: false,
             ageLines: [],
         );
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);

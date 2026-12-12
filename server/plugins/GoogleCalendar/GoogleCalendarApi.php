@@ -108,13 +108,13 @@ final readonly class GoogleCalendarApi
      * @param  array<string, string|int>  $query  The query's parameters.
      * @param  ?array<string, mixed>  $body  The body, sent as JSON; null for none.
      * @param  string  $token  The access token.
-     * @return CalendarAnswer|Refusal What Google answered; a refusal with code `unavailable` when an answer
-     *                                it gave as done is not JSON.
+     * @return CalendarResponse|Refusal What Google answered; a refusal with code `unavailable` when an answer
+     *                                  it gave as done is not JSON.
      *
      * @throws PluginTimedOut When Google cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
-    public function call(string $method, string $path, array $query, ?array $body, #[\SensitiveParameter] string $token): CalendarAnswer|Refusal
+    public function call(string $method, string $path, array $query, ?array $body, #[\SensitiveParameter] string $token): CalendarResponse|Refusal
     {
         $address = self::ADDRESS.$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
         $response = $this->send(static function (PendingRequest $request) use ($method, $address, $body, $token): Response {
@@ -128,14 +128,14 @@ final readonly class GoogleCalendarApi
                 return self::refused('Google Calendar\'s answer is not what its documentation gives.');
             }
 
-            return new CalendarAnswer($response->status(), $decoded ?? [], null);
+            return new CalendarResponse($response->status(), $decoded ?? [], null);
         }
         $error = is_array($decoded) ? ($decoded['error'] ?? null) : null;
         $errors = is_array($error) ? ($error['errors'] ?? null) : null;
         $first = is_array($errors) ? ($errors[0] ?? null) : null;
         $reason = is_array($first) ? ($first['reason'] ?? null) : null;
 
-        return new CalendarAnswer($response->status(), [], is_string($reason) && preg_match(self::REASON, $reason) === 1 ? $reason : null);
+        return new CalendarResponse($response->status(), [], is_string($reason) && preg_match(self::REASON, $reason) === 1 ? $reason : null);
     }
 
     /**

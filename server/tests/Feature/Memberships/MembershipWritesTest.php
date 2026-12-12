@@ -143,7 +143,7 @@ final class MembershipWritesTest extends MembershipsTestCase
     public function test_an_assignment_ending_before_today_is_refused_and_one_on_a_family_plan_covers_the_household(): void
     {
         $admin = $this->people->person();
-        $this->assertRefused(RefusalCode::Malformed, $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'Late.', $this->fixture->day(-1), ActedBy::person($admin)));
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->memberships->assign($this->people->person(), $this->fixture->plan(), 'Late.', $this->fixture->day(-1), ActedBy::person($admin)));
 
         ['household' => $household, 'adult' => $adult] = $this->people->household();
         $family = $this->memberships->assign($adult, $this->fixture->plan(4), 'Sponsored family.', null, ActedBy::person($admin));
@@ -185,7 +185,7 @@ final class MembershipWritesTest extends MembershipsTestCase
     {
         $membership = $this->fixture->inGoodStanding();
 
-        $this->assertRefused(RefusalCode::Malformed, $this->memberships->recordPeriod($membership, $this->fixture->day(5), $this->fixture->day(4), MembershipWriter::Payment));
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->memberships->recordPeriod($membership, $this->fixture->day(5), $this->fixture->day(4), MembershipWriter::Payment));
     }
 
     /**

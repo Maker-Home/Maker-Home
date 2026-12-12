@@ -150,7 +150,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
-        $this->api->answer('PUT', self::extensionPath(), 400, A::refusal('malformed', 'Nothing changed', ['until' => 'Choose a day no more than 90 days from today, on or before 2030-04-14.']));
+        $this->api->answer('PUT', self::extensionPath(), 400, A::refusal('invalidArgument', 'Nothing changed', ['until' => 'Choose a day no more than 90 days from today, on or before 2030-04-14.']));
 
         $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-09-01', 'reason' => 'Lost their job']),
             'http://localhost/admin/recoveryCases/'.A::id('case').'/graceExtension', 'Choose a day no more than 90 days from today, on or before 2030-04-14.', 'extendGrace-until');

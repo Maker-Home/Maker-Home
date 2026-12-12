@@ -27,7 +27,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
 
-        $this->search($at['event'], 'zo', $at['teacher'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->search($at['event'], 'zo', $at['teacher'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.name', 'Type at least three letters of the name.');
         foreach (['ANGS', 'zoe ang', 'lee', 'Ångström'] as $typed) {
             $this->assertSame([$registration->public_id], array_column((array) $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'registrationId'), "Found by {$typed}.");
@@ -72,7 +72,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
 
         foreach (['---', '--8', 'a--', ' - a '] as $typed) {
-            $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            $this->search($at['event'], $typed, $this->asHardware($tablet))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields.name', 'Type at least three letters of the name.');
         }
         $this->assertSame([$at['registrations'][2]->public_id], array_column((array) $this->search($at['event'], 'ann--sm', $this->asHardware($tablet))->assertStatus(200)->json('items'), 'registrationId'), 'Three once folded is enough.');

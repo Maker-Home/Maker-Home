@@ -13,8 +13,8 @@ use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
@@ -63,7 +63,7 @@ use Illuminate\Http\Response;
  * completed it ({@see CourseDirectorySyncCard}). A notice stays where the course was just created and its
  * picture refused ({@see CoursePictureInput::notSaved()}), and another where a tax class of its lines was
  * refused ({@see CourseTaxClasses::notSaved()}).
- * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
+ * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGives()}).
  */
 final readonly class ShowCourse
 {
@@ -79,7 +79,7 @@ final readonly class ShowCourse
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
@@ -99,7 +99,7 @@ final readonly class ShowCourse
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private OrganizationTime $organization,
         private CourseInstructorCard $instructors,

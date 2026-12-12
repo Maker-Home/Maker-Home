@@ -43,7 +43,7 @@ final class MarkedKeyClientTest extends SignInTestCase
             $refused = $rules->clientFor(self::MARKED, $unmatched->public_id);
 
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame('malformed', $refused->code->value);
+            $this->assertSame('invalidArgument', $refused->code->value);
             $this->assertSame(['clientId'], array_keys($refused->fields));
             $this->assertTrue($rules->clientFor(self::MARKED, $matched->public_id), 'One address the step can match is enough.');
         } finally {

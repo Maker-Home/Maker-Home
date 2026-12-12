@@ -21,7 +21,7 @@ use App\Services\Certifications\HolderOfCertificationMoment;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Permissions\NeededCertificationStoppedReceivers;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleNeeds;
 use App\Services\Permissions\RoleNotices;
 use App\Support\Hooks\HookAnnouncement;
@@ -29,7 +29,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
@@ -103,12 +103,12 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->giveRole($holder, $role);
         $this->giveRole($holder, $board);
         $this->grantTo($holder, $needed);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         $sets = $this->app->make(PeopleSets::class);
         $choice = new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id);
         $notice = $this->entry(RoleNotices::NEEDED_CERTIFICATION_STOPPED);
         $readers = fn (): array => [
-            'who holds a permission' => in_array($holder->id, array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $holdings->holders(Permission::MembersPersonListView)), true),
+            'who holds a permission' => in_array($holder->id, array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $holdings->holders(Permission::MembersPersonListView)), true),
             'a people set of the role' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $sets->people($choice)), true),
             'a people set at a moment' => $sets->contains($choice, $holder, now()->toImmutable()),
             'a notice\'s audience' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(NotificationRoles::class)->holdersOf($notice)), true),
@@ -176,7 +176,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
     {
         $holder = $this->people->person();
         $role = $this->roleNeeding([Permission::SystemGlobalAdmin], [$this->carrying([])]);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         $before = $holdings->lastingSystemAdmins();
 
         $this->giveRole($holder, $role);

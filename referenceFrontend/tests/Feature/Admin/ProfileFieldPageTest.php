@@ -181,7 +181,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $words = 'People have written values of this field for fewer readers. Delete it and make a new field to open it wider.';
-        $this->api->answer('PATCH', self::FIELDS.'/skills', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['visibility' => $words]));
+        $this->api->answer('PATCH', self::FIELDS.'/skills', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['visibility' => $words]));
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'admin')]));
 
         $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])

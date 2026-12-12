@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Tasks;
 
-use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\SetResponseStatus;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Tasks\Tasks;
 use App\Support\Api\Caller;
@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * A resolution covers every occurrence of the task so far, so the task leaves the task list and its count at
  * once, and an occurrence after it makes the task again, marked as come back. The log lines, the jobs and
  * the counts stay as they are. A key's resolution is kept as the key's. Nothing is left to answer
- * ({@see AnswerStatus}, 204).
+ * ({@see SetResponseStatus}, 204).
  */
 final readonly class ResolveTask
 {

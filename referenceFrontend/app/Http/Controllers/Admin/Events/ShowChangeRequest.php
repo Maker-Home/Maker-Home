@@ -13,7 +13,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\TaskLists\TasksList;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
@@ -58,7 +58,7 @@ final readonly class ShowChangeRequest
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key Approve carries.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the class's requests.
@@ -68,7 +68,7 @@ final readonly class ShowChangeRequest
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
         private Stepping $stepping,

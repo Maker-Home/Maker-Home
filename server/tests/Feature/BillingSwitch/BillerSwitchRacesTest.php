@@ -58,7 +58,7 @@ final class BillerSwitchRacesTest extends BillingSwitchTestCase
             DB::commit();
         }
 
-        $this->assertSame('malformed You can\'t hand this membership back while its invoice here is unpaid.', $this->answerOf($other));
+        $this->assertSame('invalidArgument You can\'t hand this membership back while its invoice here is unpaid.', $this->answerOf($other));
         $this->assertSame(MembershipBiller::Here, $this->reread($membership)->billed_by);
     }
 

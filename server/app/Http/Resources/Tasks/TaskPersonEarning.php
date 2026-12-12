@@ -8,7 +8,7 @@ use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
-use App\Support\Tasks\PersonEarningFacts;
+use App\Support\Tasks\PersonEarningDetails;
 
 /**
  * What a line of earnings is, as the API gives it on a task of the list of instructor pay
@@ -30,9 +30,9 @@ final readonly class TaskPersonEarning
     /**
      * The answer for what a line is.
      *
-     * @param  PersonEarningFacts  $facts  What the task list found.
+     * @param  PersonEarningDetails  $facts  What the task list found.
      */
-    public static function of(PersonEarningFacts $facts): self
+    public static function of(PersonEarningDetails $facts): self
     {
         return new self(Reference::byId($facts->eventId, $facts->eventTitle), Money::of($facts->amount), $facts->status);
     }

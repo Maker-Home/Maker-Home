@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\IntegrationKeys;
 use App\Http\Resources\IntegrationKeys\IntegrationKey;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyAnswers;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -21,11 +21,11 @@ final readonly class RevokeIntegrationKey
 {
     /**
      * @param  IntegrationKeyService  $keys  Revokes the key.
-     * @param  KeyAnswers  $answers  Reads what the answer says.
+     * @param  KeyResources  $answers  Reads what the answer says.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyAnswers $answers,
+        private KeyResources $answers,
     ) {}
 
     /**

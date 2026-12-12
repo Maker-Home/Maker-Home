@@ -17,9 +17,9 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\ClassPassNotices;
 use App\Services\Registrations\ClassPassSentences;
 use App\Services\Registrations\EventPurchaseNotices;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\EntityTagHeader;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
@@ -309,7 +309,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     #[Group('slow')]
     public function test_a_page_of_registrants_reads_their_passes_in_the_same_statements_however_many_it_lists(): void
     {
-        $answers = $this->app->make(RegistrationAnswers::class);
+        $answers = $this->app->make(RegistrationResources::class);
         $few = $this->seatsWithPasses(5);
         $many = $this->seatsWithPasses(50);
         $answers->registrants($few[0], $few[1]);
@@ -436,7 +436,7 @@ final class ClassPassTest extends EventPurchasesTestCase
      */
     private function readOf(Registration $registration): RegistrationAnswer
     {
-        return $this->app->make(RegistrationAnswers::class)->registrations([$registration])[0];
+        return $this->app->make(RegistrationResources::class)->registrations([$registration])[0];
     }
 
     /**

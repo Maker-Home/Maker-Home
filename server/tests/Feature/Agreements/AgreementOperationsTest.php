@@ -16,7 +16,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleService;
 use App\Support\Agreements\RecordSignatureRequest;
@@ -46,7 +46,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
     public function test_an_agreement_for_a_set_is_signed_only_for_the_people_in_it_on_every_path_a_guardians_for_a_child_included(): void
     {
         $agreement = $this->agreement(holdsMemberships: false);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $holder = $this->fixture->inGoodStanding()->person_id;
         $member = $this->stored(Person::class)->whereKey($holder)->sole();
         [, $asMember] = $this->signedIn(person: $member);
@@ -277,7 +277,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
      */
     private function audience(Document $agreement, ?PeopleSetChoice $audience): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, $audience), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, $audience), null));
     }
 
     /**

@@ -18,7 +18,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Services\Admin\AccountingPlugin;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -221,7 +221,7 @@ final readonly class ShowPerson
      * @param  PersonMessagesReader  $messages  A later page of the messages.
      * @param  PersonActivityReader  $activity  The activity.
      * @param  CurrentPerson  $access  What the caller may do.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The account's refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
@@ -242,7 +242,7 @@ final readonly class ShowPerson
         private PersonMessagesReader $messages,
         private PersonActivityReader $activity,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,

@@ -11,11 +11,11 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
-use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
-use App\Services\TimeEntries\TimeEntryRecordAnswer;
+use App\Services\TimeEntries\TimeEntryRecordResource;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
+use App\Services\TimeEntries\TimeEntryResources;
 use App\Services\TimeEntries\TimeEntrySeconds;
 use App\Support\Api\PathRecords;
 use App\Support\Events\ClassEndings;
@@ -44,12 +44,12 @@ final class TimeEntriesServiceProvider extends ServiceProvider
         $this->app->singleton(TimeEntriesTable::class);
         $this->app->singleton(ClassTimes::class, TimeEntrySeconds::class);
         $this->app->singleton(TimeEntries::class);
-        $this->app->singleton(TimeEntryAnswers::class);
+        $this->app->singleton(TimeEntryResources::class);
         $this->app->singleton(TimeEntryClassEnding::class);
         $this->app->singleton(TimeEntryMeetingRemoval::class);
         $this->app->singleton(TimeEntryReferenceHolder::class);
         $this->app->singleton(TimeEntrySeconds::class);
-        $this->app->singleton(TimeEntryRecordAnswer::class);
+        $this->app->singleton(TimeEntryRecordResource::class);
     }
 
     /**
@@ -59,6 +59,6 @@ final class TimeEntriesServiceProvider extends ServiceProvider
     {
         $this->app->make(ClassEndings::class)->register(fn (): ClassEnding => $this->app->make(TimeEntryClassEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));
-        $this->app->make(PathRecords::class)->registerResource(TimeEntryRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(TimeEntryRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(TimeEntryRecordResource::NAME, fn (): PathRecordResource => $this->app->make(TimeEntryRecordResource::class));
     }
 }

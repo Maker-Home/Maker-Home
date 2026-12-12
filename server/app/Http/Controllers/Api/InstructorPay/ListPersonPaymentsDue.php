@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\InstructorPay;
 
 use App\Http\Resources\InstructorPay\PersonPaymentDueList;
-use App\Services\InstructorPay\PersonPaymentAnswers;
+use App\Services\InstructorPay\PersonPaymentResources;
 
 /**
  * What each instructor is owed and not paid yet (docs/design.md INS-5, INS-6): for each instructor with an
@@ -17,9 +17,9 @@ use App\Services\InstructorPay\PersonPaymentAnswers;
 final readonly class ListPersonPaymentsDue
 {
     /**
-     * @param  PersonPaymentAnswers  $answers  What is owed.
+     * @param  PersonPaymentResources  $answers  What is owed.
      */
-    public function __construct(private PersonPaymentAnswers $answers) {}
+    public function __construct(private PersonPaymentResources $answers) {}
 
     /**
      * Every item.

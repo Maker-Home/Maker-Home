@@ -16,8 +16,8 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonViews;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\Visibility;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonView;
@@ -111,7 +111,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
 
         $this->assertContains(VisibilityClass::Profile, $this->app->make(Authorizer::class)->visibleClasses($caller, $guardian->publicId()), 'The child sees their guardian\'s profile.');
         $this->callOperation('GET', $this->personPath($guardian, 'photo'), headers: $asMinor)->assertStatus(403);
-        $mention = (array) $this->app->make(AnswerWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($guardian)), $caller)['person'];
+        $mention = (array) $this->app->make(ResponseWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($guardian)), $caller)['person'];
         $this->assertSame(['id', 'etag', 'name'], array_keys($mention), 'The address is left out where its read refuses the picture.');
     }
 
@@ -126,7 +126,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         $this->assertArrayHasKey('useGravatar', $read, 'Viewing people shows the profile.');
         $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(403);
         $this->assertArrayNotHasKey('photoUrl', $read);
-        $mention = (array) $this->app->make(AnswerWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($person)), $this->app->make(CallerFixture::class)->caller($viewer))['person'];
+        $mention = (array) $this->app->make(ResponseWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($person)), $this->app->make(CallerFixture::class)->caller($viewer))['person'];
         $this->assertSame(['id', 'etag', 'name'], array_keys($mention), 'A mention gives no address either.');
     }
 
@@ -144,7 +144,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         if ($read->getStatusCode() === 200) {
             $this->assertArrayNotHasKey('photoUrl', (array) $read->json(), 'The record it reaches gives no address of a picture it may not read.');
         }
-        $mention = (array) $this->app->make(AnswerWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($person)), new Caller(CredentialType::PersonalToken, $person->publicId(), $made['session']->publicId(), [TokenScope::MoneyRead]))['person'];
+        $mention = (array) $this->app->make(ResponseWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($person)), new Caller(CredentialType::PersonalToken, $person->publicId(), $made['session']->publicId(), [TokenScope::MoneyRead]))['person'];
         $this->assertArrayNotHasKey('photoUrl', $mention, 'Nor does a mention of them.');
     }
 
@@ -180,7 +180,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         $with = $this->people->person();
         $this->photo($with);
         $without = $this->people->person();
-        $writer = $this->app->make(AnswerWriter::class);
+        $writer = $this->app->make(ResponseWriter::class);
         $admin = $this->readyCaller();
         [$member] = $this->signedIn();
         $plain = $this->app->make(CallerFixture::class)->caller($member);

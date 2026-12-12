@@ -10,9 +10,9 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Certifications\Certification;
 use App\Models\MailingLists\MailingList;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Support\ActedBy;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
@@ -62,14 +62,14 @@ final readonly class MailingListSamples implements SampleChapter
     private const string IMPORTED = 'Imported announcements';
 
     /**
-     * @param  MailingListBook  $lists  Makes and retires the lists.
+     * @param  MailingListRepository  $lists  Makes and retires the lists.
      * @param  ListSubscriptions  $subscriptions  Records each address's sign-up and confirms it.
-     * @param  BroadcastBook  $broadcasts  Makes the drafts.
+     * @param  BroadcastRepository  $broadcasts  Makes the drafts.
      */
     public function __construct(
-        private MailingListBook $lists,
+        private MailingListRepository $lists,
         private ListSubscriptions $subscriptions,
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
     ) {}
 
     /**

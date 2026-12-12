@@ -32,9 +32,9 @@ use Tests\Support\Api\People\AimSample;
 use Tests\Support\Api\People\AimSampleRequest;
 use Tests\Support\Api\People\SampleFormRequest;
 use Tests\Support\Api\People\TakeSampleForm;
-use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\SampleRepository;
 use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\StaticSettings;
@@ -52,7 +52,7 @@ final class BodyAsSentTest extends ApiTestCase
 
     private SampleRecord $sample;
 
-    private SampleBook $book;
+    private SampleRepository $book;
 
     /** @var array<string, string> */
     private array $asMember;
@@ -92,9 +92,9 @@ final class BodyAsSentTest extends ApiTestCase
     public function test_a_multipart_body_with_fields_and_no_content_is_refused(): void
     {
         $this->send('POST', $this->aims(), ['code' => 'Code1', 'address' => 'a@example.org'], '', 'multipart/form-data; boundary=sample')
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.devMessage', 'A body is never multipart: a file is sent as its bytes, and a form as application/x-www-form-urlencoded.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.devMessage', 'A body is never multipart: a file is sent as its bytes, and a form as application/x-www-form-urlencoded.');
         $this->send('POST', '/api/v1/sampleForms?secret=s3cret', ['List-Unsubscribe' => 'One-Click'], '', 'multipart/form-data; boundary=sample')
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->book->runs);
     }
@@ -143,7 +143,7 @@ final class BodyAsSentTest extends ApiTestCase
     {
         foreach (['GET', 'DELETE'] as $method) {
             $refused = $this->send($method, $this->aims().'?code=Query1&address=q%40example.org', [], '{"code":"Body1","type":"special"}', 'application/json')
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
             $this->assertSame(['code', 'type'], array_keys((array) $refused->json('error.fields')), $method);
         }

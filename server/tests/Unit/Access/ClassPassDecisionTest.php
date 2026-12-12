@@ -13,8 +13,8 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
@@ -24,7 +24,7 @@ use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessPresence;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -49,7 +49,7 @@ final class ClassPassDecisionTest extends TestCase
     /** The start of the class's one meeting. */
     private \DateTimeImmutable $start;
 
-    private ScriptedStandings $standings;
+    private ScriptedStatuses $standings;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -85,7 +85,7 @@ final class ClassPassDecisionTest extends TestCase
     {
         parent::setUp();
         $this->start = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStandings;
+        $this->standings = new ScriptedStatuses;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->doors = new ScriptedAccessDoors;
         $steps = new ScriptedStepsFiveAndSix;
@@ -131,29 +131,29 @@ final class ClassPassDecisionTest extends TestCase
     {
         $early = $this->start->modify('-1 hour');
         $cases = [
-            'canceled seat' => [$this->registration(state: RegistrationState::Canceled), $this->elsewhere, $early, AccessAnswer::registrationCanceled(false)],
-            'seat not paid' => [$this->registration(state: RegistrationState::AwaitingPayment), $this->inner, $this->start, AccessAnswer::registrationCanceled(false)],
-            'refunded whole' => [$this->registration(refunded: true), $this->elsewhere, $early, AccessAnswer::registrationRefunded()],
-            'refunded whole, of a seat canceled' => [$this->registration(state: RegistrationState::Canceled, refunded: true), $this->inner, $this->start, AccessAnswer::registrationCanceled(false)],
-            'refunded whole, of a class canceled' => [$this->registration(eventCanceled: true, refunded: true), $this->inner, $this->start, AccessAnswer::registrationCanceled(true)],
-            'class canceled' => [$this->registration(state: RegistrationState::Canceled, eventCanceled: true), $this->elsewhere, $early, AccessAnswer::registrationCanceled(true)],
-            'not named' => [$this->registration(addressProven: false), $this->elsewhere, $early, AccessAnswer::refused(AccessReason::PassNotValidHere)],
-            'a tool not named' => [$this->registration(), $this->saw, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere)],
-            'nowhere' => [$this->registration(), null, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere)],
-            'early' => [$this->registration(addressProven: false), $this->inner, $early, AccessAnswer::passNotValidNow($this->start->modify('-900 seconds'))],
-            'address' => [$this->registration(addressProven: false), $this->inner, $this->start, AccessAnswer::refused(AccessReason::AddressNotConfirmed)],
-            'address at a tool' => [$this->registration(addressProven: false), $this->lathe, $this->start, AccessAnswer::allowed()],
-            'a tool that waits' => [$this->registration(tools: [11 => true]), $this->lathe, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent)],
-            'an outside door that waits' => [$this->registration(areas: [1]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent), true],
-            'an inner area that is an outside door' => [$this->registration(areas: [2]), $this->inner, $this->start, AccessAnswer::refused(AccessReason::InstructorNotPresent), true],
-            'an outside door set to open' => [$this->registration(areas: [1], outsideWaits: false), $this->outside, $this->start, AccessAnswer::allowed(), true],
-            'an outside door and an address unproven' => [$this->registration(areas: [1], outsideWaits: false, addressProven: false), $this->outside, $this->start, AccessAnswer::refused(AccessReason::AddressNotConfirmed), true],
-            'a top area that is no outside door' => [$this->registration(areas: [1], outsideWaits: true), $this->outside, $this->start, AccessAnswer::allowed(), false],
-            'an inner door' => [$this->registration(areas: [2], outsideWaits: true), $this->inner, $this->start, AccessAnswer::allowed(), false],
-            'an area inside a named one' => [$this->registration(areas: [2]), $this->area(4, 2), $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
-            'an area above a named one' => [$this->registration(areas: [2]), $this->outside, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
-            'a class naming no place, at an area' => [$this->registration(areas: [], tools: []), $this->inner, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
-            'a class naming no place, at a tool' => [$this->registration(areas: [], tools: []), $this->lathe, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere), false],
+            'canceled seat' => [$this->registration(state: RegistrationState::Canceled), $this->elsewhere, $early, AccessResult::registrationCanceled(false)],
+            'seat not paid' => [$this->registration(state: RegistrationState::AwaitingPayment), $this->inner, $this->start, AccessResult::registrationCanceled(false)],
+            'refunded whole' => [$this->registration(refunded: true), $this->elsewhere, $early, AccessResult::registrationRefunded()],
+            'refunded whole, of a seat canceled' => [$this->registration(state: RegistrationState::Canceled, refunded: true), $this->inner, $this->start, AccessResult::registrationCanceled(false)],
+            'refunded whole, of a class canceled' => [$this->registration(eventCanceled: true, refunded: true), $this->inner, $this->start, AccessResult::registrationCanceled(true)],
+            'class canceled' => [$this->registration(state: RegistrationState::Canceled, eventCanceled: true), $this->elsewhere, $early, AccessResult::registrationCanceled(true)],
+            'not named' => [$this->registration(addressProven: false), $this->elsewhere, $early, AccessResult::refused(AccessReason::PassNotValidHere)],
+            'a tool not named' => [$this->registration(), $this->saw, $this->start, AccessResult::refused(AccessReason::PassNotValidHere)],
+            'nowhere' => [$this->registration(), null, $this->start, AccessResult::refused(AccessReason::PassNotValidHere)],
+            'early' => [$this->registration(addressProven: false), $this->inner, $early, AccessResult::passNotValidNow($this->start->modify('-900 seconds'))],
+            'address' => [$this->registration(addressProven: false), $this->inner, $this->start, AccessResult::refused(AccessReason::AddressNotConfirmed)],
+            'address at a tool' => [$this->registration(addressProven: false), $this->lathe, $this->start, AccessResult::allowed()],
+            'a tool that waits' => [$this->registration(tools: [11 => true]), $this->lathe, $this->start, AccessResult::refused(AccessReason::InstructorNotPresent)],
+            'an outside door that waits' => [$this->registration(areas: [1]), $this->outside, $this->start, AccessResult::refused(AccessReason::InstructorNotPresent), true],
+            'an inner area that is an outside door' => [$this->registration(areas: [2]), $this->inner, $this->start, AccessResult::refused(AccessReason::InstructorNotPresent), true],
+            'an outside door set to open' => [$this->registration(areas: [1], outsideWaits: false), $this->outside, $this->start, AccessResult::allowed(), true],
+            'an outside door and an address unproven' => [$this->registration(areas: [1], outsideWaits: false, addressProven: false), $this->outside, $this->start, AccessResult::refused(AccessReason::AddressNotConfirmed), true],
+            'a top area that is no outside door' => [$this->registration(areas: [1], outsideWaits: true), $this->outside, $this->start, AccessResult::allowed(), false],
+            'an inner door' => [$this->registration(areas: [2], outsideWaits: true), $this->inner, $this->start, AccessResult::allowed(), false],
+            'an area inside a named one' => [$this->registration(areas: [2]), $this->area(4, 2), $this->start, AccessResult::refused(AccessReason::PassNotValidHere), false],
+            'an area above a named one' => [$this->registration(areas: [2]), $this->outside, $this->start, AccessResult::refused(AccessReason::PassNotValidHere), false],
+            'a class naming no place, at an area' => [$this->registration(areas: [], tools: []), $this->inner, $this->start, AccessResult::refused(AccessReason::PassNotValidHere), false],
+            'a class naming no place, at a tool' => [$this->registration(areas: [], tools: []), $this->lathe, $this->start, AccessResult::refused(AccessReason::PassNotValidHere), false],
         ];
 
         foreach ($cases as $name => [$registration, $place, $at, $expected]) {
@@ -173,12 +173,12 @@ final class ClassPassDecisionTest extends TestCase
         $opens = $this->start->modify('-600 seconds');
         $closes = $this->start->modify('+2 hours 1200 seconds');
 
-        $this->assertEquals(AccessAnswer::passNotValidNow($opens), $this->pass($this->inner, $opens->modify('-1 second')));
+        $this->assertEquals(AccessResult::passNotValidNow($opens), $this->pass($this->inner, $opens->modify('-1 second')));
         $this->assertTrue($this->pass($this->inner, $opens)->allowed, 'The window opens at its first moment.');
         $this->assertTrue($this->pass($this->inner, $closes->modify('-1 second'))->allowed);
-        $this->assertEquals(AccessAnswer::passNotValidNow($second->modify('-600 seconds')), $this->pass($this->inner, $closes), 'It closes at its last moment, and the next meeting\'s window is said.');
+        $this->assertEquals(AccessResult::passNotValidNow($second->modify('-600 seconds')), $this->pass($this->inner, $closes), 'It closes at its last moment, and the next meeting\'s window is said.');
         $this->assertTrue($this->pass($this->inner, $second)->allowed);
-        $this->assertEquals(AccessAnswer::passNotValidNow(null), $this->pass($this->inner, $second->modify('+2 hours 1200 seconds')), 'After the last window none is left.');
+        $this->assertEquals(AccessResult::passNotValidNow(null), $this->pass($this->inner, $second->modify('+2 hours 1200 seconds')), 'After the last window none is left.');
     }
 
     public function test_a_moved_class_moves_its_window(): void
@@ -189,7 +189,7 @@ final class ClassPassDecisionTest extends TestCase
 
         $this->registrations->passes[self::PASS] = $this->registration(meetings: [new MeetingSpan($moved, $moved->modify('+2 hours'))]);
 
-        $this->assertEquals(AccessAnswer::passNotValidNow($moved->modify('-900 seconds')), $this->pass($this->inner, $this->start));
+        $this->assertEquals(AccessResult::passNotValidNow($moved->modify('-900 seconds')), $this->pass($this->inner, $this->start));
         $this->assertTrue($this->pass($this->inner, $moved)->allowed);
     }
 
@@ -386,8 +386,8 @@ final class ClassPassDecisionTest extends TestCase
         $this->registrations->passes[self::PASS] = $this->registration(refunded: true);
         $this->registrations->confirmed = [$this->registration(refunded: true)];
 
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->pass($this->inner, $this->start), 'At a door.');
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->pass($this->lathe, $this->start), 'At a tool.');
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->pass($this->inner, $this->start), 'At a door.');
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->pass($this->lathe, $this->start), 'At a tool.');
         $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start)->reasons, 'The badge has the membership\'s reason.');
         $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->lathe, $this->start)->reasons);
 
@@ -552,7 +552,7 @@ final class ClassPassDecisionTest extends TestCase
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  bool  $outsideDoor  Whether the area is at an outside door, as the doors answer.
      */
-    private function pass(Tool|Area|null $place, \DateTimeImmutable $at, bool $outsideDoor = false): AccessAnswer
+    private function pass(Tool|Area|null $place, \DateTimeImmutable $at, bool $outsideDoor = false): AccessResult
     {
         $this->doors->outside = $outsideDoor && $place instanceof Area ? [$place->id] : [];
 
@@ -565,7 +565,7 @@ final class ClassPassDecisionTest extends TestCase
      * @param  Tool|Area|null  $place  Where the reader is.
      * @param  \DateTimeImmutable  $at  The moment.
      */
-    private function badge(Tool|Area|null $place, \DateTimeImmutable $at): AccessAnswer
+    private function badge(Tool|Area|null $place, \DateTimeImmutable $at): AccessResult
     {
         return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::Badge, 3, $place, $this->chainOf($place)));
     }

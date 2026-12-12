@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\WebsiteDirectory;
 use App\Models\People\Person;
 use App\Services\People\PersonPhotos;
 use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
-use App\Support\Api\AnswerWithheld;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
@@ -44,7 +44,7 @@ final readonly class ReadWebsiteDirectoryPhoto
     {
         $entry = $this->websiteDirectory->shownOf([$personId])[$personId->id] ?? null;
         if ($entry === null || ! $entry->photo) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

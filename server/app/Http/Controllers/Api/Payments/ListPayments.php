@@ -8,8 +8,8 @@ use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Payments\ListPaymentsRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerListSight;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\Ledger\PayerListVisibility;
+use App\Services\PaymentReports\PaymentResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * field of a payment is of the visibility class `money`, and its payer is named whole, so the list is
  * refused to a caller who may not see the money of everyone or does not hold the permission to view people, naming the permission that would
  * show the first it lacks (R129), and the refusal is counted as a security event once the operation's
- * transaction has ended (SEC-10, SEC-28, API-5): the one answer {@see PayerListSight} gives it and a
+ * transaction has ended (SEC-10, SEC-28, API-5): the one answer {@see PayerListVisibility} gives it and a
  * payment's place in it alike. A payer not on file keeps every payment out.
  */
 final readonly class ListPayments
@@ -27,14 +27,14 @@ final readonly class ListPayments
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's payments.
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's payments.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerListSight $sight,
-        private PaymentAnswers $answers,
+        private PayerListVisibility $sight,
+        private PaymentResources $answers,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ListPayments
      * @return Page<LedgerPayment>|Refusal A refusal with code `permissionMissing` for a caller who may not
      *                                     see the money of every payer or the permission to view people, `secondFactorNeeded` where only
      *                                     their roles would let them and those powers are not live, or
-     *                                     `malformed` for a cursor this list did not give.
+     *                                     `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPaymentsRequest $request): Page|Refusal
     {

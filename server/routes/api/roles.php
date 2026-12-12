@@ -28,13 +28,13 @@ use App\Http\Controllers\Api\Roles\PreviewRoleNeeds;
 use App\Http\Controllers\Api\Roles\ReadRole;
 use App\Http\Controllers\Api\Roles\ReadRoleNeighbors;
 use App\Http\Controllers\Api\Roles\RetireRole;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/permissions', [ListPermissions::class, '__invoke'])->middleware([
@@ -61,7 +61,7 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
@@ -113,7 +113,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRoles, RefusalCode::UnknownReference, RefusalCode::RoleAlreadyHeld, RefusalCode::LimitNotAllowed, RefusalCode::Unavailable),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([

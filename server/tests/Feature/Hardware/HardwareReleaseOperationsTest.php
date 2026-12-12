@@ -16,7 +16,7 @@ use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
 use App\Services\Files\StoredFiles;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\HardwareReleases\HardwareReleases;
@@ -24,7 +24,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginSettingValues;
 use App\Support\Files\StoredFileDamaged;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\SettingDeclarations;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +86,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         BuildingNetwork::allowLoopback($this->address);
         $this->log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $this->log);
-        foreach ([StoredFiles::class, HardwareService::class, HardwareAnswers::class] as $reads) {
+        foreach ([StoredFiles::class, HardwareService::class, HardwareResources::class] as $reads) {
             $this->app->forgetInstance($reads);
         }
         $this->useLocalStorageRoot();
@@ -139,7 +139,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $other = $this->upload($admin['headers'], $version.'.0', $this->program())->assertStatus(400);
 
         $this->assertSame($first, $again->json('id'));
-        $this->assertSame('malformed', $other->json('error.code'));
+        $this->assertSame('invalidArgument', $other->json('error.code'));
         $this->assertArrayHasKey('releaseVersion', (array) $other->json('error.fields'));
         $this->assertSame(1, $this->stored(HardwareRelease::class)->where('hardware_type', 'reader')->where('version', 'like', $version.'%')->count());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'hardwareRelease')->where('record_public_id', $first)->count(), 'The repeat writes nothing.');
@@ -724,7 +724,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     private function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $signedIn['headers'];
     }

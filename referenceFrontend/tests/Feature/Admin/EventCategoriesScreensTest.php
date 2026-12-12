@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
 use Carbon\CarbonImmutable;
@@ -25,7 +25,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     private const string CATEGORIES = '/api/v1/eventCategories';
 
     /** The header the modal's script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** An idempotency key as a form's page draws one. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
@@ -194,7 +194,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_name_is_drawn_in_the_modal_on_its_field_in_the_apis_words_with_what_was_typed(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the category a name of at most 200 characters.']));
+        $this->api->answer('POST', self::CATEGORIES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name of at most 200 characters.']));
         $long = str_repeat('Category ', 26);
 
         $this->from('/admin/eventCategories')->post('/admin/eventCategories', ['name' => $long, IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
@@ -213,7 +213,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
 
         $this->from('/admin/eventCategories')->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/eventCategories');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/eventCategories');
     }
 
     public function test_the_rename_form_starts_with_the_name_the_list_gives_found_on_a_later_page(): void
@@ -255,7 +255,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_rename_goes_back_to_its_form_with_the_apis_words_and_the_name_typed(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the category a name.']));
+        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name.']));
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
         $this->from('/admin/eventCategories')->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category typed'], self::FROM_MODAL)
@@ -321,12 +321,12 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::heading('second', 'Sample category renamed'));
         $this->api->fallback('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category renamed')]));
 
-        $this->call('DELETE', $list.'/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('DELETE', $list.'/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('categoriesList'))->assertOk()->getContent();
         $this->assertStringNotContainsString('Sample category one', InPlace::part($html, 'categoriesList'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
-        $this->call('PATCH', $list.'/'.A::id('second'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('PATCH', $list.'/'.A::id('second'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $this->assertStringContainsString('Sample category renamed', InPlace::part((string) $this->get($list, InPlace::read('categoriesList'))->getContent(), 'categoriesList'));
     }
 }

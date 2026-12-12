@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\JobQueue;
 
 use App\Jobs\Imports\RunImport;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Database\Migrations\Migration;
@@ -35,7 +35,7 @@ final class WaitingImportRunsMoveTest extends TestCase
         $held = $this->app->make(QueueFactory::class)->connection('database')->pop($queue);
         $this->assertNotNull($held, 'A worker holds the first run.');
         $ids = static fn (string $onQueue): array => DB::table('jobs')->where('queue', $onQueue)->orderBy('id')->pluck('payload')
-            ->map(static fn (string $payload): ?string => QueuedJobFacts::fromPayload((array) json_decode($payload, true))?->id)->all();
+            ->map(static fn (string $payload): ?string => QueuedJobDetails::fromPayload((array) json_decode($payload, true))?->id)->all();
         [$heldId, $waitingId, $otherId, $boundlessId] = $ids($queue);
 
         $migration = require database_path('migrations/2026_11_14_400600_move_waiting_import_runs_to_their_own_queue.php');

@@ -10,7 +10,7 @@ use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One area whose readers a registration for an event opens (docs/design.md EVT-34, D285). An area is
- * named once on each. Written only through {@see EventBook}.
+ * named once on each. Written only through {@see EventRepository}.
  *
  * @property int $id
  * @property string $public_id

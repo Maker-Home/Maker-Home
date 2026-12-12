@@ -10,7 +10,7 @@ use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\NoShows\DecidingAdmin;
 use App\Services\NoShows\NoShowExcuses;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -26,13 +26,13 @@ final readonly class ExcuseNoShow
 {
     /**
      * @param  NoShowExcuses  $excuses  Excuses it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  DecidingAdmin  $admin  Who excuses it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private NoShowExcuses $excuses,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}

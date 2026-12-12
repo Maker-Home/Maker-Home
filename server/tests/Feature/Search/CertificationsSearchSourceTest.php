@@ -15,7 +15,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchResult;
@@ -214,7 +214,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
     {
         [$person, $headers] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->unknownId()->value, [Permission::CertificationsCertificationView]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
 
         return $headers;
     }

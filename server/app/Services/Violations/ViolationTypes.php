@@ -201,7 +201,7 @@ final readonly class ViolationTypes
      *
      * @param  bool  $retired  Only the retired types; false for those offered.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ViolationType>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ViolationType>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(bool $retired, PageRequest $page): Page|Refusal
     {

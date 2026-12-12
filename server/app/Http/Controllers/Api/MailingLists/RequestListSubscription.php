@@ -8,7 +8,7 @@ use App\Http\Requests\MailingLists\RequestListSubscriptionRequest;
 use App\Http\Resources\MailingLists\MailingListSignUpAsked;
 use App\Jobs\MailingLists\SendSubscriptionConfirmation;
 use App\Models\MailingLists\MailingList;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -43,7 +43,7 @@ final readonly class RequestListSubscription
      */
     public function __invoke(RequestListSubscriptionRequest $request, MailingList $mailingListId): MailingListSignUpAsked|Refusal
     {
-        if (! MailingListBook::takesSignUps($mailingListId)) {
+        if (! MailingListRepository::takesSignUps($mailingListId)) {
             return StandardRefusals::notFound();
         }
         $this->jobs->dispatch(new SendSubscriptionConfirmation($mailingListId->public_id, $request->address()));

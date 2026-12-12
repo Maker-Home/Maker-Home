@@ -8,7 +8,7 @@ use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Notifications\SharedPlace;
@@ -68,7 +68,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
             ->assertStatus(400)->assertJsonPath('error.fields.endsAt', 'The end must come after the start.');
         // The post itself holds the end to the start it writes, before any transport is asked for its places.
         $this->outbox->destinationsThrow = true;
-        $book = $this->app->make(AnnouncementBook::class);
+        $book = $this->app->make(AnnouncementRepository::class);
         $now = $this->now();
         $place = new SharedPlace($this->transport->id, 'sample-news');
         $refused = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(
@@ -79,7 +79,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->outbox->destinationsThrow = false;
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::Malformed, ['endsAt' => 'The end must come after the start.']], [$refused->code, $refused->fields]);
+        $this->assertSame([RefusalCode::InvalidArgument, ['endsAt' => 'The end must come after the start.']], [$refused->code, $refused->fields]);
         $this->assertSame($before, DB::table('announcements')->count());
     }
 

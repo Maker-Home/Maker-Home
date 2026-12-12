@@ -47,7 +47,7 @@ final readonly class ListTaskLists
      * One page of the task lists.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return TaskListList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return TaskListList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): TaskListList|Refusal
     {

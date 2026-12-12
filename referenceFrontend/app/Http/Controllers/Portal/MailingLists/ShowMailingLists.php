@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Session\Session;
@@ -38,7 +38,7 @@ final readonly class ShowMailingLists
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose lists they are.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
@@ -46,7 +46,7 @@ final readonly class ShowMailingLists
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private Session $session,
         private Factory $views,

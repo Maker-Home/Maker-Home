@@ -244,7 +244,7 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertSame('The source refused a read: The account is busy.', $failed->failure);
         $this->assertSame([20, 40, 60, 80], $this->pause->waits, 'It is asked again four times, no more.');
         $this->pause->waits = [];
-        $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::Malformed, 'Not a cursor it gave.', 'Malformed.'));
+        $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::InvalidArgument, 'Not a cursor it gave.', 'Malformed.'));
 
         $this->assertSame(ImportRunState::Failed, $this->importFrom($source)->state);
         $this->assertSame([], $this->pause->waits, 'Only a page refused as unavailable is asked again.');
@@ -284,7 +284,7 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertNotInstanceOf(Refusal::class, $guarded);
         $refused = $guarded->fetch(new ImportRequest(ImportType::Invoices, outline: true));
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         $outlines = $this->outlineSource();
         $guardedOutlines = $this->app->make(PluginRegistry::class)->importSource($outlines);
         $this->assertNotInstanceOf(Refusal::class, $guardedOutlines);

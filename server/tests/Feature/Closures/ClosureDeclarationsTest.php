@@ -14,8 +14,8 @@ use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
-use App\Services\Closures\ClosureBook;
-use App\Services\Events\EventBook;
+use App\Services\Closures\ClosureRepository;
+use App\Services\Events\EventRepository;
 use App\Services\Hooks\HookOutbox;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
@@ -69,7 +69,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $response->assertJsonPath('state', 'declared')->assertJsonPath('announcementId', $this->stored(Announcement::class)->whereKey($closure->announcement_id)->sole()->public_id);
         $this->assertArrayNotHasKey('events', (array) $response->json());
 
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $this->asJobs(function () use ($canceled, $admin): void {
             $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $canceled->public_id], [], [], null, $admin->public_id, null));
         });
@@ -117,18 +117,18 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $event = $this->aClass(3);
         $draft = $this->events->event('Draft class', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
         $gone = $this->aClass(7);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($gone, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($gone, 'The room flooded.'));
         $far = $this->aClass(30);
         $as = $this->boardAdmin();
         $before = $this->stored(Closure::class)->count();
         $body = $this->closureBody([[$event, 'cancel']]);
 
         $refusals = [
-            'an end before the start' => [['endsAt' => self::iso(CarbonImmutable::now()->subDay())], 400, 'malformed', 'endsAt'],
-            'a period that has wholly passed' => [['startsAt' => self::iso(CarbonImmutable::now()->subDays(3)), 'endsAt' => self::iso(CarbonImmutable::now()->subDay()), 'events' => []], 400, 'malformed', 'endsAt'],
-            'longer than 366 days' => [['endsAt' => self::iso(CarbonImmutable::now()->addDays(400))], 400, 'malformed', 'endsAt'],
-            'an event named twice' => [['events' => [['eventId' => $event->public_id, 'action' => 'cancel'], ['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'malformed', 'events.1.eventId'],
-            'an instructor asked of an event nobody teaches' => [['events' => [['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'malformed', 'events.0.action'],
+            'an end before the start' => [['endsAt' => self::iso(CarbonImmutable::now()->subDay())], 400, 'invalidArgument', 'endsAt'],
+            'a period that has wholly passed' => [['startsAt' => self::iso(CarbonImmutable::now()->subDays(3)), 'endsAt' => self::iso(CarbonImmutable::now()->subDay()), 'events' => []], 400, 'invalidArgument', 'endsAt'],
+            'longer than 366 days' => [['endsAt' => self::iso(CarbonImmutable::now()->addDays(400))], 400, 'invalidArgument', 'endsAt'],
+            'an event named twice' => [['events' => [['eventId' => $event->public_id, 'action' => 'cancel'], ['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'invalidArgument', 'events.1.eventId'],
+            'an instructor asked of an event nobody teaches' => [['events' => [['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'invalidArgument', 'events.0.action'],
             'a draft' => [['events' => [['eventId' => $draft->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
             'one canceled already' => [['events' => [['eventId' => $event->public_id, 'action' => 'cancel'], ['eventId' => $gone->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.1.eventId'],
             'one with no meeting in the period' => [['events' => [['eventId' => $far->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
@@ -171,7 +171,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $before = $counts();
 
         // Called as the operation calls it, but outside the API's own transaction, which would hide a book that does not undo.
-        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, ActedBy::person($admin), static fn (): null => null));
+        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureRepository::class)->declare($new, ActedBy::person($admin), static fn (): null => null));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('eventEnded', $answer->code->value);

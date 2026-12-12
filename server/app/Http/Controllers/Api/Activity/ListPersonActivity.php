@@ -32,7 +32,7 @@ final readonly class ListPersonActivity
      *
      * @param  ListPersonActivityRequest  $request  The types and the page, and the caller.
      * @param  Person  $personId  The person the path named.
-     * @return PersonActivity|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PersonActivity|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPersonActivityRequest $request, Person $personId): PersonActivity|Refusal
     {

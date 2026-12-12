@@ -8,7 +8,7 @@ use App\Contracts\Permissions\RolePowers;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +45,7 @@ final class PermissionStatementsTest extends CertificationSourcesTestCase
         ];
         $counts = [];
         foreach ($callers as $name => $caller) {
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
             $counts[$name] = $this->statementsOf(fn (): mixed => $this->app->make(PermissionFunction::class)->checkOperation($caller, $permission));
         }
 

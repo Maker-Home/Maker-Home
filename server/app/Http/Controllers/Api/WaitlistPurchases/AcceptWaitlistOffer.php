@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\WaitlistReader;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Api\StandardRefusals;
@@ -46,7 +46,7 @@ final readonly class AcceptWaitlistOffer
      * @param  AcceptWaitlistOfferRequest  $request  Who comes.
      * @param  EventWaitlistEntry  $eventWaitlistEntryId  The place the path names.
      * @return PurchaseStarted|Refusal A refusal: `offerRanOut` where no seat is held for the place now;
-     *                                 `malformed` for what a person's place sends that is on record, or what
+     *                                 `invalidArgument` for what a person's place sends that is on record, or what
      *                                 one made without signing in leaves out; `unknownReference` for a person
      *                                 the caller may not register; what buying seats refuses.
      */
@@ -58,10 +58,10 @@ final readonly class AcceptWaitlistOffer
         if ($buyer !== null) {
             $sent = array_values(array_filter(['name', 'dateOfBirth', 'children'], $request->sent(...)));
             if ($sent !== []) {
-                return StandardRefusals::malformed(array_fill_keys($sent, 'This is on record already, so it is not sent.'), 'A person\'s place sends neither who they are nor children typed: they are on record.');
+                return StandardRefusals::invalidArgument(array_fill_keys($sent, 'This is on record already, so it is not sent.'), 'A person\'s place sends neither who they are nor children typed: they are on record.');
             }
         } elseif ($request->sent('attendeeIds')) {
-            return StandardRefusals::malformed(['attendeeIds' => 'Sign in to register people on your family account.'], 'People on record are named only for a person\'s place.');
+            return StandardRefusals::invalidArgument(['attendeeIds' => 'Sign in to register people on your family account.'], 'People on record are named only for a person\'s place.');
         }
         $caller = Caller::of($request);
         $attendees = [];
@@ -85,7 +85,7 @@ final readonly class AcceptWaitlistOffer
             $buyer === null ? $entry->address : null,
             $request->dateOfBirth(),
             $request->children(),
-            AddressFacts::of($request)->callerAddress(),
+            AddressDetails::of($request)->callerAddress(),
             $request->guestCount(),
             waitlistEntry: $entry,
             pricingLevelIds: $request->pricingLevelIds(),

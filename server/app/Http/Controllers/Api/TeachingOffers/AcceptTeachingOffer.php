@@ -11,7 +11,7 @@ use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\TeachingOffers\TeachingOfferAnswers;
+use App\Services\TeachingOffers\TeachingOfferResources;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -30,14 +30,14 @@ final readonly class AcceptTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Accepts it.
-     * @param  TeachingOfferAnswers  $answers  The answer.
+     * @param  TeachingOfferResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage events itself.
      * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferAnswers $answers,
+        private TeachingOfferResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -49,7 +49,7 @@ final readonly class AcceptTeachingOffer
      * @param  AcceptTeachingOfferRequest  $request  For an offer for a course, the class to make.
      * @param  TeachingOfferRecord  $teachingOfferId  The offer the path names.
      * @return TeachingOffer|Refusal A refusal: `permissionMissing` for a caller who may not manage events;
-     *                               `offerEnded` for an offer ended already; `malformed` for an
+     *                               `offerEnded` for an offer ended already; `invalidArgument` for an
      *                               offer for a course with no start, a field sent for an offer for a class,
      *                               or a meeting with no end and no length to take it from;
      *                               `unknownReference` for an area not offered; `areaClash` for a start

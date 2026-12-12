@@ -48,7 +48,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->addressAdmin());
 
         $this->callOperation('POST', $this->path($person), ['newAddress' => 'new-'.$this->unknownId().'@example.org'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['idTypeSeen']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['idTypeSeen']]]);
         $this->callOperation('POST', $this->path($person), ['newAddress' => 'not an address', 'idTypeSeen' => 'Driver license'], $as)->assertStatus(400);
         $this->callOperation('POST', $this->path($person), ['newAddress' => 'a@example.org', 'idTypeSeen' => 'Passport', 'photo' => 'x'], $as)->assertStatus(400);
 

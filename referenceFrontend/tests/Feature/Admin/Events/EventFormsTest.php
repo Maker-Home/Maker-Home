@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\PricingLevelAnswers;
 
@@ -227,8 +227,8 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
-        $this->withHeader(AnswerModal::HEADER, '1')->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one'])
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/events/'.self::EVENT);
+        $this->withHeader(RespondToModal::HEADER, '1')->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/events/'.self::EVENT);
     }
 
     public function test_a_classs_change_form_asks_only_what_is_its_own_and_draws_its_courses_facts_read_only(): void

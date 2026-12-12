@@ -135,7 +135,7 @@ final readonly class AnnouncementInput
             return $endsAt;
         }
         if ($endsAt === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, self::NO_END, [self::ENDS => self::NO_END]);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, self::NO_END, [self::ENDS => self::NO_END]);
         }
 
         return new PostAnnouncementRequest(
@@ -181,7 +181,7 @@ final readonly class AnnouncementInput
             return $endsAt;
         }
         if ($endsAt === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, self::NO_END, [self::ENDS => self::NO_END]);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, self::NO_END, [self::ENDS => self::NO_END]);
         }
 
         return new ReopeningAnnouncementInput(

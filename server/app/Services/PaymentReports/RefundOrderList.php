@@ -40,7 +40,7 @@ final readonly class RefundOrderList
      * @param  list<PaymentReportsRefundState>  $states  Only orders that stand in one of these now; none for every state.
      * @param  ?bool  $stuck  Only those stuck, or only those not; null for both.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RefundOrder>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RefundOrder>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(array $states, ?bool $stuck, PageRequest $page): Page|Refusal
     {

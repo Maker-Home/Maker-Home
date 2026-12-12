@@ -101,7 +101,7 @@ final class HoursInput
             $rows[] = (int) $place;
         }
         if ($faults !== []) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a period whose day is none of the seven.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOT_SENT, 'The frontend could not send a period whose day is none of the seven.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return ['periods' => $periods, 'rows' => $rows];
@@ -115,7 +115,7 @@ final class HoursInput
      *
      * @param  Request  $request  The form.
      * @param  string  $drawnField  The form's field that carries the hours the group was drawn with, as {@see signature()} writes them.
-     * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal|null `malformed`, on its row, for a day that is none of the seven; null where there is nothing to send.
+     * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal|null `invalidArgument`, on its row, for a day that is none of the seven; null where there is nothing to send.
      */
     public static function changed(Request $request, string $drawnField): array|Refusal|null
     {

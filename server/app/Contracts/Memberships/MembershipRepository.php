@@ -60,7 +60,7 @@ interface MembershipRepository
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ?string  $endsOn  The last day it runs, `Y-m-d`, today or later; null for no end.
      * @param  ActedBy  $by  The admin or the integration key who assigns it.
-     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` when it is before today;
+     * @return Membership|Refusal A refusal: `invalidArgument` naming `endsOn` when it is before today;
      *                            `alreadyMember` where a membership that covers the holder is pending,
      *                            good or in grace (MEM-4); or `stillDependedOn` on a family plan that
      *                            covers fewer people than the holder's household holds, naming both
@@ -108,7 +108,7 @@ interface MembershipRepository
      *                           it has; null for yesterday.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ActedBy  $by  The admin or the integration key who ends it.
-     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday,
+     * @return Membership|Refusal A refusal: `invalidArgument` naming `endsOn` for a day before yesterday,
      *                            `endOnlyEarlier` for a day after the end it has or any day for one that
      *                            has ended already, or `inChargeElsewhere` from the biller guard.
      *
@@ -177,7 +177,7 @@ interface MembershipRepository
      * @param  Membership  $membership  The membership.
      * @param  string  $endsOn  Its last day, `Y-m-d`, before today.
      * @return Membership|Refusal The membership as stored after the change; a refusal: `inChargeElsewhere`
-     *                            from the biller guard on a membership this system bills, or `malformed`
+     *                            from the biller guard on a membership this system bills, or `invalidArgument`
      *                            naming `endsOn` for a day that is not before today.
      *
      * @throws \LogicException When it is called outside an import run.
@@ -194,7 +194,7 @@ interface MembershipRepository
      * @param  ?PeriodSource  $source  What the import worked the span out from, the source's paid invoices or
      *                                 the payment company's record of a subscription's payments (R494); null
      *                                 for the writer's own mark, as the span the import saw itself is.
-     * @return MembershipPeriod|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `malformed`
+     * @return MembershipPeriod|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `invalidArgument`
      *                                  when the last day is before the first.
      *
      * @throws \LogicException When a source is named by any writer but the import, or is not one the import works out.
@@ -211,7 +211,7 @@ interface MembershipRepository
      *                               day it ends as read now.
      * @param  MembershipWriter  $writer  What corrects it: the import or a payment's refund; an import run's write is the import's.
      * @return MembershipPeriodCorrection|Refusal A refusal: `inChargeElsewhere` from the biller guard, or
-     *                                            `malformed` when the day is before the span's first day or
+     *                                            `invalidArgument` when the day is before the span's first day or
      *                                            not before the day it ends now.
      */
     public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal;

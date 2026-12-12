@@ -22,7 +22,7 @@ use Illuminate\Routing\Router;
  * `mh api generate`: write the API contract, `api/openapi.json`, from the code's routes, form requests and
  * resource classes, and then the reference frontend's client, `referenceFrontend/app/ApiClient`, from
  * that contract (docs/design.md API-1, R45), and the map of the records the reads answer,
- * `server/bootstrap/recordAnswers.php`, which the version tags read so that no request reads the routes
+ * `server/bootstrap/recordResources.php`, which the version tags read so that no request reads the routes
  * ({@see RecordTag}), and the two enums of the permissions the operations declare,
  * `server/app/Enums/Catalogue/Permission.php` and `PermissionResource.php` ({@see PermissionCatalogue}),
  * written from the list the generator works out and never from the enum the process loaded. All are committed, and none is edited by hand: a change is made in the code and the
@@ -75,7 +75,7 @@ final class GenerateCommand extends Command
         if (! is_dir($folder) && ! mkdir($folder, 0o775, true) && ! is_dir($folder)) {
             return $this->nothingWritten('The client cannot be written, and nothing was:', ["The folder {$folder} cannot be created."]);
         }
-        $writes = [$files->contractPath() => $contract, $files->recordAnswersPath() => RecordTag::encodeAnswers(RecordTag::answersOf($router->getRoutes()->getRoutes(), $declarations, $types))];
+        $writes = [$files->contractPath() => $contract, $files->recordResourcesPath() => RecordTag::encodeResources(RecordTag::answersOf($router->getRoutes()->getRoutes(), $declarations, $types))];
         foreach ($clientFiles as $name => $text) {
             $writes[$folder.'/'.$name] = $text;
         }
@@ -100,7 +100,7 @@ final class GenerateCommand extends Command
             }
         }
         $written = count($clientFiles);
-        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient, server/bootstrap/recordAnswers.php and the two enums of the permissions.");
+        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient, server/bootstrap/recordResources.php and the two enums of the permissions.");
 
         return self::SUCCESS;
     }

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Portal\Profile;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -36,14 +36,14 @@ final readonly class UpdateChild
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalAnswers  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $answers  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The child's page, which is the form.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}

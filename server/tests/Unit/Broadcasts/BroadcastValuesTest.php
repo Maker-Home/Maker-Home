@@ -9,7 +9,7 @@ use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Broadcasts\Broadcast;
 use App\Support\Broadcasts\BroadcastRecipient;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +46,7 @@ final class BroadcastValuesTest extends TestCase
 
     public function test_it_is_under_the_limits_only_where_every_list_is_and_it_has_one(): void
     {
-        $limit = static fn (string $listId): HoldingLimit => new HoldingLimit(HoldingLimitType::MailingList, $listId);
+        $limit = static fn (string $listId): GrantLimit => new GrantLimit(HoldingLimitType::MailingList, $listId);
         $broadcast = new Broadcast;
 
         try {

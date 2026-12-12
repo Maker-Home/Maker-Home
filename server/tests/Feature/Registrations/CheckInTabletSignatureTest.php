@@ -180,8 +180,8 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->meetings($at['event'])[0], $this->asHardware($tablet))->assertStatus(201);
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
-        $this->sign($made, ['credentialType' => 'badge'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->sign($made, ['pointedBy' => $at['teacherPerson']->public_id])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->sign($made, ['credentialType' => 'badge'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->sign($made, ['pointedBy' => $at['teacherPerson']->public_id])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->count());
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Referrals;
 
 use App\Enums\Referrals\ReferralStatus;
-use App\Support\Referrals\PersonReferralFacts;
+use App\Support\Referrals\PersonReferralDetails;
 
 /**
  * How many of the referrals a person made stand each way now, as the API gives it on their record
@@ -27,9 +27,9 @@ final readonly class ReferralCounts
     /**
      * The counts of a person's referrals.
      *
-     * @param  PersonReferralFacts  $facts  What their record says of their referrals.
+     * @param  PersonReferralDetails  $facts  What their record says of their referrals.
      */
-    public static function of(PersonReferralFacts $facts): self
+    public static function of(PersonReferralDetails $facts): self
     {
         return new self($facts->counts[ReferralStatus::Pending->value] ?? 0, $facts->counts[ReferralStatus::Rewarded->value] ?? 0, $facts->counts[ReferralStatus::NoReward->value] ?? 0);
     }

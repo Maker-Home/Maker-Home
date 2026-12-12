@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\EventListings\MarkEventListingPostedRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingBook;
-use App\Services\Events\EventReadAnswers;
+use App\Services\EventListings\EventListingRepository;
+use App\Services\Events\EventReadResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RecordPermissions;
@@ -35,14 +35,14 @@ use App\Support\Refusal;
 final readonly class MarkEventListingPosted
 {
     /**
-     * @param  EventListingBook  $book  The listings.
-     * @param  EventReadAnswers  $answers  The event as reading it gives it to the caller.
+     * @param  EventListingRepository  $book  The listings.
+     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the listing keeps the key.
      */
     public function __construct(
-        private EventListingBook $book,
-        private EventReadAnswers $answers,
+        private EventListingRepository $book,
+        private EventReadResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

@@ -1041,7 +1041,7 @@ final readonly class LedgerReader
      *
      * @param  InvoiceFilter  $filter  What to keep the list to.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Invoice>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Invoice>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function invoices(InvoiceFilter $filter, PageRequest $page): Page|Refusal
     {
@@ -1192,7 +1192,7 @@ final readonly class LedgerReader
      *
      * @param  ?Person  $payer  The payer; null for every payment.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Payment>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Payment>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function payments(?Person $payer, PageRequest $page): Page|Refusal
     {
@@ -1319,7 +1319,7 @@ final readonly class LedgerReader
      *
      * @param  Person  $payer  Whose credit they pay out.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<CreditPayoutOrder>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<CreditPayoutOrder>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function payoutOrders(Person $payer, PageRequest $page): Page|Refusal
     {

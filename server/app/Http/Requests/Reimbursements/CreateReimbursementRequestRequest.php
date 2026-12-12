@@ -22,8 +22,8 @@ use Illuminate\Validation\Validator;
  * bytes in base64.
  */
 #[Describes('What is asked, in the organization\'s currency, above nothing.', field: 'amount')]
-#[Describes('A count of minor units, above nothing. Nothing is refused with malformed.', field: 'amount.amount')]
-#[Describes('An ISO 4217 currency code: the organization\'s, or it is refused with malformed.', field: 'amount.currency')]
+#[Describes('A count of minor units, above nothing. Nothing is refused with invalidArgument.', field: 'amount.amount')]
+#[Describes('An ISO 4217 currency code: the organization\'s, or it is refused with invalidArgument.', field: 'amount.currency')]
 #[Describes('What it was for, in one short line.', field: 'description')]
 #[Describes('How the person asks to be paid back: paidOut, handed over by check, cash or transfer, or credit on their account. The treasurer may change it at approval.', field: 'method')]
 #[Describes('The class it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A class that is not there or does not name the person is refused with unknownReference.', field: 'eventId')]

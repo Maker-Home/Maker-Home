@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\NoShows;
 
 use App\Http\Resources\NoShows\RegistrationBlock;
 use App\Models\NoShows\RegistrationBlock as RegistrationBlockRecord;
-use App\Services\NoShows\RegistrationBlockAnswers;
+use App\Services\NoShows\RegistrationBlockResources;
 
 /**
  * Read one block from registering (docs/design.md EVT-21), as the list answers it. It is read by its own
@@ -15,9 +15,9 @@ use App\Services\NoShows\RegistrationBlockAnswers;
 final readonly class ReadRegistrationBlock
 {
     /**
-     * @param  RegistrationBlockAnswers  $answers  The answer.
+     * @param  RegistrationBlockResources  $answers  The answer.
      */
-    public function __construct(private RegistrationBlockAnswers $answers) {}
+    public function __construct(private RegistrationBlockResources $answers) {}
 
     /**
      * The block.

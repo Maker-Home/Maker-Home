@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -81,7 +81,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [true, true, true])], [...$matrix, 'singlePayments' => [A::id('first')]]));
 
         $this->call('POST', '/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'singlePayments', 'pluginId' => A::id('first'), 'change' => 'yes'], [], [], InPlace::pressed(ShowPaymentSettings::USES, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPaymentSettings::USES))->assertOk()->getContent();
 
         $sent = $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses');
@@ -125,7 +125,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
 
         $form = self::prioritiesForm($html, ['recurringCharges' => [A::id('third') => '1']]);
         $this->call('POST', $form['action'], $form['fields'], [], [], InPlace::pressed(ShowPaymentSettings::USES, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $redrawn = (string) $this->get(self::PAGE, InPlace::read(ShowPaymentSettings::USES))->assertOk()->getContent();
 
         $sent = $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses');
@@ -231,7 +231,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<option value="'.A::id('first').'" selected\s*>First Pay</option>#', $html, 'The plugin the source names now is chosen.');
 
         $this->call('POST', '/admin/paymentSettings/importedPayments', ['etag' => self::REFUNDS_TAG, 'source' => 'Old Books', 'pluginId' => A::id('first')], [], [], InPlace::pressed(ShowPaymentSettings::REFUNDS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $this->post('/admin/paymentSettings/importedPayments', ['etag' => self::REFUNDS_TAG, 'source' => 'Other Books', 'pluginId' => ''])->assertRedirect(self::PAGE);
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin');
@@ -287,7 +287,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $matrix = ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => []];
-        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['value' => 'Only a payment plugin that takes payments at checkout can be offered to customers.']));
+        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['value' => 'Only a payment plugin that takes payments at checkout can be offered to customers.']));
         $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [false, false, false])], $matrix));
 
         $this->call('POST', '/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'singlePayments', 'pluginId' => A::id('first'), 'change' => 'yes'], [], [], InPlace::pressed(ShowPaymentSettings::USES, self::PAGE))
@@ -369,7 +369,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $sources = [self::source('Old Books', null, [self::choice('first', 'First Pay', null)]), self::source('Other Books', null, [self::choice('first', 'First Pay', null)])];
         $this->api->fallback('GET', '/api/v1/paymentSettings', 200, self::settings([], ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => []], $sources));
-        $this->api->answer('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['patch' => 'First Pay can\'t refund charges made elsewhere.']));
+        $this->api->answer('PATCH', '/api/v1/settings/paymentReportsImportedPaymentsPlugin', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['patch' => 'First Pay can\'t refund charges made elsewhere.']));
 
         $this->call('POST', '/admin/paymentSettings/importedPayments', ['etag' => self::REFUNDS_TAG, 'source' => 'Other Books', 'pluginId' => A::id('first')], [], [], InPlace::pressed(ShowPaymentSettings::REFUNDS, self::PAGE))
             ->assertRedirect(self::PAGE);

@@ -10,7 +10,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
 use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -29,12 +29,12 @@ final readonly class ReadPersonNeighbors
 {
     /**
      * @param  PersonListing  $listing  The roll.
-     * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
+     * @param  PersonListVisibility  $sight  Whether the caller may read the list as asked.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
      */
     public function __construct(
         private PersonListing $listing,
-        private PersonListSight $sight,
+        private PersonListVisibility $sight,
         private PersonCourseFilters $courses,
     ) {}
 

@@ -137,7 +137,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
-        $this->api->answer('POST', '/api/v1/certifications', 400, A::refusal('malformed', 'Some of what you entered is not right.', [
+        $this->api->answer('POST', '/api/v1/certifications', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
             'requirements.1.documentId' => 'Each agreement is named once.', 'requirements' => 'An ID check and a credential are each asked once.',
         ]));
 

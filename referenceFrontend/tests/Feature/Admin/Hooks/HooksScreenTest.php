@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook;
 use App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery;
 use App\Http\Controllers\Admin\Hooks\WebhookDeliveryList;
 use App\Http\Controllers\Admin\Hooks\WebhookSubscriptionList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
@@ -193,7 +193,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_refusal_of_the_delivery_log_is_shown_above_the_deliveries_under_the_bar(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 400, self::refusal('malformed', 'There is no such subscription.', ['webhookSubscriptionId' => 'There is no such subscription.']));
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 400, self::refusal('invalidArgument', 'There is no such subscription.', ['webhookSubscriptionId' => 'There is no such subscription.']));
 
         $html = (string) $this->get('/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertStatus(400)->getContent();
 
@@ -260,7 +260,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
 
         $this->call('POST', '/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays', [], [], [], InPlace::pressed(ShowWebhookDelivery::PARTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay'));
         $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['state' => 'waiting', 'attempts' => 0]));
         $html = (string) $this->get($page, InPlace::read(ShowWebhookDelivery::PARTS))->assertOk()->getContent();
@@ -341,7 +341,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_refusal_of_the_incoming_log_is_shown_above_the_messages_under_the_bar(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['pluginId' => 'There is no such plugin.']));
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('invalidArgument', 'Check the filters.', ['pluginId' => 'There is no such plugin.']));
 
         $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000009');
 
@@ -410,7 +410,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
 
         $this->call('POST', '/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals', [], [], [], InPlace::pressed(ShowIncomingWebhook::PARTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.', 'bodyClearedAt' => self::at('-1 minute')]));
         $html = (string) $this->get($page, InPlace::read(ShowIncomingWebhook::PARTS))->assertOk()->getContent();
 

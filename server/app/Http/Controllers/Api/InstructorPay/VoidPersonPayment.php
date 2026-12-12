@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\InstructorPay;
 use App\Http\Requests\InstructorPay\VoidPersonPaymentRequest;
 use App\Http\Resources\InstructorPay\PersonPayment as Answer;
 use App\Models\InstructorPay\PersonPayment;
-use App\Services\InstructorPay\PersonPaymentAnswers;
+use App\Services\InstructorPay\PersonPaymentResources;
 use App\Services\InstructorPay\PersonPayments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -25,12 +25,12 @@ final readonly class VoidPersonPayment
 {
     /**
      * @param  PersonPayments  $payments  Voids it.
-     * @param  PersonPaymentAnswers  $answers  The answer.
+     * @param  PersonPaymentResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who voids it: the caller's person, or an integration key.
      */
     public function __construct(
         private PersonPayments $payments,
-        private PersonPaymentAnswers $answers,
+        private PersonPaymentResources $answers,
         private ActedByCaller $actors,
     ) {}
 

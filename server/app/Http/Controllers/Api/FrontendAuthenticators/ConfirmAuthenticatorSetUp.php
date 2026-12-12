@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * It asks no reauthentication: the set-up that waits in this browser, for this sign-in session, begun with one
  * by beginAuthenticatorSetUp, is the gate. Where none waits, where a newer set-up replaced the one named,
  * and where the set-up was begun while the person had no second factor and they have one now, set up
- * meanwhile elsewhere, it is not found, and the person begins again (SEC-59). A wrong code is `malformed`
+ * meanwhile elsewhere, it is not found, and the person begins again (SEC-59). A wrong code is `invalidArgument`
  * naming `code` and leaves the set-up waiting. The code is counted as an answer to a second factor before
  * it is checked, outside any transaction, so that the count stands when the call is refused: the call
  * keeps its own transactions, and the service opens the one that stores the app. The same confirm sent
@@ -53,7 +53,7 @@ final readonly class ConfirmAuthenticatorSetUp
      * @return ConfirmedAuthenticator|RefusalResponse|Refusal A refusal with code `notFound` where no set-up
      *                                                        of an app waits under the id named, or one
      *                                                        waits that began before the person had the
-     *                                                        factor they have now; `malformed` naming
+     *                                                        factor they have now; `invalidArgument` naming
      *                                                        `name` or `code` for a name of no characters
      *                                                        or a wrong code; `overLimit`, with
      *                                                        `Retry-After`, while a wait after too many

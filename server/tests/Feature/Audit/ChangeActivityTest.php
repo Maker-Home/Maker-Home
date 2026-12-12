@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Audit;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
@@ -91,7 +91,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->travel(1)->minutes();
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Hidden By'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         // The source is made the first time the type is asked, with whose names the caller may see: here, nobody's.
-        $this->swap(VisibleClassesOfMany::class, new class implements VisibleClassesOfMany
+        $this->swap(BatchVisibility::class, new class implements BatchVisibility
         {
             /**
              * No class of anyone's fields.

@@ -78,7 +78,7 @@ final class AdminSupportTest extends TestCase
     public function test_form_faults_give_a_refusal_only_to_the_form_it_answered(): void
     {
         $session = new Store('test', new ArraySessionHandler(1));
-        $session->put(AdminFeedback::REFUSAL, ['form' => 'details', 'code' => 'malformed', 'message' => 'Look again.', 'fields' => ['email' => 'Not an address.', 3 => 'dropped']]);
+        $session->put(AdminFeedback::REFUSAL, ['form' => 'details', 'code' => 'invalidArgument', 'message' => 'Look again.', 'fields' => ['email' => 'Not an address.', 3 => 'dropped']]);
         $session->put(AdminFeedback::DONE, 'Saved.');
 
         $faults = FormFaults::fromSession($session);
@@ -99,7 +99,7 @@ final class AdminSupportTest extends TestCase
         $session->start();
         $feedback = new AdminFeedback($session);
 
-        $feedback->refused(new ShownRefusal('malformed', 'Look again.', ['email' => 'Not an address.']), 'details');
+        $feedback->refused(new ShownRefusal('invalidArgument', 'Look again.', ['email' => 'Not an address.']), 'details');
         $feedback->done('Saved.');
 
         $this->assertSame('Look again.', $feedback->refusal()?->message, 'A page of one form reads it.');
@@ -143,7 +143,7 @@ final class AdminSupportTest extends TestCase
         $refused = (new PlanInput(Request::create('/', 'POST', ['price' => ['amount' => '1.505', 'currency' => 'USD'], 'peopleCovered' => '2', 'gracePeriodDays' => '', 'term' => 'weekly'])))->toCreate();
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('malformed', $refused->error->code);
+        $this->assertSame('invalidArgument', $refused->error->code);
         $this->assertSame(['price.amount', 'gracePeriodSeconds', 'term'], array_keys($refused->error->fields));
 
         $change = (new PlanInput(Request::create('/', 'POST', ['name' => 'A', 'price' => ['amount' => '10', 'currency' => 'EUR'], 'peopleCovered' => '3', 'gracePeriodDays' => '2', 'term' => 'yearly', 'publicCanBuy' => '1'])))->toChange();

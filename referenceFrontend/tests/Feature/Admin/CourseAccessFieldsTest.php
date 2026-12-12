@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\EventAccessWords;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
@@ -22,7 +22,7 @@ use Tests\Support\PricingLevelAnswers;
 final class CourseAccessFieldsTest extends AdminScreenTestCase
 {
     /** The header the modal's script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** The course these tests change. */
     private const string COURSE = 'CourseCourseCourseCo01';

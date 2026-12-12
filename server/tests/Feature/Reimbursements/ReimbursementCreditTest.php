@@ -58,7 +58,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         $toNothing = $this->asked(null, $member, 500, 'credit');
         [, $as] = $this->treasurer();
 
-        $this->approve($toNothing, ['amount' => $this->amount(0), 'reason' => 'Not for the space.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount.amount']]]);
+        $this->approve($toNothing, ['amount' => $this->amount(0), 'reason' => 'Not for the space.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['amount.amount']]]);
         $this->approve($toNothing, ['amount' => $this->amount(0), 'reason' => 'Not for the space.', 'method' => 'paidOut'], $as)->assertStatus(200)->assertJsonPath('method', 'paidOut');
         $this->approve($toCredit, ['method' => 'credit'], $as)->assertStatus(200)->assertJsonPath('method', 'credit');
         $this->approve($toPaidOut, ['method' => 'paidOut'], $as)->assertStatus(200)->assertJsonPath('method', 'paidOut')->assertJsonPath('credit', null);

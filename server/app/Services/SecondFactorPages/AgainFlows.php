@@ -194,7 +194,7 @@ final readonly class AgainFlows
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $password  The password as typed.
      * @return AgainOutcome Given, by the way back where there is one; back at the form, `overLimit` while
-     *                      guesses are held and `malformed` naming `password` for a wrong password or a
+     *                      guesses are held and `invalidArgument` naming `password` for a wrong password or a
      *                      right one shorter than the account now asks; or not found, on to the page that
      *                      says a link does not work, anywhere but a development machine.
      *
@@ -219,10 +219,10 @@ final readonly class AgainFlows
             return AgainOutcome::back(new Refusal(RefusalCode::OverLimit, $words, 'Guesses at this person\'s password are held for now (SEC-20).', ['password' => $words]), SecondFactorPagesAddresses::AGAIN);
         }
         if ($checked === PasswordCheck::Wrong) {
-            return AgainOutcome::back(StandardRefusals::malformed(['password' => 'That is not your password.'], 'The password is not the person\'s.'), SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => 'That is not your password.'], 'The password is not the person\'s.'), SecondFactorPagesAddresses::AGAIN);
         }
         if ($checked === PasswordCheck::TooShort) {
-            return AgainOutcome::back(StandardRefusals::malformed(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesAddresses::AGAIN);
         }
         $this->sessions->verifyFactor($session, SignInFactor::DevelopmentSignIn);
         SetUpReturn::forget($request->session());

@@ -9,7 +9,7 @@ use App\ApiClient\Capability;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
@@ -34,7 +34,7 @@ final readonly class ShowPlugins
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  CurrentPerson  $permissions  Whether the person is shown plugins' states.
      * @param  ListRegistry  $lists  The list as it declares itself.
@@ -43,7 +43,7 @@ final readonly class ShowPlugins
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
         private CurrentPerson $permissions,
         private ListRegistry $lists,

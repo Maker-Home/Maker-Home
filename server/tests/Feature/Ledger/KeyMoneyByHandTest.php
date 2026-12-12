@@ -14,7 +14,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -167,7 +167,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
             $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The ledger, made before, keeps the columns it found; a new one asks again, as after a deploy.
             $this->app->forgetInstance(Ledger::class);
-            $this->app->forgetInstance(PaymentAnswers::class);
+            $this->app->forgetInstance(PaymentResources::class);
 
             $this->recordPayment($invoice, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't record payments made outside the system with an integration key until the update finishes.");
@@ -185,7 +185,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
             DB::rollBack();
             $this->app->forgetInstance(KeyColumns::class);
             $this->app->forgetInstance(Ledger::class);
-            $this->app->forgetInstance(PaymentAnswers::class);
+            $this->app->forgetInstance(PaymentResources::class);
         }
     }
 

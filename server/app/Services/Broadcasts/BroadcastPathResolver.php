@@ -15,9 +15,9 @@ use App\Models\Broadcasts\Broadcast;
 final readonly class BroadcastPathResolver implements PathRecordResolver
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
      */
-    public function __construct(private BroadcastBook $broadcasts) {}
+    public function __construct(private BroadcastRepository $broadcasts) {}
 
     /**
      * The broadcast an id names.

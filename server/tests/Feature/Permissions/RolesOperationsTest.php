@@ -135,13 +135,13 @@ final class RolesOperationsTest extends PermissionsTestCase
         $before = DB::table('roles')->count();
 
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => ['members.person.mine.view', 'members.personList.view']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => [], 'colour' => 'red'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => ['events.event.work']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => []], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -193,7 +193,7 @@ final class RolesOperationsTest extends PermissionsTestCase
             ->assertStatus(200)->assertJsonPath('permissions', ['system.role.view']);
 
         $this->callOperation('GET', '/api/v1/roles', headers: $holderAs)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, [], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, [], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'X', 'type' => 'y'], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->callOperation('PATCH', '/api/v1/roles/'.$this->ids->next()->value, ['name' => 'X'], $as)->assertStatus(404);
     }

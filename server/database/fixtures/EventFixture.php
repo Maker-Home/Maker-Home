@@ -14,9 +14,9 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\CourseChange;
@@ -27,7 +27,7 @@ use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
@@ -51,7 +51,7 @@ final readonly class EventFixture
     private const array PRICES = ['prices.member', 'prices.nonmember', 'prices.materialsFee'];
 
     /**
-     * @param  EventBook  $book  The events.
+     * @param  EventRepository  $book  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  Courses  $courses  A class's course, which is given the categories and the audience the class is made with.
@@ -60,7 +60,7 @@ final readonly class EventFixture
      * @param  PersonFixture  $people  The person who teaches a class where the caller names nobody.
      */
     public function __construct(
-        private EventBook $book,
+        private EventRepository $book,
         private EventRepeats $repeats,
         private SettingsReader $settings,
         private Courses $courses,
@@ -449,10 +449,10 @@ final readonly class EventFixture
      * each price not given kept from the level it changes; null where neither is given.
      *
      * @param  array<string, mixed>  $facts  The facts.
-     * @param  ?PricingLevelFacts  $first  The first level of the record the prices change, kept by its id; null for a new one.
+     * @param  ?PricingLevelDetails  $first  The first level of the record the prices change, kept by its id; null for a new one.
      * @return ?list<PricingLevelInput>
      */
-    private static function levelsOf(array $facts, ?PricingLevelFacts $first = null): ?array
+    private static function levelsOf(array $facts, ?PricingLevelDetails $first = null): ?array
     {
         if (is_array($facts['pricingLevels'] ?? null)) {
             return array_values(array_filter($facts['pricingLevels'], static fn (mixed $level): bool => $level instanceof PricingLevelInput));

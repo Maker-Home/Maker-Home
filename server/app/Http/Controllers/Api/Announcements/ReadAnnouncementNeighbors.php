@@ -11,7 +11,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementList;
 use App\Services\Permissions\RecordPermissions;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -46,7 +46,7 @@ final readonly class ReadAnnouncementNeighbors
      */
     public function __invoke(ReadAnnouncementNeighborsRequest $request, Announcement $announcementId): ListNeighbors|Refusal
     {
-        $neighbors = $this->list->neighbors($announcementId, $request->status(), $request->retired(), Caller::of($request), AddressFacts::of($request));
+        $neighbors = $this->list->neighbors($announcementId, $request->status(), $request->retired(), Caller::of($request), AddressDetails::of($request));
         if ($neighbors === false) {
             return RecordPermissions::notPermitted($request, Permission::MessagesBroadcastView);
         }

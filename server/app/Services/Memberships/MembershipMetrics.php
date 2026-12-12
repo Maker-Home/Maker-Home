@@ -20,7 +20,7 @@ use App\Support\Metrics\MetricValue;
  * A person counts as the list of people kept to that standing would keep them: standing is decided for
  * each by the one answer to where people stand ({@see MembershipStatuses}), and a merged record counts
  * for nobody. Only the people a membership could make good or in grace are read, as
- * {@see StandingCandidates::people()} gives them, the query the list reads too. Their standing is decided a
+ * {@see StatusCandidates::people()} gives them, the query the list reads too. Their standing is decided a
  * batch at a time, and the counting stops at a ceiling: past it, both values say they are more.
  */
 final readonly class MembershipMetrics implements MetricSource
@@ -39,12 +39,12 @@ final readonly class MembershipMetrics implements MetricSource
 
     /**
      * @param  MembershipStatuses  $standings  Where each person stands.
-     * @param  StandingCandidates  $candidates  The people a membership could make good or in grace.
+     * @param  StatusCandidates  $candidates  The people a membership could make good or in grace.
      * @param  int  $ceiling  The most people one call reads.
      */
     public function __construct(
         private MembershipStatuses $standings,
-        private StandingCandidates $candidates,
+        private StatusCandidates $candidates,
         private int $ceiling = self::CEILING,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class MembershipMetrics implements MetricSource
     #[\Override]
     public function statements(): int
     {
-        return self::SETUP_STATEMENTS + intdiv(max(1, $this->ceiling) + StandingCandidates::BATCH - 1, StandingCandidates::BATCH) * StandingCandidates::BATCH_STATEMENTS;
+        return self::SETUP_STATEMENTS + intdiv(max(1, $this->ceiling) + StatusCandidates::BATCH - 1, StatusCandidates::BATCH) * StatusCandidates::BATCH_STATEMENTS;
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class MembershipMetrics implements MetricSource
         $lastKey = 0;
         $more = false;
         while ($read < $this->ceiling) {
-            $chunk = min(StandingCandidates::BATCH, $this->ceiling - $read);
+            $chunk = min(StatusCandidates::BATCH, $this->ceiling - $read);
             /** @var list<Person> $rows */
             $rows = array_values((clone $candidates)->where('id', '>', $lastKey)->orderBy('id')->limit($chunk + 1)->get()->all());
             $more = count($rows) > $chunk;

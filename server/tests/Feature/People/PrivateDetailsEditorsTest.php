@@ -82,7 +82,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $born = $child->date_of_birth;
 
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => '1980-02-03'], $this->withTagOf($path, $as))->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
         $this->assertSame($born, $this->stored(Person::class)->whereKey($child->id)->sole()->date_of_birth);
     }
 

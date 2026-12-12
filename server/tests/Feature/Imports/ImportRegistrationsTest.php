@@ -12,7 +12,7 @@ use App\Models\Events\Event;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Imports\ImportedRegistrations;
 use App\Services\Imports\ImportLinks;
 use App\Services\Registrations\Registrations;
@@ -128,7 +128,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
         $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($this->broughtEvent($source, 'ev-1'), new EventInput(['title'], title: 'Renamed here')));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($this->broughtEvent($source, 'ev-1'), new EventInput(['title'], title: 'Renamed here')));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
 
@@ -166,7 +166,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $first)));
         $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->broughtEvent($source, 'ev-1'), 'Canceled here.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->broughtEvent($source, 'ev-1'), 'Canceled here.'));
         $kept = $this->broughtRegistration($source, 're-1')->getAttributes();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [...self::registration(0, 're-1', $first, 2), ...self::registration(1, 're-2', $second)]));
@@ -356,7 +356,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
     {
         $registration = new Registration([
             'event_id' => $event->id,
-            'pricing_level_id' => $this->app->make(EventBook::class)->rulesOf($event)->first()->key,
+            'pricing_level_id' => $this->app->make(EventRepository::class)->rulesOf($event)->first()->key,
             'person_id' => $person->id,
             'registered_by_person_id' => $person->id,
             'price_for' => EventPriceFor::Member,

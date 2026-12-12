@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Tasks;
 
 use App\Support\PublicId;
-use App\Support\Tasks\TeachingOfferFacts;
+use App\Support\Tasks\TeachingOfferDetails;
 
 /**
  * What an offer to teach is for, as the API gives it on a task of the list of offers to teach
@@ -30,9 +30,9 @@ final readonly class TaskTeachingOffer
     /**
      * The answer for what an offer is for.
      *
-     * @param  TeachingOfferFacts  $facts  What the task list found.
+     * @param  TeachingOfferDetails  $facts  What the task list found.
      */
-    public static function of(TeachingOfferFacts $facts): self
+    public static function of(TeachingOfferDetails $facts): self
     {
         return new self($facts->courseName, $facts->eventId, $facts->eventStartsAt, $facts->startCount);
     }

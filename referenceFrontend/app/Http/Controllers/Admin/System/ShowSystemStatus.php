@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\System;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Migration;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * only for a person who may see the search engine, and readBackupStatus only for one who may see the
  * backups, for those two lines of the Server card. A refusal of either of the first two is drawn in
  * place of what it would have drawn, on a page answered with the status that refusal has on every
- * screen ({@see AdminAnswers::statusOf()}); a refusal of either of the last two is said on its line.
+ * screen ({@see AdminResponses::statusOf()}); a refusal of either of the last two is said on its line.
  * An address the list's reader had to mend is answered with a redirect to the address as mended before
  * anything is read.
  *
@@ -129,6 +129,6 @@ final readonly class ShowSystemStatus
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,
             'refusedFor' => $besideRow,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

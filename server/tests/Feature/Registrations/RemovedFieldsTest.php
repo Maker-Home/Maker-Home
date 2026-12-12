@@ -45,6 +45,6 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
         [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
 
         $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Old name', 'waiverAsked' => false], [...$admin, 'Idempotency-Key' => 'removed-'.$this->unknownId()->value])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 }

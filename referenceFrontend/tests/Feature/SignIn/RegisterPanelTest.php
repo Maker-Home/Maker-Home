@@ -150,7 +150,7 @@ final class RegisterPanelTest extends TestCase
 
     public function test_a_refusal_of_another_form_is_not_drawn_in_the_panel(): void
     {
-        $this->withSession([AdminFeedback::REFUSAL => ['code' => 'malformed', 'message' => 'Another form was refused.', 'fields' => []]]);
+        $this->withSession([AdminFeedback::REFUSAL => ['code' => 'invalidArgument', 'message' => 'Another form was refused.', 'fields' => []]]);
 
         $this->get('/components/register')->assertOk()->assertDontSee('data-testid="signInError"', false);
     }

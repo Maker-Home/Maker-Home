@@ -6,7 +6,7 @@ namespace Tests\Feature\Confirm;
 
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use Illuminate\Http\Client\Response;
 use Illuminate\Testing\TestResponse;
@@ -21,7 +21,7 @@ use Tests\Support\ScriptedApi;
  * a code, a recovery code, a password and the password in use are passed on to the server in the body of
  * one call and are in no log, no session entry, no page drawn after, and no exception as reported, with
  * the development machine's debug pages on, whether the answer was taken, refused, or met a failure,
- * and whether the form was sent from its page or from a modal (App\Http\Middleware\AnswerModal).
+ * and whether the form was sent from its page or from a modal (App\Http\Middleware\RespondToModal).
  */
 final class NothingSecretKeptTest extends AdminTestCase
 {
@@ -57,7 +57,7 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     public function test_an_answer_refused_and_then_taken_is_kept_nowhere(): void
     {
-        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('malformed', 'That did not work.', ['answer' => 'That code is not right.']));
+        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not right.']));
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
@@ -78,8 +78,8 @@ final class NothingSecretKeptTest extends AdminTestCase
     {
         $this->api->answer('POST', self::ANSWERS, 204);
         $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
-        $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [AnswerModal::HEADER => '1']);
-        $fromModal->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [RespondToModal::HEADER => '1']);
+        $fromModal->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $state = $this->state();
 
         $pages = [

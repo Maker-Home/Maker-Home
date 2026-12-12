@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Database;
 
-use App\Http\Middleware\AnswerUnknownInputIds;
+use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\WrapInTransaction;
 use App\Services\Database\CommitBeforeCallOut;
 use App\Services\Integrations\PluginGuard;
@@ -45,7 +45,7 @@ final class TransactionTry
     /** Whether the step is rolling back a try it will run again. */
     private bool $endingToRunAgain = false;
 
-    /** Whether the call's input names an id of none, held until the operation has answered ({@see AnswerUnknownInputIds}). */
+    /** Whether the call's input names an id of none, held until the operation has answered ({@see RefuseUnknownInputIds}). */
     private bool $callsOutHeld = false;
 
     /**

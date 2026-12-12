@@ -225,7 +225,7 @@ final class SquareSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentCheckoutResult::class, $unsaved);
         $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$unsaved->charge, $unsaved->savedMethod, $unsaved->failureReason], 'A card Square will not save is the payer\'s card, refused as invalid card data.');
         $this->assertInstanceOf(Refusal::class, $unknown, 'A token Square does not know is the entry to make again.');
-        $this->assertSame(RefusalCode::Malformed, $unknown->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $unknown->code);
         $this->assertSame(PaymentOutcome::Failed, $listed->outcome, 'The declined payment is listed under its reference.');
     }
 

@@ -34,19 +34,19 @@ final readonly class PersonNoShowHistory
 {
     /**
      * @param  NoShows  $noShows  The person's ladder.
-     * @param  RegistrationBlockAnswers  $blocks  Each registration with its class, as a block gives it.
+     * @param  RegistrationBlockResources  $blocks  Each registration with its class, as a block gives it.
      * @param  RegistrationBlockTerms  $terms  The moment the blocks' statuses are read at.
      * @param  EventDays  $days  The organization's day a class ended.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
+     * @param  NoShowAppealStatusService  $appeals  Where each no-show stands for an appeal.
      */
     public function __construct(
         private NoShows $noShows,
-        private RegistrationBlockAnswers $blocks,
+        private RegistrationBlockResources $blocks,
         private RegistrationBlockTerms $terms,
         private EventDays $days,
         private CursorPager $pager,
-        private NoShowAppealStandings $appeals,
+        private NoShowAppealStatusService $appeals,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class PersonNoShowHistory
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<PersonNoShow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PersonNoShow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {

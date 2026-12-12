@@ -116,7 +116,7 @@ final class ListPluginsTest extends IntegrationsTestCase
     {
         [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
-        $this->callOperation('GET', '/api/v1/plugins?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/plugins?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/plugins?colour=blue', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('GET', '/api/v1/plugins?state=removed', headers: $as)->assertStatus(400);
     }

@@ -381,7 +381,7 @@ final readonly class ShowSignatureRequest
      */
     public static function atFieldsAlone(ShownRefusal $refusal): bool
     {
-        return $refusal->code === RefusalCode::Malformed->value && $refusal->fields !== []
+        return $refusal->code === RefusalCode::InvalidArgument->value && $refusal->fields !== []
             && array_diff_key($refusal->fields, [AgreementTick::FIELD => true, SignSignatureRequest::NAME_FIELD => true]) === [];
     }
 }

@@ -13,7 +13,7 @@ use App\Services\Areas\RetireMoves;
 use App\Services\Areas\RetireUseMoves;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Places\NamedPlaces;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -38,7 +38,7 @@ final readonly class RetireArea
      * @param  Areas  $areas  The areas.
      * @param  NamedPlaces  $places  The area that takes what is inside.
      * @param  RetireMoves  $moves  Whether the caller may move what is inside.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      * @param  ActedByCaller  $actors  Who retires it, as a change of a certification moved asks.
      * @param  RetireUseMoves  $uses  Moves the events, the access, the certifications and the age lines that use it.
      */
@@ -46,7 +46,7 @@ final readonly class RetireArea
         private Areas $areas,
         private NamedPlaces $places,
         private RetireMoves $moves,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
         private ActedByCaller $actors,
         private RetireUseMoves $uses,
     ) {}

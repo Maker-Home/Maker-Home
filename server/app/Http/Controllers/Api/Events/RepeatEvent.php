@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Events;
 use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Resources\Events\RepeatedEvents;
 use App\Models\Events\Event;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Services\Events\EventRepeats;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -29,11 +29,11 @@ final readonly class RepeatEvent
 {
     /**
      * @param  EventRepeats  $repeats  Makes the repeats.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRepeats $repeats,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class RepeatEvent
      * @param  Event  $eventId  The event the path names.
      * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for an event with no
      *                                meeting, or a published class nobody teaches; `unknownReference` for an area, a category or a course
-     *                                retired since; `malformed` naming the part of `recurrence` that does not
+     *                                retired since; `invalidArgument` naming the part of `recurrence` that does not
      *                                fit the event or would make more than 366 events, or `recurrence` for an
      *                                event with a later event in its run or of a run that never ends; `areaClash` naming `recurrence`; `unavailable`
      *                                where the event's picture, which each repeat begins with a copy of,

@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\Hooks\ReadIncomingWebhookNeighbors;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\RefuseIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\ReplayIncomingWebhook;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -27,6 +26,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke'])->middleware([
@@ -62,7 +62,7 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replay', [ReplayIncomingWebho
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CallNotKept, RefusalCode::PluginSwitchedOff, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/incomingWebhooks/{incomingWebhookId}/refuse', [RefuseIncomingWebhook::class, '__invoke'])->middleware([

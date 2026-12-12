@@ -52,7 +52,7 @@ final class StubRegistriesTest extends TestCase
         $this->assertSame(['samplePayer'], $source->listPayersDue($today, MembershipBiller::Here));
         $this->assertSame([], $source->listPayersDue($today, MembershipBiller::ImportSource));
         $this->assertSame(['samplePayer' => [$today => [$item]]], $source->listItemsDueByPayer(['samplePayer' => [$today]], MembershipBiller::Here));
-        $this->assertSame($today, $source->listBilledThingsByPayer(['samplePayer'], $today)['samplePayer'][0]->nextDueOn);
+        $this->assertSame($today, $source->listBilledThingsByPayer(['samplePayer'], $today)['samplePayer'][0]->nextDueDate);
     }
 
     public function test_a_source_is_registered_once(): void

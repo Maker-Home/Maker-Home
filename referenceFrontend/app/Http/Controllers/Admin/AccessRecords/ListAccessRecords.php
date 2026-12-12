@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\AccessRecords;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * bar. The operation asks for a recent reauthentication: without one the page is drawn under the dialog
  * that confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds
  * at fault among them, is shown above the checks in the API's words, on a page answered with the status
- * that refusal has on every screen ({@see AdminAnswers::statusOf()}). Each person, tool, area and piece of
+ * that refusal has on every screen ({@see AdminResponses::statusOf()}). Each person, tool, area and piece of
  * hardware is drawn as the API answered it, and one it gave as null is not shown. The server alone limits
  * a steward to their area.
  */
@@ -89,6 +89,6 @@ final readonly class ListAccessRecords
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

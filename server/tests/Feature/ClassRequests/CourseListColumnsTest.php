@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\CourseDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -30,7 +30,7 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
         $this->classOf($course, 5, publish: false);
         $this->classOf($course, 5, publish: false, private: true);
         $canceled = $this->classOf($course, 5);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is ill.'));
         $this->classOf($course, 9);
         $coming = $this->course();
         $this->classOf($coming, 9);
@@ -84,7 +84,7 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
         $this->assertSame([$never->id, $newer->id, $older->id, $alsoNever->id], $this->idsInOrder($as, $word, '-name'));
         $this->assertSame([$first->id, $second->id, $older->id, $newer->id], $this->idsInOrder($as, $word, 'lastClass'));
         $this->assertSame([$newer->id, $older->id, $second->id, $first->id], $this->idsInOrder($as, $word, '-lastClass'));
-        $this->callOperation('GET', '/api/v1/courses?sort=nextClass', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/courses?sort=nextClass', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_page_of_one_course_is_read_in_the_statements_of_a_page_of_many(): void

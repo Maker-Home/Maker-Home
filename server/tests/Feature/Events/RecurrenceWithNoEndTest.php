@@ -187,7 +187,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
 
         $this->repeat((string) $made[3]['id'], $as, ['count' => 2])->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields', ['recurrence' => 'This run repeats with no end. Cancel this and following events to end it first.']);
         $this->assertSame(4, $this->runCount($night));
 

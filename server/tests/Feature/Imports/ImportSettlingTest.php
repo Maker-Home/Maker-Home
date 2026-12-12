@@ -78,7 +78,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $path = '/api/v1/people/'.$first->public_id.'/importLinks';
 
         $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k2', 'personId' => $second->public_id], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->callOperation('POST', $path, ['pluginId' => $this->ids->next()->value, 'sourceReference' => 'k2'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['pluginId']]]);
         $this->callOperation('POST', $path, ['pluginId' => $source->id->value, 'sourceReference' => 'k1'], $as)

@@ -42,7 +42,7 @@ final readonly class SendNotificationTest
      *
      * @param  SendNotificationTestRequest  $request  The version, and whom it goes to.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
-     * @return null|Refusal A refusal with code `malformed` for a version none of the notification's
+     * @return null|Refusal A refusal with code `invalidArgument` for a version none of the notification's
      *                      channels carries, or naming `toPersonId` where nobody is named and no person
      *                      calls; `unknownReference` naming `toPersonId` for a person the caller may not see; `channelUnsupported` when the caller has no working address on
      *                      a channel the test would go by, which a caller with no person never has, or no
@@ -53,7 +53,7 @@ final readonly class SendNotificationTest
     {
         $version = $request->version();
         if (! $notificationKey->carries($version)) {
-            return StandardRefusals::malformed(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
+            return StandardRefusals::invalidArgument(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
         }
         $to = $this->recipients->of(Caller::of($request), InputRecords::of($request)->one('toPersonId', Person::class), Permission::MessagesNotificationEdit);
         if ($to instanceof Refusal) {

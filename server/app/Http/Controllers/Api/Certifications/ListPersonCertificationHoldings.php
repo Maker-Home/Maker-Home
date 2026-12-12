@@ -34,7 +34,7 @@ final readonly class ListPersonCertificationHoldings
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did
+     * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did
      *                                            not give, or `notFound` for a person whose holdings the
      *                                            caller reaches none of.
      */

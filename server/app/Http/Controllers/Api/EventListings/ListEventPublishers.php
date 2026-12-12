@@ -8,7 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\EventListings\EventPublisher;
 use App\Http\Resources\EventListings\EventPublisherList;
 use App\Services\EventListings\EventListingPlaces;
-use App\Services\EventListings\EventPublisherDefaultBook;
+use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\EventListings\EventListingPlace;
@@ -25,19 +25,19 @@ final readonly class ListEventPublishers
     /**
      * @param  EventListingPlaces  $places  The places.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  EventPublisherDefaultBook  $defaults  Each place's defaults.
+     * @param  EventPublisherDefaultRepository  $defaults  Each place's defaults.
      */
     public function __construct(
         private EventListingPlaces $places,
         private CursorPager $pager,
-        private EventPublisherDefaultBook $defaults,
+        private EventPublisherDefaultRepository $defaults,
     ) {}
 
     /**
      * One page of the places.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return EventPublisherList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return EventPublisherList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): EventPublisherList|Refusal
     {

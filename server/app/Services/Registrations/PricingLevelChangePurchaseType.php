@@ -12,7 +12,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\PricingLevelChangePurchase;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\DueItem;
@@ -42,7 +42,7 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
      * @param  PricingLevelChanges  $changes  Takes the new level, and whether a payment for the registration is under way.
      * @param  PricingLevelChangeRules  $rules  The one rule.
      * @param  EventPurchases  $purchases  Locks the event of a purchase.
-     * @param  EventBook  $events  The event's levels.
+     * @param  EventRepository  $events  The event's levels.
      * @param  SeatsTaken  $seats  The seats of each level taken, the purchase's own hold among them.
      * @param  LoggerInterface  $log  The log.
      */
@@ -50,7 +50,7 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
         private PricingLevelChanges $changes,
         private PricingLevelChangeRules $rules,
         private EventPurchases $purchases,
-        private EventBook $events,
+        private EventRepository $events,
         private SeatsTaken $seats,
         private LoggerInterface $log,
     ) {}

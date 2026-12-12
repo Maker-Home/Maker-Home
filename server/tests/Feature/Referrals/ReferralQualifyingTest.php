@@ -30,7 +30,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -311,7 +311,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
     {
         $today = $this->fixture->day(0);
 
-        return $this->term($referral, $today, MembershipFacts::addDays((new BillingDay($today))->monthsAfter($today, 12), -1), $paid);
+        return $this->term($referral, $today, MembershipDetails::addDays((new BillingDay($today))->monthsAfter($today, 12), -1), $paid);
     }
 
     /**

@@ -14,7 +14,7 @@ use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
 use App\Support\Contract\References;
-use App\Support\Hardware\HardwareFacts;
+use App\Support\Hardware\HardwareDetails;
 use App\Support\Hardware\HealthReport;
 use App\Support\PublicId;
 
@@ -98,7 +98,7 @@ final readonly class Hardware
      *
      * @param  HardwareRecord  $hardware  The piece, saved, with its tool and its area read already.
      * @param  AreaChain  $chain  The area it belongs to and every area above it; empty for none.
-     * @param  HardwareFacts  $facts  What its keys say of it.
+     * @param  HardwareDetails  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?Reference  $addedBy  Who added it, where the caller may see them.
      * @param  ?Reference  $addedByKey  The integration key that added it, where the caller may see who added it.
@@ -116,7 +116,7 @@ final readonly class Hardware
      * @throws \InvalidArgumentException When its screen holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?Reference $addedBy, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null, ?array $settings = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareDetails $facts, ?HardwareKeySummary $key, ?Reference $addedBy, ?Reference $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null, ?HardwareUnlock $unlock = null, ?Reference $unlockedFor = null, ?HardwareWebhookSubscription $webhookSubscription = null, ?array $settings = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);

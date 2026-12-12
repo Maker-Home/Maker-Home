@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Hardware;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
@@ -31,13 +31,13 @@ final readonly class ShowUnlock
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 

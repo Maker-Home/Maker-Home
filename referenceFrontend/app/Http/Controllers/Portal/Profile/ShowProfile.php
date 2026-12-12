@@ -23,8 +23,8 @@ use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\MembershipWords;
@@ -126,7 +126,7 @@ final readonly class ShowProfile
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose profile it is.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a signature was given, a certification revoked or an ID check made, in the organization's time, and whether it looks pictures up from Gravatar.
@@ -137,7 +137,7 @@ final readonly class ShowProfile
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private Factory $views,
         private OrganizationTime $time,

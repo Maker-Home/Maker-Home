@@ -7,8 +7,8 @@ namespace Tests\Feature\EventListings;
 use App\Enums\Catalogue\HookName;
 use App\Models\EventListings\EventPublisherDefault;
 use App\Services\EventListings\EventListingPlaces;
-use App\Services\EventListings\EventPublisherDefaultBook;
-use App\Services\Events\EventBook;
+use App\Services\EventListings\EventPublisherDefaultRepository;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ final class EventListingTagsTest extends EventListingsTestCase
                     'uri' => '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/markPosted',
                     'body' => [],
                     'meanwhile' => function () use ($event): void {
-                        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved '.bin2hex(random_bytes(3)))));
+                        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved '.bin2hex(random_bytes(3)))));
                     },
                     'stored' => fn (): array => [(array) DB::table('event_listings')->where('id', $listing->id)->first(), (array) DB::table('events')->where('id', $event->id)->first()],
                 ];
@@ -57,7 +57,7 @@ final class EventListingTagsTest extends EventListingsTestCase
                     'uri' => '/api/v1/eventPublishers/'.$publisher->id->value.'/defaults',
                     'body' => ['class' => true, 'generalEvent' => false],
                     'meanwhile' => function () use ($place): void {
-                        $this->app->make(EventPublisherDefaultBook::class)->set($place, ['class' => false, 'generalEvent' => true]);
+                        $this->app->make(EventPublisherDefaultRepository::class)->set($place, ['class' => false, 'generalEvent' => true]);
                     },
                     'stored' => fn (): array => $this->stored(EventPublisherDefault::class)->where('plugin_id', $publisher->recordId)->orderBy('id')->get()->map(static fn (EventPublisherDefault $row): array => $row->getAttributes())->all(),
                 ];

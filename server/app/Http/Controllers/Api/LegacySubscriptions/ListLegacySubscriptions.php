@@ -29,7 +29,7 @@ final readonly class ListLegacySubscriptions
      * One page of it.
      *
      * @param  ListLegacySubscriptionsRequest  $request  The filters and the page.
-     * @return Page<LegacySubscription>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<LegacySubscription>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListLegacySubscriptionsRequest $request): Page|Refusal
     {

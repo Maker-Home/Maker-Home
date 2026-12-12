@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Certifications;
 
 use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
-use App\Services\Certifications\CertificationAnswers;
+use App\Services\Certifications\CertificationResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadCertification
 {
     /**
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      */
-    public function __construct(private CertificationAnswers $answers) {}
+    public function __construct(private CertificationResources $answers) {}
 
     /**
      * The certification.

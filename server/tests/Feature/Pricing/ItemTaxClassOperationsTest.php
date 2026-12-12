@@ -31,7 +31,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $path = "/api/v1/items/{$item->public_id}/taxClass";
 
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
 
         $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as);
@@ -60,7 +60,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
 
         $this->callOperationFromRead('PUT', "/api/v1/items/{$donation->public_id}/taxClass", ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 
         $this->assertSame([null, null], array_values((array) DB::table('items')->where('id', $donation->id)->first(['tax_class_key', 'tax_class_advised_by'])));
     }

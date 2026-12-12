@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\DevelopmentPlugins\SamplePayments\SamplePayments;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\FakeWebhookReceiver;
 use Tests\Support\Integrations\RecordingPaymentReports;
@@ -68,16 +68,16 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     private const string SECRET = 'payment-call-secret';
 
     /** What a fake that sends the payer away changes of its manifest. */
-    private const array REDIRECT = ['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null, 'redirectHosts' => [FakePaymentCompany::PAGE_HOST]];
+    private const array REDIRECT = ['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => null, 'frameHosts' => null, 'connectHosts' => null, 'redirectHosts' => [FakePaymentGateway::PAGE_HOST]];
 
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
-        $this->swap(FakePaymentCompany::class, $this->company);
+        $this->company = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->company);
     }
 
     public function test_the_application_boots_with_both_report_takers_bound_and_no_plugin_is_handed_either(): void
@@ -216,7 +216,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $own = $payments->refund(new PaymentRefundRequest($this->reference('refund-of-none'), $this->reference('key-refund-of-none'), $this->reference('no-such-charge'), 'fake-ch-none', new Money(100, 'USD'), new Money(100, 'USD')));
 
         $this->assertInstanceOf(Refusal::class, $refused, 'A refusal given in time says nothing was done, whatever its words.');
-        $this->assertSame(RefusalCode::Malformed, $refused->code, 'It keeps its code.');
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code, 'It keeps its code.');
         $this->assertStringNotContainsString('4111', $refused->message.$refused->devMessage, 'Its words are replaced by fixed ones.');
         $this->assertInstanceOf(PaymentResultUnknown::class, $thrown);
         $summaries = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('summary')->all();
@@ -244,7 +244,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(Refusal::class, $charged, 'The plugin said nothing was done, in time: that is a refusal, not an outcome not known.');
         $this->assertSame(RefusalCode::Unavailable, $charged->code);
         $this->assertInstanceOf(Refusal::class, $begun);
-        $this->assertSame(RefusalCode::Malformed, $begun->code, 'Beginning keeps the plugin\'s own code, never the core\'s unavailable.');
+        $this->assertSame(RefusalCode::InvalidArgument, $begun->code, 'Beginning keeps the plugin\'s own code, never the core\'s unavailable.');
         $this->assertNotSame('', $begun->devMessage);
         $this->assertSame(['nonsense', 'nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), 'Each refusal whose words were held back is a fault.');
         $this->assertSame([], $this->company->taken, 'Nothing was charged.');
@@ -289,7 +289,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         foreach ($answers as $what => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $what);
-            $this->assertSame(RefusalCode::Malformed, $answer->code, $what);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $what);
         }
         $this->assertSame($before, $this->company->taken);
         $this->assertSame(0, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'A refusal before asking records no fault.');
@@ -403,7 +403,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         foreach ([$charged, $part] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([$outcome->charge->referenceId => 1], $this->company->taken);
         $this->assertSame([], $this->company->refunds);
@@ -428,11 +428,11 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $card = $fields->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(900, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded', 'number' => '4111-1111-1111-1111']));
 
         $this->assertInstanceOf(Refusal::class, $noWayBack);
-        $this->assertSame(RefusalCode::Malformed, $noWayBack->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $noWayBack->code);
         $this->assertInstanceOf(PaymentCheckout::class, $sentAway);
-        $this->assertSame(['https', FakePaymentCompany::PAGE_HOST], [parse_url((string) $sentAway->presentation->url, PHP_URL_SCHEME), parse_url((string) $sentAway->presentation->url, PHP_URL_HOST)]);
+        $this->assertSame(['https', FakePaymentGateway::PAGE_HOST], [parse_url((string) $sentAway->presentation->url, PHP_URL_SCHEME), parse_url((string) $sentAway->presentation->url, PHP_URL_HOST)]);
         $this->assertInstanceOf(Refusal::class, $card);
-        $this->assertSame(RefusalCode::Malformed, $card->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $card->code);
         $this->assertCount(1, $this->company->checkouts);
         $this->assertSame([], $this->company->taken);
         $warning = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && str_contains((string) $entry['message'], 'card number')));
@@ -448,7 +448,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $elsewhere = $this->enable($this->placePayments([...self::REDIRECT, 'redirectHosts' => ['other.example']]));
         $this->company->presents = PaymentPresentationType::Fields;
         $leaking = $this->placePayments();
-        $leaks = $this->enable($leaking, PluginState::InUse, [FakePaymentPlugin::SECRET_SETTING => FakePaymentCompany::FIELDS_HOST]);
+        $leaks = $this->enable($leaking, PluginState::InUse, [FakePaymentPlugin::SECRET_SETTING => FakePaymentGateway::FIELDS_HOST]);
         $this->company->presents = PaymentPresentationType::Redirect;
         $sentElsewhere = $this->handed($elsewhere)->createCheckout($this->checkout($this->reference('sent-elsewhere'), 900));
         $this->company->presents = PaymentPresentationType::Fields;
@@ -485,7 +485,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertSame([true, 1500], [$taken->captured, $taken->amount->amount]);
         $this->assertSame([1, 1], [$this->company->taken[$request->referenceId], $this->company->captured[$request->referenceId]]);
         $this->assertInstanceOf(Refusal::class, $released, 'A hold that was taken is never let go.');
-        $this->assertSame(RefusalCode::Malformed, $released->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $released->code);
         $this->assertTrue($ended);
     }
 
@@ -599,9 +599,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
             'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',
-            'scriptHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'frameHosts' => [FakePaymentCompany::FIELDS_HOST],
-            'connectHosts' => [FakePaymentCompany::API_HOST],
+            'scriptHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'frameHosts' => [FakePaymentGateway::FIELDS_HOST],
+            'connectHosts' => [FakePaymentGateway::API_HOST],
             ...$changes,
         ]);
     }

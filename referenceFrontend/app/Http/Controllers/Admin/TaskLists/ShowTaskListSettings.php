@@ -12,7 +12,7 @@ use App\ApiClient\PluginState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
 use App\ApiClient\RoleList;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\PluginPage;
@@ -41,7 +41,7 @@ final readonly class ShowTaskListSettings
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may see.
      * @param  TaskForm  $forms  The task list the path names.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
      * @param  Factory  $views  Blade.
      */
@@ -49,7 +49,7 @@ final readonly class ShowTaskListSettings
         private ApiPool $pool,
         private CurrentPerson $access,
         private TaskForm $forms,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}

@@ -302,8 +302,8 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         [, $as] = $this->person([Permission::SystemAuditEntryView]);
 
-        $this->callOperation('GET', '/api/v1/auditEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/auditEntries?cursor='.$this->cursorOfAnotherList(), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/auditEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/auditEntries?cursor='.$this->cursorOfAnotherList(), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/auditEntries?personId='.$this->ids->next()->value, headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->callOperation('GET', '/api/v1/auditEntries?type=everything', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }

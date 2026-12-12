@@ -150,7 +150,7 @@ final class FakeStoragePlugin implements PluginStatus, StorageInterface
      */
     private static function outside(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That name would reach outside the store.', 'A name is a plain path of segments.');
+        return new Refusal(RefusalCode::InvalidArgument, 'That name would reach outside the store.', 'A name is a plain path of segments.');
     }
 
     /**

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\RoleLimitChoices;
@@ -36,7 +36,7 @@ final readonly class ShowGiveRole
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $caller  Who is calling, read first.
      * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
-     * @param  AdminAnswers  $answers  The page when the API refuses the roles.
+     * @param  AdminResponses  $answers  The page when the API refuses the roles.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
@@ -44,7 +44,7 @@ final readonly class ShowGiveRole
         private ApiPool $pool,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RoleLimitChoices $limits,
         private Factory $views,
     ) {}

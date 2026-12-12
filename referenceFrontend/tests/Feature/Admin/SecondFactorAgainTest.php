@@ -201,7 +201,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 400, A::refusal('malformed', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
         $refused = $this->get('/admin/roles');
         preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $refused->getContent(), $found);
 
@@ -218,12 +218,12 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
-        $again = $this->sendThroughReauthentication('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Another role already has this name.', ['name' => 'Another role already has this name.']), '/admin/roles/new', 'POST', '/admin/roles', self::ROLE, 'createRole', []);
+        $again = $this->sendThroughReauthentication('POST', '/api/v1/roles', 400, A::refusal('invalidArgument', 'Another role already has this name.', ['name' => 'Another role already has this name.']), '/admin/roles/new', 'POST', '/admin/roles', self::ROLE, 'createRole', []);
 
         $again->assertRedirect('/admin/roles/new');
         $page = $this->get('/admin/roles/new');
         self::assertAdminPage($page);
-        $page->assertSee('data-code="malformed"', false)->assertSee('Another role already has this name.')->assertSee('value="Helpers"', false);
+        $page->assertSee('data-code="invalidArgument"', false)->assertSee('Another role already has this name.')->assertSee('value="Helpers"', false);
         $page->assertDontSee('data-testid="confirmDialog"', false);
         $this->assertMatchesRegularExpression('/<input[^>]*class="[^"]*is-invalid[^"]*"[^>]*id="roleName"/', (string) $page->getContent());
     }

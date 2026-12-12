@@ -6,7 +6,7 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
 use App\Http\Controllers\Public\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -91,7 +91,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'event', 'eventId' => $this->eventId], [], [], InPlace::fromModal(url('/events/'.$this->eventId)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/events/'.$this->eventId));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/events/'.$this->eventId));
 
         $this->assertSame(['reason' => 'My car broke down.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
@@ -109,7 +109,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32), 'from' => 'event', 'eventId' => 'https://elsewhere.example'], [], [], InPlace::fromModal(url('/portal/registrations')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
     }
 
     /**

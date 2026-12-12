@@ -87,7 +87,7 @@ final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
             $this->assertSame($read->json('error'), $placed->json('error'), 'Refused as reading the subscription is.');
         }
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'carriesPersonalData' => 'false'] as $field => $value) {
-            $this->callOperation('GET', self::LIST.'/'.$kept."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', self::LIST.'/'.$kept."/neighbors?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 }

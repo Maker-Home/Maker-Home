@@ -8,7 +8,7 @@ use App\Http\Controllers\Portal\Agreements\ShowChildAgreement;
 use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
 use App\Http\Controllers\Portal\Profile\ShowChild;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -114,7 +114,7 @@ final class MinorAgreementsTest extends PortalTestCase
 
         $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile/children/'.$child));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile/children/'.$child));
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$child.'/agreementSignatures')[0];
         $this->assertSame(['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Jane Sample'], $call['body']);

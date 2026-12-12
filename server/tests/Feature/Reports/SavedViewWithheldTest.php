@@ -35,7 +35,7 @@ final class SavedViewWithheldTest extends ReportsTestCase
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         $as = $this->signedInAgain($maker);
 
-        $this->callOperationFromRead('PATCH', $path, ['parameters' => ['colour' => 'blue']], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['parameters.colour']]]);
+        $this->callOperationFromRead('PATCH', $path, ['parameters' => ['colour' => 'blue']], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['parameters.colour']]]);
         $changed = $this->callOperationFromRead('PATCH', $path, ['name' => 'Renamed', 'parameters' => []], $as)->assertStatus(200);
 
         $this->assertSame([], (array) $changed->json('parameters'), 'The filter is not given to its maker now.');

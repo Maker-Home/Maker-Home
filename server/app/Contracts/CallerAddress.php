@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -25,17 +25,17 @@ interface CallerAddress
      * The connection's facts, before the caller is known.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @return AddressFacts|Refusal A refusal when the address is blocked.
+     * @return AddressDetails|Refusal A refusal when the address is blocked.
      */
-    public function getConnectionAddress(Request $request): AddressFacts|Refusal;
+    public function getConnectionAddress(Request $request): AddressDetails|Refusal;
 
     /**
      * The facts once the caller is known, with a stated address added where one is believed.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @param  AddressFacts  $connection  What {@see getConnectionAddress()} gave.
+     * @param  AddressDetails  $connection  What {@see getConnectionAddress()} gave.
      * @param  Caller  $caller  Who is calling.
-     * @return AddressFacts|Refusal A refusal when the address the caller now has is blocked.
+     * @return AddressDetails|Refusal A refusal when the address the caller now has is blocked.
      */
-    public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal;
+    public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails|Refusal;
 }

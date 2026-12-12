@@ -43,7 +43,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $link)->assertStatus(403);
         $this->callOperation('GET', $this->invitationPath($this->unknownId()->value), headers: $link)->assertStatus(403);
         $this->callOperation('GET', $this->invitationPath($id), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->accept($id, ['dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->accept($id, ['dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->accept($id, [], $link)->assertStatus(400)->assertJsonPath('error.fields.dateOfBirth', 'Give your date of birth to accept.');
     }
 

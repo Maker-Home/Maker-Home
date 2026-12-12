@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\Authorizer;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\RecordAuthorization;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * names its person whole with their money, so it is given only to a caller who may see both: for a caller
  * who does not see them of everyone, the permission function is asked of the person of every subscription
  * the filters keep, {@see BATCH} people at a time, and the people shown are a condition of the query.
- * Whether a payment is late is decided by one rule ({@see LegacySubscriptionAnswers::paymentLate()}), so a
+ * Whether a payment is late is decided by one rule ({@see LegacySubscriptionResources::paymentLate()}), so a
  * list kept to it asks it of every active subscription the other filters keep, a few statements each, and
  * the late ones are a condition of the query. The table stops growing once the move is done.
  */
@@ -45,16 +45,16 @@ final readonly class LegacySubscriptionListing
     private const int BATCH = 500;
 
     /**
-     * @param  LegacySubscriptionAnswers  $answers  Each row as the API gives it.
+     * @param  LegacySubscriptionResources  $answers  Each row as the API gives it.
      * @param  Authorizer  $permissions  Whose money the caller may see of one person.
-     * @param  VisibleClassesOfMany  $visible  Whose money the caller may see of many people at once.
+     * @param  BatchVisibility  $visible  Whose money the caller may see of many people at once.
      * @param  RecordAuthorization  $reach  Whether the caller sees them of everyone.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
-        private LegacySubscriptionAnswers $answers,
+        private LegacySubscriptionResources $answers,
         private Authorizer $permissions,
-        private VisibleClassesOfMany $visible,
+        private BatchVisibility $visible,
         private RecordAuthorization $reach,
         private CursorPager $pager,
     ) {}
@@ -65,7 +65,7 @@ final readonly class LegacySubscriptionListing
      * @param  LegacySubscriptionFilter  $filter  What the list is kept to.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return Page<LegacySubscriptionAnswer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<LegacySubscriptionAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(LegacySubscriptionFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -101,7 +101,7 @@ final readonly class LegacySubscriptionListing
      *
      * @param  LegacySubscription  $subscription  The subscription.
      * @param  PageRequest  $page  The page.
-     * @return Page<ReportAnswer>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ReportAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function reports(LegacySubscription $subscription, PageRequest $page): Page|Refusal
     {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * list's bar ({@see ListBars}): one form with Day and Difference, sent by its one Apply, then Clear all.
  * An address the reader had to mend is answered with a redirect to the address as mended before anything
  * is read. A refusal is shown above the rows in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminAnswers::statusOf()}). The page links to the report
+ * refusal has on every screen ({@see AdminResponses::statusOf()}). The page links to the report
  * `shadowBilling`, drawn disabled for a person who may not run reports, and a row's invoice for one who may
  * view invoices, whose name is plain words for anyone else. It makes one call.
  */
@@ -102,6 +102,6 @@ final readonly class ListShadowCharges
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'invoiceLinks' => $invoiceLinks,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

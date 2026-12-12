@@ -18,8 +18,8 @@ use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Events\EarlyStarts;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -186,7 +186,7 @@ final readonly class CheckIns
      * @param  ?bool  $leftEarly  Whether they left early; null to leave it.
      * @param  ?int  $guestsPresent  How many of the registration's guests came, 0 or more; null to leave it.
      * @param  bool  $asManager  Whether the caller manages events.
-     * @return EventCheckIn|Refusal A refusal: `attendanceSubmitted`; `malformed` naming `guestsPresent` for
+     * @return EventCheckIn|Refusal A refusal: `attendanceSubmitted`; `invalidArgument` naming `guestsPresent` for
      *                              more guests than the registration brings.
      */
     public function change(EventCheckIn $checkIn, ?bool $late, ?bool $leftEarly, ?int $guestsPresent, bool $asManager): EventCheckIn|Refusal
@@ -203,7 +203,7 @@ final readonly class CheckIns
                 $most = $registration->guest_count === 1 ? 'one guest' : $registration->guest_count.' guests';
 
                 return new Refusal(
-                    RefusalCode::Malformed,
+                    RefusalCode::InvalidArgument,
                     $registration->guest_count === 0 ? 'This registration brings no guests.' : 'This registration brings '.$most.', so no more than that came.',
                     'guestsPresent is at most the registration\'s guestCount.',
                     ['guestsPresent' => 'At most '.$registration->guest_count.'.'],
@@ -364,7 +364,7 @@ final readonly class CheckIns
      * @param  ?EventMeeting  $meeting  Only those at this meeting; null for every meeting.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Registration>): list<Registration>  $shown  Of the registrations checked in at the event, those the page may show.
-     * @return Page<EventCheckIn>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<EventCheckIn>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Event $event, ?EventMeeting $meeting, PageRequest $page, \Closure $shown): Page|Refusal
     {
@@ -489,7 +489,7 @@ final readonly class CheckIns
     {
         $checkingIn = $allowEarly !== null;
         if ($checkingIn && $event->canceled_at !== null) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         $submitted = self::submittedRefusal($event, $asManager);
         if ($submitted !== null) {

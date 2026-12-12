@@ -11,11 +11,11 @@ use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventSeats;
 use App\Services\Events\EventTermsReader;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Registrations\PrerequisiteNotPassed;
 use App\Support\Registrations\PrerequisiteWindow;
 use App\Support\Registrations\RegistrationSettings;
@@ -38,7 +38,7 @@ final readonly class PrerequisiteWindows
 {
     /**
      * @param  CertificationsOnTheWay  $onItsWay  Which registrations had a prerequisite class not passed.
-     * @param  EventBook  $events  The classes' meetings and rules.
+     * @param  EventRepository  $events  The classes' meetings and rules.
      * @param  EventSeats  $seats  Whether a class has a seat left.
      * @param  EventTermsReader  $terms  When a class's registration closes.
      * @param  SettingsReader  $settings  How long the window is.
@@ -46,7 +46,7 @@ final readonly class PrerequisiteWindows
      */
     public function __construct(
         private CertificationsOnTheWay $onItsWay,
-        private EventBook $events,
+        private EventRepository $events,
         private EventSeats $seats,
         private EventTermsReader $terms,
         private SettingsReader $settings,
@@ -179,7 +179,7 @@ final readonly class PrerequisiteWindows
             if ($closesAt === null || $now >= $closesAt) {
                 continue;
             }
-            $levelsLeft = array_filter($rules[$event->id]->offered(), static fn (PricingLevelFacts $level): bool => ! in_array($level->key, $soldOut[$event->id] ?? [], true));
+            $levelsLeft = array_filter($rules[$event->id]->offered(), static fn (PricingLevelDetails $level): bool => ! in_array($level->key, $soldOut[$event->id] ?? [], true));
             if ($rules[$event->id]->limitedByLevels() && $levelsLeft === []) {
                 continue;
             }

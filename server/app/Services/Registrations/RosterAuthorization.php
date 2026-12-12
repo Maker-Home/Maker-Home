@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Authorizer;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\RecordAuthorization;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\PersonAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
@@ -35,12 +35,12 @@ final readonly class RosterAuthorization implements PersonAuthorization
     /**
      * @param  Authorizer  $permissions  The permission function.
      * @param  RecordAuthorization  $reach  Whether the caller reaches the event through the relationship `instructor`.
-     * @param  VisibleClassesOfMany  $many  Which classes of each person the caller sees, for many people at once.
+     * @param  BatchVisibility  $many  Which classes of each person the caller sees, for many people at once.
      */
     public function __construct(
         private Authorizer $permissions,
         private RecordAuthorization $reach,
-        private VisibleClassesOfMany $many,
+        private BatchVisibility $many,
     ) {}
 
     /**

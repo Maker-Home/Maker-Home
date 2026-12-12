@@ -23,15 +23,15 @@ use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use App\Support\Registrations\EventWalkInCodeStanding;
+use App\Support\Registrations\EventWalkInCodeState;
 use App\Support\Registrations\MadeEventWalkInCode;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
@@ -266,7 +266,7 @@ final readonly class EventWalkInCodes
      *
      * @param  Event  $event  The event.
      * @param  PageRequest  $page  The page.
-     * @return Page<EventWalkInCode>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<EventWalkInCode>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Event $event, PageRequest $page): Page|Refusal
     {
@@ -290,7 +290,7 @@ final readonly class EventWalkInCodes
      *
      * @param  list<EventWalkInCode>  $codes  The codes.
      * @param  ?int  $lettingGo  The row key of a person whose own open purchases are not counted, as registering lets them go first; null for none.
-     * @return array<int, EventWalkInCodeStanding> By the codes' row keys.
+     * @return array<int, EventWalkInCodeState> By the codes' row keys.
      */
     public function statusesOf(array $codes, ?int $lettingGo = null): array
     {
@@ -353,7 +353,7 @@ final readonly class EventWalkInCodes
                     && ! isset($submitted[$code->event_id]) => EventWalkInCodeStatus::Open,
                 default => EventWalkInCodeStatus::Ended,
             };
-            $standings[$code->id] = new EventWalkInCodeStanding($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : [], $status === EventWalkInCodeStatus::Paying ? $paying[$code->id] : []);
+            $standings[$code->id] = new EventWalkInCodeState($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : [], $status === EventWalkInCodeStatus::Paying ? $paying[$code->id] : []);
         }
 
         return $standings;
@@ -394,7 +394,7 @@ final readonly class EventWalkInCodes
     private static function refusalOf(Event $event): ?Refusal
     {
         if ($event->state() === EventState::Canceled) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         if ($event->state() === EventState::Private || $event->registration !== EventRegistration::Here) {
             return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event here, so nobody is let in with a code.', "The event is private or its registration is {$event->registration->value}.");

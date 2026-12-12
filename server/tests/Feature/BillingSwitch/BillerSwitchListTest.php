@@ -124,8 +124,8 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->switchTo($membership, MembershipBiller::Here, $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(MembershipBiller::ImportSource, $this->reread($membership)->billed_by);
         [, $as] = $this->signedIn(self::SWITCHES);
-        $this->callOperation('GET', '/api/v1/billerSwitches?ready=maybe', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/billerSwitches?cursor=notOurs', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/billerSwitches?ready=maybe', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/billerSwitches?cursor=notOurs', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/billerSwitches?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
     }
 

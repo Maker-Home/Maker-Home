@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Support\Api\ShownRefusal;
@@ -26,13 +26,13 @@ final readonly class ShowAddTaxRate
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  TaxForms  $forms  The table and the page.
      * @param  OrganizationDays  $days  Today, the first day offered.
-     * @param  AdminAnswers  $pages  The page for a class that is not in the table.
+     * @param  AdminResponses  $pages  The page for a class that is not in the table.
      */
     public function __construct(
         private CurrentPerson $access,
         private TaxForms $forms,
         private OrganizationDays $days,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

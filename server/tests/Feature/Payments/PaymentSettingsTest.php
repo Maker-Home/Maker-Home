@@ -76,7 +76,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $uri = '/api/v1/settings/'.PaymentsSettings::PLUGIN_USES;
 
         $this->callOperationFromRead('PUT', $uri, ['value' => ['recurringCharges' => [$off->id->value], 'singlePayments' => [], 'adminCharges' => []]], $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.value', PaymentPluginUses::NOT_ON);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.value', PaymentPluginUses::NOT_ON);
         $this->assertSame(0, DB::table('settings')->where('name', PaymentsSettings::PLUGIN_USES)->count());
         $this->callOperation('PUT', $uri, ['value' => PaymentsSettings::noUses()], $as)->assertStatus(428);
 

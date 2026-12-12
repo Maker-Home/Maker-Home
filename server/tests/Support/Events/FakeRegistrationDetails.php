@@ -9,7 +9,7 @@ use App\Enums\Events\RegistrationState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
-use App\Support\Events\RegistrationFact;
+use App\Support\Events\RegistrationDetail;
 use App\Support\Events\RegistrationOther;
 
 /**
@@ -19,7 +19,7 @@ use App\Support\Events\RegistrationOther;
  */
 final class FakeRegistrationDetails implements RegistrationDetails
 {
-    /** @var array<string, RegistrationFact> By the person's row key and the event's, joined by a colon. */
+    /** @var array<string, RegistrationDetail> By the person's row key and the event's, joined by a colon. */
     private array $facts = [];
 
     /**
@@ -27,9 +27,9 @@ final class FakeRegistrationDetails implements RegistrationDetails
      *
      * @param  Person  $person  The person.
      * @param  Event  $event  The event.
-     * @param  RegistrationFact  $fact  What it is to them.
+     * @param  RegistrationDetail  $fact  What it is to them.
      */
-    public function set(Person $person, Event $event, RegistrationFact $fact): RegistrationFact
+    public function set(Person $person, Event $event, RegistrationDetail $fact): RegistrationDetail
     {
         $this->facts[$person->id.':'.$event->id] = $fact;
 
@@ -42,14 +42,14 @@ final class FakeRegistrationDetails implements RegistrationDetails
      * @param  Person  $person  The person.
      * @param  list<Event>  $events  The events.
      * @param  Caller  $caller  The call, which the facts set do not depend on.
-     * @return array<int, RegistrationFact> By the events' row keys.
+     * @return array<int, RegistrationDetail> By the events' row keys.
      */
     #[\Override]
     public function listForPerson(Person $person, array $events, Caller $caller): array
     {
         $facts = [];
         foreach ($events as $event) {
-            $facts[$event->id] = $this->facts[$person->id.':'.$event->id] ?? new RegistrationFact(null, true, null);
+            $facts[$event->id] = $this->facts[$person->id.':'.$event->id] ?? new RegistrationDetail(null, true, null);
         }
 
         return $facts;

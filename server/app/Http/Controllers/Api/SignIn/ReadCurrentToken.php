@@ -11,7 +11,7 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\SignIn\ReadCurrentTokenRequest;
@@ -32,7 +32,7 @@ use App\Support\SignIn\CurrentAccessToken;
  * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStatuses}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::getGivenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
- * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
+ * are the permission function's own answers ({@see RolePowers}, {@see StatusPermissions}), so the
  * token never says they are live where a call a role allows would be told a second factor is needed,
  * and nothing about what is held is worked out here.
  *
@@ -49,7 +49,7 @@ final readonly class ReadCurrentToken
     /**
      * @param  SignInSessionRepository  $sessions  Until when the roles count in the session.
      * @param  RolePowers  $powers  Whether they count for the caller now.
-     * @param  StandingPermissions  $held  The permission keys the caller holds apart from any record.
+     * @param  StatusPermissions  $held  The permission keys the caller holds apart from any record.
      * @param  SignInAddressRepository  $signIns  The address the person signs in with.
      * @param  Teaching  $teaching  Whether the person teaches now.
      * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class of a course.
@@ -62,7 +62,7 @@ final readonly class ReadCurrentToken
     public function __construct(
         private SignInSessionRepository $sessions,
         private RolePowers $powers,
-        private StandingPermissions $held,
+        private StatusPermissions $held,
         private SignInAddressRepository $signIns,
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,

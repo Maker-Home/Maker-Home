@@ -12,8 +12,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\VersionBody;
@@ -48,7 +48,7 @@ final readonly class ShowSignedAgreement
     /**
      * @param  ApiClient  $api  The API, for the version's text.
      * @param  PortalPerson  $person  The person's own agreements.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  OrganizationTime  $time  The moment of the signature, in the organization's time.
      * @param  UrlGenerator  $urls  The profile, the way back.
@@ -57,7 +57,7 @@ final readonly class ShowSignedAgreement
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private UrlGenerator $urls,

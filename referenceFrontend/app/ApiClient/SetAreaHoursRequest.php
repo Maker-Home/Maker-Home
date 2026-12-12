@@ -12,7 +12,7 @@ final readonly class SetAreaHoursRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SetAreaHoursRequestHours>  $hours  The weekly periods it is open in, at most twenty-one, sent whole; empty for every hour. Times are wall-clock in the organization's time zone. Two periods of one day may touch, one closing at 12:00 and the next opening at 12:00, and may not overlap: an overlap, a period that does not close after it opens, and a time not of the form HH:MM are refused as malformed, naming the field at fault.
+     * @param  list<SetAreaHoursRequestHours>  $hours  The weekly periods it is open in, at most twenty-one, sent whole; empty for every hour. Times are wall-clock in the organization's time zone. Two periods of one day may touch, one closing at 12:00 and the next opening at 12:00, and may not overlap: an overlap, a period that does not close after it opens, and a time not of the form HH:MM are refused as invalidArgument, naming the field at fault.
      */
     public function __construct(
         public array $hours,

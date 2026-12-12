@@ -8,8 +8,8 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantLimitRecords;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -173,12 +173,12 @@ final class MailingListOperationsTest extends MailingListsTestCase
     public function test_a_holding_can_be_limited_to_a_list_that_is_there(): void
     {
         $list = $this->lists->subscribed();
-        $records = $this->app->make(HoldingLimitRecords::class);
+        $records = $this->app->make(GrantLimitRecords::class);
 
-        $this->assertTrue($records->exists(new HoldingLimit(HoldingLimitType::MailingList, $list->public_id)));
-        $this->assertFalse($records->exists(new HoldingLimit(HoldingLimitType::MailingList, $this->unknownId()->value)));
-        $this->assertTrue($list->isUnderLimits([new HoldingLimit(HoldingLimitType::MailingList, $list->public_id)]));
-        $this->assertFalse($list->isUnderLimits([new HoldingLimit(HoldingLimitType::MailingList, $this->lists->subscribed()->public_id)]));
+        $this->assertTrue($records->exists(new GrantLimit(HoldingLimitType::MailingList, $list->public_id)));
+        $this->assertFalse($records->exists(new GrantLimit(HoldingLimitType::MailingList, $this->unknownId()->value)));
+        $this->assertTrue($list->isUnderLimits([new GrantLimit(HoldingLimitType::MailingList, $list->public_id)]));
+        $this->assertFalse($list->isUnderLimits([new GrantLimit(HoldingLimitType::MailingList, $this->lists->subscribed()->public_id)]));
     }
 
     /**

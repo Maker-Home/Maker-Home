@@ -13,8 +13,8 @@ use App\Models\Events\EventMeeting;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
@@ -274,7 +274,7 @@ final class AttendanceTest extends AttendanceTestCase
         $event = $this->aClass();
         $registration = $this->registered($event);
         [$meeting] = $this->meetings($event);
-        $canceled = $this->app->make(EventBook::class)->cancel($event, 'The room flooded.');
+        $canceled = $this->app->make(EventRepository::class)->cancel($event, 'The room flooded.');
         $this->assertInstanceOf(Event::class, $canceled);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);

@@ -33,12 +33,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  * What the form needs: the courses the person may schedule ({@see CourseInstructorList::listSchedulableCourses()}), each
  * with the length of a meeting of it where the course states one, and the areas a class may be held in.
  *
- * Scheduling makes the class as an admin's making of a class of that course does ({@see EventBook::create()}),
+ * Scheduling makes the class as an admin's making of a class of that course does ({@see EventRepository::create()}),
  * everything of the course's taken from the course and nothing else stated: no price, seats, audience or
  * terms of its own. It is held in the area named, with the meetings sent; a double booking of the area is
  * answered `areaClash` until the caller says to save it anyway, as for anyone who schedules. The caller is
  * its one instructor ({@see EventInstructors::set()}), and it is published in the same transaction as an
- * admin's publishing does it ({@see EventBook::publish()}), with the hook that follows. A refusal part way
+ * admin's publishing does it ({@see EventRepository::publish()}), with the hook that follows. A refusal part way
  * undoes the whole call ({@see ClassSchedulingRefused}). The events role is told by a job pushed in that
  * transaction ({@see ClassScheduledNotice}). Each write is audited with the caller as who did it, as the
  * request's actor is. Nothing here moves or cancels a class.
@@ -64,7 +64,7 @@ final readonly class ClassScheduling
 
     /**
      * @param  ConnectionResolverInterface  $connections  The one transaction scheduling runs in. Its default connection is asked at each call.
-     * @param  EventBook  $events  Makes and publishes the class.
+     * @param  EventRepository  $events  Makes and publishes the class.
      * @param  EventInstructors  $instructors  Names its instructor.
      * @param  CourseInstructorList  $courseInstructors  The courses a person may schedule.
      * @param  CourseRepository  $courses  Each course's name and length.
@@ -75,7 +75,7 @@ final readonly class ClassScheduling
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventBook $events,
+        private EventRepository $events,
         private EventInstructors $instructors,
         private CourseInstructorList $courseInstructors,
         private CourseRepository $courses,
@@ -122,12 +122,12 @@ final readonly class ClassScheduling
      * @param  list<MeetingInput>  $meetings  Its meetings, one at least, each with its end where the course states no length, and each with the areas it is held in.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time an area it names is held is saved all the same.
      * @param  ?\Closure(): bool  $readsEveryEvent  Whether the instructor may read every event, asked only of a double booking with a draft or a private event, whose title is then named; null to name every event.
-     * @return Event|Refusal A refusal: `malformed` naming `meetings.N.startsAt` for a first meeting that
+     * @return Event|Refusal A refusal: `invalidArgument` naming `meetings.N.startsAt` for a first meeting that
      *                       starts before now, or for one that starts more than a year ahead, and naming
      *                       `meetings.N.endsAt` for an end sent where the course states another length, or a
-     *                       meeting longer than twelve hours where it states none; or what {@see EventBook::create()} refuses of a class
+     *                       meeting longer than twelve hours where it states none; or what {@see EventRepository::create()} refuses of a class
      *                       (`unknownReference` naming `courseId` for a retired course, or a meeting's
-     *                       `areaId` for an area not on record or retired; `malformed` for a meeting with
+     *                       `areaId` for an area not on record or retired; `invalidArgument` for a meeting with
      *                       no end and no length to take it from, meetings that overlap, a meeting that
      *                       names no area, or a part outside its meeting; `areaClash`);
      *                       `eventIncomplete` where the course lacks what publishing needs; or
@@ -177,7 +177,7 @@ final readonly class ClassScheduling
     public function outOfBounds(?int $courseKey, array $meetings, array $keptAsTheyAre = []): ?Refusal
     {
         if (count($meetings) > self::MOST_MEETINGS) {
-            return StandardRefusals::malformed(['meetings' => 'A class you schedule has at most twelve meetings.'], 'More than '.self::MOST_MEETINGS.' meetings were sent.');
+            return StandardRefusals::invalidArgument(['meetings' => 'A class you schedule has at most twelve meetings.'], 'More than '.self::MOST_MEETINGS.' meetings were sent.');
         }
         $now = $this->days->now();
 
@@ -203,7 +203,7 @@ final readonly class ClassScheduling
             return null;
         }
 
-        return StandardRefusals::malformed(["meetings.{$first}.startsAt" => 'The start time must be in the future.'], 'The first meeting starts before now.');
+        return StandardRefusals::invalidArgument(["meetings.{$first}.startsAt" => 'The start time must be in the future.'], 'The first meeting starts before now.');
     }
 
     /**
@@ -223,14 +223,14 @@ final readonly class ClassScheduling
         $lengthSeconds = $course?->lengthSeconds;
         foreach ($meetings as $index => $meeting) {
             if ($meeting->startsAt > $latest) {
-                return StandardRefusals::malformed(["meetings.{$index}.startsAt" => 'A class you schedule starts at most a year ahead.'], 'The meeting starts more than '.self::MOST_DAYS_AHEAD.' days ahead.');
+                return StandardRefusals::invalidArgument(["meetings.{$index}.startsAt" => 'A class you schedule starts at most a year ahead.'], 'The meeting starts more than '.self::MOST_DAYS_AHEAD.' days ahead.');
             }
             $seconds = $meeting->endsAt === null ? null : $meeting->endsAt->getTimestamp() - $meeting->startsAt->getTimestamp();
             if ($seconds !== null && $course !== null && $lengthSeconds !== null && $seconds !== $lengthSeconds) {
-                return StandardRefusals::malformed(["meetings.{$index}.endsAt" => "A meeting of {$course->name} is ".self::lengthWords($lengthSeconds).' long.'], 'The course states a length, and the end sent is not the start and that length.');
+                return StandardRefusals::invalidArgument(["meetings.{$index}.endsAt" => "A meeting of {$course->name} is ".self::lengthWords($lengthSeconds).' long.'], 'The course states a length, and the end sent is not the start and that length.');
             }
             if ($seconds !== null && $seconds > self::LONGEST_MEETING_SECONDS) {
-                return StandardRefusals::malformed(["meetings.{$index}.endsAt" => 'A meeting of a class you schedule is at most twelve hours long.'], 'The meeting is longer than '.self::LONGEST_MEETING_SECONDS.' seconds.');
+                return StandardRefusals::invalidArgument(["meetings.{$index}.endsAt" => 'A meeting of a class you schedule is at most twelve hours long.'], 'The meeting is longer than '.self::LONGEST_MEETING_SECONDS.' seconds.');
             }
         }
 

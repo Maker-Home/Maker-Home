@@ -13,7 +13,7 @@ final readonly class PersistentPlaceInput
      * The fields, as the contract names them.
      *
      * @param  string  $pluginId  The messaging plugin that keeps the place.
-     * @param  string  $place  The plugin's own id for the place, as listSharedPlaces gives it. The same place twice is refused with malformed; a place the plugin does not list now with a persistentMost is refused with unknownReference.
+     * @param  string  $place  The plugin's own id for the place, as listSharedPlaces gives it. The same place twice is refused with invalidArgument; a place the plugin does not list now with a persistentMost is refused with unknownReference.
      */
     public function __construct(
         public string $pluginId,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,14 +23,14 @@ final readonly class ListPermissions
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PermissionCatalogue  $catalogue  The grid.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The page of who holds each permission.
      */
     public function __construct(
         private CurrentPerson $access,
         private PermissionCatalogue $catalogue,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}

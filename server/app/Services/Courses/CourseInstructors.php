@@ -61,12 +61,12 @@ final readonly class CourseInstructors
      * @param  Course  $course  The course.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Person>): list<Person>  $shown  Of every instructor, those the page may show.
-     * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Person>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Course $course, PageRequest $page, \Closure $shown): Page|Refusal
     {
         if ($course->instructor_certification_id === null) {
-            return $page->cursor === null ? Page::empty($page) : StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            return $page->cursor === null ? Page::empty($page) : StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
         }
 
         return $this->grants->listHoldersPage($course->instructor_certification_id, $page, $shown);

@@ -19,7 +19,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventTermsReader;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Registrations\RegistrationFullRefundColumn;
@@ -176,7 +176,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($class, $start);
         $after = $this->registeredMember($class);
         $this->travelTo($start->subHours(12));
-        $canceled = $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($class->id)->sole(), 'The instructor is ill.');
+        $canceled = $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($class->id)->sole(), 'The instructor is ill.');
         $this->assertInstanceOf(Event::class, $canceled);
 
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
@@ -268,7 +268,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $event = $this->stored(Event::class)->whereKey($class->id)->sole();
         $movedAt = $event->moved_at?->toDateTimeImmutable();
         $this->assertNotNull($movedAt);
-        $meetings = $this->app->make(EventBook::class)->meetingsOf([$event])[$event->id];
+        $meetings = $this->app->make(EventRepository::class)->meetingsOf([$event])[$event->id];
         $start = $meetings[0]->starts_at->toDateTimeImmutable();
         $reader = $this->app->make(EventTermsReader::class);
 
@@ -281,11 +281,11 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     public function test_registration_closes_the_events_hours_before_its_first_meeting_and_a_move_moves_the_close_with_it(): void
     {
         $class = $this->movableClass(10);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($class, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: 5)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($class, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: 5)));
         $closesAt = function () use ($class): ?\DateTimeImmutable {
             $event = $this->stored(Event::class)->whereKey($class->id)->sole();
 
-            return $this->app->make(EventTermsReader::class)->termsOf($event, $this->app->make(EventBook::class)->meetingsOf([$event])[$event->id])->closesAt;
+            return $this->app->make(EventTermsReader::class)->termsOf($event, $this->app->make(EventRepository::class)->meetingsOf([$event])[$event->id])->closesAt;
         };
         $this->assertEquals(CarbonImmutable::instance($this->at(10))->subHours(5)->toDateTimeImmutable(), $closesAt());
 
@@ -571,7 +571,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
      */
     private function cancelEvent(Event $class): void
     {
-        $canceled = $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($class->id)->sole(), 'The instructor is ill.');
+        $canceled = $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($class->id)->sole(), 'The instructor is ill.');
         $this->assertInstanceOf(Event::class, $canceled);
     }
 
@@ -637,7 +637,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $stored = $this->stored(Event::class)->whereKey($class->id)->sole();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
-        $moved = $this->app->make(EventBook::class)->schedule($stored, new EventSchedule(
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
             [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])],
             new EventPlaceInput(EventPlaceType::Area),
             'The room is being painted',

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddressRepository;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressUndos;
 use Database\Fixtures\SignInPagesFixture;
@@ -54,7 +54,7 @@ final class SignInPagesFixtureTest extends SignInPagesTestCase
     {
         $made = $this->app->make(SignInPagesFixture::class)->systemAdminWithoutSecondFactor(self::PASSWORD);
 
-        $this->assertContains($made['person']->getKey(), $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertContains($made['person']->getKey(), $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertTrue($this->app->make(Passwords::class)->has($made['person']));
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($made['address'])), 'The password is taken.');
     }

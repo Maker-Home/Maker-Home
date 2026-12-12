@@ -10,7 +10,7 @@ use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Violations\Violation;
 use App\Models\Violations\ViolationType;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationAuthorization;
 use App\Services\Violations\Violations;
 use App\Services\Violations\ViolationTypes;
 use App\Support\Api\Caller;
@@ -26,12 +26,12 @@ final readonly class ReadViolationNeighbors
 {
     /**
      * @param  Violations  $violations  The list.
-     * @param  ViolationReach  $reach  What a limited caller reaches.
+     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
      * @param  ViolationTypes  $types  The neighbors' types.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationReach $reach,
+        private ViolationAuthorization $reach,
         private ViolationTypes $types,
     ) {}
 

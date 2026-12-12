@@ -40,7 +40,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->assertSame(['Wood shop '.$shopId, $building], [$renamed->json('name'), $renamed->json('parent.id')], 'What is not sent is not changed.');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['parentId' => $other], $admin['headers'])->assertStatus(200)->assertJsonPath('parent.id', $other);
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['parentId' => null], $admin['headers'])->assertStatus(200)->assertJsonPath('parent', null);
-        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['outsideDoor' => true], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'Back door', 'shopId' => $building], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/areas', ['name' => ''], $admin['headers'])->assertStatus(400);
@@ -66,7 +66,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?parentId='.$building, headers: $admin['headers'])), 'Left out, the list gives the areas not retired.');
         $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?retired=false&parentId='.$building, headers: $admin['headers'])));
         $this->assertSame([$gone], $this->ids($this->callOperation('GET', '/api/v1/areas?retired=true&parentId='.$building, headers: $admin['headers'])), 'Asked, it gives the retired ones alone.');
-        $this->callOperation('GET', '/api/v1/areas?retired=yes', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/areas?retired=yes', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_an_area_inside_a_tool_in_it_and_hardware_at_it_each_keep_it_from_being_retired(): void
@@ -115,7 +115,7 @@ final class AreaOperationsTest extends AreasTestCase
 
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => null], $admin['headers'])->assertStatus(200);
         $this->assertSame([null, AccessBenchFixture::LASER], [$changed->json('area'), $changed->json('name')], 'What is not sent is not changed.');
-        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['shopId' => $building], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => ''], $admin['headers'])->assertStatus(400);

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
-use Tests\Support\Tasks\ListedFacts;
+use Tests\Support\Tasks\ListedDetails;
 use Tests\TestCase;
 
 /**
@@ -138,7 +138,7 @@ final class StartingTaskListsTest extends TestCase
         try {
             foreach ($undeclared as $taskList) {
                 $this->assertFalse(DB::table('task_lists')->where('task_list_key', $taskList->value)->exists(), $taskList->value);
-                $declarations->declare(new TaskListDeclaration($taskList, 'Sample '.$taskList->value, [$taskList->startingRole()], static fn (): TaskListReader => new ListedFacts([])));
+                $declarations->declare(new TaskListDeclaration($taskList, 'Sample '.$taskList->value, [$taskList->startingRole()], static fn (): TaskListReader => new ListedDetails([])));
             }
 
             $this->assertSame(count($undeclared), $this->app->make(StartingTaskListSeeder::class)->seed());

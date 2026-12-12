@@ -25,14 +25,14 @@ final readonly class PlanPlaces
     /**
      * @param  HouseholdRepository  $households  The people in the household.
      * @param  MembershipPlans  $plans  The plan it is on and the change of plan waiting.
-     * @param  StandingService  $standings  Whether the membership stands as a member's.
+     * @param  MembershipStatusService  $standings  Whether the membership stands as a member's.
      * @param  MembershipAnnouncements  $announcements  Announces a person put on the plan.
      * @param  MembershipDays  $days  Today, and the moment now.
      */
     public function __construct(
         private HouseholdRepository $households,
         private MembershipPlans $plans,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipAnnouncements $announcements,
         private MembershipDays $days,
     ) {}

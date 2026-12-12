@@ -46,23 +46,22 @@ use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\Destinations;
-use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\MessageActivitySource;
-use App\Services\Notifications\MessageAnswers;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageOrigins;
 use App\Services\Notifications\MessagePathResolver;
 use App\Services\Notifications\MessageQuery;
 use App\Services\Notifications\MessageRecords;
+use App\Services\Notifications\MessageResources;
 use App\Services\Notifications\MessageSources;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationListing;
 use App\Services\Notifications\NotificationPathResolver;
-use App\Services\Notifications\NotificationPreferenceAnswer;
-use App\Services\Notifications\NotificationPreferenceBook;
-use App\Services\Notifications\NotificationRecordAnswer;
+use App\Services\Notifications\NotificationPreferenceRepository;
+use App\Services\Notifications\NotificationPreferenceResource;
+use App\Services\Notifications\NotificationRecordResource;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
@@ -85,9 +84,10 @@ use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
 use App\Services\Notifications\RecordedNotificationPreferences;
 use App\Services\Notifications\Sequences;
 use App\Services\Notifications\SequenceStepSends;
+use App\Services\Notifications\SuppressionListService;
 use App\Services\Notifications\TestRecipients;
-use App\Services\Notifications\TextConsentAnswer;
-use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextConsentRepository;
+use App\Services\Notifications\TextConsentResource;
 use App\Services\Notifications\TextHours;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
@@ -167,10 +167,10 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationPreferences::class, RecordedNotificationPreferences::class);
         $this->app->singleton(NotificationSequences::class);
         $this->app->singleton(SequenceStepChannels::class);
-        $this->app->singleton(TextConsents::class, TextConsentBook::class);
+        $this->app->singleton(TextConsents::class, TextConsentRepository::class);
         $this->app->singleton(TextReplies::class, TextReplyService::class);
         $this->app->singleton(Notifier::class, CatalogueNotifier::class);
-        $this->app->singleton(SuppressionList::class, DoNotSendList::class);
+        $this->app->singleton(SuppressionList::class, SuppressionListService::class);
         $this->app->singleton(ChatAccounts::class, ChatAccountService::class);
         $this->app->singleton(PeopleChatAccounts::class, ChatAccountPoints::class);
         $this->app->singleton(DeliveryReports::class, DeliveryReportService::class);
@@ -185,11 +185,11 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(ChatAccountService::class);
         $this->app->singleton(DeliveryReportService::class);
         $this->app->singleton(Destinations::class);
-        $this->app->singleton(DoNotSendList::class);
+        $this->app->singleton(SuppressionListService::class);
         $this->app->singleton(KeyMakerOfHook::class);
         $this->app->singleton(MergeReceivers::class);
         $this->app->singleton(MessageAddressChangeReceivers::class);
-        $this->app->singleton(MessageAnswers::class);
+        $this->app->singleton(MessageResources::class);
         $this->app->singleton(MessageDelivery::class);
         $this->app->singleton(MessagePathResolver::class);
         $this->app->singleton(MessageQuery::class);
@@ -200,7 +200,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationChoicesReferenceHolder::class);
         $this->app->singleton(NotificationListing::class);
         $this->app->singleton(NotificationPathResolver::class);
-        $this->app->singleton(NotificationPreferenceBook::class);
+        $this->app->singleton(NotificationPreferenceRepository::class);
         $this->app->singleton(NotificationReferenceHolder::class);
         $this->app->singleton(NotificationRoles::class);
         $this->app->singleton(NotificationWordings::class);
@@ -221,13 +221,13 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(SharedPlacesOfEntry::class);
         $this->app->singleton(SignInAddressChangeReceivers::class);
         $this->app->singleton(TestRecipients::class);
-        $this->app->singleton(TextConsentBook::class);
+        $this->app->singleton(TextConsentRepository::class);
         $this->app->singleton(TextHours::class);
         $this->app->singleton(TextReplyService::class);
         $this->app->singleton(WordingRenderer::class);
-        $this->app->singleton(NotificationPreferenceAnswer::class);
-        $this->app->singleton(NotificationRecordAnswer::class);
-        $this->app->singleton(TextConsentAnswer::class);
+        $this->app->singleton(NotificationPreferenceResource::class);
+        $this->app->singleton(NotificationRecordResource::class);
+        $this->app->singleton(TextConsentResource::class);
     }
 
     /**
@@ -272,9 +272,9 @@ final class NotificationsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $paths->register('messageId', fn (): PathRecordResolver => $this->app->make(MessagePathResolver::class));
-        $paths->registerResource(NotificationRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(NotificationRecordAnswer::class));
-        $paths->registerResource(TextConsentAnswer::NAME, fn (): PathRecordResource => $this->app->make(TextConsentAnswer::class));
-        $paths->registerResource(NotificationPreferenceAnswer::NAME, fn (): PathRecordResource => $this->app->make(NotificationPreferenceAnswer::class));
+        $paths->registerResource(NotificationRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(NotificationRecordResource::class));
+        $paths->registerResource(TextConsentResource::NAME, fn (): PathRecordResource => $this->app->make(TextConsentResource::class));
+        $paths->registerResource(NotificationPreferenceResource::NAME, fn (): PathRecordResource => $this->app->make(NotificationPreferenceResource::class));
         $this->app->make(PathParameterSchemas::class)->declare(
             'notificationKey',
             'The notification\'s key in the catalogue of notifications.',

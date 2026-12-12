@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -84,7 +84,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
         $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'The room flooded.'));
 
         foreach (['the person registered' => $registrant, 'its instructor' => $teacher] as $who => $person) {
             $read = $this->read($event, $this->signedIn(person: $person)[1]);

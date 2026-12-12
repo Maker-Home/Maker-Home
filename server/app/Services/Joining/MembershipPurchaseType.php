@@ -35,7 +35,7 @@ use App\Services\Memberships\FirstTermStarts;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
-use App\Services\Purchases\SignInGivingPurchases;
+use App\Services\Purchases\SignInGrantingPurchases;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\NewMembership;
@@ -46,7 +46,7 @@ use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
-use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Purchases\PurchaseRefused;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -59,7 +59,7 @@ use Psr\Log\LoggerInterface;
  * household is too large for a family plan (`stillDependedOn`), and while another joining of the same person,
  * or another visitor's purchase that gives the same address a sign-in, a joining or a recurring item, is
  * being paid (`paymentUnderWay`), which a lock on that person or address keeps to one at a time
- * ({@see SignInGivingPurchases}). It asks
+ * ({@see SignInGrantingPurchases}). It asks
  * every agreement that holds memberships and that the buyer is not current in, each required.
  *
  * Placing it, in the charge's own transaction, writes the date of birth a buyer on record gave where
@@ -93,7 +93,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  SetUpLinks  $setUpLinks  The new person's link.
      * @param  JoinReferrals  $referrals  Records the join as a referral where a code was typed.
      * @param  NamedLock  $locks  One joining of a person at a time.
-     * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
+     * @param  SignInGrantingPurchases  $signInGiving  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
      * @param  AskedAgreements  $asked  Which of the agreements kept when the join started are still asked of the buyer.
@@ -115,7 +115,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private SetUpLinks $setUpLinks,
         private JoinReferrals $referrals,
         private NamedLock $locks,
-        private SignInGivingPurchases $signInGiving,
+        private SignInGrantingPurchases $signInGiving,
         private MembershipDays $days,
         private LoggerInterface $log,
         private AskedAgreements $asked,
@@ -210,7 +210,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * Take the lock of a visitor's address, the one every purchase that gives an address a sign-in takes
-     * ({@see SignInGivingPurchases}), or of the buyer on record's joinings, so two of them are paid one at a
+     * ({@see SignInGrantingPurchases}), or of the buyer on record's joinings, so two of them are paid one at a
      * time.
      *
      * @param  PurchaseContext  $purchase  The purchase.
@@ -247,12 +247,12 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * record holds none; open the membership and bill its first term from today.
      *
      * @param  PurchaseContext  $purchase  The purchase, with what was typed.
-     * @return PlacedPurchase|PurchaseNotGiven Why not, where the membership is refused, with the person made.
+     * @return PlacedPurchase|PurchaseRefused Why not, where the membership is refused, with the person made.
      *
      * @throws \LogicException When a visitor's purchase holds no name or email.
      */
     #[\Override]
-    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseNotGiven
+    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseRefused
     {
         $plan = $this->planOf($purchase->purchase);
         $person = $purchase->buyer ?? $this->newPerson($purchase);
@@ -264,7 +264,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         if ($membership instanceof Refusal) {
             $this->log->warning('A paid membership could not be opened', ['purchaseId' => $purchase->purchase->public_id, 'code' => $membership->code->value]);
 
-            return new PurchaseNotGiven($person, 'The membership could not be opened: '.$membership->message);
+            return new PurchaseRefused($person, 'The membership could not be opened: '.$membership->message);
         }
         $item = $this->firstTermItem($plan, $membership->public_id, $person, $this->days->today());
         $this->log->info('A membership was opened for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'membershipId' => $membership->public_id]);

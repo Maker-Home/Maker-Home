@@ -64,7 +64,7 @@ use PHPUnit\Framework\TestCase;
  * never refunded before it is taken; where it declares ending subscriptions, ending one twice answers the
  * same; where it declares reading subscription payments, a period is read a page at a time, each page of its
  * shape and each payment within the period, the same each time it is read, and a cursor it did not give is
- * refused as malformed. A plugin refuses each call its abilities leave out, and implements the calls of each ability it
+ * refused as invalidArgument. A plugin refuses each call its abilities leave out, and implements the calls of each ability it
  * declares; no method it saves holds a card number; and, for one that receives calls, a report proven and
  * processed twice is named alike and answers the same report, stamped with the charge's own time. The
  * report is proven by the path the subclass names ({@see provesByAskingBack()}): at the door, where the
@@ -308,7 +308,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         foreach ([$crossed, $unbegun] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([0, 0, 0], [$this->timesTaken($cheap->referenceId), $this->timesTaken($dear->referenceId), $this->timesTaken($neverBegun->referenceId)], 'An entry of another checkout takes nothing.');
     }
@@ -328,7 +328,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         foreach (['for another amount' => $dearer, 'saving a method it was begun without' => $saving] as $how => $refused) {
             $this->assertInstanceOf(Refusal::class, $refused, "A checkout completed {$how} is refused.");
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([0, 0], [$this->timesTaken($cheap->referenceId), $this->timesTaken($unsaved->referenceId)], 'A checkout completed otherwise than it was begun takes nothing.');
         $asBegun = $plugin->completeCheckout(new PaymentCheckoutCompletion($unsaved->referenceId, $unsaved->idempotencyKey, $unsaved->amount, false, $unsaved->description, $this->entryFor($unsavedStart, PaymentOutcome::Succeeded), $unsavedStart->providerReference));
@@ -736,7 +736,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
         $this->assertSame(1, $this->timesCaptured($hold->referenceId), 'A capture asked twice takes once.');
         $this->assertInstanceOf(Refusal::class, $release, 'A hold that was taken is never let go.');
-        $this->assertSame(RefusalCode::Malformed, $release->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $release->code);
     }
 
     public function test_a_hold_let_go_stays_let_go_and_is_never_taken(): void
@@ -816,7 +816,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
         $this->assertEquals($payments, $again, 'A period read twice answers the same.');
         $this->assertInstanceOf(Refusal::class, $foreign);
-        $this->assertSame(RefusalCode::Malformed, $foreign->code, 'A cursor it did not give is refused as malformed.');
+        $this->assertSame(RefusalCode::InvalidArgument, $foreign->code, 'A cursor it did not give is refused as invalidArgument.');
     }
 
     public function test_a_plugin_refuses_each_call_its_abilities_leave_out_and_implements_each_it_declares(): void

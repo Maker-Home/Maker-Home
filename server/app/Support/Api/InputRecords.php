@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Http\Middleware\AnswerUnknownInputIds;
+use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\ResolveInputIds;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ final readonly class InputRecords
      * @param  array<string, object>  $records  Each record, by the full path of the field that named it: `access.tools.0.toolId`.
      * @param  ?Refusal  $unknown  The answer to the first id of a field the step only finds that names nothing,
      *                             given where the operation answers success all the same
-     *                             ({@see AnswerUnknownInputIds}); null where every such id names a record.
+     *                             ({@see RefuseUnknownInputIds}); null where every such id names a record.
      */
     public function __construct(
         public array $records,

@@ -35,9 +35,9 @@ use App\Models\Tools\Tool;
 use App\Services\Access\BuildingRoster;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
-use App\Services\Documents\DocumentBook;
-use App\Services\Events\EventBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
@@ -322,9 +322,9 @@ final class ClassPassCheckTest extends AreasTestCase
 
         $moved = $start->addDays(2);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
         $this->app->make(RegistrationFixture::class)->canceled($second, $this->personOf($second));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($canceledEvent, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceledEvent, 'Called off'));
 
         $this->travelTo($start);
         $this->assertSame('passNotValidNow', $this->scan($text, $reader['key'])->json('reason'), 'The old time no longer holds.');
@@ -347,7 +347,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [$event, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($classroom), $this->areaKey($shop)], [$this->toolKey($toolId) => false], 900, 900, false), $start);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [
             new MeetingAreaInput($classroom, $start->toDateTimeImmutable(), $start->addHour()->toDateTimeImmutable()),
             new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
         ])], new EventPlaceInput(EventPlaceType::Area), 'Held in two areas.')));
@@ -541,7 +541,7 @@ final class ClassPassCheckTest extends AreasTestCase
         }
         $signedAgreements = $this->app->make(SignedAgreementFixture::class);
         $membersOnly = $signedAgreements->agreement();
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $signedAgreements->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $membersOnly);
 
         $this->travelTo($start->subMinutes(10));
@@ -551,7 +551,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travel(2)->seconds();
         $this->assertTrue($this->scan($badges[1](), $atDoor['key'])->json('allowed'), 'A lapsed member let in by their registration is not.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
-        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, null), null);
     }
 
     public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_agreements_before_the_day(): void
@@ -725,7 +725,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $course = $this->app->make(CourseFixture::class)->withTwoPrices($price, $price, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
-        $set = $this->app->make(EventBook::class)->setAccess($event, $access);
+        $set = $this->app->make(EventRepository::class)->setAccess($event, $access);
         $this->assertInstanceOf(Event::class, $set);
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();

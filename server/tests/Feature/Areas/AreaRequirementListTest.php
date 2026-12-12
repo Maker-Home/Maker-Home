@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Requirements\Requirement;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use Database\Fixtures\SignedAgreementFixture;
@@ -124,9 +124,9 @@ final class AreaRequirementListTest extends AreasTestCase
         $id = $this->area($admin['headers']);
         $agreement = $this->agreement();
         $notSigned = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.');
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->clearSigning($notSigned, null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->clearSigning($notSigned, null));
         $retired = $this->agreement();
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null));
         $agreed = ['type' => 'agreement', 'documentId' => $agreement->public_id];
         $malformed = [
             'a credential' => [[['type' => 'credential', 'accepts' => 'accessCard']], 'requirements.0.type'],
@@ -137,7 +137,7 @@ final class AreaRequirementListTest extends AreasTestCase
         ];
 
         foreach ($malformed as $what => [$list, $field]) {
-            $refused = $this->set($admin['headers'], $id, $list)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused = $this->set($admin['headers'], $id, $list)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $what);
         }
         $credential = $this->set($admin['headers'], $id, [['type' => 'credential', 'accepts' => 'accessCard']]);
@@ -157,7 +157,7 @@ final class AreaRequirementListTest extends AreasTestCase
     public function test_an_agreement_an_area_lists_is_not_retired_nor_cleared_of_signing_until_it_is_off_the_list_or_the_area_is_retired(): void
     {
         $admin = $this->manager();
-        $documents = $this->app->make(DocumentBook::class);
+        $documents = $this->app->make(DocumentRepository::class);
         $name = 'Requiring area '.$this->ids->next()->value;
         $byRemoval = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => $name], $admin['headers'])->assertStatus(201)->json('id');
         $byRetiring = $this->area($admin['headers']);
@@ -219,7 +219,7 @@ final class AreaRequirementListTest extends AreasTestCase
      */
     private function titleOf(Document $agreement): string
     {
-        return $this->app->make(DocumentBook::class)->current($agreement)->title;
+        return $this->app->make(DocumentRepository::class)->current($agreement)->title;
     }
 
     /**

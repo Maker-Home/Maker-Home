@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * is started in the same transaction (NTF-4). A review is keyed on its registration, so a second delivery of
  * the hook makes none. A review is answered once, while it is open, and never changed; every question is
  * optional, and so is the fixed question whether the person's words may be quoted, which the person withdraws
- * later and gives no more. Where a review stands is {@see ClassReviewStanding}'s.
+ * later and gives no more. Where a review stands is {@see ClassReviewStatus}'s.
  */
 final readonly class ClassReviews
 {
@@ -40,14 +40,14 @@ final readonly class ClassReviews
      * @param  ConnectionResolverInterface  $connections  The transactions it writes in. Its default connection is asked at each call.
      * @param  SettingsReader  $settings  The questions and the days a review stays open.
      * @param  Sequences  $sequences  Starts the notice that asks for each review.
-     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
      * @param  ClockInterface  $clock  The moment now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SettingsReader $settings,
         private Sequences $sequences,
-        private ClassReviewStanding $standing,
+        private ClassReviewStatus $standing,
         private ClockInterface $clock,
     ) {}
 
@@ -114,7 +114,7 @@ final readonly class ClassReviews
      * @param  list<ClassReviewAnswer>  $answers  The answers given, each to a question of the review, each key once.
      * @param  ?bool  $quotable  Whether the person lets the organization quote their words; null where they did not say.
      * @return ClassReview|Refusal The review as it now stands, or a refusal: `alreadyAnswered`; `reviewClosed`;
-     *                             `malformed` for an answer that names no question of the review or does not
+     *                             `invalidArgument` for an answer that names no question of the review or does not
      *                             fit its question's type.
      */
     public function submit(ClassReview $review, array $answers, ?bool $quotable): ClassReview|Refusal
@@ -134,7 +134,7 @@ final readonly class ClassReviews
                 $question = $questions[$answer->key] ?? null;
                 $fault = $question === null ? 'This is not a question of the review.' : self::faultOf($question->type, $answer);
                 if ($fault !== null) {
-                    return new Refusal(RefusalCode::Malformed, 'An answer does not fit its question.', 'An answer names no question of the review, or does not fit its question\'s type.', ["answers.{$index}" => $fault]);
+                    return new Refusal(RefusalCode::InvalidArgument, 'An answer does not fit its question.', 'An answer names no question of the review, or does not fit its question\'s type.', ["answers.{$index}" => $fault]);
                 }
             }
             foreach ($answers as $answer) {

@@ -50,13 +50,13 @@ final readonly class BrowserTestsAudit
     /**
      * @param  Workplace  $workplace  Where artisan runs, and the checkout's root.
      * @param  ProcessRunner  $processes  How npm and docker compose are run.
-     * @param  HostFacts  $host  The account a container runs as.
+     * @param  HostDetails  $host  The account a container runs as.
      * @param  KeptAudits  $kept  The reports kept for a day.
      */
     public function __construct(
         private Workplace $workplace,
         private ProcessRunner $processes,
-        private HostFacts $host,
+        private HostDetails $host,
         private KeptAudits $kept,
     ) {}
 

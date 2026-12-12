@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Portal\Notifications;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -38,7 +38,7 @@ final readonly class ShowTextConsentForm
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose consent it is.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  TextConsentSteps  $steps  Which step the form is at.
      * @param  IdempotencyKeys  $keys  The key the form that asks for a code carries.
@@ -48,7 +48,7 @@ final readonly class ShowTextConsentForm
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private TextConsentSteps $steps,
         private IdempotencyKeys $keys,

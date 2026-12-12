@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Violations\Violation;
 use App\Models\Violations\ViolationType;
-use App\Services\Violations\ViolationReach;
+use App\Services\Violations\ViolationAuthorization;
 use App\Services\Violations\Violations;
 use App\Services\Violations\ViolationTypes;
 use App\Support\ActedBy;
@@ -51,13 +51,13 @@ final readonly class ViolationSamples
     /**
      * @param  ViolationTypes  $types  Makes the types.
      * @param  Violations  $violations  Records the violations.
-     * @param  ViolationReach  $reach  The area the shop's violation names.
+     * @param  ViolationAuthorization  $reach  The area the shop's violation names.
      * @param  SampleClock  $clock  A clock of its own, moved a second on before a withdrawal or a review so its moment is its own, and given back after.
      */
     public function __construct(
         private ViolationTypes $types,
         private Violations $violations,
-        private ViolationReach $reach,
+        private ViolationAuthorization $reach,
         private SampleClock $clock,
     ) {}
 

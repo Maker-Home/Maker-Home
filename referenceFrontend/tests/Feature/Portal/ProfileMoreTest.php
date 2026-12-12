@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Profile\ShowProfile;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
@@ -185,7 +185,7 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [],
             ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
 
         $changed = $this->api->callsTo('PATCH', $this->person())[0] ?? [];
         $this->assertFalse($changed['body']['useGravatar'] ?? null, 'The box left clear is sent with the details.');
@@ -205,7 +205,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
 
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
         $removed = $this->api->callsTo('DELETE', $this->person().'/photo');
         $this->drawAfresh();
         $this->signInAsMember();
@@ -227,7 +227,7 @@ final class ProfileMoreTest extends PortalTestCase
 
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/photo'));
@@ -260,7 +260,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PATCH', $this->person(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->answer('PATCH', $this->person(), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
         $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'values' => ['skills' => ['type' => 'text', 'value' => 'Welding']], 'removePhoto' => '1'] + $sent, [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
             ->assertRedirect('/portal/profile');
@@ -281,7 +281,7 @@ final class ProfileMoreTest extends PortalTestCase
         $values['skills']['value'] = 'Welding';
         $values['notes'] = ['type' => 'text', 'value' => 'Set by myself'];
 
-        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['values.2.fieldKey' => 'There is no such field.']));
+        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.2.fieldKey' => 'There is no such field.']));
 
         $this->patch('/portal/profile', ['values' => $values] + $sent)->assertRedirect('/portal/profile');
         $drawn = $sent['drawn'];
@@ -353,7 +353,7 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => $values] + $sent, [],
             ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
 
         $written = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
         $this->assertSame(['PATCH '.$this->person(), 'PUT '.$this->person().'/profileFields', 'PUT '.$this->person().'/photo'], $written, 'The details, then the fields, then the photo.');
@@ -369,7 +369,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
-        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
+        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
         $values = $sent['values'];
         $values['skills']['value'] = 'Typed here';
         $values['shirt']['value'] = 'Far too long';

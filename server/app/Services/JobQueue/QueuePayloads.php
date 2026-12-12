@@ -6,7 +6,7 @@ namespace App\Services\JobQueue;
 
 use App\Contracts\ActorContext;
 use App\Enums\LogContextKey;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicIdGenerator;
 use Illuminate\Log\Context\Repository;
 
@@ -14,7 +14,7 @@ use Illuminate\Log\Context\Repository;
  * What the queue writes into every job's payload as it is pushed (docs/design.md section 5.5, AUD-4,
  * LOG-2): the hook the job queue's service provider gives Laravel's `Queue::createPayloadUsing()`.
  *
- * Every job gets its block of facts ({@see QueuedJobFacts}): an id of its own from the system's random
+ * Every job gets its block of facts ({@see QueuedJobDetails}): an id of its own from the system's random
  * source, which is the item's id in the API and stays with it through a failure and a retry; its type;
  * the request id from Laravel's Context; and the person who caused it and the first-party frontend the
  * call came through, from the actor acting as it is pushed. A job that sets no bounds of its own is given the queue's: five attempts, with delays that
@@ -55,9 +55,9 @@ final readonly class QueuePayloads
         $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
         $displayName = is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown';
         $additions = [
-            QueuedJobFacts::PAYLOAD_KEY => (new QueuedJobFacts(
+            QueuedJobDetails::PAYLOAD_KEY => (new QueuedJobDetails(
                 $this->ids->next()->value,
-                QueuedJobFacts::typeOf($displayName),
+                QueuedJobDetails::typeOf($displayName),
                 is_string($requestId) ? $requestId : null,
                 $actor->personId ?? $actor?->forPersonId,
                 null,

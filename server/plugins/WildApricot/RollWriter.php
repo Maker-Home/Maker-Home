@@ -53,7 +53,7 @@ final readonly class RollWriter
      * @param  RollWrite  $write  What it should show, and how it is found.
      * @return RollWritten|Refusal A refusal with code `unavailable` while a key or the map is not set, or the
      *                             account cannot be reached, is over its limit or refuses a key; `notFound`
-     *                             for a record to update that the account does not hold; `malformed` for
+     *                             for a record to update that the account does not hold; `invalidArgument` for
      *                             a write the account refused, two records of one address, an id or a level
      *                             that is not the account's, or a record that cannot be written as asked.
      */
@@ -61,7 +61,7 @@ final readonly class RollWriter
     {
         $ready = $this->ready();
         if ($ready instanceof Refusal) {
-            return $ready->code === RefusalCode::Malformed ? $this->kept($write, $ready) : $ready;
+            return $ready->code === RefusalCode::InvalidArgument ? $this->kept($write, $ready) : $ready;
         }
         [$writeKey, $readKey, $map, $accountId] = $ready;
         $contact = $this->find($readKey, $accountId, $write);
@@ -99,7 +99,7 @@ final readonly class RollWriter
      * The two keys, the field map and the account, each checked, before anything is looked up.
      *
      * @return array{0: string, 1: string, 2: FieldMap, 3: int}|Refusal The key that writes, the key that
-     *                                                                  reads, the map and the account's number; a refusal with code `unavailable` while a key or the map is not set or the account cannot be reached, and `malformed` where the two keys are of two accounts.
+     *                                                                  reads, the map and the account's number; a refusal with code `unavailable` while a key or the map is not set or the account cannot be reached, and `invalidArgument` where the two keys are of two accounts.
      */
     private function ready(): array|Refusal
     {
@@ -125,7 +125,7 @@ final readonly class RollWriter
             return $writesTo;
         }
         if ($writesTo !== $accountId) {
-            return new Refusal(RefusalCode::Malformed, 'The key to write the roll belongs to another account than the one read.', 'Both keys are of server applications authorized on the one account.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The key to write the roll belongs to another account than the one read.', 'Both keys are of server applications authorized on the one account.');
         }
 
         return [$writeKey, $readKey, $map, $accountId];
@@ -153,7 +153,7 @@ final readonly class RollWriter
     {
         if ($write->byLink()) {
             if (preg_match('/^[1-9]\d{0,17}$/', (string) $write->sourcePersonId) !== 1) {
-                return new Refusal(RefusalCode::Malformed, 'The record linked to this person is not one of the account\'s contacts.', 'The account names a contact by a whole number.');
+                return new Refusal(RefusalCode::InvalidArgument, 'The record linked to this person is not one of the account\'s contacts.', 'The account names a contact by a whole number.');
             }
             $contact = $this->api->contact($readKey, $accountId, (int) $write->sourcePersonId);
 
@@ -165,11 +165,11 @@ final readonly class RollWriter
             return $found;
         }
         if (count($found) > 1) {
-            return new Refusal(RefusalCode::Malformed, 'More than one contact at the account has this person\'s email address, and none is chosen.', 'The account says an email address is unique, and these contacts share one.');
+            return new Refusal(RefusalCode::InvalidArgument, 'More than one contact at the account has this person\'s email address, and none is chosen.', 'The account says an email address is unique, and these contacts share one.');
         }
         $contact = $found[0] ?? null;
         if ($contact !== null && ! $write->namesMatch(is_string($contact['FirstName'] ?? null) ? $contact['FirstName'] : '', is_string($contact['LastName'] ?? null) ? $contact['LastName'] : '')) {
-            return new Refusal(RefusalCode::Malformed, 'A contact at the account has this person\'s email address under another name, so it is not taken for theirs.', 'A contact found by an email address is adopted only where its first and last names are the person\'s.');
+            return new Refusal(RefusalCode::InvalidArgument, 'A contact at the account has this person\'s email address under another name, so it is not taken for theirs.', 'A contact found by an email address is adopted only where its first and last names are the person\'s.');
         }
 
         return $contact;
@@ -190,7 +190,7 @@ final readonly class RollWriter
     {
         $id = (int) $contact['Id'];
         if (! is_array($contact['MembershipLevel'] ?? null)) {
-            return new Refusal(RefusalCode::Malformed, 'The contact holds no membership level at the account, so it is not put in force there.', 'The write in force keeps the level a contact has, and sets none.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The contact holds no membership level at the account, so it is not put in force there.', 'The write in force keeps the level a contact has, and sets none.');
         }
         $field = self::paidThroughField($map, $contact);
         if ($field instanceof Refusal) {
@@ -256,7 +256,7 @@ final readonly class RollWriter
     private function add(#[\SensitiveParameter] string $writeKey, int $accountId, RollWrite $write): RollWritten|Refusal
     {
         if (preg_match('/^[1-9]\d{0,17}$/', (string) $write->sourcePlanId) !== 1) {
-            return new Refusal(RefusalCode::Malformed, 'The level this person is added at is not one of the account\'s levels.', 'The account names a level by a whole number.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The level this person is added at is not one of the account\'s levels.', 'The account names a level by a whole number.');
         }
         // To confirm (migrationPlan.md step 4.10, on a test contact): whether the account sends an email to
         // a contact made through its API, and whether the level's approval then applies, which could leave
@@ -292,17 +292,17 @@ final readonly class RollWriter
     {
         $source = $map->memberships[ImportFields::RENEWS_AUTOMATICALLY] ?? null;
         if ($source === null || $source->equals === null || $source->falseValues === null) {
-            return new Refusal(RefusalCode::Malformed, 'The field map does not name the renewal types of a contact that does not renew automatically, so no contact is put in force there: the account could charge for it.', 'The memberships renewsAutomatically entry gives equals and falseValues.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The field map does not name the renewal types of a contact that does not renew automatically, so no contact is put in force there: the account could charge for it.', 'The memberships renewsAutomatically entry gives equals and falseValues.');
         }
         $text = $source->plainTextIn($contact);
         if ($text === null || trim($text) === '') {
-            return new Refusal(RefusalCode::Malformed, 'The contact\'s renewal type is missing or empty at the account, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The contact\'s renewal type is missing or empty at the account, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
         }
         if ($text === $source->equals) {
-            return new Refusal(RefusalCode::Malformed, 'The contact renews automatically at the account, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The contact renews automatically at the account, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
         }
         if (! in_array($text, $source->falseValues, true)) {
-            return new Refusal(RefusalCode::Malformed, 'The contact\'s renewal type is not one the field map names as not renewing automatically, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The contact\'s renewal type is not one the field map names as not renewing automatically, so it is not put in force there: the account could charge for it.', 'The write in force is made only where the contact\'s renewal type is one the field map names in falseValues.');
         }
 
         return null;
@@ -320,7 +320,7 @@ final readonly class RollWriter
         $source = $map->memberships[ImportFields::PAID_THROUGH] ?? null;
         $path = $source !== null && count($source->paths) === 1 && $source->equals === null && $source->values === null && $source->matches === null ? $source->paths[0] : null;
         if ($path === null || in_array($path, FieldMap::PROPERTIES, true) || str_contains($path, '.')) {
-            return new Refusal(RefusalCode::Malformed, 'The field map does not read the last paid day from one of the contact\'s fields as it is, so it is not written.', 'The memberships paidThrough entry names one field value of a contact.');
+            return new Refusal(RefusalCode::InvalidArgument, 'The field map does not read the last paid day from one of the contact\'s fields as it is, so it is not written.', 'The memberships paidThrough entry names one field value of a contact.');
         }
         $fieldValues = is_array($contact['FieldValues'] ?? null) ? $contact['FieldValues'] : [];
         foreach ($fieldValues as $field) {
@@ -329,7 +329,7 @@ final readonly class RollWriter
             }
         }
 
-        return new Refusal(RefusalCode::Malformed, 'The contact does not carry the field the map reads the last paid day from, so it is not written.', 'A contact in force carries the field the memberships paidThrough entry names.');
+        return new Refusal(RefusalCode::InvalidArgument, 'The contact does not carry the field the map reads the last paid day from, so it is not written.', 'A contact in force carries the field the memberships paidThrough entry names.');
     }
 
     /**

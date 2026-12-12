@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\ItemWaitlists;
 
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry;
 use App\Models\Items\ItemWaitlistEntry as ItemWaitlistEntryRecord;
-use App\Services\Items\ItemWaitlistAnswers;
+use App\Services\Items\ItemWaitlistResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadItemWaitlistEntry
 {
     /**
-     * @param  ItemWaitlistAnswers  $answers  The answer.
+     * @param  ItemWaitlistResources  $answers  The answer.
      */
-    public function __construct(private ItemWaitlistAnswers $answers) {}
+    public function __construct(private ItemWaitlistResources $answers) {}
 
     /**
      * The entry.

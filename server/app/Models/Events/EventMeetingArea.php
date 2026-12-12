@@ -10,7 +10,7 @@ use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * One area a meeting of an event is held in (docs/design.md EVT-25): the area, its place in the order the
  * meeting names them, and the part of the meeting it is held for, or the whole meeting where it names none.
  * An area may be named on one meeting more than once. A meeting's rows are written again whole when they
- * change. Written only through {@see EventBook}.
+ * change. Written only through {@see EventRepository}.
  *
  * @property int $id
  * @property string $public_id

@@ -70,7 +70,7 @@ final readonly class ChangePerson
      *                        admin changes, by setPersonLegalName; for an age saved, `permissionMissing`
      *                        for a caller who may not correct the record, `ownRecord` for their own,
      *                        `inChargeElsewhere`, `dateOfBirthOnRecord`, and `unavailable` while its
-     *                        migration is pending; `malformed` for an age saved by a caller not shown
+     *                        migration is pending; `invalidArgument` for an age saved by a caller not shown
      *                        the person's age.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
@@ -89,7 +89,7 @@ final readonly class ChangePerson
             }
             // A write takes only the fields its caller is given (API-26), asked once the caller may save an age.
             if (! in_array(VisibilityClass::Private, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
-                return StandardRefusals::malformed(['statedAge' => 'You are not shown this person\'s age, so you cannot save it.']);
+                return StandardRefusals::invalidArgument(['statedAge' => 'You are not shown this person\'s age, so you cannot save it.']);
             }
         }
         $change = $request->change();

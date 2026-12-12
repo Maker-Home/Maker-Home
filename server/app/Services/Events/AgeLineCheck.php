@@ -75,7 +75,7 @@ final readonly class AgeLineCheck
      *
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  The lines as sent, each with the age its band starts at.
      * @param  string  $field  The input field the lines were sent in: a course's or an event's by default, `ageLines` for a tool's or an area's.
-     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `malformed` for a band given two lines. Either names the line at fault as `<the field>.<its place>.fromAge`.
+     * @return AgeLines|Refusal The lines, or `ageBandUnknown` for a line whose age starts no band, or `invalidArgument` for a band given two lines. Either names the line at fault as `<the field>.<its place>.fromAge`.
      */
     public function check(array $lines, string $field = self::FIELD): AgeLines|Refusal
     {
@@ -95,7 +95,7 @@ final readonly class AgeLineCheck
             }
             if (isset($checked[$given['fromAge']])) {
                 return new Refusal(
-                    RefusalCode::Malformed,
+                    RefusalCode::InvalidArgument,
                     "The band that starts at {$given['fromAge']} is given two lines. Give it one.",
                     "fromAge {$given['fromAge']} is given more than one line.",
                     [$at => 'This band is given a line already.'],

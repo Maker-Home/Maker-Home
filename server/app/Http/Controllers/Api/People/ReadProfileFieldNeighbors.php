@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\People;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\ProfileField;
-use App\Services\People\ProfileFieldListSight;
+use App\Services\People\ProfileFieldListVisibility;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
 use App\Support\Api\Caller;
@@ -32,11 +32,11 @@ final readonly class ReadProfileFieldNeighbors
 {
     /**
      * @param  ProfileFields  $fields  The list.
-     * @param  ProfileFieldListSight  $sight  Whether the caller is given the admins' fields.
+     * @param  ProfileFieldListVisibility  $sight  Whether the caller is given the admins' fields.
      */
     public function __construct(
         private ProfileFields $fields,
-        private ProfileFieldListSight $sight,
+        private ProfileFieldListVisibility $sight,
     ) {}
 
     /**

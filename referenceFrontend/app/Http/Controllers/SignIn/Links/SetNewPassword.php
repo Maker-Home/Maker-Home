@@ -9,8 +9,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetPasswordFromLinkRequest;
 use App\Enums\PageReason;
 use App\Services\SignIn\LinkPages;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\SignIn\LinkPaths;
 use App\Support\SignIn\OpenedLink;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * page was drawn, and nothing is sent: the browser goes to the page of the link that is open, which names
  * it (SEC-32, S-13).
  */
-#[AnswersWith(PageReason::SignInSecret)]
+#[RespondsWith(PageReason::SignInSecret)]
 final readonly class SetNewPassword
 {
     /**

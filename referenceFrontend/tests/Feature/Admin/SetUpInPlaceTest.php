@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Clients\ShowClient;
 use App\Http\Controllers\Admin\Keys\ShowIntegrationKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -34,7 +34,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Front door'));
 
         $this->call('PATCH', '/admin/keys/'.A::id('door'), ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Door reader'], [], [], InPlace::pressed(ShowIntegrationKey::DETAILS, $keyPage))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $keyPage);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $keyPage);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 600] + A::integrationKey('door', 'Front door'));
         $html = (string) $this->get($keyPage, InPlace::read(ShowIntegrationKey::DETAILS))->assertOk()->getContent();
 
@@ -51,7 +51,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
 
         $this->call('DELETE', '/admin/keys/'.A::id('door'), ['etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowIntegrationKey::DETAILS, $keyPage))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $keyPage);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $keyPage);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.A::id('door')));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
         $html = (string) $this->get($keyPage, InPlace::read(ShowIntegrationKey::DETAILS))->assertOk()->getContent();
@@ -105,7 +105,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
 
         $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowClient::DETAILS, $appPage))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $appPage);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $appPage);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
         $html = (string) $this->get($appPage, InPlace::read(ShowClient::DETAILS))->assertOk()->getContent();
 

@@ -154,7 +154,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->callOperation('POST', $read.'/pay', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2000);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
-        $this->callOperation('POST', $read.'/pay', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $read.'/pay', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->callOperation('POST', $read.'/pay', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)
             ->assertJsonPath('charge.amount.amount', 2000)->assertJsonPath('creditApplied.amount', 0);

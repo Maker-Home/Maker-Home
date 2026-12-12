@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\ClassReviews;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormFaults;
@@ -34,7 +34,7 @@ final readonly class ShowClassReview
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  UrlGenerator  $urls  The list, which Close leads to.
      * @param  Factory  $views  Blade.
@@ -43,7 +43,7 @@ final readonly class ShowClassReview
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private Factory $views,

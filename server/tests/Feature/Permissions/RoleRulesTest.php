@@ -11,8 +11,8 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermission;
 use App\Services\Permissions\PermissionFunction;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
@@ -74,7 +74,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($other))));
             $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [], ActedBy::person($other))));
             $this->assertNull($grant->fresh()?->ends_at);
-            $this->assertContains(Permission::SystemGlobalAdmin, $this->app->make(RoleHoldings::class)->heldOf([$role])[$role->id]);
+            $this->assertContains(Permission::SystemGlobalAdmin, $this->app->make(RoleGrantReader::class)->heldOf([$role])[$role->id]);
 
             $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, null, ActedBy::person($other)));
             $this->assertInstanceOf(RoleGrant::class, $changed, 'An end taken away never leaves fewer admins.');
@@ -93,7 +93,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $grant = $this->adminGrantOf($admin->id);
 
             $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($second))));
-            $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+            $this->assertSame([$second->id], $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         });
     }
 
@@ -153,7 +153,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertSame($grant->id, $again->id);
         $this->assertNull($grant->given_by_person_id);
         $this->assertNull($grant->ends_at);
-        $this->assertContains($person->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertContains($person->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertSame('created', DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->value('action'));
 
         $ending = $this->limitedAdmin();
@@ -161,7 +161,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $restored = $this->asSomeone(fn (): RoleGrant => $admins->grant($ending));
         $this->assertSame($limited->id, $restored->id);
         $this->assertNull($limited->fresh()?->ends_at, 'Made a system admin again, the holding has no end.');
-        $this->assertContains($ending->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertContains($ending->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $limited->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
@@ -190,7 +190,7 @@ final class RoleRulesTest extends PermissionsTestCase
         try {
             foreach ($this->stored(Role::class)->whereNull('retired_at')->get() as $role) {
                 $this->asSomeone(function () use ($role): void {
-                    foreach ($this->app->make(RoleHoldings::class)->inDate()->where('role_id', $role->id)->get() as $grant) {
+                    foreach ($this->app->make(RoleGrantReader::class)->inDate()->where('role_id', $role->id)->get() as $grant) {
                         $grant->ends_at = CarbonImmutable::now()->utc();
                         $grant->save();
                     }
@@ -207,7 +207,7 @@ final class RoleRulesTest extends PermissionsTestCase
 
             $role = $this->stored(Role::class)->findOrFail($grant->role_id);
             $this->assertSame(StartingRoles::SYSTEM_ADMIN, $role->name);
-            $this->assertSame([$person->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+            $this->assertSame([$person->id], $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         } finally {
             DB::rollBack();
         }
@@ -217,7 +217,7 @@ final class RoleRulesTest extends PermissionsTestCase
     {
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
-        $this->app->forgetInstance(RoleHoldings::class);
+        $this->app->forgetInstance(RoleGrantReader::class);
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $person = $this->person();
@@ -227,7 +227,7 @@ final class RoleRulesTest extends PermissionsTestCase
         DB::beginTransaction();
         try {
             $this->asSomeone(fn (): bool => (new RolePermission(['role_id' => $role->id, 'permission' => 'members.person.noLongerCatalogued']))->save());
-            $holdings = $this->app->make(RoleHoldings::class);
+            $holdings = $this->app->make(RoleGrantReader::class);
 
             $this->assertEqualsCanonicalizing([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], $holdings->heldOf([$role])[$role->id]);
             $this->assertTrue($this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPersonListView));
@@ -249,7 +249,7 @@ final class RoleRulesTest extends PermissionsTestCase
     private function adminGrantOf(int $personKey): RoleGrant
     {
         $roleKeys = DB::table('role_permissions')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
-        $grant = $this->app->make(RoleHoldings::class)->current()->where('person_id', $personKey)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->first();
+        $grant = $this->app->make(RoleGrantReader::class)->current()->where('person_id', $personKey)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->first();
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

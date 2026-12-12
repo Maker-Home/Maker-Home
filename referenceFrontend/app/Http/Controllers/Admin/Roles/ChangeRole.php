@@ -12,7 +12,7 @@ use App\ApiClient\PersonReference;
 use App\ApiClient\PreviewRoleNeedsRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PermissionCatalogue;
@@ -22,7 +22,7 @@ use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +83,7 @@ final readonly class ChangeRole
      * @param  CurrentPerson  $person  Whether the person is known not to be allowed to change roles.
      * @param  PermissionCatalogue  $catalogue  The grid the change is listed by.
      * @param  RoleNeedChoices  $needs  The certifications' names, for what the role would need.
-     * @param  AdminAnswers  $answers  The page when a read of the review is refused.
+     * @param  AdminResponses  $answers  The page when a read of the review is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -93,7 +93,7 @@ final readonly class ChangeRole
         private CurrentPerson $person,
         private PermissionCatalogue $catalogue,
         private RoleNeedChoices $needs,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
     ) {}
 
@@ -194,7 +194,7 @@ final readonly class ChangeRole
         try {
             $holders = $this->api->listGivenRoles($roleId);
         } catch (UnexpectedAnswer $failure) {
-            $holders = UnreadableAnswer::of($failure);
+            $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
             return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
@@ -207,7 +207,7 @@ final readonly class ChangeRole
             try {
                 $preview = $this->api->previewRoleNeeds($roleId, new PreviewRoleNeedsRequest($needsSent));
             } catch (UnexpectedAnswer $failure) {
-                $preview = UnreadableAnswer::of($failure);
+                $preview = UnreadableResponse::of($failure);
             }
             if ($preview instanceof Refusal) {
                 return $this->outcome->refused($request, $preview, 'previewRoleNeeds', self::FORM, $page);

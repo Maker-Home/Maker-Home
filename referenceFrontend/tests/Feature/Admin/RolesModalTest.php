@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
@@ -27,7 +27,7 @@ final class RolesModalTest extends AdminScreenTestCase
     use PermissionsFormAssertions;
 
     /** The header the script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** What a person who may change roles holds. */
     private const array MAY_CHANGE = ['system.role.view', 'system.globalAdmin'];
@@ -83,7 +83,7 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_a_new_role_the_api_refuses_from_the_modal_goes_back_to_the_forms_own_page_drawn_with_the_refusal_and_what_was_typed(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
+        $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
@@ -91,7 +91,7 @@ final class RolesModalTest extends AdminScreenTestCase
             ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
         $body = self::bodyOf($this->get('/admin/roles/new', self::FROM_MODAL)->assertOk());
 
-        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $body);
+        $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="invalidArgument">#', $body);
         $this->assertStringContainsString('Some of what was entered needs another look.', $body);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="roleName" name="name" value="Employee"/', $body);
         $this->assertStringContainsString('Choose a shorter name.', $body);
@@ -105,7 +105,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
         $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'));
     }
@@ -120,7 +120,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles');
+        $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/roles');
         $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
         $dialog = app(Reauthentications::class)->dialogFor('/admin/roles');
         $this->assertNotNull($dialog, 'The one dialog is kept for the page under the modal.');
@@ -186,11 +186,11 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
         $this->assertNull(session(AdminFeedback::DONE));
 
         $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
-        $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles/people/'.$personId);
+        $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/roles/people/'.$personId);
         $this->assertSame(['operationId' => 'giveRole', 'pathParameters' => ['personId' => $personId]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
         $this->assertNotNull(app(Reauthentications::class)->dialogFor('/admin/roles/people/'.$personId), 'The dialog is kept for the person\'s page under the modal.');
     }

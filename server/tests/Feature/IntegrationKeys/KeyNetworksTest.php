@@ -205,7 +205,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
             'buildingNetwork' => ['ranges' => ['192.0.2.1']],
         ];
         foreach ($cases as $field => $body) {
-            $this->callOperationFromRead('PUT', $path, $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperationFromRead('PUT', $path, $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => false, 'ranges' => array_map(static fn (int $n): string => '10.0.0.'.$n, range(1, 33))], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ranges']]]);
         $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => true, 'ranges' => [], 'scope' => 'all'], $admin['headers'])->assertStatus(400);
@@ -260,7 +260,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
         $emptied = DB::transaction(static fn (): SettingView|Refusal => $store->set($declaration, []));
 
         $this->assertInstanceOf(Refusal::class, $emptied);
-        $this->assertSame('malformed', $emptied->code->value);
+        $this->assertSame('invalidArgument', $emptied->code->value);
         $stored = $this->app->make(StoredSettings::class);
         $stored->refresh();
         $this->assertSame(['192.0.2.0/24'], $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES));

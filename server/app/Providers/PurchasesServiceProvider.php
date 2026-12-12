@@ -21,11 +21,11 @@ use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\PurchasePathResolver;
 use App\Services\Purchases\PurchasePlacing;
 use App\Services\Purchases\PurchasePrices;
-use App\Services\Purchases\PurchaseRecordAnswer;
+use App\Services\Purchases\PurchaseRecordResource;
 use App\Services\Purchases\PurchaseRefunds;
 use App\Services\Purchases\Purchases;
 use App\Services\Purchases\PurchasesReferenceHolder;
-use App\Services\Purchases\SignInGivingPurchases;
+use App\Services\Purchases\SignInGrantingPurchases;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\People\PersonReferenceHolders;
@@ -71,7 +71,7 @@ final class PurchasesServiceProvider extends ServiceProvider
         $this->app->singleton(PurchaseRefunds::class);
         $this->app->singleton(Purchases::class);
         $this->app->singleton(PurchasesReferenceHolder::class);
-        $this->app->singleton(SignInGivingPurchases::class);
+        $this->app->singleton(SignInGrantingPurchases::class);
     }
 
     /**
@@ -87,7 +87,7 @@ final class PurchasesServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PathRecords::class)->register('purchaseId', fn (): PathRecordResolver => $this->app->make(PurchasePathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(PurchaseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PurchaseRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(PurchaseRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PurchaseRecordResource::class));
 
         $this->app->make(CheckoutPurposes::class)->add(CheckoutPurpose::Purchase, function (Checkout $checkout): void {
             $this->app->make(PurchasePlacing::class)->afterPaid($checkout);

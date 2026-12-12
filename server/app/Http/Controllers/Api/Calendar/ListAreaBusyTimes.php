@@ -29,7 +29,7 @@ final readonly class ListAreaBusyTimes
      * One page of them.
      *
      * @param  ListAreaBusyTimesRequest  $request  The span and the page.
-     * @return AreaBusyTimeList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return AreaBusyTimeList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAreaBusyTimesRequest $request): AreaBusyTimeList|Refusal
     {

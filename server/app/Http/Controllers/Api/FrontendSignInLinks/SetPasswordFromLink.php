@@ -20,7 +20,7 @@ use App\Support\SignInPages\SignInOutcome;
  *
  * A person who has a second factor gives it first, in this browser, for this link: until they have, the
  * answer is `secondFactorNeeded`, nothing is changed and the link stays unused, so the mailbox alone
- * never replaces a password. A password the account does not take is `malformed` naming `password`, with
+ * never replaces a password. A password the account does not take is `invalidArgument` naming `password`, with
  * nothing changed. A second press moments later sets nothing again and is answered as the first. The
  * call names the opening its page showed: where another link was opened in the browser since, in another
  * tab or by another site sending the browser to its own link, it is refused `anotherLinkOpened` and
@@ -40,7 +40,7 @@ final readonly class SetPasswordFromLink
      * Set it.
      *
      * @param  SetPasswordFromLinkRequest  $request  The password chosen, and the opening it is for.
-     * @return FrontendSignIn|Refusal A refusal with code `malformed` naming `password`, `anotherLinkOpened`, or
+     * @return FrontendSignIn|Refusal A refusal with code `invalidArgument` naming `password`, `anotherLinkOpened`, or
      *                                `linkNotWorking`.
      */
     public function __invoke(SetPasswordFromLinkRequest $request): FrontendSignIn|Refusal

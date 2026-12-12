@@ -58,13 +58,13 @@ final class ClearSettingTest extends SystemTestCase
 
         $put($instructor, 7);
         $put($due, 5);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $this->withTagOf('/api/v1/settings/'.$instructor, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('DELETE', '/api/v1/settings/'.$instructor, headers: $this->withTagOf('/api/v1/settings/'.$instructor, $as))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.value', 'The days after a class that its instructors can take attendance are more than the days after which attendance is due, '.$due.', which is 5.');
         $this->assertSame(7, $this->freshReader()->integer($instructor), 'The default 3 would stand against 5.');
 
         $put($due, 1);
         $put($instructor, 2);
-        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $this->withTagOf('/api/v1/settings/'.$due, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('DELETE', '/api/v1/settings/'.$due, headers: $this->withTagOf('/api/v1/settings/'.$due, $as))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.value', 'The days after which attendance is due are fewer than the days after a class that its instructors can take attendance, '.$instructor.', which is 2.');
         $this->assertSame(1, $this->freshReader()->integer($due), 'The default 2 would stand against 2.');
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\MailingLists;
 
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
-use App\Services\MailingLists\SubscriptionAnswers;
+use App\Services\MailingLists\SubscriptionResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ListAddressSubscriptions
 {
     /**
-     * @param  SubscriptionAnswers  $answers  The address and its lists.
+     * @param  SubscriptionResources  $answers  The address and its lists.
      */
-    public function __construct(private SubscriptionAnswers $answers) {}
+    public function __construct(private SubscriptionResources $answers) {}
 
     /**
      * Read it.

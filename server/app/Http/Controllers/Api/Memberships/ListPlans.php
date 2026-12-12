@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Memberships\Plan;
-use App\Services\Memberships\PlanAnswers;
-use App\Services\Memberships\PlanListSight;
+use App\Services\Memberships\PlanListVisibility;
+use App\Services\Memberships\PlanResources;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -26,20 +26,20 @@ final readonly class ListPlans
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PlanListSight  $sight  Whether the caller sees every plan.
-     * @param  PlanAnswers  $answers  The plans' answers.
+     * @param  PlanListVisibility  $sight  Whether the caller sees every plan.
+     * @param  PlanResources  $answers  The plans' answers.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanListSight $sight,
-        private PlanAnswers $answers,
+        private PlanListVisibility $sight,
+        private PlanResources $answers,
     ) {}
 
     /**
      * One page of the plans.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<Plan>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Plan>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

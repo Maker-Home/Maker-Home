@@ -9,7 +9,7 @@ use App\ApiClient\PersonEarning;
 use App\ApiClient\PersonPaymentDue;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestState;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -34,14 +34,14 @@ final readonly class ShowApprovedEarnings
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private InstructorPayTabs $tabs,
         private Factory $views,
     ) {}

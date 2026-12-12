@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\InstructorPay;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\InstructorPay\PersonPaymentList;
 use App\Models\People\Person;
-use App\Services\InstructorPay\PersonPaymentAnswers;
 use App\Services\InstructorPay\PersonPaymentReader;
+use App\Services\InstructorPay\PersonPaymentResources;
 use App\Support\Refusal;
 
 /**
@@ -21,11 +21,11 @@ final readonly class ListPersonPersonPayments
 {
     /**
      * @param  PersonPaymentReader  $reader  The payments.
-     * @param  PersonPaymentAnswers  $answers  The answer for each.
+     * @param  PersonPaymentResources  $answers  The answer for each.
      */
     public function __construct(
         private PersonPaymentReader $reader,
-        private PersonPaymentAnswers $answers,
+        private PersonPaymentResources $answers,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class ListPersonPersonPayments
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return PersonPaymentList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PersonPaymentList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): PersonPaymentList|Refusal
     {

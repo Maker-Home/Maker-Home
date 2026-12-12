@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\OnboardingWords;
 use Carbon\CarbonImmutable;
@@ -157,7 +157,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $this->api->answer('POST', self::CARDS, 201, self::card('green', 'Card', $this->today('11:51')));
 
         $saved = $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Green fob'], [], [], InPlace::fromModal(self::PAGE));
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE_ADDRESS);
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_ADDRESS);
         $this->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::PAGE_ADDRESS);
 
         $sent = $this->api->callsTo('POST', self::CARDS);
@@ -168,7 +168,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="stepCredentialLine">Card assigned at 11:50 by Sample Member</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.OnboardingWords::CARD_ASSIGNED.'</div>', $html);
-        $this->assertFalse(str_contains((string) $saved->headers->get(AnswerModal::GO_HEADER), self::NUMBER), 'No address carries the number.');
+        $this->assertFalse(str_contains((string) $saved->headers->get(RespondToModal::GO_HEADER), self::NUMBER), 'No address carries the number.');
         $this->assertNumberKeptNowhere(self::NUMBER, $html);
         $this->assertNumberKeptNowhere('ab12CD');
     }
@@ -288,7 +288,7 @@ final class OnboardingCredentialTest extends PortalTestCase
             'refused' => [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]]] as $case => [$status, $body]) {
             $this->api->answer('POST', '/api/v1/people/identify', $status, $body);
             $this->call('POST', self::PAGE.'/badgeScans', ['credential' => self::BADGE], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, self::PAGE_ADDRESS))
-                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE_ADDRESS);
+                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_ADDRESS);
             $this->scriptPage([], accepts: 'badge');
             $answers[$case] = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         }

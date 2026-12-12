@@ -11,7 +11,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
-use App\Services\EventListings\EventPublisherDefaultBook;
+use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Whether a place an event is posted to posts one type of event by default (docs/design.md EVT-38): the
  * place is a plugin, the type a class or a general event. A place with no row for a type posts it. Written
- * only through {@see EventPublisherDefaultBook}, when an admin sets the place's defaults.
+ * only through {@see EventPublisherDefaultRepository}, when an admin sets the place's defaults.
  *
  * @property int $id
  * @property string $public_id

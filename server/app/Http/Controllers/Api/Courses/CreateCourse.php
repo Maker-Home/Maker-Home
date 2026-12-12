@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Courses;
 use App\Http\Requests\Courses\CreateCourseRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
-use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\CourseResources;
 use App\Services\Events\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,12 +25,12 @@ final readonly class CreateCourse
 {
     /**
      * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
-     * @param  CourseAnswers  $answers  The answer.
+     * @param  CourseResources  $answers  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      */
     public function __construct(
         private CourseCertifications $courses,
-        private CourseAnswers $answers,
+        private CourseResources $answers,
         private EventAccessPlaces $places,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class CreateCourse
      *                        or a tool not on record, retired, or an area or a tool the caller may not see,
      *                        or of a certification not on record, deleted or not the caller's to reach;
      *                        `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds` for a caller who may not
-     *                        manage certifications; `malformed` naming the field where it would require
+     *                        manage certifications; `invalidArgument` naming the field where it would require
      *                        one it grants. Nothing is made where it refuses.
      */
     public function __invoke(CreateCourseRequest $request): Course|Refusal

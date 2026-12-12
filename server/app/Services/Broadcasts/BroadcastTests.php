@@ -50,7 +50,7 @@ final readonly class BroadcastTests
      * @param  Broadcast  $broadcast  The broadcast.
      * @param  Person  $admin  The admin it goes to.
      * @param  WordingVersion  $version  The version tested.
-     * @return true|Refusal A refusal with code `malformed` for a version not written yet; `channelUnsupported`
+     * @return true|Refusal A refusal with code `invalidArgument` for a version not written yet; `channelUnsupported`
      *                      when the admin has no working address on a channel that carries the version, or
      *                      no transport carries it; `unavailable` when the transport could not take it now.
      */
@@ -58,7 +58,7 @@ final readonly class BroadcastTests
     {
         $written = $version->hasSubject() ? $broadcast->subject !== null && $broadcast->body !== null : $broadcast->short_body !== null;
         if (! $written) {
-            return StandardRefusals::malformed(['version' => "The {$version->value} version of the broadcast is not written yet."]);
+            return StandardRefusals::invalidArgument(['version' => "The {$version->value} version of the broadcast is not written yet."]);
         }
         $recipient = Recipient::person($admin);
         $candidates = $version->hasSubject() ? [Channel::Email] : [Channel::Text, Channel::ChatDirectMessage];

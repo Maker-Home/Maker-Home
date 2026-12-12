@@ -73,7 +73,7 @@ final readonly class ListAccessRecords
      *                                  area or a piece of hardware from a caller who may view none, naming the
      *                                  permission that shows it, `secondFactorNeeded` where only their
      *                                  roles would let them and those powers are not live, or
-     *                                  `malformed` for a cursor this list did not give.
+     *                                  `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAccessRecordsRequest $request): AccessRecordList|Refusal
     {

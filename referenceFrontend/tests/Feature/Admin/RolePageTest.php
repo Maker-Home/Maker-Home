@@ -210,7 +210,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
         $refusals = [
-            [400, 'malformed', 'A role cannot be given that permission.', ['permissions.1' => 'A role cannot be given that permission.']],
+            [400, 'invalidArgument', 'A role cannot be given that permission.', ['permissions.1' => 'A role cannot be given that permission.']],
             [409, 'lastSystemAdmin', 'This would leave nobody who can give roles. Make someone else a system admin first.', []],
         ];
 

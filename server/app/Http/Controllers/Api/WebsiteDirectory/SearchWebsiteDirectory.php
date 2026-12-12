@@ -31,7 +31,7 @@ final readonly class SearchWebsiteDirectory
      * One page of the people found.
      *
      * @param  SearchWebsiteDirectoryRequest  $request  The words and the page.
-     * @return Page<WebsiteDirectoryEntry>|Refusal A refusal with code `malformed` for a cursor this search did not give.
+     * @return Page<WebsiteDirectoryEntry>|Refusal A refusal with code `invalidArgument` for a cursor this search did not give.
      */
     public function __invoke(SearchWebsiteDirectoryRequest $request): Page|Refusal
     {

@@ -62,7 +62,7 @@ final readonly class SetPersonCourseFields
      *                        field the course does not list, a person who is not the caller's student
      *                        through it, a course not theirs, or the caller's own record;
      *                        `inChargeElsewhere` for a date of birth while the import source keeps the
-     *                        details; `malformed` for a value of a field not in use or named twice.
+     *                        details; `invalidArgument` for a value of a field not in use or named twice.
      */
     public function __invoke(SetPersonCourseFieldsRequest $request, PersonRecord $personId): Person|Refusal
     {

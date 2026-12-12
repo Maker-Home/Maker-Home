@@ -172,7 +172,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('wood')], 'hours' => [
             0 => self::period('monday', '', ''),
@@ -378,7 +378,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
+        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',

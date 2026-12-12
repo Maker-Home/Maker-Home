@@ -36,8 +36,8 @@ final class AgreementsAskedTest extends InstructorClassActsTestCase
         $asked = (bool) $course->agreements_asked;
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->changeCourseText($course, ['description' => 'New words.', 'agreementsAsked' => ! $asked], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->changeCourseText($course, ['agreementsAsked' => ! $asked], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->changeCourseText($course, ['description' => 'New words.', 'agreementsAsked' => ! $asked], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->changeCourseText($course, ['agreementsAsked' => ! $asked], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNotSame(200, $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['agreementsAsked' => ! $asked], $as)->status(), 'Changing the course is not theirs.');
         $this->assertSame($asked, (bool) $this->stored(Course::class)->whereKey($course->id)->sole()->agreements_asked, 'It is as it was.');
     }

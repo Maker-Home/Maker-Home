@@ -51,10 +51,10 @@ use PaypalServerSdkLib\Models\VaultTokenRequest;
 use PaypalServerSdkLib\Models\VaultTokenRequestType;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\PayPal\LegacyConfirmation;
-use Plugins\PayPal\PayPalAnswer;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalPayments;
 use Plugins\PayPal\PayPalReading;
+use Plugins\PayPal\PayPalResponse;
 use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\PayPalSubscriptionPayments;
 use Plugins\PayPal\PayPalTranslation;
@@ -193,8 +193,8 @@ final class PayPalSandboxTest extends TestCase
         $early = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => (string) $start->presentation->settings['card']], $start->providerReference));
 
         $this->assertSame([PaymentPresentationType::Fields, 'data-csp-nonce'], [$start->presentation->type, $start->presentation->nonceAttribute]);
-        $this->assertInstanceOf(PayPalAnswer::class, $paypal);
-        $this->assertInstanceOf(PayPalAnswer::class, $card);
+        $this->assertInstanceOf(PayPalResponse::class, $paypal);
+        $this->assertInstanceOf(PayPalResponse::class, $card);
         $this->assertSame(['PAYER_ACTION_REQUIRED', PayPalValues::customId($reference)], [$paypal->body['status'] ?? null, $paypal->body['purchase_units'][0]['custom_id'] ?? null], 'The button\'s order: '.json_encode($paypal->body['status'] ?? null));
         $this->assertSame(['CREATED', PayPalValues::customId($reference)], [$card->body['status'] ?? null, $card->body['purchase_units'][0]['custom_id'] ?? null], 'The card fields\' order: '.json_encode($card->body['status'] ?? null));
         $this->assertInstanceOf(Refusal::class, $early, 'A completion before a card is attached takes nothing and leaves the order open.');
@@ -213,8 +213,8 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
         $paypal = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['paypal']);
         $card = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['card']);
-        $this->assertInstanceOf(PayPalAnswer::class, $paypal);
-        $this->assertInstanceOf(PayPalAnswer::class, $card);
+        $this->assertInstanceOf(PayPalResponse::class, $paypal);
+        $this->assertInstanceOf(PayPalResponse::class, $card);
         $this->assertSame('PAYER_ACTION_REQUIRED', $paypal->body['status'] ?? null, (string) json_encode([$paypal->status, $paypal->body['status'] ?? null]));
         $this->assertTrue($card->succeeded(), (string) json_encode([$card->status, $card->body['status'] ?? null]));
     }
@@ -242,7 +242,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
         $this->assertSame([PaymentOutcome::Succeeded, 100], [$first->charge?->outcome, $first->charge?->amount->amount]);
         $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference, 'A second completion makes no second capture.');
-        $this->assertInstanceOf(PayPalAnswer::class, $twin);
+        $this->assertInstanceOf(PayPalResponse::class, $twin);
         $this->assertSame('PAYER_ACTION_REQUIRED', $twin->body['status'] ?? null, 'The button\'s order is left to run out.');
         $this->assertNotNull($first->savedMethod, 'The card is kept in the vault: '.json_encode($first->charge?->detail));
         $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$first->savedMethod->brand, $first->savedMethod->lastFour]);
@@ -267,7 +267,7 @@ final class PayPalSandboxTest extends TestCase
         // card is typed into the setup token the plugin's own request makes, here in the test alone.
         $typed = $this->typedInto(PayPalPayments::cardSetup($request));
         $setup = $api->createSetupToken($settings, new SetupTokenRequest($this->cardSource($typed)), 'setup-'.$reference);
-        $this->assertInstanceOf(PayPalAnswer::class, $setup);
+        $this->assertInstanceOf(PayPalResponse::class, $setup);
         $this->assertSame('APPROVED', $setup->body['status'] ?? null, 'A card setup token with the bank\'s check and its ways back: '.json_encode([$setup->status, $setup->body['status'] ?? null]));
         $setupId = (string) $setup->body['id'];
         $kept = (array) $store->get('checkout:'.$reference);
@@ -284,7 +284,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertNotNull($saved->savedMethod, 'The card is saved: '.json_encode($saved->failureReason));
         $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$saved->savedMethod->brand, $saved->savedMethod->lastFour]);
         $this->assertTrue($plugin->deletePaymentMethod($saved->savedMethod->token));
-        $this->assertInstanceOf(PayPalAnswer::class, $stuck);
+        $this->assertInstanceOf(PayPalResponse::class, $stuck);
         $this->assertSame('CREATED', $stuck->body['status'] ?? null, 'The bank\'s check asked for with no ways back leaves the card unapproved, which a completion read as the payer to act.');
     }
 
@@ -339,7 +339,7 @@ final class PayPalSandboxTest extends TestCase
         $source = new SetupTokenRequestPaymentSource;
         $source->setCard($card);
         $setup = $api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference);
-        $this->assertInstanceOf(PayPalAnswer::class, $setup);
+        $this->assertInstanceOf(PayPalResponse::class, $setup);
         $setupId = (string) ($setup->body['id'] ?? '');
         $tokenSource = new PaymentTokenRequestPaymentSource;
         $tokenSource->setToken(new VaultTokenRequest($setupId, VaultTokenRequestType::SETUP_TOKEN));
@@ -349,10 +349,10 @@ final class PayPalSandboxTest extends TestCase
         $twice = $api->createPaymentToken($settings, new PaymentTokenRequest($tokenSource), 'token-again-'.$reference);
 
         $this->assertSame('APPROVED', $setup->body['status'] ?? null, 'A setup token with a card in it: '.json_encode([$setup->status, $setup->body['status'] ?? null]));
-        $this->assertInstanceOf(PayPalAnswer::class, $made);
+        $this->assertInstanceOf(PayPalResponse::class, $made);
         $this->assertTrue($made->succeeded(), (string) json_encode([$made->status, $made->issue()]));
-        $this->assertInstanceOf(PayPalAnswer::class, $read);
-        $this->assertInstanceOf(PayPalAnswer::class, $twice);
+        $this->assertInstanceOf(PayPalResponse::class, $read);
+        $this->assertInstanceOf(PayPalResponse::class, $twice);
         $this->assertSame(['VAULTED', 200, $made->body['id'] ?? null], [$read->body['status'] ?? null, $twice->status, $twice->body['id'] ?? null], 'Kept once: '.json_encode([$read->body['status'] ?? null, $twice->status, $twice->issue()]));
         $this->assertTrue($plugin->deletePaymentMethod((string) ($made->body['id'] ?? '')));
     }
@@ -400,11 +400,11 @@ final class PayPalSandboxTest extends TestCase
         $reference = self::reference();
 
         $made = $api->createOrder($settings, $this->cardOrder($reference), 'key-'.$reference);
-        $this->assertInstanceOf(PayPalAnswer::class, $made);
+        $this->assertInstanceOf(PayPalResponse::class, $made);
         $this->assertTrue($made->succeeded(), 'PayPal\'s answer to an order paid by card: '.json_encode([$made->status, $made->body]));
         $orderId = (string) ($made->body['id'] ?? '');
         $order = PayPalTranslation::captureOf($made->body) === null ? $api->captureOrder($settings, $orderId, new OrderCaptureRequest, 'capture-'.$reference) : $made;
-        $this->assertInstanceOf(PayPalAnswer::class, $order);
+        $this->assertInstanceOf(PayPalResponse::class, $order);
         $capture = PayPalTranslation::captureOf($order->body);
         $this->assertNotNull($capture, 'PayPal\'s answer to the capture: '.json_encode([$order->status, $order->body]));
         $captureId = (string) ($capture['id'] ?? '');
@@ -422,7 +422,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertSame($first->providerReference, $firstAgain->providerReference, 'A refund sent twice is made once.');
         $this->assertSame($second->providerReference, $secondAgain->providerReference, 'A refund sent twice is made once.');
         $this->assertNotSame($first->providerReference, $second->providerReference);
-        $this->assertInstanceOf(PayPalAnswer::class, $after);
+        $this->assertInstanceOf(PayPalResponse::class, $after);
         $refunds = $after->body['purchase_units'][0]['payments']['refunds'] ?? [];
         $this->assertCount(2, is_array($refunds) ? $refunds : [], 'PayPal holds one refund for each: '.json_encode($refunds));
         $this->assertSame('REFUNDED', PayPalTranslation::captureOf($after->body)['status'] ?? null, 'The capture is refunded in whole.');
@@ -446,13 +446,13 @@ final class PayPalSandboxTest extends TestCase
         $renewalOrders = is_array($kept) && is_array($kept['orders'] ?? null) ? $kept['orders'] : [];
         $this->assertCount(1, $renewalOrders);
         $renewalOrder = $api->getOrder($settings, (string) $renewalOrders[0]);
-        $this->assertInstanceOf(PayPalAnswer::class, $renewalOrder);
+        $this->assertInstanceOf(PayPalResponse::class, $renewalOrder);
         $renewalCapture = PayPalTranslation::captureOf($renewalOrder->body);
         $this->assertSame(['COMPLETED', '0000'], [$renewalCapture['status'] ?? null, $renewalCapture['processor_response']['response_code'] ?? null], 'PayPal\'s capture of a recurring charge: '.json_encode($renewalCapture));
         $this->assertTrue($plugin->deletePaymentMethod($vaulted->token));
         $this->assertTrue($plugin->deletePaymentMethod($vaulted->token), 'A method deleted before is removed already.');
         $gone = $api->getPaymentToken($settings, $vaulted->token);
-        $this->assertInstanceOf(PayPalAnswer::class, $gone);
+        $this->assertInstanceOf(PayPalResponse::class, $gone);
         // The sandbox has answered a read of a deleted method both 404 and 204 with no body; either holds no method.
         $this->assertTrue($gone->notFound() || ($gone->status === 204 && $gone->body === []), 'A deleted method is gone: '.json_encode([$gone->status, $gone->body]));
         $after = $plugin->chargePaymentMethod(new PaymentChargeRequest('after-'.$reference, 'key-after-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge of a deleted method'));
@@ -476,7 +476,7 @@ final class PayPalSandboxTest extends TestCase
         $setups = [$api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference), $api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference)];
 
         foreach ([...$orders, ...$setups] as $answer) {
-            $this->assertInstanceOf(PayPalAnswer::class, $answer);
+            $this->assertInstanceOf(PayPalResponse::class, $answer);
             $this->assertTrue($answer->succeeded(), (string) json_encode([$answer->status, $answer->body]));
         }
         $this->assertSame($orders[0]->body['id'] ?? null, $orders[1]->body['id'] ?? null, 'The same order.');
@@ -496,7 +496,7 @@ final class PayPalSandboxTest extends TestCase
 
         $read = $api->getPaymentToken($settings, 'sandboxnosuchtoken');
         $order = $api->createOrder($settings, new OrderRequest(CheckoutPaymentIntent::CAPTURE, [$unit]), 'key-'.$reference);
-        $this->assertInstanceOf(PayPalAnswer::class, $order);
+        $this->assertInstanceOf(PayPalResponse::class, $order);
         $this->assertSame('CREATED', $order->body['status'] ?? null, 'An order with no payment source waits.');
         $stored = new CardStoredCredential(PaymentInitiator::MERCHANT, StoredPaymentSourcePaymentType::UNSCHEDULED);
         $stored->setUsage(StoredPaymentSourceUsageType::SUBSEQUENT);
@@ -509,9 +509,9 @@ final class PayPalSandboxTest extends TestCase
         $capture->setPaymentSource($source);
         $captured = $api->captureOrder($settings, (string) ($order->body['id'] ?? ''), $capture, 'capture-'.$reference);
 
-        $this->assertInstanceOf(PayPalAnswer::class, $read);
+        $this->assertInstanceOf(PayPalResponse::class, $read);
         $this->assertTrue($read->notFound(), (string) json_encode([$read->status, $read->body]));
-        $this->assertInstanceOf(PayPalAnswer::class, $captured);
+        $this->assertInstanceOf(PayPalResponse::class, $captured);
         $this->assertSame([403, 'PERMISSION_DENIED'], [$captured->status, $captured->issue()], (string) json_encode($captured->body));
     }
 
@@ -522,7 +522,7 @@ final class PayPalSandboxTest extends TestCase
     {
         $answer = $this->api()->getOrder($this->settings(), '0AB12345CD678901E');
 
-        $this->assertInstanceOf(PayPalAnswer::class, $answer);
+        $this->assertInstanceOf(PayPalResponse::class, $answer);
         $this->assertTrue($answer->notFound(), 'Only PayPal\'s own word is believed as the thing being gone.');
     }
 
@@ -556,7 +556,7 @@ final class PayPalSandboxTest extends TestCase
             if (str_starts_with($code, 'T00') && ! str_starts_with((string) ($info['transaction_amount']['value'] ?? ''), '-')) {
                 $this->assertTrue($fee === null || str_starts_with($fee, '-') || (float) $fee === 0.0, 'A payment\'s fee is below nothing where PayPal kept one, on '.$code.'.');
                 $capture = $api->getCapture($settings, (string) ($info['transaction_id'] ?? ''));
-                $this->assertInstanceOf(PayPalAnswer::class, $capture);
+                $this->assertInstanceOf(PayPalResponse::class, $capture);
                 $this->assertTrue($capture->succeeded(), 'A payment\'s transaction id is the id of its capture, on '.$code.': status '.$capture->status.'.');
             }
             if ($code === 'T1107' && $fee !== null) {

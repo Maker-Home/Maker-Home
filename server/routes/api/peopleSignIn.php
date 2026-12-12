@@ -17,7 +17,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SignIn\ChangeSignInAddressForPerson;
 use App\Http\Controllers\Api\SignIn\SetTemporaryPassword;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -26,6 +25,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/changeSignInAddress', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
@@ -35,7 +35,7 @@ Route::post('/people/{personId}/changeSignInAddress', [ChangeSignInAddressForPer
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     // It changes nothing of the person until the new address is confirmed: it makes an ID check and a request to confirm.
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

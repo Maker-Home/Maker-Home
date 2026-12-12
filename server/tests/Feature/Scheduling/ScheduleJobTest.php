@@ -56,7 +56,7 @@ final class ScheduleJobTest extends JobsTestCase
         $runAt = now()->addYear()->startOfSecond();
 
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'once'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['runAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['runAt']]]);
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning', 'runAt' => $runAt->format('Y-m-d\TH:i:sP')], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['runAt']]]);
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'once', 'runAt' => $runAt->format('Y-m-d\TH:i:sP')], $as)

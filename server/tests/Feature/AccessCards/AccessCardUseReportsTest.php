@@ -22,7 +22,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
@@ -296,7 +296,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $roles = $this->app->make(RoleService::class);
         $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, [Permission::AccessAccessCardView, Permission::AccessAccessRecordView]));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
         $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, [Permission::MembersPersonView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView]));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
 

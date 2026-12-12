@@ -24,7 +24,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
@@ -126,7 +126,7 @@ final readonly class LegacySubscriptionsNotPaid
                 }
                 $subscription = LegacySubscription::query()->whereKey($key)->lockForUpdate()->firstOrFail();
                 $expected = $this->expectedOn($subscription);
-                if ($expected === null || $today <= MembershipFacts::addDays($expected, $lateDays)) {
+                if ($expected === null || $today <= MembershipDetails::addDays($expected, $lateDays)) {
                     return 0;
                 }
                 $this->log->info('A legacy subscription\'s payment is late with no word from the payment company', ['legacySubscriptionId' => $subscription->public_id, 'expectedOn' => $expected]);
@@ -146,7 +146,7 @@ final readonly class LegacySubscriptionsNotPaid
      */
     public function expectedOn(LegacySubscription $subscription): ?string
     {
-        $facts = $this->subscriptions->factsOf($subscription);
+        $facts = $this->subscriptions->getDetails($subscription);
         if ($facts->lastPaymentOn === null) {
             return null;
         }
@@ -182,7 +182,7 @@ final readonly class LegacySubscriptionsNotPaid
         }
         if ($late) {
             $renews = $this->dueItems->nextRenewalOf($membership);
-            if ($renews === null || $today === null || $today <= MembershipFacts::addDays($renews, $lateDays)) {
+            if ($renews === null || $today === null || $today <= MembershipDetails::addDays($renews, $lateDays)) {
                 return false;
             }
         }

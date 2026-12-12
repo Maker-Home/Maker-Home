@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\DocumentFile;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -27,13 +27,13 @@ final readonly class ShowDocument
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Factory $views,
     ) {}
 

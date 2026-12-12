@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\SendClassMessage;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -161,7 +161,7 @@ final class ClassMessageTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 200, ['peopleTold' => 3]);
 
         $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
 
         $sends = $this->sends();
         $this->assertCount(1, $sends);
@@ -200,7 +200,7 @@ final class ClassMessageTest extends PortalTestCase
     {
         return [
             'canceled' => [409, A::refusal('eventCanceled', 'You can\'t message the people of a canceled class.'), 'You can\'t message the people of a canceled class.', false],
-            'a field' => [400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['subject' => 'The subject must be one line.']), 'The subject must be one line.', true],
+            'a field' => [400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['subject' => 'The subject must be one line.']), 'The subject must be one line.', true],
         ];
     }
 

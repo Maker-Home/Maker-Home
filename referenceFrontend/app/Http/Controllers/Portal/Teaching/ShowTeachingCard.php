@@ -25,7 +25,7 @@ use App\Services\Events\CheckInTabletsCard;
 use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Services\Portal\TeachingClasses;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingTime;
@@ -197,7 +197,7 @@ final readonly class ShowTeachingCard
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
      * @param  ClockInterface  $clock  Today.
@@ -219,7 +219,7 @@ final readonly class ShowTeachingCard
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterReader $roster,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private ClockInterface $clock,

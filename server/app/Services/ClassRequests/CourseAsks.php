@@ -40,7 +40,7 @@ final readonly class CourseAsks
     /**
      * @param  ClassRequests  $requests  The one decision of asking.
      * @param  ClassRequestReader  $reader  The person's open requests.
-     * @param  ClassRequestAnswers  $answers  Each open request as its operations give it.
+     * @param  ClassRequestResources  $answers  Each open request as its operations give it.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      * @param  PersonRepository  $people  The caller's person.
      * @param  CourseApplications  $applying  Their open instructor application for each, and whether they may apply.
@@ -48,7 +48,7 @@ final readonly class CourseAsks
     public function __construct(
         private ClassRequests $requests,
         private ClassRequestReader $reader,
-        private ClassRequestAnswers $answers,
+        private ClassRequestResources $answers,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private CourseApplications $applying,

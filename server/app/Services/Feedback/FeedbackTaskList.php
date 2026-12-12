@@ -32,7 +32,7 @@ final readonly class FeedbackTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values($this->reader->new()->get()->all()));
+        return $this->getDetails(array_values($this->reader->new()->get()->all()));
     }
 
     /**
@@ -52,7 +52,7 @@ final readonly class FeedbackTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->reader->new()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getDetails(array_values($this->reader->new()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class FeedbackTaskList implements TaskListReader
      * @param  list<FeedbackReport>  $reports  The reports.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $reports): array
+    private function getDetails(array $reports): array
     {
         if ($reports === []) {
             return [];

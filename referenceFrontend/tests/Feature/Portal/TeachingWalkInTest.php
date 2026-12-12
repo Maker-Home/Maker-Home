@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Portal\TeachingWalkIns;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -154,7 +154,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->api->answer('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
 
         $this->call('POST', self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $this->scriptCodes([$this->code('first', 'open')]);
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::SCAN))->assertOk()->getContent();
 

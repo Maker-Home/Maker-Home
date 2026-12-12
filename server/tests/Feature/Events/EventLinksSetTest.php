@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\Events\EventLink;
 use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Documents\LinkDocumentsTest;
@@ -70,10 +70,10 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach (['javascript:alert(1)', 'ftp://files.example.com/a', 'https://user:secret@example.com/', 'slides'] as $address) {
-            $this->setLinks($class, [['title' => 'Slides', 'address' => $address]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            $this->setLinks($class, [['title' => 'Slides', 'address' => $address]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields', ['links.0.address' => 'Enter a web address that starts with http:// or https://.']);
         }
-        $this->setLinks($class, array_fill(0, 21, self::TWO[0]), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->setLinks($class, array_fill(0, 21, self::TWO[0]), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->setLinks($class, [['title' => "Two\nlines", 'address' => self::TWO[0]['address']]], $as)->assertStatus(400);
         $this->setLinks($class, [[...self::TWO[0], 'opens' => 'here']], $as)->assertStatus(400);
         $this->setLinks($class, self::TWO, $as, 'allEvents')->assertStatus(400)->assertJsonPath('error.fields.range', 'This event is not part of a run.');
@@ -130,7 +130,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         [$class, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
         $this->setLinks($class, self::TWO, $as)->assertStatus(200);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($class, 'The room flooded.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($class, 'The room flooded.'));
 
         $this->assertRefused($class, $as, 'the instructor of a canceled class', 2);
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));

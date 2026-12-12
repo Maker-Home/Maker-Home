@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowCourseText;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
@@ -845,7 +845,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('bob', 'Bob Coming')], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
         $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
@@ -863,7 +863,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->fallback('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, self::checkIn('amy', 'Amy Arrived', $meeting));
 
         $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $class))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $class);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $class);
         $this->from($class)->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($class);
         $this->from('http://localhost/portal/classes')->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
         $this->from('http://elsewhere.example/portal/teaching/'.A::id(self::CLASS_WORD))->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect(self::card());
@@ -894,7 +894,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [$late]);
 
         $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?<span class="mh-roster__mark">Late</span>#s', InPlace::part($html, 'cardRoster'));
@@ -910,7 +910,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3])], [$two]);
 
         $this->call('PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'guestsPresent' => '2', 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::person('amy'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::person('amy'));
         $sheet = (string) $this->get(self::person('amy'), ['MH-Modal' => '1'])->assertOk()->getContent();
 
         $this->assertStringContainsString('<span>Guests here: 2 of 3</span>', $sheet);
@@ -930,7 +930,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($event, [$done], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
         $this->call('PUT', self::person('amy').'/completion', ['etag' => ''], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?aria-pressed="true">.*?Completed#s', InPlace::part($html, 'cardRoster'));
@@ -949,7 +949,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($submitted, $people, [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
         $this->call('POST', self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::WHOLE, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::WHOLE))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTeachingCard::WHOLE);

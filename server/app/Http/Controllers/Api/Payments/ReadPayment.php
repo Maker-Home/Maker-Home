@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Payments;
 
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
 
 /**
  * Read one payment (docs/design.md PAY-5, PAY-10, PAY-11, PAY-13, PAY-16): what it paid, with the
@@ -20,9 +20,9 @@ use App\Services\PaymentReports\PaymentAnswers;
 final readonly class ReadPayment
 {
     /**
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
-    public function __construct(private PaymentAnswers $answers) {}
+    public function __construct(private PaymentResources $answers) {}
 
     /**
      * The payment.

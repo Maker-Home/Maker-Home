@@ -35,7 +35,7 @@ final readonly class ListShadowCharges
      * One page of it.
      *
      * @param  ListShadowChargesRequest  $request  The filters and the page.
-     * @return Page<ShadowCharge>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ShadowCharge>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListShadowChargesRequest $request): Page|Refusal
     {

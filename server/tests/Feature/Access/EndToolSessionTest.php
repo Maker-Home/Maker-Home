@@ -134,7 +134,7 @@ final class EndToolSessionTest extends ToolSessionsTestCase
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
 
         foreach ([['reason' => 'scannedOff'], ['reason' => 'later'], ['endedAt' => 'yesterday'], ['endedAt' => 1700000000], ['note' => 'x']] as $body) {
-            $this->end($id, $reader['headers'], $body)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->end($id, $reader['headers'], $body)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
 
         $this->assertNull($this->storedSession($id)->ended_at);

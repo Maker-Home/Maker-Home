@@ -267,7 +267,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::camera());
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([]));
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 400, A::refusal('malformed', 'Enter the camera\'s address.', ['settings.address' => 'Enter the camera\'s address.']));
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 400, A::refusal('invalidArgument', 'Enter the camera\'s address.', ['settings.address' => 'Enter the camera\'s address.']));
         $fields['settings']['address'] = 'not an address!';
         $fields['settings']['password'] = 'typed secret';
 
@@ -432,7 +432,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm($moved);
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved);
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['name' => 'Laser door'] + $moved);
 
         $this->patch(self::page(), ['name' => 'A name far too long', 'location' => 'tool:'.A::id('laser')] + $fields)->assertRedirect(self::page());
@@ -488,7 +488,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::inTheYard());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(self::inTheYard());
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('malformed', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('invalidArgument', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
 
         $this->patch(self::page(), ['location' => ''] + $fields)->assertRedirect(self::page());
 
@@ -504,7 +504,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(['etag' => self::TAG_THREE, 'credentialTypes' => ['accessCard']] + self::piece());
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
         $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
 
         $this->patch(self::page(), ['name' => 'A name far too long'] + $fields)->assertRedirect(self::page());

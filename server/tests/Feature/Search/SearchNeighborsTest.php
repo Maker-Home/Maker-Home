@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Search\ReadSearchNeighborsRequest;
-use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
+use App\Services\Search\SearchResources;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\SearchCollection;
@@ -138,9 +138,9 @@ final class SearchNeighborsTest extends SearchTestCase
         $ids = $this->events(1, 'Laser night');
 
         $this->neighbors($ids[0], 'laser', 0, $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['at']]]);
-        $this->neighbors($ids[0], 'laser', SearchAnswers::DEEPEST + 1, $member)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->neighbors($ids[0], 'laser', SearchResources::DEEPEST + 1, $member)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', $this->path(SearchGroup::Events, $ids[0]).'?at=1', null, $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
-        $this->neighbors($ids[0], 'laser', SearchAnswers::DEEPEST, $member)->assertStatus(200);
+        $this->neighbors($ids[0], 'laser', SearchResources::DEEPEST, $member)->assertStatus(200);
     }
 
     public function test_with_search_not_set_up_or_the_engine_down_it_is_refused_as_unavailable(): void
@@ -152,7 +152,7 @@ final class SearchNeighborsTest extends SearchTestCase
         $down = $this->neighbors($ids[0], 'kiln', 1, $member)->assertStatus(503);
 
         $this->assertAnswersAsDeclared($down);
-        $this->assertSame(['unavailable', SearchAnswers::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
+        $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
         $this->engine->mend();
         $this->bindNoEngine();
         $this->neighbors($ids[0], 'kiln', 1, $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
@@ -291,7 +291,7 @@ final class SearchNeighborsTest extends SearchTestCase
         }
 
         $costs = [];
-        foreach ([[$few[1], 'mill', 2], [$many[130], 'grinder', 131], [$this->unknownId()->value, 'grinder', SearchAnswers::DEEPEST]] as [$id, $words, $at]) {
+        foreach ([[$few[1], 'mill', 2], [$many[130], 'grinder', 131], [$this->unknownId()->value, 'grinder', SearchResources::DEEPEST]] as [$id, $words, $at]) {
             $calls = $this->engine->calls;
             $reads = $counted->reads;
             DB::enableQueryLog();
@@ -306,8 +306,8 @@ final class SearchNeighborsTest extends SearchTestCase
         $this->assertSame([1, 1], [$costs[0][0], $costs[0][1]], 'One call to the engine and one read of the lines.');
         $this->assertSame([1, 1], [$costs[1][0], $costs[1][1]]);
         $this->assertSame($costs[0][2], $costs[1][2], 'The statements do not grow with the number of results.');
-        $this->assertLessThanOrEqual(SearchAnswers::DEEPEST + 1, max([0, ...$counted->read]), 'The read holds at most the best 250 and the record.');
-        $this->assertSame(SearchAnswers::DEEPEST + 1, $counted->read[2], 'A record not among the best 250 is read with them.');
+        $this->assertLessThanOrEqual(SearchResources::DEEPEST + 1, max([0, ...$counted->read]), 'The read holds at most the best 250 and the record.');
+        $this->assertSame(SearchResources::DEEPEST + 1, $counted->read[2], 'A record not among the best 250 is read with them.');
     }
 
     /**

@@ -19,22 +19,22 @@ final readonly class ConnectionOnlyCallerAddress implements CallerAddress
      * @param  Request  $request  The request.
      */
     #[\Override]
-    public function getConnectionAddress(Request $request): AddressFacts
+    public function getConnectionAddress(Request $request): AddressDetails
     {
         $address = $request->server->get('REMOTE_ADDR');
 
-        return new AddressFacts(is_string($address) && $address !== '' ? $address : 'unknown');
+        return new AddressDetails(is_string($address) && $address !== '' ? $address : 'unknown');
     }
 
     /**
      * The connection's facts, unchanged.
      *
      * @param  Request  $request  The request.
-     * @param  AddressFacts  $connection  The connection's facts.
+     * @param  AddressDetails  $connection  The connection's facts.
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+    public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails
     {
         return $connection;
     }

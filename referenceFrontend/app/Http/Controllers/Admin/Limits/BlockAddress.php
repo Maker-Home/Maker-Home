@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\BlockAddressRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
@@ -33,7 +33,7 @@ final readonly class BlockAddress
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  On to the blocked addresses.
+     * @param  AdminResponses  $answers  On to the blocked addresses.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you, where the API asks for it.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
@@ -42,7 +42,7 @@ final readonly class BlockAddress
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
         private Reauthentications $reauthentications,
         private RefusalsForPeople $refusals,

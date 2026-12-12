@@ -10,8 +10,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationInclude;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MessageThread;
@@ -42,7 +42,7 @@ final readonly class ShowRegistrationMessages
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when the registration cannot be read.
+     * @param  PortalResponses  $answers  The page when the registration cannot be read.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
@@ -53,7 +53,7 @@ final readonly class ShowRegistrationMessages
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,

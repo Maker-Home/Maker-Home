@@ -60,13 +60,13 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Tasks\Facts\MembersWithoutAccessYet;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingRun;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\MembershipSettings;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
@@ -80,7 +80,7 @@ use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\OwnMembershipToEnd;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * A plan whose first term starts after a course (docs/design.md MEM-24, PAY-5, PAY-7, PAY-33, MEM-2, MEM-7,
@@ -126,7 +126,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
             ->assertJsonPath('standing', 'pending')->assertJsonPath('startedOn', $from)->assertJsonPath('paidThrough', null)
             ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)->assertJsonPath('firstTermStartsAfterCourse.name', $course->name)
-            ->assertJsonPath('firstTermStartsBy', MembershipFacts::addDays($from, MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
+            ->assertJsonPath('firstTermStartsBy', MembershipDetails::addDays($from, MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
     }
 
     public function test_completing_the_course_starts_the_term_on_the_day_of_the_grant_once_and_tells_the_payer(): void
@@ -136,16 +136,16 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $payer = $this->payer();
         $plan = $this->planAfter($course);
         $membership = $this->waitingFirstTerm($payer, $plan, $from);
-        $this->onDay(MembershipFacts::addDays($from, 9));
-        $grantedOn = MembershipFacts::addDays($from, 9);
+        $this->onDay(MembershipDetails::addDays($from, 9));
+        $grantedOn = MembershipDetails::addDays($from, 9);
         $hook = $this->grant($payer, $certification);
         // The worker runs the listener the next day; the term starts on the grant's day.
-        $this->onDay(MembershipFacts::addDays($from, 10));
+        $this->onDay(MembershipDetails::addDays($from, 10));
 
         $this->listen($hook);
         $this->listen($hook);
 
-        $paidThrough = MembershipFacts::addDays(CarbonImmutable::parse($grantedOn)->addMonthNoOverflow()->format('Y-m-d'), -1);
+        $paidThrough = MembershipDetails::addDays(CarbonImmutable::parse($grantedOn)->addMonthNoOverflow()->format('Y-m-d'), -1);
         $correction = $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->sole();
         $this->assertSame([$paidThrough, PeriodSource::CourseCompleted], [$correction->paid_through, $correction->recorded_by]);
         $this->assertSame([$grantedOn], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'One billing day, from the start.');
@@ -159,7 +159,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $targets = $this->app->make(FirstTermNotices::class)->getTargets(FirstTermNotices::entries()[0], $this->hookOf(HookName::MembershipFirstTermStarted, $started[0]));
         $this->assertNotSame([], $targets);
         $this->assertSame($payer->id, $targets[0]->recipient->person?->id, 'The payer is told.');
-        $this->assertSame(['term' => 'month', 'startsOn' => $grantedOn, 'paidThrough' => $paidThrough, 'nextDueOn' => MembershipFacts::addDays($paidThrough, 1)], array_intersect_key($targets[0]->parameters, array_flip(['term', 'startsOn', 'paidThrough', 'nextDueOn'])));
+        $this->assertSame(['term' => 'month', 'startsOn' => $grantedOn, 'paidThrough' => $paidThrough, 'nextDueOn' => MembershipDetails::addDays($paidThrough, 1)], array_intersect_key($targets[0]->parameters, array_flip(['term', 'startsOn', 'paidThrough', 'nextDueOn'])));
         [, $own] = $this->signedIn(person: $payer);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
             ->assertJsonPath('paidThrough', $paidThrough)->assertJsonPath('firstTermStartsAfterCourse', null)->assertJsonPath('firstTermStartsBy', null);
@@ -203,7 +203,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         [$course] = $this->orientation();
         $plan = $this->planAfter($course);
         $membership = $this->waitingFirstTerm($this->payer(), $plan, $from);
-        $cleared = MembershipFacts::addDays($from, 7);
+        $cleared = MembershipDetails::addDays($from, 7);
         $this->onDay($cleared);
 
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(changesFirstTermCourse: true, firstTermCourseId: null)));
@@ -212,10 +212,10 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $command = unserialize((string) (json_decode((string) $pushed[0]->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? ''), ['allowed_classes' => [StartFirstTermsOfPlan::class]]);
         $this->assertInstanceOf(StartFirstTermsOfPlan::class, $command);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:memberships'), fn (): mixed => $this->app->call([$command, 'handle']));
-        $this->onDay(MembershipFacts::addDays($cleared, 1));
+        $this->onDay(MembershipDetails::addDays($cleared, 1));
         $this->runJob();
 
-        $paidThrough = MembershipFacts::addDays(CarbonImmutable::parse($cleared)->addMonthNoOverflow()->format('Y-m-d'), -1);
+        $paidThrough = MembershipDetails::addDays(CarbonImmutable::parse($cleared)->addMonthNoOverflow()->format('Y-m-d'), -1);
         $correction = $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->sole();
         $this->assertSame([$paidThrough, PeriodSource::CourseCompleted], [$correction->paid_through, $correction->recorded_by], 'No course named counts as completed, on the day it was cleared, once.');
         $this->assertSame([$cleared], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all());
@@ -230,19 +230,19 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $second = $this->payer();
         // The late one's limit runs out three days before the day the job first runs after it: it starts that day, never earlier.
         $late = $this->waitingFirstTerm($second, $plan, $from);
-        $this->onDay(MembershipFacts::addDays($from, 3));
-        $onTime = $this->waitingFirstTerm($first, $plan, MembershipFacts::addDays($from, 3));
-        $lateDay = MembershipFacts::addDays($from, MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS);
-        $limitDay = MembershipFacts::addDays($lateDay, 3);
+        $this->onDay(MembershipDetails::addDays($from, 3));
+        $onTime = $this->waitingFirstTerm($first, $plan, MembershipDetails::addDays($from, 3));
+        $lateDay = MembershipDetails::addDays($from, MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS);
+        $limitDay = MembershipDetails::addDays($lateDay, 3);
 
-        $this->onDay(MembershipFacts::addDays($limitDay, -1));
+        $this->onDay(MembershipDetails::addDays($limitDay, -1));
         $this->assertSame(0, $this->corrections($onTime));
         $this->onDay($limitDay);
         $this->runJob();
         $this->runJob();
 
         foreach ([[$onTime, $limitDay], [$late, $limitDay]] as [$membership, $day]) {
-            $paidThrough = MembershipFacts::addDays(CarbonImmutable::parse($day)->addMonthNoOverflow()->format('Y-m-d'), -1);
+            $paidThrough = MembershipDetails::addDays(CarbonImmutable::parse($day)->addMonthNoOverflow()->format('Y-m-d'), -1);
             $correction = $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->sole();
             $this->assertSame([$paidThrough, PeriodSource::LimitReached], [$correction->paid_through, $correction->recorded_by], 'On the day the job found it due.');
             $this->assertSame([$day], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all());
@@ -268,7 +268,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $dues = $this->app->make(MembershipDueItems::class);
 
         foreach ([1, 31, 59] as $day) {
-            $on = MembershipFacts::addDays($from, $day);
+            $on = MembershipDetails::addDays($from, $day);
             $this->onDay($on);
             $this->assertNotContains($payer->public_id, $dues->listPayersDue($on, MembershipBiller::Here), "Nothing falls due on day {$day}.");
             $run = $this->bill($payer, $on);
@@ -279,7 +279,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertNull($dues->nextChargedOf($membership));
         $this->assertSame([], $this->renewals($payer));
 
-        $startsOn = MembershipFacts::addDays($from, 59);
+        $startsOn = MembershipDetails::addDays($from, 59);
         $this->assertTrue($this->startOnly($membership, $startsOn));
         $due = CarbonImmutable::parse($startsOn)->addMonthNoOverflow()->format('Y-m-d');
         $this->assertSame($due, $dues->nextRenewalOf($membership));
@@ -316,13 +316,13 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $this->assertSame([$from, null], [$line->term_starts_on, $line->term_ends_on]);
 
-        $this->onDay(MembershipFacts::addDays($from, 3));
+        $this->onDay(MembershipDetails::addDays($from, 3));
         $this->ledgerRows->pay($invoice);
 
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
         $this->assertSame([$from, null], [$span->starts_on, $span->paid_through], 'Paid, its span has no end.');
         $waiting = $this->app->make(FirstTerms::class)->waitingOf([$membership])[$membership->id] ?? null;
-        $this->assertSame(MembershipFacts::addDays($from, 60), $waiting?->startsBy, 'The limit counts from the assignment day.');
+        $this->assertSame(MembershipDetails::addDays($from, 60), $waiting?->startsBy, 'The limit counts from the assignment day.');
     }
 
     public function test_a_cancel_during_the_wait_ends_the_membership_at_once_and_refunds_the_first_term_whole_to_the_method_that_paid(): void
@@ -331,17 +331,17 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         [$course] = $this->orientation();
         $payer = $this->payer();
         [$membership, $payment, $line] = $this->chargedWaitingFirstTerm($payer, $this->planAfter($course), $from);
-        $today = MembershipFacts::addDays($from, 12);
+        $today = MembershipDetails::addDays($from, 12);
         $this->onDay($today);
         [, $own] = $this->signedIn(person: $payer);
         $path = '/api/v1/memberships/'.$membership->public_id.'/cancel';
 
         $this->callOperationFromRead('POST', $path, null, $own)->assertStatus(200)
-            ->assertJsonPath('endsOn', MembershipFacts::addDays($today, -1))->assertJsonPath('standing', 'ended')->assertJsonPath('paidThrough', null)
+            ->assertJsonPath('endsOn', MembershipDetails::addDays($today, -1))->assertJsonPath('standing', 'ended')->assertJsonPath('paidThrough', null)
             ->assertJsonPath('givenBack.amount', 2500)->assertJsonPath('heldAsCredit.amount', 0);
         $this->assertCount(1, $this->announced(HookName::MembershipCanceled, $membership->public_id), 'A cancel is announced (MEM-9).');
         $this->assertSame(1, DB::table('jobs')->where('payload', 'like', '%'.MembershipNotices::CANCELED_BEFORE_START.'%')->where('payload', 'like', '%'.$membership->public_id.'%')->count(), 'Every adult on the plan is told, once.');
-        $this->callOperationFromRead('POST', $path, null, $own)->assertStatus(200)->assertJsonPath('endsOn', MembershipFacts::addDays($today, -1));
+        $this->callOperationFromRead('POST', $path, null, $own)->assertStatus(200)->assertJsonPath('endsOn', MembershipDetails::addDays($today, -1));
         $this->work();
 
         $order = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->sole();
@@ -353,7 +353,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertSame([], $this->announced(HookName::MembershipStarted, $membership->public_id));
         $this->assertCount(1, $this->announced(HookName::MembershipCanceled, $membership->public_id), 'The second press tells nobody again.');
         $this->assertSame(Standing::Ended, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($this->stored(Membership::class)->whereKey($membership->id)->sole(), CarbonImmutable::now()->toDateTimeImmutable()));
-        $this->onDay(MembershipFacts::addDays($from, 80));
+        $this->onDay(MembershipDetails::addDays($from, 80));
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership), 'The job starts nothing for it.');
     }
@@ -394,7 +394,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         [$course] = $this->orientation();
         $payer = $this->payer();
         [$membership] = $this->chargedWaitingFirstTerm($payer, $this->planAfter($course), $from);
-        $this->app->bind(FakePaymentCompany::class, static fn (): never => throw new \RuntimeException('The plugin could not be built.'));
+        $this->app->bind(FakePaymentGateway::class, static fn (): never => throw new \RuntimeException('The plugin could not be built.'));
         foreach ([PluginRegistry::class, RefundOrders::class, RefundWorker::class, FirstTermStarts::class] as $holder) {
             $this->app->forgetInstance($holder);
         }
@@ -437,7 +437,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         [$course] = $this->orientation();
         $payer = $this->payer();
         $membership = $this->waitingFirstTerm($payer, $this->planAfter($course), $from);
-        $today = MembershipFacts::addDays($from, 200);
+        $today = MembershipDetails::addDays($from, 200);
         $this->onDay($today);
         $this->settings->set(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS, 60);
         $this->app->forgetInstance(FirstTerms::class);
@@ -447,7 +447,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $this->assertSame([$today], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'Never earlier than the day the job found it due, so no term starts in the past.');
         $facts = $this->app->make(MembershipStatuses::class)->getFactsByMembership([$this->stored(Membership::class)->whereKey($membership->id)->sole()])[$membership->id];
-        $this->assertSame([Standing::Pending, Standing::Pending, Standing::Good], [$facts->standingOn(MembershipFacts::addDays($from, 1), false), $facts->standingOn(MembershipFacts::addDays($today, -1), false), $facts->standingOn($today, false)], 'The days it waited read pending afterwards too.');
+        $this->assertSame([Standing::Pending, Standing::Pending, Standing::Good], [$facts->standingOn(MembershipDetails::addDays($from, 1), false), $facts->standingOn(MembershipDetails::addDays($today, -1), false), $facts->standingOn($today, false)], 'The days it waited read pending afterwards too.');
         $this->assertSame($today, $facts->startedOn());
         $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing);
     }
@@ -465,7 +465,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
             ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)->assertJsonPath('firstTermStartsBy', null);
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('firstTermStartsWithinDays', null);
 
-        $this->onDay(MembershipFacts::addDays($from, 400));
+        $this->onDay(MembershipDetails::addDays($from, 400));
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership), 'No limit runs out.');
         $this->assertNull($this->app->make(MembersWithoutAccessYet::class)->find($payer->publicId()), 'No task.');
@@ -509,7 +509,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertSame(1, $this->corrections($membership));
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->count());
 
-        $this->assertFalse($this->actors->actingAs(FakeActorContext::job(StartFirstTerms::key()), fn (): bool|Refusal => $starts->start($this->paidMembership($this->payer(), $this->planOf(), $from, MembershipFacts::addDays($from, 30)), $from, MembershipWriter::LimitReached)), 'A membership whose first term had days never waits.');
+        $this->assertFalse($this->actors->actingAs(FakeActorContext::job(StartFirstTerms::key()), fn (): bool|Refusal => $starts->start($this->paidMembership($this->payer(), $this->planOf(), $from, MembershipDetails::addDays($from, 30)), $from, MembershipWriter::LimitReached)), 'A membership whose first term had days never waits.');
     }
 
     public function test_a_first_term_that_waits_refunded_whole_with_the_day_moved_back_waits_for_nothing_and_is_never_started_or_billed(): void
@@ -569,7 +569,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertNull($span->paid_through, 'Its span is recorded with no end, as its line has none.');
         $this->assertSame([PeriodSource::CourseCompleted], $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $span->id)->pluck('recorded_by')->all(), 'Started at once, the course completed before paying.');
 
-        $today = MembershipFacts::addDays($from, 5);
+        $today = MembershipDetails::addDays($from, 5);
         $this->onDay($today);
 
         foreach ([$waited, $assigned] as $membership) {
@@ -588,7 +588,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $membership = $this->waitingFirstTerm($payer, $this->planAfter($course), $from);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->end($membership, null, 'Moved away.', ActedBy::person($this->people->person())));
 
-        $this->onDay(MembershipFacts::addDays($from, 70));
+        $this->onDay(MembershipDetails::addDays($from, 70));
         $this->runJob();
         $this->listen($this->grant($payer, $certification));
 
@@ -611,7 +611,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertNotSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, CarbonImmutable::now()->toDateTimeImmutable()), 'Its cover is taken off.');
         $this->assertSame([], $this->app->make(FirstTerms::class)->waitingOf([$membership]));
         $this->assertNotContains($membership->id, array_map(static fn (array $pair): int => $pair[0]->id, $this->app->make(FirstTerms::class)->allWaiting()));
-        $after = MembershipFacts::addDays($from, 75);
+        $after = MembershipDetails::addDays($from, 75);
         $this->onDay($after);
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership));
@@ -627,7 +627,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
     private function orientation(): array
     {
         $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null));
         $this->assertInstanceOf(Certification::class, $certification);
 
         return [$course, $certification];

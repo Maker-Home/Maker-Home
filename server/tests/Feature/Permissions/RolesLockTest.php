@@ -10,8 +10,8 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
@@ -94,7 +94,7 @@ final class RolesLockTest extends PermissionsTestCase
             $this->assertSame('lastSystemAdmin', $answer->code->value);
             $this->assertNotNull($firstGrant->fresh()?->ends_at);
             $this->assertNull($secondGrant->fresh()?->ends_at);
-            $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+            $this->assertSame([$second->id], $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         });
     }
 
@@ -121,7 +121,7 @@ final class RolesLockTest extends PermissionsTestCase
             $retitled = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($own, null, [], ActedBy::person($actor)));
             $this->assertInstanceOf(Refusal::class, $retitled);
             $this->assertSame('lastSystemAdmin', $retitled->code->value);
-            $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+            $this->assertSame([$second->id], $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         });
     }
 
@@ -234,7 +234,7 @@ final class RolesLockTest extends PermissionsTestCase
     private function lastingGrantOf(Person $person): RoleGrant
     {
         $roleKeys = DB::table('role_permissions')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
-        $grant = $this->app->make(RoleHoldings::class)->current()->where('person_id', $person->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->first();
+        $grant = $this->app->make(RoleGrantReader::class)->current()->where('person_id', $person->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->first();
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

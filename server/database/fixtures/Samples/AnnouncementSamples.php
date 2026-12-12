@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Refusal;
@@ -37,9 +37,9 @@ final readonly class AnnouncementSamples implements SampleChapter
     ];
 
     /**
-     * @param  AnnouncementBook  $announcements  Posts and retires them.
+     * @param  AnnouncementRepository  $announcements  Posts and retires them.
      */
-    public function __construct(private AnnouncementBook $announcements) {}
+    public function __construct(private AnnouncementRepository $announcements) {}
 
     /**
      * The chapter's key.

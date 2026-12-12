@@ -311,7 +311,7 @@ final readonly class ItemWaitlistReader
      * @param  ?Person  $person  The person; null for an item's.
      * @param  ?ItemWaitlistEntryState  $state  Only entries in this state; null for all.
      * @param  PageRequest  $page  The page.
-     * @return Page<ItemWaitlistEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ItemWaitlistEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Item $item, ?Person $person, ?ItemWaitlistEntryState $state, PageRequest $page): Page|Refusal
     {

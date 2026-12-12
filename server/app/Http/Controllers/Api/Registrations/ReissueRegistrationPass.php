@@ -12,7 +12,7 @@ use App\Jobs\Registrations\SendNewClassPass;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\ClassPassNotices;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\PublicIdGenerator;
 use App\Support\RateLimits\RateLimitTarget;
@@ -38,7 +38,7 @@ final readonly class ReissueRegistrationPass
      * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      * @param  PublicIdGenerator  $ids  The id of this asking, which a send tried again shares.
      * @param  Dispatcher  $jobs  Pushes the job that issues and sends it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      */
     public function __construct(
         private ClassPasses $passes,
@@ -47,7 +47,7 @@ final readonly class ReissueRegistrationPass
         private AddressFingerprints $fingerprints,
         private PublicIdGenerator $ids,
         private Dispatcher $jobs,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
     ) {}
 
     /**

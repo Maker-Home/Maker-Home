@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * version, the first first, fifty to a page, which listDocumentVersions goes on from. Both build their page here, so
  * a page and its cursor are the same wherever they are read. Its list is public and refuses in its own code a
  * caller who may not read the document, so it declares no permission and gives itself only to a caller who reads
- * them ({@see DocumentBook::readsVersions()}).
+ * them ({@see DocumentRepository::readsVersions()}).
  */
 final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInclude
 {
@@ -33,12 +33,12 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
     private const int STATEMENTS = 8;
 
     /**
-     * @param  DocumentBook  $book  The versions, and who reads them.
-     * @param  DocumentAnswers  $answers  The answer for each.
+     * @param  DocumentRepository  $book  The versions, and who reads them.
+     * @param  DocumentResources  $answers  The answer for each.
      */
     public function __construct(
-        private DocumentBook $book,
-        private DocumentAnswers $answers,
+        private DocumentRepository $book,
+        private DocumentResources $answers,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
      *
      * @param  Document  $document  The document.
      * @param  PageRequest  $page  The page asked for.
-     * @return DocumentVersionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return DocumentVersionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Document $document, PageRequest $page): DocumentVersionList|Refusal
     {

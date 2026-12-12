@@ -16,7 +16,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\GraceExtensionWriter;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -106,7 +106,7 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         }
         $cases = array_map(static fn (array $one): RecoveryCase => $one['case'], $made);
         $few = [$cases[0], $cases[1]];
-        $answers = $this->app->make(RecoveryCaseAnswers::class);
+        $answers = $this->app->make(RecoveryCaseResources::class);
         $answers->rows($cases, $caller);
         $fewBefore = $this->statementsOf(static fn (): mixed => $answers->rows($few, $caller));
         $manyBefore = $this->statementsOf(static fn (): mixed => $answers->rows($cases, $caller));

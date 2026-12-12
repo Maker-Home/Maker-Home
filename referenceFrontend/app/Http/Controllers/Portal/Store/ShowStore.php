@@ -14,9 +14,9 @@ use App\ApiClient\ItemWaitlistEntryList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalRecurring;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -92,7 +92,7 @@ final readonly class ShowStore
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose Store it is.
      * @param  PortalRecurring  $recurring  What of the person's recurs, which the card Recurring draws.
-     * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
+     * @param  PortalResponses  $answers  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key of each form of the card Offered to you.
      * @param  Session  $session  What the last form left.
@@ -102,7 +102,7 @@ final readonly class ShowStore
         private ApiPool $pool,
         private PortalPerson $person,
         private PortalRecurring $recurring,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

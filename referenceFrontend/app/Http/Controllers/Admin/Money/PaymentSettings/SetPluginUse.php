@@ -66,7 +66,7 @@ final readonly class SetPluginUse
         $pluginId = FormInput::filled($request, 'pluginId');
         $change = UseChange::tryFrom(FormInput::text($request, 'change'));
         if ($matrix === null || $use === null || $pluginId === null || $change === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then press the switch.'), self::FORM, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Open the page again, then press the switch.'), self::FORM, $page, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

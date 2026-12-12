@@ -41,7 +41,7 @@ final readonly class ListMessageTransports
      * One page of the message transports.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<MessageTransport>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MessageTransport>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

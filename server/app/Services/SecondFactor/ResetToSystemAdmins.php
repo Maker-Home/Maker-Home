@@ -8,7 +8,7 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Services\Notifications\NoticeValues;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -24,12 +24,12 @@ final readonly class ResetToSystemAdmins implements NotificationReceivers
 {
     /**
      * @param  PersonRepository  $people  Finds the person whose factor was reset.
-     * @param  RoleHoldings  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
      */
     public function __construct(
         private PersonRepository $people,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private NoticeValues $values,
     ) {}
 

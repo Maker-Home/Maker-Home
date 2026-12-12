@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -92,7 +92,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
         $this->call('POST', self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'], [], [], InPlace::fromModal(url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
         $this->drawAfresh();
         $this->signInAsMember(self::agreementsIncluded([self::standing(true)]));
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::AGREEMENTS))->assertOk()->getContent();

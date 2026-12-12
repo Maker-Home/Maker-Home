@@ -60,7 +60,7 @@ final readonly class PlanService
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  HouseholdRepository  $households  Who is in a household a plan covers.
-     * @param  StandingService  $standings  Which memberships on a plan have ended.
+     * @param  MembershipStatusService  $standings  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
      * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a course the plan no longer names.
@@ -70,7 +70,7 @@ final readonly class PlanService
         private CursorPager $pager,
         private MembershipDays $days,
         private HouseholdRepository $households,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipPlans $plans,
         private PlanAccessLimits $limits,
         private Dispatcher $jobs,
@@ -81,7 +81,7 @@ final readonly class PlanService
      * actor set.
      *
      * @param  NewPlan  $plan  Its facts.
-     * @return Plan|Refusal A refusal with code `malformed` naming `price` for a price below nothing, or as
+     * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, or as
      *                      {@see PlanAccessLimits::areasRefused()} and {@see PlanAccessLimits::writeAreas()}
      *                      give one; no plan is made.
      */
@@ -123,7 +123,7 @@ final readonly class PlanService
      *
      * @param  Plan  $plan  The plan; it is given the stored values after the change.
      * @param  PlanChange  $change  What changes.
-     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing,
+     * @return Plan|Refusal A refusal: `invalidArgument` naming `price` for a price below nothing,
      *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
      *                      membership on it covers, or as {@see PlanAccessLimits::areasRefused()} and
      *                      {@see PlanAccessLimits::writeAreas()} give one; nothing is changed.
@@ -238,8 +238,8 @@ final readonly class PlanService
      * can buy and which need no approval (MEM-4).
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListSight::everyPlan()}).
-     * @return Page<Plan>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListVisibility::everyPlan()}).
+     * @return Page<Plan>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, bool $joinedOnline = false): Page|Refusal
     {
@@ -255,7 +255,7 @@ final readonly class PlanService
      * before and after it, its place and the total, from the one query a page of the list reads.
      *
      * @param  Plan  $plan  The plan.
-     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListSight::everyPlan()}).
+     * @param  bool  $joinedOnline  Whether only the plans joined online are listed ({@see PlanListVisibility::everyPlan()}).
      * @return Neighbors<Plan>
      */
     public function neighbors(Plan $plan, bool $joinedOnline): Neighbors
@@ -351,6 +351,6 @@ final readonly class PlanService
      */
     private static function priceRefusal(Money $price): ?Refusal
     {
-        return $price->amount < 0 ? StandardRefusals::malformed(['price' => 'A price is zero or more.']) : null;
+        return $price->amount < 0 ? StandardRefusals::invalidArgument(['price' => 'A price is zero or more.']) : null;
     }
 }

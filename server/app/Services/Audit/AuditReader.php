@@ -284,7 +284,7 @@ final readonly class AuditReader
      * @param  PageRequest  $page  The page asked for: its cursor, its limit, and whether it carries how many
      *                             entries the filter asks for on every page, counted to one past the count's
      *                             limit ({@see CursorPager::countUpTo()}).
-     * @return AuditPage|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return AuditPage|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      *
      * @throws \JsonException When an entry's changes are not JSON, or a filter cannot be written as JSON.
      */

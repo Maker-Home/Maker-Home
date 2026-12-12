@@ -18,7 +18,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Recovery\RecoveryCaseMessages;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryReader;
-use App\Support\Recovery\RecoveryCaseFacts;
+use App\Support\Recovery\RecoveryCaseDetails;
 use App\Support\Recovery\RecoveryReportCase;
 use App\Support\Recovery\RecoveryRetryKeys;
 use Carbon\CarbonImmutable;
@@ -210,7 +210,7 @@ final readonly class RecoveryReportCases
      * contacts of every case are read in one statement each.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @param  array<int, RecoveryCaseFacts>  $facts  What was read of each, by row key.
+     * @param  array<int, RecoveryCaseDetails>  $facts  What was read of each, by row key.
      * @param  array<int, ?CarbonImmutable>  $recovered  When each was paid, by row key; null for one not recovered.
      * @return array<int, RecoveryFixStep> By row key, for each recovered case.
      */

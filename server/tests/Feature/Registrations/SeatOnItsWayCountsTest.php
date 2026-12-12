@@ -9,7 +9,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\CertificationNotEarnedTaskList;
 
 /**
@@ -45,7 +45,7 @@ final class SeatOnItsWayCountsTest extends OnItsWayTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $this->registrations->registered($earlier, $member);
-        $late = 'Your seat in '.$this->app->make(EventBook::class)->rulesOf($earlier)->title.' on '.$this->at(3, 17)->format('l, F j').' ends after this class starts, so it does not count.';
+        $late = 'Your seat in '.$this->app->make(EventRepository::class)->rulesOf($earlier)->title.' on '.$this->at(3, 17)->format('l, F j').' ends after this class starts, so it does not count.';
 
         $refused = $this->register($member, $later, $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertStringEndsWith($late, (string) $refused->json('error.message'));

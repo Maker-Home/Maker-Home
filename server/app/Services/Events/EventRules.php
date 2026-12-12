@@ -12,9 +12,9 @@ use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Support\Api\RequestMemo;
 use App\Support\Events\AgeLines;
-use App\Support\Events\EventFacts;
+use App\Support\Events\EventDetails;
 use App\Support\Events\EventRuleSet;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\WhoCanCome;
 use App\Support\System\SystemSettings;
 
@@ -26,7 +26,7 @@ use App\Support\System\SystemSettings;
  * holds for every class of it at once. A class that is over or canceled is answered from what it ran at,
  * recorded on it as its course gave it then ({@see ClassRecords}), so that it shows as it ran whatever its
  * course becomes, its pricing levels among it, copied onto it then. The prices of each level and the seats of any of them then pass the one rule of how
- * a person comes and who it is for ({@see EventFacts::pricesOf()}), which the list's `free` filter applies
+ * a person comes and who it is for ({@see EventDetails::pricesOf()}), which the list's `free` filter applies
  * in its query. Every answer,
  * every check at registering, every price charged and publishing read them here. It writes nothing.
  */
@@ -86,13 +86,13 @@ final readonly class EventRules
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->agreements_asked, $course,
-                    EventFacts::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $event->pricing_level_change_hours_before : $course->pricingLevelChangeHoursBefore,
+                    EventDetails::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $event->pricing_level_change_hours_before : $course->pricingLevelChangeHoursBefore,
                     $course === null ? $event->keeps_materials_fee : $course->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->agreementsAsked, $course,
-                EventFacts::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $course->pricingLevelChangeHoursBefore, $course->keepsMaterialsFee);
+                EventDetails::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $course->pricingLevelChangeHoursBefore, $course->keepsMaterialsFee);
         }
 
         return $rules;
@@ -101,27 +101,27 @@ final readonly class EventRules
     /**
      * The levels not retired, in order.
      *
-     * @param  list<PricingLevelFacts>  $levels  The levels.
-     * @return list<PricingLevelFacts>
+     * @param  list<PricingLevelDetails>  $levels  The levels.
+     * @return list<PricingLevelDetails>
      */
     private static function offeredOf(array $levels): array
     {
-        return array_values(array_filter($levels, static fn (PricingLevelFacts $level): bool => ! $level->retired));
+        return array_values(array_filter($levels, static fn (PricingLevelDetails $level): bool => ! $level->retired));
     }
 
     /**
      * Each level priced as how a person comes to the event and who it is for leave it.
      *
-     * @param  list<PricingLevelFacts>  $levels  The levels as stated.
+     * @param  list<PricingLevelDetails>  $levels  The levels as stated.
      * @param  Event  $event  The event.
      * @param  EventAudience  $audience  Who it is for.
      * @param  string  $currency  The organization's currency.
-     * @return list<PricingLevelFacts>
+     * @return list<PricingLevelDetails>
      */
     private static function priced(array $levels, Event $event, EventAudience $audience, string $currency): array
     {
-        return array_map(static function (PricingLevelFacts $level) use ($event, $audience, $currency): PricingLevelFacts {
-            [$member, $nonmember, $materials] = EventFacts::pricesOf($event->registration, $event->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
+        return array_map(static function (PricingLevelDetails $level) use ($event, $audience, $currency): PricingLevelDetails {
+            [$member, $nonmember, $materials] = EventDetails::pricesOf($event->registration, $event->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
 
             return $level->withPrices($member, $nonmember, $materials);
         }, $levels);

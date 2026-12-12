@@ -15,7 +15,7 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 use Tests\Support\ScriptedPrompter;
@@ -91,7 +91,7 @@ final class FrontTest extends TestCase
     public function test_on_a_terminal_the_menu_chooses_a_group_then_a_command(): void
     {
         $prompter = new ScriptedPrompter(['lint', 'lint pint']);
-        $exit = $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run([]);
+        $exit = $this->front(new FixedHostDetails(['pdo_pgsql'], null, true), $prompter)->run([]);
 
         $this->assertSame(0, $exit);
         $this->assertSame('php -d memory_limit=1G artisan mh:lint:pint', $this->processes->commandLines()[1]);
@@ -101,7 +101,7 @@ final class FrontTest extends TestCase
     {
         $prompter = new ScriptedPrompter(['lint', '__back__', '__quit__']);
 
-        $this->assertSame(0, $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run([]));
+        $this->assertSame(0, $this->front(new FixedHostDetails(['pdo_pgsql'], null, true), $prompter)->run([]));
         $this->assertCount(3, $prompter->asked());
         $this->assertSame(['php artisan list --format=json'], $this->processes->commandLines());
     }
@@ -110,7 +110,7 @@ final class FrontTest extends TestCase
     {
         $prompter = new ScriptedPrompter([]);
 
-        $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['lint', '--fix']);
+        $this->front(new FixedHostDetails(['pdo_pgsql'], null, true), $prompter)->run(['lint', '--fix']);
 
         $this->assertSame(['php artisan list --format=json', 'npm --version', 'php -d memory_limit=1G artisan mh:lint --fix'], $this->processes->commandLines(), 'Where artisan runs here and npm is here, artisan runs the audit itself.');
         $this->assertSame([], $prompter->asked());
@@ -136,7 +136,7 @@ final class FrontTest extends TestCase
     {
         $prompter = new ScriptedPrompter(['config generate-key']);
 
-        $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['config']);
+        $this->front(new FixedHostDetails(['pdo_pgsql'], null, true), $prompter)->run(['config']);
 
         $this->assertSame('php -d memory_limit=1G artisan mh:config:generate-key', $this->processes->commandLines()[1]);
         $this->assertSame('mh config', $prompter->asked()[0]['label']);
@@ -158,7 +158,7 @@ final class FrontTest extends TestCase
         mkdir($checkout.'/production', 0700, true);
         $prompter = new ScriptedPrompter(['update']);
 
-        $exit = $this->front(new FixedHostFacts(['pdo_pgsql'], '1000:1000', true, [], 'app1', 'admin as makerhome'), $prompter, $checkout)->run([]);
+        $exit = $this->front(new FixedHostDetails(['pdo_pgsql'], '1000:1000', true, [], 'app1', 'admin as makerhome'), $prompter, $checkout)->run([]);
 
         $this->assertSame(0, $exit, $this->terminal->errors());
         $this->assertCount(1, $prompter->asked(), 'Nobody is asked for a person.');
@@ -173,13 +173,13 @@ final class FrontTest extends TestCase
         $owner = (int) fileowner($checkout);
         $this->processes = new RecordingProcessRunner([5]);
 
-        $this->assertSame(5, $this->productionFront(new FixedHostFacts([], ($owner + 1).':0'), $checkout)->run(['db', 'status']), 'The exit code is the one of mh as the owner, or sudo\'s refusal.');
+        $this->assertSame(5, $this->productionFront(new FixedHostDetails([], ($owner + 1).':0'), $checkout)->run(['db', 'status']), 'The exit code is the one of mh as the owner, or sudo\'s refusal.');
         $owned = posix_getpwuid($owner);
         $this->assertSame(['sudo -u '.(is_array($owned) ? $owned['name'] : '#'.$owner).' -H -- php '.$checkout.'/mh db status'], $this->processes->commandLines());
         $this->assertSame($checkout, $this->processes->runs()[0]['workingDirectory'], 'A folder outside the checkout is left for its root.');
 
         $this->processes = new RecordingProcessRunner;
-        $this->assertSame(1, $this->productionFront(new FixedHostFacts([], null), $checkout)->run(['db', 'status']));
+        $this->assertSame(1, $this->productionFront(new FixedHostDetails([], null), $checkout)->run(['db', 'status']));
         $this->assertSame([], $this->processes->commandLines(), 'Where it cannot tell who runs it, nothing runs.');
         $this->assertStringContainsString('posix extension', $this->terminal->errors());
     }
@@ -187,10 +187,10 @@ final class FrontTest extends TestCase
     /**
      * The front on a production host whose checkout is the one given.
      *
-     * @param  FixedHostFacts  $host  The pretend host.
+     * @param  FixedHostDetails  $host  The pretend host.
      * @param  string  $checkout  The checkout's root.
      */
-    private function productionFront(FixedHostFacts $host, string $checkout): Front
+    private function productionFront(FixedHostDetails $host, string $checkout): Front
     {
         $workplace = new Workplace($host, $this->processes, $checkout, true);
 
@@ -219,13 +219,13 @@ final class FrontTest extends TestCase
     /**
      * The front over the test's pretend host.
      *
-     * @param  ?FixedHostFacts  $host  The host; one with the driver and no terminal when null.
+     * @param  ?FixedHostDetails  $host  The host; one with the driver and no terminal when null.
      * @param  ?ScriptedPrompter  $prompter  The person's answers.
      * @param  string  $checkout  The checkout's root.
      */
-    private function front(?FixedHostFacts $host = null, ?ScriptedPrompter $prompter = null, string $checkout = '/checkout'): Front
+    private function front(?FixedHostDetails $host = null, ?ScriptedPrompter $prompter = null, string $checkout = '/checkout'): Front
     {
-        $host ??= new FixedHostFacts(['pdo_pgsql']);
+        $host ??= new FixedHostDetails(['pdo_pgsql']);
         $workplace = new Workplace($host, $this->processes, $checkout);
         $catalogue = new CommandCatalogue($workplace);
         $terminal = $this->terminal->terminal;

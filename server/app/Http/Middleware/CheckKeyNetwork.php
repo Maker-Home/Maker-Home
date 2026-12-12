@@ -9,7 +9,7 @@ use App\Enums\AddressVoucher;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -68,7 +68,7 @@ final readonly class CheckKeyNetwork
         if ($keyId === null) {
             return $next($request);
         }
-        $facts = AddressFacts::of($request);
+        $facts = AddressDetails::of($request);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request);
         $refusal = $vouching === null
             ? $this->refusal($keyId, $facts, false)
@@ -81,11 +81,11 @@ final readonly class CheckKeyNetwork
      * The refusal of one key on the call, counted; null where it passes.
      *
      * @param  PublicId  $keyId  The key.
-     * @param  AddressFacts  $facts  Where the call came from.
+     * @param  AddressDetails  $facts  Where the call came from.
      * @param  bool  $carried  Whether it is a key a frontend carries for a browser, held to the address
      *                         the frontend stated; otherwise it is held to its own call's address.
      */
-    private function refusal(PublicId $keyId, AddressFacts $facts, bool $carried): ?RefusalResponse
+    private function refusal(PublicId $keyId, AddressDetails $facts, bool $carried): ?RefusalResponse
     {
         $networks = $this->keys->find($keyId->value)?->allowedNetworks();
         if ($networks === null) {

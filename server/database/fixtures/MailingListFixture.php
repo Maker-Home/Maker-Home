@@ -11,7 +11,7 @@ use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MailingList;
 use App\Models\MailingLists\MessageAddress;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
+use App\Services\MailingLists\MailingListRepository;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -28,13 +28,13 @@ use App\Support\Refusal;
 final readonly class MailingListFixture
 {
     /**
-     * @param  MailingListBook  $lists  The lists.
+     * @param  MailingListRepository  $lists  The lists.
      * @param  ListSubscriptions  $subscriptions  The addresses, sign-ups and subscriptions.
      * @param  SubscriptionLinks  $links  The links.
      * @param  RandomSource  $random  The tail of every name and address.
      */
     public function __construct(
-        private MailingListBook $lists,
+        private MailingListRepository $lists,
         private ListSubscriptions $subscriptions,
         private SubscriptionLinks $links,
         private RandomSource $random,

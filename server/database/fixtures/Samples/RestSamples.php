@@ -17,7 +17,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Items\IncludedUnits;
 use App\Services\Items\ItemPictures;
 use App\Services\Items\Items;
@@ -95,7 +95,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  Items  $items  The services.
      * @param  ItemUnits  $units  Their units.
      * @param  ProfileFields  $fields  The profile fields.
-     * @param  DocumentBook  $documents  The documents.
+     * @param  DocumentRepository  $documents  The documents.
      * @param  DiscountCodes  $codes  The discount codes.
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $reports  The reports a view is of.
@@ -124,7 +124,7 @@ final readonly class RestSamples implements SampleChapter
         private SampleAgreements $sampleAgreements,
         private AgreementFixture $agreementFixture,
         private ProfileFields $fields,
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private DiscountCodes $codes,
         private SavedViews $views,
         private ReportDefinitions $reports,

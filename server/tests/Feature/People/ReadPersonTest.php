@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +54,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $email = (string) $this->emailOf($person);
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200)
             ->assertJsonPath('contactPoints.0.address', $email)->assertJsonPath('contactPoints.0.working', false)->assertJsonPath('contactPoints.0.notWorkingReason', 'bounced');
@@ -184,7 +184,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $person = $this->person();
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?fields=all', headers: $this->signedIn($person))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['fields']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['fields']]]);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 

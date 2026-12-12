@@ -28,7 +28,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditReference;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -73,7 +73,7 @@ return new class extends Migration
             SQL);
 
         // The waiver is read as it was kept then: the agreement whose key the setting names, where it asks one.
-        $events = app(EventBook::class);
+        $events = app(EventRepository::class);
         $named = DB::table('settings')->where('name', 'eventWaiverAgreement')->value('value');
         $waiverKey = is_string($named) ? json_decode($named, true) : null;
         $waiverId = is_string($waiverKey) && $waiverKey !== '' ? DB::table('agreements')->where('key', $waiverKey)->value('id') : null;

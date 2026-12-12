@@ -70,7 +70,7 @@ final class EventRangeChangesTest extends EventsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['courseId' => $course->id, 'range' => 'allEvents'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'courseFixed');
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['title' => 'Range night, renamed', 'listingChoices' => [], 'range' => 'thisAndFollowing'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['listingChoices' => 'Where a run is posted is set on its first event.']);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['listingChoices' => 'Where a run is posted is set on its first event.']);
 
         $this->assertSame([null, null, null], array_map(fn (Event $event): ?int => $this->fresh($event)->course_id, $run));
         $this->assertSame(['Range night', 'Range night', 'Range night'], array_map(fn (Event $event): string => $this->titleOf($event), $run));
@@ -175,7 +175,7 @@ final class EventRangeChangesTest extends EventsTestCase
         $run = $this->runOf(3);
         $path = '/api/v1/events/'.$run[1]->public_id;
 
-        $this->callOperationFromRead('PATCH', $path, ['range' => 'allEvents'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['range' => 'allEvents'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['registrationClosesHoursBefore' => 6, 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
 
         $this->assertSame([0, 6, 6], array_map(fn (Event $event): mixed => $this->fresh($event)->registration_closes_hours_before, $run));

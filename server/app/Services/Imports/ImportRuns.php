@@ -508,7 +508,7 @@ final readonly class ImportRuns
      *
      * @param  ImportRunFilter  $filter  Which runs.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ImportRunView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ImportRunView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(ImportRunFilter $filter, PageRequest $page): Page|Refusal
     {
@@ -570,7 +570,7 @@ final readonly class ImportRuns
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<UnplacedEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<UnplacedEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function unplacedPage(ImportRunRecord $run, PageRequest $page): Page|Refusal
     {

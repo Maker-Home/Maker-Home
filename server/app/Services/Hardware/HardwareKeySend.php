@@ -66,7 +66,7 @@ final readonly class HardwareKeySend
      *
      * @param  Hardware  $hardware  The piece.
      * @param  string  $address  Its IPv4 address, as sent.
-     * @return true|Refusal A refusal with code `malformed` naming `sendTo`, in words that say what to do.
+     * @return true|Refusal A refusal with code `invalidArgument` naming `sendTo`, in words that say what to do.
      */
     public function check(Hardware $hardware, string $address): true|Refusal
     {
@@ -78,7 +78,7 @@ final readonly class HardwareKeySend
             default => null,
         };
 
-        return $fault === null ? true : StandardRefusals::malformed([self::FIELD => $fault], 'The key cannot be sent to this hardware at this address now (HW-4).');
+        return $fault === null ? true : StandardRefusals::invalidArgument([self::FIELD => $fault], 'The key cannot be sent to this hardware at this address now (HW-4).');
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class HardwareKeySend
      *
      * @param  Hardware  $hardware  The piece, which passed {@see check()} at this address.
      * @param  string  $address  Its IPv4 address, as sent.
-     * @return true|Refusal A refusal with code `malformed` naming `sendTo`, in words that say what to do.
+     * @return true|Refusal A refusal with code `invalidArgument` naming `sendTo`, in words that say what to do.
      */
     public function probe(Hardware $hardware, string $address): true|Refusal
     {
@@ -104,7 +104,7 @@ final readonly class HardwareKeySend
             ? 'The reader is past its first hour. Restart it, or switch it off and on, then send again.'
             : 'No reader answered at that address. Check the address and that it is switched on.';
 
-        return StandardRefusals::malformed([self::FIELD => $fault], 'The piece at this address did not say it will take a key now, so none was made (HW-4).');
+        return StandardRefusals::invalidArgument([self::FIELD => $fault], 'The piece at this address did not say it will take a key now, so none was made (HW-4).');
     }
 
     /**

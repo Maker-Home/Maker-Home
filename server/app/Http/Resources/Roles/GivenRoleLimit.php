@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Roles;
 
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 
 /**
  * The one record a holding of a role is limited to (docs/design.md PRM-5): its type and its id. The
@@ -26,9 +26,9 @@ final readonly class GivenRoleLimit
     /**
      * The answer for a limit.
      *
-     * @param  HoldingLimit  $limit  The limit.
+     * @param  GrantLimit  $limit  The limit.
      */
-    public static function of(HoldingLimit $limit): self
+    public static function of(GrantLimit $limit): self
     {
         return new self($limit->type, $limit->recordId);
     }

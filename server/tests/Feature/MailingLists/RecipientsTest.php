@@ -10,9 +10,9 @@ use App\Enums\People\NotWorkingReason;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Services\MailingLists\MailingListBook;
 use App\Services\MailingLists\MailingListRecipients;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\MailingLists\MailingListRepository;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\MailingLists\MailingListChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -96,7 +96,7 @@ final class RecipientsTest extends MailingListsTestCase
     public function test_nobody_on_the_do_not_send_list_with_no_known_address_or_on_a_retired_list_is_sent_anything(): void
     {
         [, $listed] = $this->knownMember();
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($listed, NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Bounced, null));
         $unknown = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $good = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $newsletter = $this->lists->subscribed();
@@ -110,7 +110,7 @@ final class RecipientsTest extends MailingListsTestCase
         $this->assertSame(1, $recipients->size($newsletter));
         $this->assertSame([$newsletter->id => 1, $good->id => count($sent)], $recipients->sizes([$good, $newsletter]), 'A page\'s sizes count each list as its recipients are, the do-not-send list left out.');
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListBook::class)->change($newsletter, new MailingListChange(retire: true)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListRepository::class)->change($newsletter, new MailingListChange(retire: true)));
         $this->assertSame([], $recipients->of([$newsletter]));
         $this->assertSame(0, $recipients->size($newsletter->refresh()));
     }

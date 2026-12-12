@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
@@ -30,7 +30,7 @@ final readonly class ShowAssignMembership
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the plans' refusal fit to show.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
@@ -38,7 +38,7 @@ final readonly class ShowAssignMembership
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Factory $views,

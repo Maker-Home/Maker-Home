@@ -70,11 +70,11 @@ final readonly class AddDocumentFile
         $file = $request->files->get(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Choose a file.');
         if ($upload->fault !== null) {
-            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, $upload->chosen ? $upload->fault : 'Choose a file to add.', [self::FILE_FIELD => $upload->fault]), $backTo);
+            return $this->refused($request, new ShownRefusal(RefusalCode::InvalidArgument->value, $upload->chosen ? $upload->fault : 'Choose a file to add.', [self::FILE_FIELD => $upload->fault]), $backTo);
         }
         $name = self::nameOf(FormInput::text($request, self::NAME_FIELD), $upload->name);
         if ($name === null) {
-            return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
+            return $this->refused($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

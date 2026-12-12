@@ -308,7 +308,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/requirements`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with malformed, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.
+     * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.
      * @param  string|null  $courseId  Only without certificationId: the course the onboarding tool is opened for, whose certifications are read. A course not in use, or one through which the caller does not reach the person, is refused with unknownReference.
      * @return PendingCall<PersonRequirementList>
      */
@@ -995,8 +995,8 @@ final class ApiPool
      * `GET /api/v1/items`, public.
      *
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
-     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with malformed.
-     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with malformed.
+     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with invalidArgument.
+     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with invalidArgument.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
@@ -1055,8 +1055,8 @@ final class ApiPool
      *
      * @param  string  $itemId  The item's id.
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
-     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with malformed.
-     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with malformed.
+     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with invalidArgument.
+     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with invalidArgument.
      * @return PendingCall<ListNeighbors>
      */
     public function readItemNeighbors(string $itemId, ?bool $donation = null, ?string $courseId = null, ?string $eventId = null): PendingCall

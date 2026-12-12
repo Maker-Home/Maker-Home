@@ -15,8 +15,8 @@ use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
-use App\Services\Announcements\AnnouncementBook;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Services\Broadcasts\BroadcastSending;
 use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
@@ -87,8 +87,8 @@ abstract class ClosuresTestCase extends AttendanceTestCase
             // Back to the moment the test began, so an announcement the test's travel ended is retired too and
             // is not current again at the next test's moment.
             $this->travelBack();
-            $book = $this->app->make(AnnouncementBook::class);
-            $broadcasts = $this->app->make(BroadcastBook::class);
+            $book = $this->app->make(AnnouncementRepository::class);
+            $broadcasts = $this->app->make(BroadcastRepository::class);
             $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $broadcasts, $kept): bool {
                 foreach ($kept as $announcement) {
                     // A send left ordered or under way would go to every member at another test's tick.

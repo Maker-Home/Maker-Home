@@ -10,8 +10,8 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\RegistrationReader;
@@ -71,7 +71,7 @@ final readonly class ClassPassBenchFixture
      * @param  CourseFixture  $courses  Its course.
      * @param  Courses  $coursesPart  The course's facts.
      * @param  EventFixture  $events  The class.
-     * @param  EventBook  $book  Sets what the class opens.
+     * @param  EventRepository  $book  Sets what the class opens.
      * @param  RegistrationFixture  $registrations  Registers her.
      * @param  RegistrationAddressConfirmations  $confirmations  The press of her confirmation's button, which proves her address.
      * @param  RegistrationReader  $reader  The registration the pass is for.
@@ -89,7 +89,7 @@ final readonly class ClassPassBenchFixture
         private CourseFixture $courses,
         private Courses $coursesPart,
         private EventFixture $events,
-        private EventBook $book,
+        private EventRepository $book,
         private RegistrationFixture $registrations,
         private RegistrationAddressConfirmations $confirmations,
         private RegistrationReader $reader,

@@ -301,7 +301,7 @@ final readonly class Disputes
      *
      * @param  bool  $openOnly  Whether to list only those opened and not decided.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Dispute>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Dispute>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(bool $openOnly, PageRequest $page): Page|Refusal
     {

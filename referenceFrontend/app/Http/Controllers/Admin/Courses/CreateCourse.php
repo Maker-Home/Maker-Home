@@ -9,9 +9,9 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -41,7 +41,7 @@ use Illuminate\Http\Request;
  * picture goes with the course's version tag the creation answered, or, where a line's class was set, the tag
  * the last line's write answered.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateCourse
 {
     /** The form's name on its page. */

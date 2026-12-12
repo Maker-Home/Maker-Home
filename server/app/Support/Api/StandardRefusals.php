@@ -25,9 +25,9 @@ final class StandardRefusals
      * @param  array<string, string>  $fields  Each field at fault and what is wrong with it.
      * @param  string  $devMessage  What the developer is told, when more than the fields can say.
      */
-    public static function malformed(array $fields = [], string $devMessage = 'The request does not match the specification of the operation; fields names what is at fault.'): Refusal
+    public static function invalidArgument(array $fields = [], string $devMessage = 'The request does not match the specification of the operation; fields names what is at fault.'): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'Some fields aren\'t valid. Check them and try again.', $devMessage, $fields);
+        return new Refusal(RefusalCode::InvalidArgument, 'Some fields aren\'t valid. Check them and try again.', $devMessage, $fields);
     }
 
     /**
@@ -286,7 +286,7 @@ final class StandardRefusals
      */
     public static function ifMatchMalformed(): Refusal
     {
-        return self::malformed([RequireIfMatch::HEADER => 'Send one etag, exactly as the record carries it.'], 'If-Match takes one etag, exactly as the record\'s etag field or ETag header gives it: never *, a list of tags or a weak tag.');
+        return self::invalidArgument([RequireIfMatch::HEADER => 'Send one etag, exactly as the record carries it.'], 'If-Match takes one etag, exactly as the record\'s etag field or ETag header gives it: never *, a list of tags or a weak tag.');
     }
 
     /**

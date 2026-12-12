@@ -87,7 +87,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $runs = $this->rows('import_runs');
 
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'personId' => $this->ids->next()->value], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => 'no'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $this->ids->next()->value], $as)
@@ -125,7 +125,7 @@ final class ImportOperationsTest extends ImportsTestCase
 
         $this->callOperation('GET', '/api/v1/importRuns?state=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/importRuns?type=people', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
-        $this->callOperation('GET', '/api/v1/importRuns?cursor=not-one', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/importRuns?cursor=not-one', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_the_runs_are_filtered_by_type_in_the_list_and_in_a_runs_place(): void

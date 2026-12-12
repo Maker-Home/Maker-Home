@@ -11,7 +11,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\SearchGroup;
 use App\ApiClient\StartSearchRebuildRequest;
 use App\Contracts\ProvenAction;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -29,13 +29,13 @@ final readonly class RebuildSearchCopy implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on.
+     * @param  SystemScreenResponses  $answers  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The search page.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -66,7 +66,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
         $named = $data['group'] ?? null;
         $group = is_string($named) && $named !== '' ? SearchGroup::tryFrom($named) : null;
         if ($group === null && is_string($named) && $named !== '') {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'There is no such type to rebuild. Choose one from the list.');
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'There is no such type to rebuild. Choose one from the list.');
         }
         $started = $this->api->startSearchRebuild(new StartSearchRebuildRequest($group ?? Omitted::Field));
         if ($started instanceof Refusal) {

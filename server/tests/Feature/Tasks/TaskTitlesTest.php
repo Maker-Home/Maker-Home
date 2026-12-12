@@ -11,7 +11,7 @@ use App\Enums\RateLimits\SecurityEventType;
 use App\Services\Integrations\PluginFaults;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
@@ -39,7 +39,7 @@ final class TaskTitlesTest extends TasksTestCase
         $fault = (string) DB::table('plugin_faults')->where('summary', "The sample service {$words} did not answer")->value('public_id');
         $taskList = 'taskListsTest'.$this->ids->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('held'.$this->ids->next()->value))->onQueue($taskList)));
-        $job = (string) QueuedJobFacts::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $taskList)->value('payload'), true))?->id;
+        $job = (string) QueuedJobDetails::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $taskList)->value('payload'), true))?->id;
         $held = $this->app->make(QueueFactory::class)->connection()->pop($taskList);
         $this->assertNotNull($held, 'A worker holds it.');
         $subject = '198.51.100.'.random_int(1, 254).' '.$words;

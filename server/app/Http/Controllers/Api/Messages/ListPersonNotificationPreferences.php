@@ -8,7 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\NotificationPreference;
 use App\Http\Resources\Messages\NotificationPreferenceList;
 use App\Models\People\Person;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\Notifications\PersonalNotificationListing;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
@@ -26,11 +26,11 @@ final readonly class ListPersonNotificationPreferences
 {
     /**
      * @param  PersonalNotificationListing  $listing  The notifications, paged.
-     * @param  NotificationPreferenceBook  $book  The person's choices.
+     * @param  NotificationPreferenceRepository  $book  The person's choices.
      */
     public function __construct(
         private PersonalNotificationListing $listing,
-        private NotificationPreferenceBook $book,
+        private NotificationPreferenceRepository $book,
     ) {}
 
     /**
@@ -38,7 +38,7 @@ final readonly class ListPersonNotificationPreferences
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
-     * @return NotificationPreferenceList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return NotificationPreferenceList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): NotificationPreferenceList|Refusal
     {

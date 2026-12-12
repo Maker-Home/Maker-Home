@@ -18,8 +18,8 @@ use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Pricing\TaxClass;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
 use App\Services\Pricing\PricingQuotes;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\RateLimits\RateLimitSettings;
@@ -74,7 +74,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         foreach (['classSeat' => ['seat_tax_class_key', 'seat_tax_class_advised_by', 'seatTaxClassKey', 'seatTaxClassAdvisedBy'], 'materialsFee' => ['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'materialsFeeTaxClassKey', 'materialsFeeTaxClassAdvisedBy']] as $type => [$keyColumn, $adviceColumn, $keyField, $adviceField]) {
             $path = $this->eventPath($event, $type);
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $this->withEventTag($event, $as))
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
             $this->assertNull($this->stored(PricingLevel::class)->where('event_id', $event->id)->value($keyColumn), "{$type}: nothing is set apart without advice");
 
             $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as));
@@ -109,7 +109,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         foreach (['classSeat' => ['seat_tax_class_key', 'seat_tax_class_advised_by'], 'materialsFee' => ['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by']] as $type => [$keyColumn, $adviceColumn]) {
             $path = $this->coursePath($course, $type);
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $taxed->key], $this->withCourseTag($course, $as))
-                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
+                ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['advisedBy']]]);
             $this->assertNull($this->stored(PricingLevel::class)->where('course_id', $course->id)->value($keyColumn));
 
             $response = $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $taxed->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as));
@@ -145,9 +145,9 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => 'noSuchClass'], $this->withEventTag($event, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.message', 'There is no tax class with that key.')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'fee'), ['taxClassKey' => $untaxed->key], $this->withEventTag($event, $as))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'An event\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.message', 'An event\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'membershipTerm'), ['taxClassKey' => $untaxed->key], $this->withCourseTag($course, $as))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', 'A course\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.message', 'A course\'s own lines are its seat and its materials fee.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         $this->callOperationFromRead('PUT', $this->eventPath($class, 'classSeat'), ['taxClassKey' => $untaxed->key], $this->withEventTag($class, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')->assertJsonPath('error.message', 'A class\'s lines are taxed as its course sets them. Change them on the course.')->assertJsonStructure(['error' => ['fields' => ['lineType']]]);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$this->unknownId()->value.'/lineTypes/classSeat/taxClass', ['taxClassKey' => $untaxed->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -171,7 +171,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass(materials: 800);
         $class = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
         [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The building is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The building is closed.'));
         $entries = $this->auditEntries();
 
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => $class->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))

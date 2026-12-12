@@ -86,7 +86,7 @@ final readonly class ShowGiveAmount
                 self::TERM => $priceId === null ? 'Choose how often.' : null,
             ]);
 
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT,
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOT_SENT,
                 'The frontend could not send the gift: an amount it cannot read, or how often the item is not given.', $faults, null, null, null, null, null, null, null, null, null, null, null, null)), 'readItem', ShowStore::FORM, $back);
         }
 

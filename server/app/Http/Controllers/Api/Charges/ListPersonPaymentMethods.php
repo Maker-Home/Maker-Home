@@ -39,7 +39,7 @@ final readonly class ListPersonPaymentMethods
      * @param  PagedListRequest  $request  The page.
      * @param  Person  $personId  The person the path named.
      * @return Page<PaymentsSavedMethod>|Refusal A refusal with code `permissionMissing` for a person whose money the
-     *                                           caller may not see, or `malformed` for a cursor this list did not give.
+     *                                           caller may not see, or `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {

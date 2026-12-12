@@ -17,8 +17,8 @@ use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -64,7 +64,7 @@ final readonly class ShowHouseholdPerson
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and the household their record names.
-     * @param  PortalAnswers  $answers  The page when the person is not on the account or the API refuses.
+     * @param  PortalResponses  $answers  The page when the person is not on the account or the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now, against which a registration is coming.
      * @param  Factory  $views  Blade.
@@ -75,7 +75,7 @@ final readonly class ShowHouseholdPerson
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
         private Factory $views,

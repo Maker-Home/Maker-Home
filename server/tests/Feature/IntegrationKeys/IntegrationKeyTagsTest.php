@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * The writes of an integration key take the key's tag (docs/design.md API-26, API-22, SEC-29), the clock
  * stopped: its change, its revocation, and the setting and clearing of its networks are each refused without it and from a tag another's change moved
  * past, with nothing written and no audit entry, and taken from the current one, answering the key with its new
- * tag, a revoked key included, which stays on record. A weak tag and `*` are refused as malformed. A personal
+ * tag, a revoked key included, which stays on record. A weak tag and `*` are refused as invalidArgument. A personal
  * token and an integration key are held to it as a person is, and a key that may manage keys and not see them
  * changes one with no tag, and with a stale one.
  *

@@ -156,7 +156,7 @@ final class CheckoutWords
     public static function notChosen(): Refusal
     {
         return new Refusal(new RefusalError(
-            RefusalCode::Malformed->value,
+            RefusalCode::InvalidArgument->value,
             self::NOT_CHOSEN,
             'listPaymentPlugins offers more than one plugin, and the press chose none.',
             [],

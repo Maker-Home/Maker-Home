@@ -9,7 +9,7 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
@@ -33,7 +33,7 @@ final readonly class ListInvoices
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
+     * @param  PayerVisibility  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  DayRanges  $ranges  Resolves a preset of days.
@@ -41,7 +41,7 @@ final readonly class ListInvoices
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private DayRanges $ranges,
@@ -54,7 +54,7 @@ final readonly class ListInvoices
      * @return Page<LedgerInvoice>|Refusal A refusal with code `permissionMissing` for a caller who may not
      *                                     see the money of every payer or the permission to view people, `secondFactorNeeded` where only
      *                                     their roles would let them and those powers are not live, or
-     *                                     `malformed` for a cursor this list did not give.
+     *                                     `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListInvoicesRequest $request): Page|Refusal
     {

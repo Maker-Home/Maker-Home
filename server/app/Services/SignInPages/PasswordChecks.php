@@ -8,7 +8,7 @@ use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
 
@@ -83,7 +83,7 @@ final readonly class PasswordChecks
             'addressFingerprint' => $fingerprint,
             'page' => $request->path(),
         ]);
-        $this->events->countRefusal(SecurityEventType::WrongPassword, AddressFacts::of($request)->callerAddress());
+        $this->events->countRefusal(SecurityEventType::WrongPassword, AddressDetails::of($request)->callerAddress());
         $this->events->countRefusal(SecurityEventType::WrongPasswordForAddress, $fingerprint);
 
         return PasswordCheck::Wrong;

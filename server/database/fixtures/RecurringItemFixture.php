@@ -12,7 +12,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
@@ -91,7 +91,7 @@ final readonly class RecurringItemFixture
     {
         $today = $this->days->today();
 
-        return $this->accepted($this->holdings->bring($holder, $term, $unit, MembershipFacts::addDays($today, -30), MembershipFacts::addDays($today, $paidUntilDays)));
+        return $this->accepted($this->holdings->bring($holder, $term, $unit, MembershipDetails::addDays($today, -30), MembershipDetails::addDays($today, $paidUntilDays)));
     }
 
     /**

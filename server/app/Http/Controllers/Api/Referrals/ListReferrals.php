@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Referrals;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Referrals\ListReferralsRequest;
 use App\Http\Resources\Referrals\Referral;
-use App\Services\Referrals\ReferralAnswers;
+use App\Services\Referrals\ReferralResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -21,11 +21,11 @@ use App\Support\Refusal;
 final readonly class ListReferrals
 {
     /**
-     * @param  ReferralAnswers  $answers  The referrals, paged.
+     * @param  ReferralResources  $answers  The referrals, paged.
      * @param  PersonRepository  $people  The people the filters name.
      */
     public function __construct(
-        private ReferralAnswers $answers,
+        private ReferralResources $answers,
         private PersonRepository $people,
     ) {}
 
@@ -33,7 +33,7 @@ final readonly class ListReferrals
      * One page of the referrals.
      *
      * @param  ListReferralsRequest  $request  The filters and the page.
-     * @return Page<Referral>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Referral>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListReferralsRequest $request): Page|Refusal
     {

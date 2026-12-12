@@ -45,7 +45,7 @@ final readonly class CertificationList
      * @param  PageRequest  $page  The page.
      * @param  CertificationListFilters  $filters  The search and the filters.
      * @param  Caller  $caller  Who is asking.
-     * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Certification>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, CertificationListFilters $filters, Caller $caller): Page|Refusal
     {

@@ -65,7 +65,7 @@ final class ChangePlanRequest extends ApiRequest
     /**
      * The change asked for.
      *
-     * @return PlanChange|Refusal The change, or a refusal with code `malformed` from {@see HoursFields::hours()}.
+     * @return PlanChange|Refusal The change, or a refusal with code `invalidArgument` from {@see HoursFields::hours()}.
      */
     public function change(): PlanChange|Refusal
     {

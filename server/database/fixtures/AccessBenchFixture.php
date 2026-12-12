@@ -46,7 +46,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\NewMembership;
 use App\Support\People\PostalAddress;
 use App\Support\People\UpdateDetailsRequest;
@@ -714,7 +714,7 @@ final readonly class AccessBenchFixture
      */
     private function day(int $days): string
     {
-        return MembershipFacts::addDays($this->days->today(), $days);
+        return MembershipDetails::addDays($this->days->today(), $days);
     }
 
     /**

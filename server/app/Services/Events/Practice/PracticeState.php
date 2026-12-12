@@ -23,7 +23,7 @@ use Illuminate\Contracts\Cache\Repository;
  * (`scans`), the change requests (`changes`), the links (`links`), the course's
  * text (`course`), the messages sent (`messages`), the reimbursement requests (`reimbursements`) and the links
  * sent by email in the last hour (`emails`), as {@see PracticeAnswerer}
- * and {@see PracticeAnswers} read it. Each list keeps its newest entries alone, and the whole a most number of
+ * and {@see PracticeResources} read it. Each list keeps its newest entries alone, and the whole a most number of
  * bytes ({@see self::bounded()}), so a day of presses never grows it past what the card can show.
  */
 final readonly class PracticeState

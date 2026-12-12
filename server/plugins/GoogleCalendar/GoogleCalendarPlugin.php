@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * Every write tells Google to send no update to anyone. Google over its limit, refusing the key or the
  * token, the calendar not found or not shared with the service account to make changes, and Google
  * failing are code `unavailable`, so the core tries again and then waits for a person; a listing Google
- * finds not valid is code `malformed`, so it waits for a person at once. It logs nothing of a listing's
+ * finds not valid is code `invalidArgument`, so it waits for a person at once. It logs nothing of a listing's
  * words, the key, the JWT or the token.
  */
 final readonly class GoogleCalendarPlugin implements EventPublisherInterface
@@ -102,7 +102,7 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
      *
      * @param  EventListingRequest  $listing  What the listing says.
      * @return PublishedEventListing|Refusal The listing's id and the first meeting's url in the calendar; a
-     *                                       refusal as {@see refusalOf()}, or with code `malformed` for a
+     *                                       refusal as {@see refusalOf()}, or with code `invalidArgument` for a
      *                                       listing of no meeting or of more than the plugin posts.
      *
      * @throws PluginTimedOut When Google cannot be reached in time.
@@ -125,7 +125,7 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
         foreach (array_keys($listing->meetings) as $index) {
             $event = CalendarEventBody::of($listingId, $index, $listing);
             $answer = $this->api->call('POST', self::eventsPath($settings), ['sendUpdates' => 'none'], $event, $token);
-            if ($answer instanceof CalendarAnswer && $answer->status === 409) {
+            if ($answer instanceof CalendarResponse && $answer->status === 409) {
                 // The post asked again: the event is there under its id, so it is made to say what it says.
                 $answer = $this->api->call('PUT', self::eventPath($settings, CalendarEventBody::eventId($listingId, $index)), ['sendUpdates' => 'none'], $event, $token);
             }
@@ -176,10 +176,10 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
         foreach (array_keys($listing->meetings) as $index) {
             $event = CalendarEventBody::of($externalId, $index, $listing);
             $answer = $this->api->call('PUT', self::eventPath($settings, CalendarEventBody::eventId($externalId, $index)), ['sendUpdates' => 'none'], $event, $token);
-            if ($answer instanceof CalendarAnswer && in_array($answer->status, [404, 410], true)) {
+            if ($answer instanceof CalendarResponse && in_array($answer->status, [404, 410], true)) {
                 // A meeting added, or an event deleted by hand in the calendar: the member system is the source.
                 $answer = $this->api->call('POST', self::eventsPath($settings), ['sendUpdates' => 'none'], $event, $token);
-                if ($answer instanceof CalendarAnswer && $answer->status === 409) {
+                if ($answer instanceof CalendarResponse && $answer->status === 409) {
                     return self::unavailable("Google Calendar holds a deleted event under this listing's id and would not take it again. Delete the listing's events in the calendar's bin, or post it there by hand.");
                 }
             }
@@ -295,7 +295,7 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     private function deleted(GoogleCalendarSettings $settings, string $eventId, #[\SensitiveParameter] string $token, string $call): true|Refusal
     {
         $answer = $this->api->call('DELETE', self::eventPath($settings, $eventId), ['sendUpdates' => 'none'], null, $token);
-        if ($answer instanceof CalendarAnswer && in_array($answer->status, [404, 410], true)) {
+        if ($answer instanceof CalendarResponse && in_array($answer->status, [404, 410], true)) {
             return true;
         }
 
@@ -306,11 +306,11 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
      * Whether Google did what was asked, or the refusal of what it answered, which is logged by its status
      * and reason alone.
      *
-     * @param  CalendarAnswer|Refusal  $answer  What Google answered.
+     * @param  CalendarResponse|Refusal  $answer  What Google answered.
      * @param  GoogleCalendarSettings  $settings  The settings, for the words of a calendar not shared.
      * @param  string  $call  Which call of the plugin it serves, for the log.
      */
-    private function done(CalendarAnswer|Refusal $answer, GoogleCalendarSettings $settings, string $call): true|Refusal
+    private function done(CalendarResponse|Refusal $answer, GoogleCalendarSettings $settings, string $call): true|Refusal
     {
         if ($answer instanceof Refusal) {
             return $answer;
@@ -323,11 +323,11 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
      * The refusal of an answer of Google's that did not do what was asked, logged by its status and reason
      * alone.
      *
-     * @param  CalendarAnswer  $answer  What Google answered.
+     * @param  CalendarResponse  $answer  What Google answered.
      * @param  GoogleCalendarSettings  $settings  The settings, for the words of a calendar not shared.
      * @param  string  $call  Which call of the plugin it serves, for the log.
      */
-    private function failed(CalendarAnswer $answer, GoogleCalendarSettings $settings, string $call): Refusal
+    private function failed(CalendarResponse $answer, GoogleCalendarSettings $settings, string $call): Refusal
     {
         $this->log->warning('Google Calendar refused a call of the plugin', ['call' => $call, 'status' => $answer->status, 'reason' => $answer->reason]);
 
@@ -337,13 +337,13 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     /**
      * The refusal of an answer of Google's that did not do what was asked. Over its limit, the token
      * refused, the calendar not found or not shared to make changes, and Google failing are code
-     * `unavailable`, so the core tries again; an event Google finds not valid is code `malformed`, so the
+     * `unavailable`, so the core tries again; an event Google finds not valid is code `invalidArgument`, so the
      * listing waits for a person. A status of none of these is `unavailable` too.
      *
-     * @param  CalendarAnswer  $answer  What Google answered.
+     * @param  CalendarResponse  $answer  What Google answered.
      * @param  GoogleCalendarSettings  $settings  The settings, for the words of a calendar not shared.
      */
-    private static function refusalOf(CalendarAnswer $answer, GoogleCalendarSettings $settings): Refusal
+    private static function refusalOf(CalendarResponse $answer, GoogleCalendarSettings $settings): Refusal
     {
         $overLimit = in_array($answer->reason, self::OVER_LIMIT, true);
         $named = $answer->reason === null ? '' : " ({$answer->reason})";
@@ -352,7 +352,7 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
             $answer->status === 401 => self::unavailable('Google Calendar refused the access token'.$named.'. Check the service account\'s key, and that it is not disabled or deleted in Google Cloud.'),
             ($answer->status === 403 || $answer->status === 429) && $overLimit => self::unavailable('Google Calendar is over its limit just now.'),
             $answer->status === 403, $answer->status === 404 => self::unavailable("The calendar {$settings->calendarId} was not found, or is not shared with {$settings->clientEmail} with permission to make changes to events. Share it in Google Calendar's Settings and sharing."),
-            $answer->status === 400 => new Refusal(RefusalCode::Malformed, 'Google Calendar refused the listing as not valid'.$named.'. Post it there by hand.', 'Google Calendar refused the event as not valid.'),
+            $answer->status === 400 => new Refusal(RefusalCode::InvalidArgument, 'Google Calendar refused the listing as not valid'.$named.'. Post it there by hand.', 'Google Calendar refused the event as not valid.'),
             default => self::unavailable("Google Calendar answered with status {$answer->status}."),
         };
     }
@@ -367,10 +367,10 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     {
         $count = count($listing->meetings);
         if ($count === 0) {
-            return new Refusal(RefusalCode::Malformed, 'This listing has no date to post to Google Calendar.', 'A listing has a meeting.');
+            return new Refusal(RefusalCode::InvalidArgument, 'This listing has no date to post to Google Calendar.', 'A listing has a meeting.');
         }
         if ($count > CalendarEventBody::MOST_MEETINGS) {
-            return new Refusal(RefusalCode::Malformed, 'This listing has more than '.CalendarEventBody::MOST_MEETINGS.' dates, more than the plugin posts to Google Calendar. Post it there by hand.', 'A listing has at most '.CalendarEventBody::MOST_MEETINGS.' meetings.');
+            return new Refusal(RefusalCode::InvalidArgument, 'This listing has more than '.CalendarEventBody::MOST_MEETINGS.' dates, more than the plugin posts to Google Calendar. Post it there by hand.', 'A listing has at most '.CalendarEventBody::MOST_MEETINGS.' meetings.');
         }
 
         return null;

@@ -12,7 +12,7 @@ use App\ApiClient\ItemUnitsByState;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnitState;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\ItemWords;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListFilter;
@@ -50,7 +50,7 @@ final readonly class ShowUnitsBoard
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ItemChoices  $items  The items with numbered units, read once.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  ListRegistry  $lists  The registered lists, the board among them.
      * @param  ListBars  $bars  The board's bar.
      * @param  Factory  $views  Blade.
@@ -58,7 +58,7 @@ final readonly class ShowUnitsBoard
     public function __construct(
         private ApiPool $pool,
         private ItemChoices $items,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private ListRegistry $lists,
         private ListBars $bars,
         private Factory $views,

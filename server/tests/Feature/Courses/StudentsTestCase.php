@@ -24,7 +24,7 @@ use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Courses\CourseChange;
 use App\Support\Refusal;
@@ -53,7 +53,7 @@ abstract class StudentsTestCase extends AttendanceTestCase
     {
         $event = $this->aClass();
         $course = $this->courseOf($event);
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, requirements: $idCheck ? [new RequirementToSet(RequirementType::IdentityCheck)] : []));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, requirements: $idCheck ? [new RequirementToSet(RequirementType::IdentityCheck)] : []));
         $this->scope($course, $scope);
 
         return [$event, $course, $certification];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Admin\ConfirmAnswers;
+use App\Services\Admin\ConfirmResponses;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Admin\PendingReauthentication;
@@ -33,11 +33,11 @@ final readonly class ConfirmAndResume
 
     /**
      * @param  Reauthentications  $reauthentications  The forms that wait for the dialog.
-     * @param  ConfirmAnswers  $answers  The pages for an answer not given.
+     * @param  ConfirmResponses  $answers  The pages for an answer not given.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmAnswers $answers,
+        private ConfirmResponses $answers,
     ) {}
 
     /**

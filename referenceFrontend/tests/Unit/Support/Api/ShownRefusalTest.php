@@ -14,14 +14,14 @@ final class ShownRefusalTest extends TestCase
     public function test_it_keeps_the_code_the_message_and_the_fields_and_never_the_developers_message(): void
     {
         $shown = ShownRefusal::of(Refusal::fromArray(['error' => [
-            'code' => 'malformed',
+            'code' => 'invalidArgument',
             'message' => 'Check the email address.',
             'devMessage' => 'The field email failed the rule email.',
             'fields' => ['email' => 'This is not an email address.'],
         ]]));
 
-        $this->assertSame('malformed', $shown->code);
-        $this->assertSame(RefusalCode::Malformed, $shown->knownCode());
+        $this->assertSame('invalidArgument', $shown->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $shown->knownCode());
         $this->assertSame('Check the email address.', $shown->message);
         $this->assertTrue($shown->concerns('email'));
         $this->assertFalse($shown->concerns('name'));
@@ -38,12 +38,12 @@ final class ShownRefusalTest extends TestCase
 
     public function test_without_fields_leaves_out_only_the_fields_named_and_keeps_the_rest(): void
     {
-        $shown = new ShownRefusal('malformed', 'Check the form.', ['agreed' => 'Tick this box.', 'other' => 'Not right.'], 'some.permission');
+        $shown = new ShownRefusal('invalidArgument', 'Check the form.', ['agreed' => 'Tick this box.', 'other' => 'Not right.'], 'some.permission');
 
         $kept = $shown->withoutFields(['agreed', 'nameAsSigned']);
 
         $this->assertSame(['other' => 'Not right.'], $kept->fields);
-        $this->assertSame(['malformed', 'Check the form.', 'some.permission'], [$kept->code, $kept->message, $kept->permission]);
+        $this->assertSame(['invalidArgument', 'Check the form.', 'some.permission'], [$kept->code, $kept->message, $kept->permission]);
         $this->assertSame(['agreed' => 'Tick this box.', 'other' => 'Not right.'], $shown->fields, 'The refusal itself is unchanged.');
     }
 }

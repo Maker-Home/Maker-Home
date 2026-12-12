@@ -30,7 +30,7 @@ final readonly class ListRecoveryCaseNotes
      *
      * @param  PagedListRequest  $request  The page.
      * @param  RecoveryCase  $recoveryCaseId  The case the path named.
-     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, RecoveryCase $recoveryCaseId): Page|Refusal
     {

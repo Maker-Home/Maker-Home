@@ -9,7 +9,7 @@ use App\ApiClient\HardwareRelease;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
@@ -77,7 +77,7 @@ final readonly class ListHardware
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareReads  $reads  The pieces and the releases.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the card says it.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address that a row's link carries.
@@ -88,7 +88,7 @@ final readonly class ListHardware
     public function __construct(
         private ApiPool $pool,
         private HardwareReads $reads,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,

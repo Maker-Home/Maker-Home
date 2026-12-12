@@ -14,8 +14,8 @@ use App\Models\InstructorPay\EventPayShare;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\Api\StandardRefusals;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Refusal;
@@ -88,9 +88,9 @@ final readonly class PayArrangements
      * @param  ?list<array{personId: string, percent: int}>  $shares  Each instructor's percent, as sent; null for equal parts.
      * @return true|Refusal A refusal: `currencyRefused`; `eventCanceled`; `attendanceSubmitted` once it is
      *                      submitted, but for the one set of a class submitted with none set, and for a
-     *                      class submitted before anything was kept with none set; `malformed` naming
+     *                      class submitted before anything was kept with none set; `invalidArgument` naming
      *                      `shares` where that one set's shares do not name exactly the people kept; `unknownReference` naming the share
-     *                      of a person who does not teach the class; `malformed` naming `shares` where they
+     *                      of a person who does not teach the class; `invalidArgument` naming `shares` where they
      *                      do not name everyone who teaches it.
      */
     public function setForEvent(Event $event, PayTerms $terms, ?array $shares): true|Refusal
@@ -156,7 +156,7 @@ final readonly class PayArrangements
     private function changeRefusal(Event $event, bool $setting): ?Refusal
     {
         if ($event->canceled_at !== null) {
-            return EventBook::canceled();
+            return EventRepository::canceled();
         }
         if ($event->attendance_submitted_at === null) {
             return null;
@@ -181,7 +181,7 @@ final readonly class PayArrangements
      * @param  SubmittedPayArrangement  $kept  What it kept, none set.
      * @param  PayTerms  $terms  The arrangement.
      * @param  ?list<array{personId: string, percent: int}>  $shares  Each percent sent; null for those kept.
-     * @return true|Refusal A refusal: `malformed` naming `shares` where they name a person not kept, or do
+     * @return true|Refusal A refusal: `invalidArgument` naming `shares` where they name a person not kept, or do
      *                      not name each person kept once.
      */
     private function keepOnce(Event $event, SubmittedPayArrangement $kept, PayTerms $terms, ?array $shares): true|Refusal
@@ -200,7 +200,7 @@ final readonly class PayArrangements
         foreach ($shares as $share) {
             $key = $people[$share['personId']] ?? null;
             if ($key === null) {
-                return StandardRefusals::malformed(['shares' => 'Shares can only name the instructors this class had when its attendance was submitted.']);
+                return StandardRefusals::invalidArgument(['shares' => 'Shares can only name the instructors this class had when its attendance was submitted.']);
             }
             if (isset($percents[$key])) {
                 return self::notTheKept();
@@ -225,7 +225,7 @@ final readonly class PayArrangements
      */
     private static function notTheKept(): Refusal
     {
-        return StandardRefusals::malformed(['shares' => 'The shares name each person who taught this class when its attendance was submitted, once.']);
+        return StandardRefusals::invalidArgument(['shares' => 'The shares name each person who taught this class when its attendance was submitted, once.']);
     }
 
     /**
@@ -245,12 +245,12 @@ final readonly class PayArrangements
         foreach ($shares as $index => $share) {
             $person = $teaching[$share['personId']] ?? null;
             if (! $person instanceof Person) {
-                return EventBook::unknown("shares.{$index}.personId", 'It names nobody who teaches this class.');
+                return EventRepository::unknown("shares.{$index}.personId", 'It names nobody who teaches this class.');
             }
             $percents[$person->id] = $share['percent'];
         }
         if (count($percents) !== count($shares) || count($percents) !== count($teaching)) {
-            return StandardRefusals::malformed(['shares' => 'The shares name each person who teaches this class, once.']);
+            return StandardRefusals::invalidArgument(['shares' => 'The shares name each person who teaches this class, once.']);
         }
 
         return $percents;

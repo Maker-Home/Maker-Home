@@ -19,7 +19,7 @@
 // Send. Save sends the form with the header MH-Modal, its buttons switched off, so a double press sends
 // once. A form that holds a password field is never sent here: it is left to the browser, as an ordinary
 // form, and so is a form marked data-mh-shown-once, whose answer shows a secret once and is always a
-// page of its own. The answer is read by its status (App\Http\Middleware\AnswerModal): 204 with MH-Go
+// page of its own. The answer is read by its status (App\Http\Middleware\RespondToModal): 204 with MH-Go
 // is a save, or a reauthentication asked. Where the link that opened the modal names parts of the page
 // under it (data-mh-target) and MH-Go is that page, the modal closes and public/assets/parts.js redraws
 // those parts from it, with its sentence as a notice (the event mh:redraw); otherwise the modal closes

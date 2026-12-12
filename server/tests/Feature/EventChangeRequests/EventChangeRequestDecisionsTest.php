@@ -16,7 +16,7 @@ use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\EventChangeRequests\EventChangeRequestNotices;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -208,7 +208,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
 
     public function test_a_class_moved_or_canceled_by_an_admin_withdraws_its_waiting_request_and_sends_nothing(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         [$moved, $movedTeacher] = $this->taughtClass(10);
         $movedId = (string) $this->ask($moved, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $movedTeacher)[1])->json('id');
         [$canceled, $canceledTeacher] = $this->taughtClass(12);

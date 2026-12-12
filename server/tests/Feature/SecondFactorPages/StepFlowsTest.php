@@ -119,7 +119,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
 
         $answered = $this->probe('POST', 'signIn/authenticatorCode', ['answer' => $this->wrongCode($made['secret'])]);
 
-        $this->assertSame('malformed', $answered['code']);
+        $this->assertSame('invalidArgument', $answered['code']);
         $this->assertTrue($answered['wrong']);
         $this->assertSame('/signIn/secondFactor', $answered['address']);
         $this->assertNull($answered['state']);
@@ -228,7 +228,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $right = $this->probe('POST', 'link/authenticatorCode', ['answer' => $this->nextCode($made['secret'])]);
         $again = $this->probe('POST', 'link/authenticatorCode', ['answer' => $this->wrongCode($made['secret'])]);
 
-        $this->assertSame('malformed', $wrong['code']);
+        $this->assertSame('invalidArgument', $wrong['code']);
         $this->assertTrue($wrong['wrong']);
         $this->assertSame('/signIn/secondFactor/link', $wrong['address']);
         $passed = ['offer' => false, 'state' => 'newPasswordNeeded', 'address' => '/signIn/newPassword', 'code' => null, 'fields' => [], 'wrong' => false, 'notice' => null];

@@ -15,8 +15,8 @@ use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\NotificationEntry;
@@ -57,13 +57,13 @@ final readonly class ClassRequestNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  ClassRequestReader  $reader  The request as it stands when the notice is sent.
-     * @param  EventBook  $events  The class's meetings.
+     * @param  EventRepository  $events  The class's meetings.
      * @param  EventDays  $days  The organization's time of a moment.
      */
     public function __construct(
         private Notifier $notifier,
         private ClassRequestReader $reader,
-        private EventBook $events,
+        private EventRepository $events,
         private EventDays $days,
     ) {}
 

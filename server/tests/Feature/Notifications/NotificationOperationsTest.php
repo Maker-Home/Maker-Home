@@ -14,8 +14,8 @@ use App\Enums\Notifications\Timing;
 use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\Message;
 use App\Models\Permissions\Role;
-use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
+use App\Services\Notifications\SuppressionListService;
 use App\Services\Tasks\TaskListSummaries;
 use App\Support\Api\Caller;
 use App\Support\Notifications\NotificationCatalogue;
@@ -136,7 +136,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $person = $this->knownPerson('Sample Member Three');
         $this->tieChat($person, $chat);
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($person), NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), NotWorkingReason::Bounced, null));
 
         $default = 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.';
 
@@ -195,7 +195,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('PATCH', $path, ['longVersion' => ['subject' => 'S', 'body' => 'Hi.', 'html' => '<b>Hi</b>']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion.html']]]);
         $byChannel = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'email', 'subject' => 'S', 'body' => 'Hi.']]], $as);
-        $byChannel->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $byChannel->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNotSame([], array_filter(array_keys((array) $byChannel->json('error.fields')), static fn (string $field): bool => str_starts_with($field, 'wording')), 'A wording by channel is a field the operation does not declare.');
         $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'place' => 'placeholderChannel']]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
@@ -328,7 +328,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $key = ['Authorization' => 'Bearer key-'.$keyId->value];
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
-        $this->callOperation('POST', $path, ['version' => 'long'], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperation('POST', $path, ['version' => 'long'], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.message', 'Name the person the test goes to.');
         $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $other->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(202);
@@ -411,7 +411,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
-        DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($admin), NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($admin), NotWorkingReason::Bounced, null));
         $this->callOperation('POST', $path, ['version' => 'long'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->callOperation('POST', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK.'/sendTest', ['version' => 'short'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);
         $this->callOperation('POST', $path, ['version' => 'fax'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);

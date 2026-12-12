@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\InvoiceLineType;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Response;
 
@@ -22,11 +22,11 @@ final readonly class ShowSetLineTypeClass
 
     /**
      * @param  TaxForms  $forms  The table and the page.
-     * @param  AdminAnswers  $pages  The page for a type this frontend does not know.
+     * @param  AdminResponses  $pages  The page for a type this frontend does not know.
      */
     public function __construct(
         private TaxForms $forms,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

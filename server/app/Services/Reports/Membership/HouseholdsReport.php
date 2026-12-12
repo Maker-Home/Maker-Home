@@ -13,7 +13,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Memberships\ContinuousStanding;
+use App\Services\Memberships\ContinuousStatus;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Support\Memberships\Money;
@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * The membership that covers a household on the day is, of the household's memberships made by the
  * run's moment, the best that stands good or in grace on that day by its own facts, the newest of equals,
- * as the voting roll reads who is covered ({@see ContinuousStanding::coveredOn()});
+ * as the voting roll reads who is covered ({@see ContinuousStatus::coveredOn()});
  * the plan it was on that day is named as it is now. Who pays a household is recorded as it is now, and so
  * is said as it is now.
  *

@@ -345,7 +345,7 @@ final class PagesTest extends TestCase
     public function test_a_refusal_shows_the_persons_sentences_escaped(): void
     {
         $view = $this->blade('<x-refusal :refusal="$refusal" />', [
-            'refusal' => new ShownRefusal('malformed', 'Try <script>x</script> again.', ['email' => 'Not <b>an</b> address.']),
+            'refusal' => new ShownRefusal('invalidArgument', 'Try <script>x</script> again.', ['email' => 'Not <b>an</b> address.']),
         ]);
 
         $view->assertSee('Try &lt;script&gt;x&lt;/script&gt; again.', false);

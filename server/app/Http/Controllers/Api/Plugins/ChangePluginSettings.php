@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Plugins;
 
 use App\Http\Requests\Plugins\ChangePluginSettingsRequest;
 use App\Http\Resources\Plugins\Plugin;
-use App\Http\Resources\Plugins\PluginAnswers;
+use App\Http\Resources\Plugins\PluginResources;
 use App\Services\Integrations\PluginAdministration;
 use App\Support\Api\Caller;
 use App\Support\Integrations\InstalledPlugin;
@@ -25,11 +25,11 @@ final readonly class ChangePluginSettings
 {
     /**
      * @param  PluginAdministration  $administration  Makes the change.
-     * @param  PluginAnswers  $answers  Makes the answer.
+     * @param  PluginResources  $answers  Makes the answer.
      */
     public function __construct(
         private PluginAdministration $administration,
-        private PluginAnswers $answers,
+        private PluginResources $answers,
     ) {}
 
     /**
@@ -38,7 +38,7 @@ final readonly class ChangePluginSettings
      *
      * @param  ChangePluginSettingsRequest  $request  The values.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
-     * @return Plugin|Refusal A refusal with code `malformed` for a key the manifest does not declare or a
+     * @return Plugin|Refusal A refusal with code `invalidArgument` for a key the manifest does not declare or a
      *                        value of another type; `addressRefused` for an address that may not be called.
      */
     public function __invoke(ChangePluginSettingsRequest $request, InstalledPlugin $pluginId): Plugin|Refusal

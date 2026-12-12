@@ -22,9 +22,9 @@ use App\Models\Hardware\Hardware;
 use App\Models\Registrations\Registration;
 use App\Models\Tools\Tool;
 use App\Services\Areas\RetireContents;
-use App\Services\Courses\CourseListSight;
+use App\Services\Courses\CourseListVisibility;
 use App\Services\Events\EventAudiences;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Courses\CourseForAudience;
@@ -44,15 +44,15 @@ final readonly class AreaRetirementPreviews
      * @param  RetireContents  $contents  What retiring it would move.
      * @param  ReadPermission  $reads  Whether the caller may read each record, as its read declares.
      * @param  EventAudiences  $audiences  Whether the caller reads every event.
-     * @param  EventBook  $events  The title of each event.
-     * @param  CourseListSight  $courses  Whether the caller reads each course, as reading one answers it.
+     * @param  EventRepository  $events  The title of each event.
+     * @param  CourseListVisibility  $courses  Whether the caller reads each course, as reading one answers it.
      */
     public function __construct(
         private RetireContents $contents,
         private ReadPermission $reads,
         private EventAudiences $audiences,
-        private EventBook $events,
-        private CourseListSight $courses,
+        private EventRepository $events,
+        private CourseListVisibility $courses,
     ) {}
 
     /**
@@ -137,7 +137,7 @@ final readonly class AreaRetirementPreviews
 
     /**
      * One part of courses: how many, and by name those the caller reads as reading one answers it, a course
-     * for everyone by anyone, which the read of a course decides in its own code ({@see CourseListSight::readsCourse()}).
+     * for everyone by anyone, which the read of a course decides in its own code ({@see CourseListVisibility::readsCourse()}).
      *
      * @param  Caller  $caller  Who is asking.
      * @param  list<Course>  $courses  The courses that would move.

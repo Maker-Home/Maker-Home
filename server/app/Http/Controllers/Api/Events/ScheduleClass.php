@@ -11,7 +11,7 @@ use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Courses\Course;
 use App\Services\Events\ClassScheduling;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
@@ -29,13 +29,13 @@ final readonly class ScheduleClass
     /**
      * @param  ClassScheduling  $scheduling  Schedules it.
      * @param  PersonRepository  $people  The caller's person.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private ClassScheduling $scheduling,
         private PersonRepository $people,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
         private Authorizer $permissions,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class ScheduleClass
      *
      * @param  ScheduleClassRequest  $request  The meetings with their areas, and the request, which names the caller.
      * @param  Course|CourseForAudience  $courseId  The course the path names.
-     * @return CalendarEvent|Refusal A refusal: `malformed` naming the field for a first meeting that starts
+     * @return CalendarEvent|Refusal A refusal: `invalidArgument` naming the field for a first meeting that starts
      *                               before now, a meeting with no end where the course states no length,
      *                               meetings that overlap, a meeting that names no area or a part outside
      *                               its meeting; `unknownReference` naming `courseId` for a retired course,

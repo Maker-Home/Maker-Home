@@ -490,7 +490,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
-        $this->api->answer('POST', self::CLOSURES, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['endsAt' => 'A closure lasts at most 366 days.']));
+        $this->api->answer('POST', self::CLOSURES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['endsAt' => 'A closure lasts at most 366 days.']));
 
         $page = $this->post('/admin/closures', [...self::chosen(), IdempotencyKeys::FIELD => self::KEY]);
 
@@ -522,7 +522,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
-        $this->api->answer('POST', self::CLOSURES, 400, A::refusal('malformed', 'Some of what was entered needs another look.', [
+        $this->api->answer('POST', self::CLOSURES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', [
             'announcement.body' => 'A text carries the title and the body together, in at most 1600 characters.',
             'announcement.sharedPlaces.0.place' => 'Choose a place the chat service lists.',
         ]));
@@ -856,7 +856,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->holding(...self::LIFTER);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
-        $this->api->answer('POST', self::liftPath(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['announcement.endsAt' => 'The end must come after now.']));
+        $this->api->answer('POST', self::liftPath(), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['announcement.endsAt' => 'The end must come after now.']));
 
         $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])->assertRedirect(self::page().'/reopening/new?'.self::kept());
         $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();

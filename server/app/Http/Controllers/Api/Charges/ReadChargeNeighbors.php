@@ -9,7 +9,7 @@ use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Http\Resources\Reference;
 use App\Models\Payments\Charge;
-use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerListVisibility;
 use App\Services\Payments\ChargeList;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  *
  * It is read as the list is, from the one query both call ({@see ChargeList::neighbors()}): under the list's
  * permission, and only to a caller the list is given, who sees the money and the name of every payer
- * ({@see PayerListSight}); any other is refused in the list's words and counted as the list counts it. A
+ * ({@see PayerListVisibility}); any other is refused in the list's words and counted as the list counts it. A
  * charge whose payer the caller may not be given is refused before anything of the list is read, as reading
  * the charge refuses it and as an id that names nothing is (R129). A charge the filters do not keep now holds
  * its place.
@@ -37,12 +37,12 @@ final readonly class ReadChargeNeighbors
     /**
      * @param  ChargeList  $charges  The list.
      * @param  PaymentsReader  $reader  A charge as the list's row reads it.
-     * @param  PayerListSight  $sight  Whether the caller may be given every payer's charges.
+     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's charges.
      */
     public function __construct(
         private ChargeList $charges,
         private PaymentsReader $reader,
-        private PayerListSight $sight,
+        private PayerListVisibility $sight,
     ) {}
 
     /**

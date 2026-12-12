@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Reimbursements;
 
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 
 /**
  * Read one reimbursement request (docs/design.md PAY-78), as the lists answer it: to a role that reads
@@ -16,9 +16,9 @@ use App\Services\Reimbursements\ReimbursementRequestAnswers;
 final readonly class ReadReimbursementRequest
 {
     /**
-     * @param  ReimbursementRequestAnswers  $answers  The answer.
+     * @param  ReimbursementRequestResources  $answers  The answer.
      */
-    public function __construct(private ReimbursementRequestAnswers $answers) {}
+    public function __construct(private ReimbursementRequestResources $answers) {}
 
     /**
      * The request.

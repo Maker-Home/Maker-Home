@@ -35,7 +35,7 @@ final readonly class PreviewItemTake
      * @param  PreviewItemTakeRequest  $request  The term.
      * @param  Person  $personId  The person who would hold it.
      * @return RecurringItemPreview|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price
-     *                                      or an item not offered, or one only admins give; `malformed`
+     *                                      or an item not offered, or one only admins give; `invalidArgument`
      *                                      naming `amount` for an amount missing or given against the price;
      *                                      `notInGoodStanding` for a person not in good standing; what the
      *                                      price quote refuses.

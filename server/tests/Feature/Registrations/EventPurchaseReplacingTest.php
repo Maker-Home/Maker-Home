@@ -58,7 +58,7 @@ final class EventPurchaseReplacingTest extends EventPurchasesTestCase
         $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => $this->unknownId()->value, 'secret' => $firstSecret]])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => $firstId, 'secret' => 'not-'.$firstSecret]])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => (string) $elsewhere->json('purchase.id'), 'secret' => (string) $elsewhere->json('secret')]])->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['replacementFor.purchaseId' => 'That purchase is not of seats at this event, so it is not replaced.']);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['replacementFor.purchaseId' => 'That purchase is not of seats at this event, so it is not replaced.']);
         $this->assertSame(PurchaseState::Open, $this->stateOf($firstId), 'Nothing but its secret replaces it.');
 
         $second = $this->buy($event, [...$body, 'replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]])->assertStatus(201);
@@ -118,7 +118,7 @@ final class EventPurchaseReplacingTest extends EventPurchasesTestCase
         $first = $this->buy($event, [], $as)->assertStatus(201);
         $firstId = (string) $first->json('purchase.id');
 
-        $this->buy($event, ['replacementFor' => ['purchaseId' => $firstId, 'secret' => (string) $first->json('secret')]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->buy($event, ['replacementFor' => ['purchaseId' => $firstId, 'secret' => (string) $first->json('secret')]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $second = $this->buy($event, [], $as)->assertStatus(201);
 
         $this->assertSame(PurchaseState::Canceled, $this->stateOf($firstId), 'Their own earlier hold is let go, so the last seat is theirs again.');

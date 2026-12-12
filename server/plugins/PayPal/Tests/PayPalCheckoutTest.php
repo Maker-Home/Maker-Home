@@ -234,7 +234,7 @@ final class PayPalCheckoutTest extends TestCase
 
         foreach (['approved' => $approved, 'captured' => $captured] as $case => $refused) {
             $this->assertInstanceOf(Refusal::class, $refused, "{$case}: a payment the first order may hold is never taken again by a second.");
-            $this->assertSame(RefusalCode::Malformed, $refused->code, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code, $case);
         }
         $this->assertCount(2, $this->harness->paypal->orders(), 'No order is made past the first checkout\'s two.');
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
@@ -319,7 +319,7 @@ final class PayPalCheckoutTest extends TestCase
         $refused = $plugin->createCheckout($state(PayPalPayments::MOST_BEGUN));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Malformed, $refused->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         $this->assertCount(2 * PayPalPayments::MOST_BEGUN, $this->harness->paypal->orders(), 'No order is put in an older one\'s place, and none is made past the most.');
     }
 
@@ -348,7 +348,7 @@ final class PayPalCheckoutTest extends TestCase
 
         foreach ($answers as $case => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::Malformed, $answer->code, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
         }
         $this->assertSame([0, 0], [$this->harness->paypal->timesTaken($request->referenceId), $this->harness->paypal->timesTaken($other->referenceId)]);
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$start->providerReference.'/capture'), 'PayPal is not asked to capture.');
@@ -375,7 +375,7 @@ final class PayPalCheckoutTest extends TestCase
 
         foreach ($answers as $case => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::Malformed, $answer->code, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
         }
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
@@ -706,7 +706,7 @@ final class PayPalCheckoutTest extends TestCase
         $saved = $complete(['approval_session_id' => 'AS-7HU1234567890123']);
 
         $this->assertInstanceOf(Refusal::class, $another, 'A return that names another setup token completes nothing.');
-        $this->assertSame(RefusalCode::Malformed, $another->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $another->code);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $saved, 'The guide names no setup token on the return, so the state binds it.');
         $this->assertNotNull($saved->savedMethod);
     }
@@ -906,7 +906,7 @@ final class PayPalCheckoutTest extends TestCase
         $refund = $plugin->refund(new PaymentRefundRequest('ref-dollar-part-0001', 'key-ref-dollar-part-0001', 'chk-dollar-whole-0001', 'CAPTUREDOLLAR0001', new Money(10050, 'TWD'), new Money(100000, 'TWD')));
 
         $this->assertInstanceOf(Refusal::class, $begun);
-        $this->assertSame(RefusalCode::Malformed, $begun->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $begun->code);
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal cannot take is sent to it.');

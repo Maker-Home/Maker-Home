@@ -16,7 +16,7 @@ use App\Console\Front\Workplace;
 use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 use Tests\Support\ScriptedPrompter;
@@ -43,7 +43,7 @@ final class BrowserTestsAuditTest extends TestCase
             new ProcessOutput(1, self::REPORT),
         ]);
 
-        $this->assertSame(0, $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']));
+        $this->assertSame(0, $this->front($processes, new FixedHostDetails([], '1000:1000'))->run(['lint']));
 
         $lines = $processes->commandLines();
         $this->assertSame('npm --version', $lines[1]);
@@ -61,7 +61,7 @@ final class BrowserTestsAuditTest extends TestCase
             new ProcessOutput(0, self::REPORT),
         ]);
 
-        $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']);
+        $this->front($processes, new FixedHostDetails([], '1000:1000'))->run(['lint']);
 
         $runs = $processes->runs();
         $this->assertSame('npm audit --json --package-lock-only', implode(' ', $runs[2]['command']));
@@ -73,7 +73,7 @@ final class BrowserTestsAuditTest extends TestCase
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing()), new ProcessOutput(0, '10.9.0')]);
 
-        $this->front($processes, new FixedHostFacts(['pdo_pgsql']))->run(['lint']);
+        $this->front($processes, new FixedHostDetails(['pdo_pgsql']))->run(['lint']);
 
         $this->assertSame(['php artisan list --format=json', 'npm --version', 'php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
     }
@@ -85,7 +85,7 @@ final class BrowserTestsAuditTest extends TestCase
         }
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
 
-        $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']);
+        $this->front($processes, new FixedHostDetails([], '1000:1000'))->run(['lint']);
 
         $lines = $processes->commandLines();
         $this->assertCount(2, $lines, 'No npm is asked for: '.implode("\n", $lines));
@@ -100,7 +100,7 @@ final class BrowserTestsAuditTest extends TestCase
             new ProcessOutput(1, ''),
         ]);
 
-        $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']);
+        $this->front($processes, new FixedHostDetails([], '1000:1000'))->run(['lint']);
 
         $last = $processes->commandLines()[3];
         $this->assertStringEndsWith('php -d memory_limit=1G artisan mh:lint', $last);
@@ -111,7 +111,7 @@ final class BrowserTestsAuditTest extends TestCase
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
 
-        $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint', 'pint']);
+        $this->front($processes, new FixedHostDetails([], '1000:1000'))->run(['lint', 'pint']);
 
         $this->assertNotContains('npm --version', $processes->commandLines());
     }
@@ -142,9 +142,9 @@ final class BrowserTestsAuditTest extends TestCase
      * The front over a pretend host and a checkout of the test's own.
      *
      * @param  RecordingProcessRunner  $processes  The programs it would run.
-     * @param  FixedHostFacts  $host  The host.
+     * @param  FixedHostDetails  $host  The host.
      */
-    private function front(RecordingProcessRunner $processes, FixedHostFacts $host): Front
+    private function front(RecordingProcessRunner $processes, FixedHostDetails $host): Front
     {
         $workplace = new Workplace($host, $processes, $this->checkout);
         $terminal = $this->terminal->terminal;

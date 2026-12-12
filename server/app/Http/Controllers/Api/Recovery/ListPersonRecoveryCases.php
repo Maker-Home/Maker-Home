@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Api\Recovery;
 use App\Http\Requests\Recovery\ListPersonRecoveryCasesRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\People\Person;
-use App\Services\Ledger\PayerSight;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Recovery\RecoveryCaseListing;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,13 +27,13 @@ final readonly class ListPersonRecoveryCases
 {
     /**
      * @param  RecoveryCaseListing  $listing  The cases, kept to standings.
-     * @param  RecoveryCaseAnswers  $answers  Each as it stands.
-     * @param  PayerSight  $sight  Whether the caller may be given the payer.
+     * @param  RecoveryCaseResources  $answers  Each as it stands.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the payer.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
-        private RecoveryCaseAnswers $answers,
-        private PayerSight $sight,
+        private RecoveryCaseResources $answers,
+        private PayerVisibility $sight,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class ListPersonRecoveryCases
      * @param  ListPersonRecoveryCasesRequest  $request  The standings and the page.
      * @param  Person  $personId  The person the path named.
      * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a person the caller does
-     *                                          not reach or whose money they may not be given, or `malformed` for a cursor this
+     *                                          not reach or whose money they may not be given, or `invalidArgument` for a cursor this
      *                                          list did not give.
      */
     public function __invoke(ListPersonRecoveryCasesRequest $request, Person $personId): Page|Refusal

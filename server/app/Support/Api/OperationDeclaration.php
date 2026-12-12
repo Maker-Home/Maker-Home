@@ -58,7 +58,7 @@ final readonly class OperationDeclaration
      *                                               or the credential it makes, which shuts out a personal
      *                                               token and a key alone (PRM-14); null for none.
      * @param  bool  $countsMarkedAnswers  Whether its rate limit step also counts as a failure an ordinary
-     *                                     answer its code marks as one ({@see FailedAnswer}), beside the
+     *                                     answer its code marks as one ({@see FailedResponse}), beside the
      *                                     refusals of a type that fails (SEC-7).
      * @param  ?string  $ifMatchOf  The name of the record whose version tag it takes in `If-Match`: a path
      *                              parameter, or the record's registered type; null where it takes none (API-26).
@@ -267,7 +267,7 @@ final readonly class OperationDeclaration
      */
     public function answerableRefusals(): array
     {
-        $codes = [RefusalCode::Malformed, RefusalCode::NoCredential];
+        $codes = [RefusalCode::InvalidArgument, RefusalCode::NoCredential];
         if (! $this->isPublic()) {
             array_push($codes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded);
         } elseif ($this->firstParty) {

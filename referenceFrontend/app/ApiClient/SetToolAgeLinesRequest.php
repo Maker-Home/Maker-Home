@@ -12,7 +12,7 @@ final readonly class SetToolAgeLinesRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SetToolAgeLinesRequestAgeLines>  $ageLines  The line for each age band, at most one for a band and twenty at most, sent whole: a band left out is given no line and reads alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown, and a band given two lines as malformed.
+     * @param  list<SetToolAgeLinesRequestAgeLines>  $ageLines  The line for each age band, at most one for a band and twenty at most, sent whole: a band left out is given no line and reads alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown, and a band given two lines as invalidArgument.
      */
     public function __construct(
         public array $ageLines,

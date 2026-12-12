@@ -30,7 +30,7 @@ use App\Services\Imports\ImportedMembershipRecords;
 use App\Services\Imports\ImportLinks;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Imports\ImportedMembership;
@@ -237,7 +237,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $today = $this->billingToday();
         [$payer, $membership] = $this->switched(MembershipTermDays::after($today, -1));
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $payer->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
         $this->onDay(MembershipTermDays::after($today, 7));
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView]);

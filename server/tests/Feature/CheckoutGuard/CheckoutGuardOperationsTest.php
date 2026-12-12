@@ -168,7 +168,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $next = $this->callOperation('GET', '/api/v1/checkoutAlerts?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
         $this->assertCount(1, (array) $next->json('items'));
         $this->assertNotSame($first->json('items.0'), $next->json('items.0'));
-        $this->callOperation('GET', '/api/v1/checkoutAlerts?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/checkoutAlerts?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->travel(61)->minutes();
         $this->assertSame([], $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->json('items'), 'A source leaves the list once its declines leave the window.');

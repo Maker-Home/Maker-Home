@@ -8,7 +8,7 @@ use App\Contracts\People\SignInAddressRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Database\RuntimeEnvironment;
@@ -101,7 +101,7 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
      */
     private function assertIsAdminWithTheSamplePassword(Person $person): void
     {
-        $this->assertContains($person->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+        $this->assertContains($person->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertNotSame(PasswordCheck::Wrong, $this->app->make(Passwords::class)->check($person, SampleAdmin::PASSWORD), 'The password stored is the sample password, which only a developer\'s machine lets sign in.');
     }
 }

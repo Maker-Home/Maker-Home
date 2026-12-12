@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Registrations\Registrations;
 use App\Support\Refusal;
@@ -81,7 +81,7 @@ final class ConcurrentRegistration
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
-        $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
+        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
         $code = $walkInCodeId === null ? null : ((new EventWalkInCode)->newQuery()->where('public_id', $walkInCodeId)->first() ?? throw new \RuntimeException('No such code.'));
         $registrar = $registrarId === null ? $person : ((new Person)->newQuery()->where('public_id', $registrarId)->first() ?? throw new \RuntimeException('No such registrar.'));
         $registrations = $app->make(Registrations::class);

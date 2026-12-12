@@ -14,8 +14,8 @@ final readonly class CreateReimbursementRequestRequestAmount
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $amount  A count of minor units, above nothing. Nothing is refused with malformed.
-     * @param  string  $currency  An ISO 4217 currency code: the organization's, or it is refused with malformed.
+     * @param  int  $amount  A count of minor units, above nothing. Nothing is refused with invalidArgument.
+     * @param  string  $currency  An ISO 4217 currency code: the organization's, or it is refused with invalidArgument.
      */
     public function __construct(
         public int $amount,

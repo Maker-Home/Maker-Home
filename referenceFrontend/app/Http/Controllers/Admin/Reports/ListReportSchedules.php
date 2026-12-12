@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Reports;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportSchedule;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\QueryText;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -32,7 +32,7 @@ final readonly class ListReportSchedules
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ScheduleChoices  $choices  The names of what a schedule points at.
      * @param  CurrentPerson  $access  Who is signed in, and what they may see.
-     * @param  AdminAnswers  $answers  The refused page.
+     * @param  AdminResponses  $answers  The refused page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $pages  Blade.
      */
@@ -40,7 +40,7 @@ final readonly class ListReportSchedules
         private ApiPool $pool,
         private ScheduleChoices $choices,
         private CurrentPerson $access,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
         private Factory $pages,
     ) {}

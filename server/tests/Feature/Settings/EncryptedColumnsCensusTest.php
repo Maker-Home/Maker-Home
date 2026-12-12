@@ -57,7 +57,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Purchases\TestPurchaseType;
 
@@ -129,11 +129,11 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $this->app->make(SettingDeclarations::class)->declare($setting);
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'census-secret']);
         $storage = $this->enable($this->placeStorage(), settings: [LocalDiskStorage::FOLDER_SETTING => $this->newFolder()]);
-        $this->swap(FakePaymentCompany::class, new FakePaymentCompany);
+        $this->swap(FakePaymentGateway::class, new FakePaymentGateway);
         $payments = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
             'abilities' => [PaymentAbility::ChargesPaymentMethods->value], 'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
-            'scriptHosts' => [FakePaymentCompany::FIELDS_HOST], 'frameHosts' => [FakePaymentCompany::FIELDS_HOST], 'connectHosts' => [FakePaymentCompany::API_HOST],
+            'scriptHosts' => [FakePaymentGateway::FIELDS_HOST], 'frameHosts' => [FakePaymentGateway::FIELDS_HOST], 'connectHosts' => [FakePaymentGateway::API_HOST],
         ]), settings: [FakePaymentPlugin::SECRET_SETTING => 'census-payments']);
         $purpose = new FilePurpose('census'.$this->ids->next()->value, Person::class, [StoredFileType::Text], 1_000, true);
         $this->app->make(FilePurposes::class)->declare($purpose);

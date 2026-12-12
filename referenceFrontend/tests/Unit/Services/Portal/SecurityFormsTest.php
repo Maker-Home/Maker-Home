@@ -91,7 +91,7 @@ final class SecurityFormsTest extends TestCase
 
     public function test_a_refused_answer_is_named_by_the_pages_field_and_its_developers_message_logged(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 400, A::refusal('malformed', 'That did not work.', ['answer' => 'Wrong code.']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'Wrong code.']));
 
         $before = $this->session->getId();
 

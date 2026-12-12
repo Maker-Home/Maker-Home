@@ -9,7 +9,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NoticeValues;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -37,7 +37,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
      * @param  CertificationPermissions  $permissions  How many hold it now.
      * @param  PersonRepository  $people  Finds the person who changed it.
      * @param  IntegrationKeyService  $keys  Finds the key that changed it.
-     * @param  RoleHoldings  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
      */
     public function __construct(
@@ -45,7 +45,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
         private CertificationPermissions $permissions,
         private PersonRepository $people,
         private IntegrationKeyService $keys,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private NoticeValues $values,
     ) {}
 

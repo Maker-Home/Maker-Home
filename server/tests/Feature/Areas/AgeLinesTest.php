@@ -183,7 +183,7 @@ final class AgeLinesTest extends AreasTestCase
             }
             $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], $reader)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
             $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], $read)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], [...$reader, 'If-Match' => '*'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('PUT', '/api/v1/'.$path.'/ageLines', ['ageLines' => []], [...$reader, 'If-Match' => '*'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
         $this->assertSame([0], $this->ownAges(ToolAgeLine::class, 'tool_id', $tool), 'The reader set nothing.');
     }
@@ -260,9 +260,9 @@ final class AgeLinesTest extends AreasTestCase
 
         foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
             $this->setLines($admin['headers'], $path, [['fromAge' => 0, 'line' => 'alone'], ['fromAge' => 12, 'line' => 'notAtAll']])->assertStatus(422)->assertJsonPath('error.code', 'ageBandUnknown')->assertJsonStructure(['error' => ['fields' => ['ageLines.1.fromAge']]]);
-            $this->setLines($admin['headers'], $path, [['fromAge' => 16, 'line' => 'alone'], ['fromAge' => 16, 'line' => 'notAtAll']])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['ageLines.1.fromAge']]]);
-            $this->setLines($admin['headers'], $path, $many)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['ageLines']]]);
-            $this->setLines($admin['headers'], $path, [['fromAge' => 0, 'line' => 'sometimes']])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['ageLines.0.line']]]);
+            $this->setLines($admin['headers'], $path, [['fromAge' => 16, 'line' => 'alone'], ['fromAge' => 16, 'line' => 'notAtAll']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['ageLines.1.fromAge']]]);
+            $this->setLines($admin['headers'], $path, $many)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['ageLines']]]);
+            $this->setLines($admin['headers'], $path, [['fromAge' => 0, 'line' => 'sometimes']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['ageLines.0.line']]]);
         }
         $this->assertSame([], $this->ownAges(ToolAgeLine::class, 'tool_id', $tool), 'Nothing refused is kept.');
         $this->assertSame([], $this->ownAges(AreaAgeLine::class, 'area_id', $area));

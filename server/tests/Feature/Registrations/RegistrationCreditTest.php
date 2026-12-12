@@ -155,11 +155,11 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         [, $as] = $this->signedIn(person: $person);
         $unshown = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
 
-        $unshown()->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $unshown()->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('event_id', $event->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written, charged or spent.');
 
         $this->given($person, 2000);
-        $unshown()->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $unshown()->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(3000, $this->reader()->spendableTotal($person), 'Credit that would pay it all is not spent unshown either.');
     }
 

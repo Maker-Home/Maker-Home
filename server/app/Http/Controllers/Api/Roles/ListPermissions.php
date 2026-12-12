@@ -36,7 +36,7 @@ final readonly class ListPermissions
      * One page of the catalogue.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return PermissionList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PermissionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): PermissionList|Refusal
     {

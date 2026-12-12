@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * is tied here: the guardian is added once the person is made ({@see CreatePerson}). The box's script asks
  * this page by POST as a person types, and reads its rows.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindNewGuardian
 {
     /** The page's title. */
@@ -78,6 +78,6 @@ final readonly class FindNewGuardian
             'others' => $found instanceof Refusal || $found === null ? [] : $found->items,
             'links' => $links,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

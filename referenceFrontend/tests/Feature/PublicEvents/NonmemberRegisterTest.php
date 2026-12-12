@@ -339,7 +339,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_the_rows_left_after_a_child_is_removed_in_place_are_sent_in_order_so_a_refused_field_marks_its_row(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['children.1.dateOfBirth' => 'Give a day of birth under 18 years ago.']));
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['children.1.dateOfBirth' => 'Give a day of birth under 18 years ago.']));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
             'attends' => '1', 'childRows' => '1', 'children' => [0 => ['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], 2 => ['name' => '', 'dateOfBirth' => ''], 3 => ['name' => 'Second Child', 'dateOfBirth' => '1990-01-01']]])->assertStatus(303);
@@ -352,7 +352,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_refusal_is_drawn_in_the_servers_words_with_the_field_marked_and_what_was_typed_put_back(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['email' => 'Give an email address that can receive mail.']));
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['email' => 'Give an email address that can receive mail.']));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'not an address', 'emailConfirmation' => 'not an address'])->assertStatus(303);
         $side = $this->side();

@@ -18,7 +18,7 @@ use App\Support\RateLimits\SecurityEventFold;
 use App\Support\Tasks\FaultFingerprints;
 use App\Support\Tasks\FaultOccurrence;
 use App\Support\Tasks\FoldedFault;
-use App\Support\Tasks\SecurityEventFacts;
+use App\Support\Tasks\SecurityEventDetails;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
@@ -165,7 +165,7 @@ final readonly class SecurityAlerts implements TaskListReader
             $countedBy = is_string($row->counted_by) ? $row->counted_by : null;
             $subject = (string) $row->subject;
             $fingerprint = FaultFingerprints::ofSecurityEvent($type->value, $rateLimitClass, $countedBy, $subject);
-            $facts[$fingerprint] = new SecurityEventFacts(
+            $facts[$fingerprint] = new SecurityEventDetails(
                 $type,
                 $rateLimitClass === null ? null : RateLimitClass::tryFrom($rateLimitClass),
                 $countedBy === null ? null : CountedBy::tryFrom($countedBy),
@@ -194,9 +194,9 @@ final readonly class SecurityAlerts implements TaskListReader
      *
      * @param  TaskRecordType  $type  The type of record of the item.
      * @param  FoldedFault  $folded  The fold.
-     * @param  SecurityEventFacts  $facts  The type, class and subject of its counts.
+     * @param  SecurityEventDetails  $facts  The type, class and subject of its counts.
      */
-    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventFacts $facts): ?TaskDetails
+    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventDetails $facts): ?TaskDetails
     {
         $title = $facts->type->words();
         if ($type === TaskRecordType::IntegrationKey) {
@@ -205,7 +205,7 @@ final readonly class SecurityAlerts implements TaskListReader
             return $keyId instanceof PublicId ? new TaskDetails($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
         }
 
-        return new TaskDetails($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventFacts(
+        return new TaskDetails($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventDetails(
             $facts->type,
             $facts->rateLimitClass,
             $facts->countedBy,

@@ -59,7 +59,7 @@ final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser();
 
         $this->callOperation('POST', $this->setUpsPath($browser['person']), ['name' => 'Laptop'], $browser['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.name', 'The operation takes no such field.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.name', 'The operation takes no such field.');
     }
 
     public function test_a_key_without_the_mark_is_refused_before_anything_is_begun(): void

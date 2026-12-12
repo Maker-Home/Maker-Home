@@ -17,7 +17,6 @@ use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
 use App\Http\Controllers\Api\PaymentReports\ListDisputes;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
 use App\Http\Controllers\Api\PaymentReports\ReadDisputeNeighbors;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -26,6 +25,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
@@ -58,6 +58,6 @@ Route::post('/disputes/{disputeId}/notes', [AddDisputeNote::class, '__invoke'])-
     KeepIdempotency::class,
     // A repeat sent without a key would write the note twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

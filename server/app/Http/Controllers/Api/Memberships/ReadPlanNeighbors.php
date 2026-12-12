@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Memberships\Plan;
-use App\Services\Memberships\PlanListSight;
+use App\Services\Memberships\PlanListVisibility;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,8 +21,8 @@ use Illuminate\Http\Request;
  * and nothing is kept.
  *
  * Anyone may call it, as anyone may list the plans. The plan the path names is refused as reading it is,
- * before anything of the list is read, and counted the same ({@see PlanListSight::refusalToRead()}). The list
- * is the one the caller is given ({@see PlanListSight::everyPlan()}): to a caller who does not hold
+ * before anything of the list is read, and counted the same ({@see PlanListVisibility::refusalToRead()}). The list
+ * is the one the caller is given ({@see PlanListVisibility::everyPlan()}): to a caller who does not hold
  * `members.plan.view`, only the plans joined online, so a plan they are not given is never a neighbor and
  * never counted.
  */
@@ -30,11 +30,11 @@ final readonly class ReadPlanNeighbors
 {
     /**
      * @param  PlanService  $plans  The list.
-     * @param  PlanListSight  $sight  Which plans the caller is given.
+     * @param  PlanListVisibility  $sight  Which plans the caller is given.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanListSight $sight,
+        private PlanListVisibility $sight,
     ) {}
 
     /**

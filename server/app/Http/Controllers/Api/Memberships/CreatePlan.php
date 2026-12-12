@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Http\Requests\Memberships\CreatePlanRequest;
 use App\Http\Resources\Memberships\Plan;
-use App\Services\Memberships\PlanAnswers;
+use App\Services\Memberships\PlanResources;
 use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
@@ -20,18 +20,18 @@ final readonly class CreatePlan
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PlanAnswers  $answers  The plan's answer.
+     * @param  PlanResources  $answers  The plan's answer.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanAnswers $answers,
+        private PlanResources $answers,
     ) {}
 
     /**
      * Make it.
      *
      * @param  CreatePlanRequest  $request  The plan's facts.
-     * @return Plan|Refusal A refusal with code `malformed` naming `price` for a price below nothing, the
+     * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, the
      *                      period's field at fault under `hours`, or `areaIds` for more than twenty-five areas
      *                      or one given twice; or `unknownReference` naming `areaIds.<its place>` for an id
      *                      that is no area or a retired one, or naming `firstTermStartsAfterCourseId` for an id

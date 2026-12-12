@@ -15,10 +15,10 @@ use App\Services\Admin\Closures\ClosurePages;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Closures\ClosureDraft;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  * whose answer sends the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
  * field it names ({@see ClosurePages::refused()}).
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class DeclareClosure
 {
     /**

@@ -18,7 +18,7 @@ interface SettlementReports
      * Read one page of the payouts made over a period.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
-     * @return PaymentSettlementPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return PaymentSettlementPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                       `unavailable` when it cannot be asked now.
      */
     public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal;

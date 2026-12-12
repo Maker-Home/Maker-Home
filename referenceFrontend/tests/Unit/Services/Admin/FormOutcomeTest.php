@@ -79,10 +79,10 @@ final class FormOutcomeTest extends TestCase
         $form = Request::create('https://frontend.mh.test/form', 'POST', ['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1', '_token' => 'secret']);
         $form->setLaravelSession($this->session);
 
-        $answer = $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form');
+        $answer = $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('invalidArgument', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form');
 
         $this->assertSame(['/form', 303], [$answer->getTargetUrl(), $answer->getStatusCode()]);
-        $this->assertSame(['form' => 'sampleForm', 'code' => 'malformed', 'message' => 'Give it a name.', 'fields' => ['name' => 'Too long.']], $this->session->get(AdminFeedback::REFUSAL));
+        $this->assertSame(['form' => 'sampleForm', 'code' => 'invalidArgument', 'message' => 'Give it a name.', 'fields' => ['name' => 'Too long.']], $this->session->get(AdminFeedback::REFUSAL));
         $this->assertSame(['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1'], $this->session->get('_old_input'), 'What was typed goes back with its idempotency key, so a press sent again is the same press.');
         $this->assertNull($this->session->get(AdminFeedback::DONE));
     }
@@ -92,12 +92,12 @@ final class FormOutcomeTest extends TestCase
         $form = Request::create('https://frontend.mh.test/form', 'POST', ['password' => 'hunter2', 'email' => 'a@b.test']);
         $form->setLaravelSession($this->session);
 
-        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Try again.'), null, '/form', ['email' => 'a@b.test']);
+        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('invalidArgument', 'Try again.'), null, '/form', ['email' => 'a@b.test']);
         $this->assertSame(['email' => 'a@b.test'], $this->session->get('_old_input'), 'A secret is never put back.');
         $this->assertArrayNotHasKey('form', (array) $this->session->get(AdminFeedback::REFUSAL), 'A refusal that names no form is the page\'s notice.');
 
         $this->session->flush();
-        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('malformed', 'Try again.'), null, '/form', []);
+        $this->outcome(new FakeApiTransport)->refusedShown($form, new ShownRefusal('invalidArgument', 'Try again.'), null, '/form', []);
         $this->assertNull($this->session->get('_old_input'));
     }
 
@@ -123,7 +123,7 @@ final class FormOutcomeTest extends TestCase
         $form->setLaravelSession($this->session);
         $feedback = new AdminFeedback($this->session);
 
-        $answer = $this->outcome(new FakeApiTransport)->partlyDone($form, new ShownRefusal('malformed', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form', 'Some changes were saved. Save again to send the rest.', $keepTyped);
+        $answer = $this->outcome(new FakeApiTransport)->partlyDone($form, new ShownRefusal('invalidArgument', 'Give it a name.', ['name' => 'Too long.']), 'sampleForm', '/form', 'Some changes were saved. Save again to send the rest.', $keepTyped);
 
         $this->assertSame(['/form', 303], [$answer->getTargetUrl(), $answer->getStatusCode()]);
         $this->assertSame('sampleForm', AdminFeedback::formOf((array) $this->session->get(AdminFeedback::REFUSAL)));

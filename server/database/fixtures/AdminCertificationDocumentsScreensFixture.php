@@ -16,8 +16,8 @@ use App\Services\Certifications\Certifications;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Certifications\CertificationDetails;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -80,7 +80,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
             throw new \LogicException("The steward's area was refused: {$area->devMessage}");
         }
         $role = $this->roles->create(new RoleDefinition($name, AreaPermissions::every(PermissionArea::Certifications)));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)) instanceof Refusal) {
+        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person, limited to a new area.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);
@@ -100,7 +100,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
      */
     public function certification(string $areaId, string $name): array
     {
-        return ['certification' => $this->connections->connection()->transaction(fn (): Certification => $this->certifications->create(new CertificationFacts(
+        return ['certification' => $this->connections->connection()->transaction(fn (): Certification => $this->certifications->create(new CertificationDetails(
             $name,
             '',
             $this->areas->inUseForUpdate($areaId) ?? throw new \LogicException('The area is not on record, or is retired.'),

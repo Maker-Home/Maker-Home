@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\CallerType;
 use App\Models\People\Person;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\PublicId;
 
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * Whether a person a record mentions is given to the caller (docs/design.md SEC-10): a record mentioned inside
  * another is one standard reference, its id and name, given to every person signed in and every integration key
  * that reads the record that mentions it, and opening nothing of that person; a caller not signed in is given
- * only its own person. The answer writer asks it of every reference to a person ({@see AnswerWriter}), and an
+ * only its own person. The answer writer asks it of every reference to a person ({@see ResponseWriter}), and an
  * answer that names a person by id alone asks it the same way. A record is read by its own permission, and
  * addressing a person, by a path or a body, is never asked here but of {@see PersonReads}.
  */
@@ -26,12 +26,12 @@ final readonly class PersonMentions
     /**
      * @param  Authorizer  $permissions  Says which classes a caller not signed in sees of a person.
      * @param  SeenClasses  $seen  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
-     * @param  ?VisibleClassesOfMany  $many  Says it for many people at once; null to ask once a person.
+     * @param  ?BatchVisibility  $many  Says it for many people at once; null to ask once a person.
      */
     public function __construct(
         private Authorizer $permissions,
         private SeenClasses $seen,
-        private ?VisibleClassesOfMany $many = null,
+        private ?BatchVisibility $many = null,
     ) {}
 
     /**

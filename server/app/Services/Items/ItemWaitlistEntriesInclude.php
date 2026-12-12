@@ -33,11 +33,11 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
 
     /**
      * @param  ItemWaitlistReader  $reader  The entries.
-     * @param  ItemWaitlistAnswers  $answers  The answer for each.
+     * @param  ItemWaitlistResources  $answers  The answer for each.
      */
     public function __construct(
         private ItemWaitlistReader $reader,
-        private ItemWaitlistAnswers $answers,
+        private ItemWaitlistResources $answers,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
      * @param  ?ItemWaitlistEntryState  $state  The state asked for; null for every entry.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return ItemWaitlistEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ItemWaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Item $item, ?ItemWaitlistEntryState $state, PageRequest $page, Caller $caller): ItemWaitlistEntryList|Refusal
     {

@@ -24,7 +24,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemChange;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Tests\Support\FakeActorContext;
@@ -108,7 +108,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $item = $this->numberedItem([new IncludedUnitInput(IncludedUnitType::Role, $role->public_id, 1)]);
         $steward = $this->member();
         $this->holds($steward, $role, CarbonImmutable::parse($this->dayOf(5))->setTime(12, 0));
-        $this->holds($steward, $role, CarbonImmutable::parse($this->dayOf(12))->setTime(12, 0), new HoldingLimit(HoldingLimitType::Area, $this->area()->public_id));
+        $this->holds($steward, $role, CarbonImmutable::parse($this->dayOf(12))->setTime(12, 0), new GrantLimit(HoldingLimitType::Area, $this->area()->public_id));
 
         $holding = $this->take($steward, $item)->holding;
 

@@ -60,7 +60,7 @@ final readonly class StartPurchaseCheckout
      *                                  for a plugin not offered for it; `purchaseExpired`, `paymentUnderWay`,
      *                                  `priceUnavailable`, `currencyRefused`, `priceChanged`,
      *                                  `nothingOwed`, `agreementNeeded`, what its type refuses now,
-     *                                  `methodAlreadySaved`, `malformed` for a card to save for a buyer not
+     *                                  `methodAlreadySaved`, `invalidArgument` for a card to save for a buyer not
      *                                  on record, and each refusal of beginning a checkout.
      */
     public function __invoke(StartPurchaseCheckoutRequest $request, Purchase $purchaseId): CheckoutsStarted|Refusal

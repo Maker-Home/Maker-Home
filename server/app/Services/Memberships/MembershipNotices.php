@@ -53,7 +53,7 @@ final readonly class MembershipNotices
      * @param  Notifier  $notifier  Sends them.
      * @param  HouseholdRepository  $households  The people on a household's plan, and its payer.
      * @param  PersonAges  $ages  Who of them is known to be an adult.
-     * @param  StandingService  $standings  The membership's last day.
+     * @param  MembershipStatusService  $standings  The membership's last day.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipPlans  $plans  The plan the membership is on today.
@@ -62,7 +62,7 @@ final readonly class MembershipNotices
         private Notifier $notifier,
         private HouseholdRepository $households,
         private PersonAges $ages,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipDays $days,
         private SettingsReader $settings,
         private MembershipPlans $plans,

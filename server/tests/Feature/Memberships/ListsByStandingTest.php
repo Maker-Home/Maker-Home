@@ -21,8 +21,8 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\StandingCandidates;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
+use App\Services\Memberships\StatusCandidates;
 use App\Support\ActedBy;
 use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\NewMembership;
@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  * lists once read at most, and every page but the last is full. The roll holds a member in grace only by an
  * admin's extension, past the longest grace of every plan, and members whose spans a correction ended
  * earlier, in good standing and in grace. A list by standing costs a fixed number of statements for every
- * {@see StandingCandidates::BATCH} candidates.
+ * {@see StatusCandidates::BATCH} candidates.
  *
  * A roll of over a thousand is made by copying memberships the fixtures made, with their spans, a row at a
  * time in SQL, since a thousand made through the services would take minutes; the copies are deleted when
@@ -88,7 +88,7 @@ final class ListsByStandingTest extends MembershipsTestCase
         $this->assertGreaterThan(1000, count($people), 'The roll is larger than the most the lists once read.');
         $this->assertGreaterThan(1000, count($memberships));
         $personStandings = $this->peopleStandings($people);
-        $membershipStandings = $this->app->make(StandingService::class)->standingsAt($memberships, $this->app->make(MembershipDays::class)->now());
+        $membershipStandings = $this->app->make(MembershipStatusService::class)->standingsAt($memberships, $this->app->make(MembershipDays::class)->now());
         $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$membershipStandings[$extended->id], $membershipStandings[$correctedGood->id], $membershipStandings[$correctedGrace->id]], 'In grace by the extension alone; good to the corrected day; in grace from the corrected day.');
         $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$personStandings[$extended->person_id], $personStandings[$correctedGood->person_id], $personStandings[$correctedGrace->person_id]]);
 
@@ -126,12 +126,12 @@ final class ListsByStandingTest extends MembershipsTestCase
         $small = 'Few'.bin2hex(random_bytes(4));
         $large = 'Many'.bin2hex(random_bytes(4));
         $this->copies($template, $small, 200);
-        $this->copies($template, $large, 200 + 2 * StandingCandidates::BATCH);
+        $this->copies($template, $large, 200 + 2 * StatusCandidates::BATCH);
 
         $few = $this->statementsOf('/api/v1/people?limit=50&standing=good&search='.$small, $as);
         $many = $this->statementsOf('/api/v1/people?limit=50&standing=good&search='.$large, $as);
 
-        $this->assertLessThanOrEqual($few + 2 * StandingCandidates::BATCH_STATEMENTS, $many, 'Two batches more cost at most their statements.');
+        $this->assertLessThanOrEqual($few + 2 * StatusCandidates::BATCH_STATEMENTS, $many, 'Two batches more cost at most their statements.');
         $this->assertGreaterThan($few, $many, 'Each batch is read.');
     }
 

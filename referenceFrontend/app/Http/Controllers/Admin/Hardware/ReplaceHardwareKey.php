@@ -57,7 +57,7 @@ final readonly class ReplaceHardwareKey
         $sendTo = trim(FormInput::text($request, 'sendTo'));
         if ($sendTo === '' && $request->has('sendTo')) {
             // The box drew the address, so the piece's key is sent: a key replaced and never sent would cut it off.
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, SetUpHardwareKey::NO_ADDRESS, ['sendTo' => SetUpHardwareKey::NO_ADDRESS]), ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]));
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, SetUpHardwareKey::NO_ADDRESS, ['sendTo' => SetUpHardwareKey::NO_ADDRESS]), ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]));
         }
         $made = $this->api->replaceIntegrationKey($integrationKeyId, new ReplaceIntegrationKeyRequest($sendTo === '' ? Omitted::Field : $sendTo));
         if ($made instanceof Refusal) {

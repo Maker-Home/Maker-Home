@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * scheduled job the schedule's Runs sets has no pill and is said in a line of its own, which clears it.
  * An address the reader had to mend is answered with a redirect to the address as mended before anything
  * is read for the bar. A refusal of the list is shown above the runs in the API's words, on a page answered
- * with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}). Runs older than a
+ * with the status that refusal has on every screen ({@see AdminResponses::statusOf()}). Runs older than a
  * week are purged by the server.
  */
 final readonly class ListScheduledJobRuns
@@ -80,6 +80,6 @@ final readonly class ListScheduledJobRuns
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

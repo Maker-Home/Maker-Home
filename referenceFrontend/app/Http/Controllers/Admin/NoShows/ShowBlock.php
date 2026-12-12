@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -50,7 +50,7 @@ final readonly class ShowBlock
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
      * @param  IdempotencyKeys  $keys  The keys Approve and Decline send.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
@@ -61,7 +61,7 @@ final readonly class ShowBlock
     public function __construct(
         private CurrentPerson $access,
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private NoShowHistory $history,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,

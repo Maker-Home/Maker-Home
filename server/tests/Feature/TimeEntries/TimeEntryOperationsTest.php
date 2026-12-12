@@ -10,14 +10,14 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\InstructorPay\PayArrangements;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
-use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
+use App\Services\TimeEntries\TimeEntryResources;
 use App\Support\Api\PageRequest;
 use App\Support\Events\EventsSettings;
 use App\Support\People\PersonMerge;
@@ -288,7 +288,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The room is closed.'));
         [, $asTreasurer] = $this->treasurer();
 
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'From the sign-in sheet.'], $asTreasurer)
@@ -345,7 +345,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $reason = 'Started on time; the phone was slow to load.';
 
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->ends_at), 'stoppedAt' => self::iso($meeting->starts_at), 'reason' => $reason], $asTreasurer)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['stoppedAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['stoppedAt']]]);
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'reason' => $reason], $asTreasurer)->assertStatus(400);
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => null, 'reason' => $reason, 'note' => 'x'], $asTreasurer)->assertStatus(400);
         $answer = $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => null, 'reason' => $reason], $asTreasurer)->assertStatus(200)
@@ -454,7 +454,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
      */
     private function statementsOf(Event $event): int
     {
-        $answers = $this->app->make(TimeEntryAnswers::class);
+        $answers = $this->app->make(TimeEntryResources::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
         $answers->page($event, null, new PageRequest);

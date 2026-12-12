@@ -13,7 +13,7 @@ use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
 use App\Services\Items\Items;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Services\Payments\ChargeMatters;
 use App\Support\Api\Caller;
@@ -58,7 +58,7 @@ final readonly class TakeItem
     /**
      * @param  Items  $items  The term.
      * @param  RecurringItems  $holdings  Takes it.
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      * @param  PersonRepository  $people  The caller.
      * @param  Authorizer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
      * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
@@ -66,7 +66,7 @@ final readonly class TakeItem
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
         private PersonRepository $people,
         private Authorizer $permissions,
         private ChargeMatters $matters,
@@ -78,7 +78,7 @@ final readonly class TakeItem
      * @param  TakeItemRequest  $request  The term.
      * @param  Person  $personId  The person who will hold it.
      * @return ItemTaken|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price or
-     *                           an item not offered, or one only admins give; `malformed` naming
+     *                           an item not offered, or one only admins give; `invalidArgument` naming
      *                           `amount` for an amount missing or given against the price;
      *                           `notInGoodStanding` for a person not in good standing;
      *                           `noUnitFree` where every unit is taken; `permissionMissing` for a

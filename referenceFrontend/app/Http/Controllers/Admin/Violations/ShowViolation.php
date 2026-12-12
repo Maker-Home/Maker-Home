@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Violations;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -79,7 +79,7 @@ final readonly class ShowViolation
      * @param  OrganizationTime  $time  The organization, read with them for its time zone.
      * @param  ViolationPlaces  $places  The areas and tools of Where.
      * @param  IdempotencyKeys  $keys  The key Add sends.
-     * @param  AdminAnswers  $pages  The page when the API refuses the violation.
+     * @param  AdminResponses  $pages  The page when the API refuses the violation.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
@@ -90,7 +90,7 @@ final readonly class ShowViolation
         private OrganizationTime $time,
         private ViolationPlaces $places,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,

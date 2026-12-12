@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Reports\RemoveReportSchedule;
 use App\Http\Controllers\Admin\Reports\ShowReport;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\AdminMenu;
@@ -36,7 +36,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     private const string PERSONAL = 'reports.reportRun.exportPersonalData';
 
     /** The header the modal's script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /**
      * A report of one day that holds personal data, as the API answers it.
@@ -325,7 +325,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_a_refused_run_goes_back_to_the_form_with_the_servers_words_on_its_field(): void
     {
         $this->signInHolding([...self::RUN]);
-        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 400, A::refusal('malformed', 'The day cannot be after today.', ['on' => 'Choose today or a day before.']));
+        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 400, A::refusal('invalidArgument', 'The day cannot be after today.', ['on' => 'Choose today or a day before.']));
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
 
         $sent = $this->from('/admin/reports/peopleList')->post('/admin/reports/peopleList/runs', ['on' => self::day(-2)]);
@@ -714,7 +714,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, ['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine'));
 
         $this->call('PATCH', '/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $viewPage);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $viewPage);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine')]));
         $html = (string) $this->get($viewPage, InPlace::read(ShowReport::VIEW))->assertOk()->getContent();
@@ -757,7 +757,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], 'reports.reportSchedule.delete'));
 
         $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('kept')]));
         $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));

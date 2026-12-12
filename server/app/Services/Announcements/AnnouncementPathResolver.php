@@ -15,9 +15,9 @@ use App\Models\Announcements\Announcement;
 final readonly class AnnouncementPathResolver implements PathRecordResolver
 {
     /**
-     * @param  AnnouncementBook  $announcements  The announcements.
+     * @param  AnnouncementRepository  $announcements  The announcements.
      */
-    public function __construct(private AnnouncementBook $announcements) {}
+    public function __construct(private AnnouncementRepository $announcements) {}
 
     /**
      * The announcement an id names.

@@ -175,7 +175,7 @@ final class FrontendCodesTest extends SignInTestCase
         [$verifier, $challenge] = $this->pkce();
         // A last character of B sets bits past the digest's 256: a lax decoder reads 32 bytes from it all the same.
         foreach (['plain' => $verifier, 'padded' => $challenge.'=', 'standard alphabet' => strtr($challenge, '-_', '+/').'+', 'too short' => substr($challenge, 0, 42), 'off spelling' => substr($challenge, 0, -1).'B'] as $what => $sent) {
-            $this->assertRefused(RefusalCode::Malformed, $this->codes()->issue($client['client'], $client['returnAddress'], $sent), 'codeChallenge', 'A '.$what.' challenge is refused.');
+            $this->assertRefused(RefusalCode::InvalidArgument, $this->codes()->issue($client['client'], $client['returnAddress'], $sent), 'codeChallenge', 'A '.$what.' challenge is refused.');
         }
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count());
         $this->assertInstanceOf(IssuedSignInCode::class, $this->codes()->issue($client['client'], $client['returnAddress'], $challenge), 'The S256 challenge itself is taken.');

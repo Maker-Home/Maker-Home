@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Portal\SignInSecurity;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Services\Portal\SecurityForms;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\PortalRefusals;
@@ -34,7 +34,7 @@ final readonly class ShowPasswordForm
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose password it is.
      * @param  SecurityForms  $forms  Begins the reauthentication.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Session  $session  What the last post left.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +42,7 @@ final readonly class ShowPasswordForm
         private ApiClient $api,
         private PortalPerson $person,
         private SecurityForms $forms,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Session $session,
         private Factory $views,
     ) {}

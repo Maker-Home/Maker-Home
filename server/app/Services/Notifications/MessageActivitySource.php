@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Notifications\MessageActivity;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -31,12 +31,12 @@ final readonly class MessageActivitySource implements ActivitySource
 
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to tell the broadcast only to a caller who may read broadcasts.
-     * @param  BroadcastBook  $broadcasts  The broadcasts the messages were of.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts the messages were of.
      * @param  Authorizer  $permissions  Whether the caller may read broadcasts.
      */
     public function __construct(
         private \Closure $caller,
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private Authorizer $permissions,
     ) {}
 

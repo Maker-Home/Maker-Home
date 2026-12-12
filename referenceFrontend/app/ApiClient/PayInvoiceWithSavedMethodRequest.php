@@ -12,7 +12,7 @@ final readonly class PayInvoiceWithSavedMethodRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as readInvoice gave it, amountDue, with an amount of 0 where the credit pays it in full; required, or the call is refused with malformed. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is spent, charged or written. Not compared where a charge already under way is answered.
+     * @param  MoneyInput  $expectedTotal  The amount the caller was shown, tax included and the payer's credit taken off, as readInvoice gave it, amountDue, with an amount of 0 where the credit pays it in full; required, or the call is refused with invalidArgument. Where what this call would charge, less the payer's credit that comes off it, is not this amount to the minor unit, the call is refused with priceChanged, which carries total, that amount, and nothing is spent, charged or written. Not compared where a charge already under way is answered.
      */
     public function __construct(
         public MoneyInput $expectedTotal,

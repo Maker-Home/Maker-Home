@@ -12,7 +12,7 @@ use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\RateLimitSettings;
@@ -47,7 +47,7 @@ final class RateLimitsTest extends RateLimitsTestCase
             $limiter = RateLimiter::limiter($class->value);
             $this->assertNotNull($limiter, "{$class->value} has a named limiter.");
             $request = Request::create('/api/v1/anything');
-            (new AddressFacts($this->ownAddress()))->keepOn($request);
+            (new AddressDetails($this->ownAddress()))->keepOn($request);
             Caller::nobody()->keepOn($request);
 
             $this->assertInstanceOf(Unlimited::class, $limiter($request), "{$class->value} lets the first call through.");

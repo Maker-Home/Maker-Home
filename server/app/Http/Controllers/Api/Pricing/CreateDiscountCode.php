@@ -27,7 +27,7 @@ final readonly class CreateDiscountCode
      *
      * @param  CreateDiscountCodeRequest  $request  The code's facts.
      * @return DiscountCode|Refusal A refusal: `codeTaken` naming `code` for a code there is already, in any
-     *                              case; `malformed` naming `endsOn` for an end before its start;
+     *                              case; `invalidArgument` naming `endsOn` for an end before its start;
      *                              `currencyRefused` naming `amountOff` for an amount in another currency
      *                              than the organization's; `unknownReference` naming `forPersonId` for a
      *                              person not on file or merged into another.

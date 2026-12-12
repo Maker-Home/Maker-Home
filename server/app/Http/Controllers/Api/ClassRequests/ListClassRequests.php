@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Api\ClassRequests;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassRequests\ListClassRequestsRequest;
 use App\Http\Resources\ClassRequests\ClassRequestList;
-use App\Services\ClassRequests\ClassRequestAnswers;
-use App\Services\ClassRequests\ClassRequestReach;
+use App\Services\ClassRequests\ClassRequestAuthorization;
 use App\Services\ClassRequests\ClassRequestReader;
+use App\Services\ClassRequests\ClassRequestResources;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -24,22 +24,22 @@ final readonly class ListClassRequests
 {
     /**
      * @param  ClassRequestReader  $reader  The requests.
-     * @param  ClassRequestAnswers  $answers  The answer for each.
+     * @param  ClassRequestResources  $answers  The answer for each.
      * @param  Courses  $courses  The course a filter names.
-     * @param  ClassRequestReach  $reach  What a limited caller reaches.
+     * @param  ClassRequestAuthorization  $reach  What a limited caller reaches.
      */
     public function __construct(
         private ClassRequestReader $reader,
-        private ClassRequestAnswers $answers,
+        private ClassRequestResources $answers,
         private Courses $courses,
-        private ClassRequestReach $reach,
+        private ClassRequestAuthorization $reach,
     ) {}
 
     /**
      * One page of the requests.
      *
      * @param  ListClassRequestsRequest  $request  The filters and the page.
-     * @return ClassRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ClassRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListClassRequestsRequest $request): ClassRequestList|Refusal
     {

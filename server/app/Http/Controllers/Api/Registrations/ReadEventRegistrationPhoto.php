@@ -9,8 +9,8 @@ use App\Enums\Events\RegistrationState;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RosterAuthorization;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
@@ -59,7 +59,7 @@ final readonly class ReadEventRegistrationPhoto
             return $withheld;
         }
         if ($eventRegistrationId->state() !== RegistrationState::Confirmed) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

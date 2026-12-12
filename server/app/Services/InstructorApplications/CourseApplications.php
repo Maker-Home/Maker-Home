@@ -36,14 +36,14 @@ final readonly class CourseApplications
     /**
      * @param  InstructorApplications  $applications  The one decision of applying.
      * @param  InstructorApplicationReader  $reader  The person's open applications.
-     * @param  InstructorApplicationAnswers  $answers  Each open application as its operations give it.
+     * @param  InstructorApplicationResources  $answers  Each open application as its operations give it.
      * @param  InstructorApplicationTables  $tables  Whether the applications are kept yet.
      * @param  CourseInstructorList  $instructors  Whether the person is on the list of a course in use.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationReader $reader,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private InstructorApplicationTables $tables,
         private CourseInstructorList $instructors,
     ) {}

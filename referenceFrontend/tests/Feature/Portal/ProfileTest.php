@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Profile\ShowChild;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -28,7 +28,7 @@ final class ProfileTest extends PortalTestCase
     use CallsMade;
 
     /** The header the modal's script sends a form with. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** The record's version tag after a save. */
     private const string SAVED_TAG = '"r5aved00000000000000000000000000a1"';
@@ -119,7 +119,7 @@ final class ProfileTest extends PortalTestCase
 
         $saved = $this->call('PATCH', '/portal/profile', ['phone' => '', 'emergencyContact' => ['name' => 'New Contact', 'phone' => '+15555550111', 'relationship' => '']] + $sent, [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')));
 
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
         $calls = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId);
         $this->assertCount(1, $calls);
         $this->assertSame([
@@ -170,7 +170,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_page_in_the_apis_words_with_what_was_typed_and_the_field_marked(): void
     {
         $this->signInReadEveryTime();
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
 
         $this->call('PATCH', '/portal/profile', ['phone' => 'not a number'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
@@ -178,7 +178,7 @@ final class ProfileTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/profile')->getContent();
         $form = InPlace::part($html, 'profileDetails');
-        $this->assertMatchesRegularExpression('#<div class="mh-record__refusal" data-testid="detailsRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $form);
+        $this->assertMatchesRegularExpression('#<div class="mh-record__refusal" data-testid="detailsRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="invalidArgument">#', $form);
         $this->assertStringContainsString('Some of what was entered needs another look.', $form);
         $this->assertStringContainsString('This is not a phone number.', $form);
         $this->assertStringContainsString('value="not a number"', $form);
@@ -277,7 +277,7 @@ final class ProfileTest extends PortalTestCase
         $page->assertSee('You still sign in with member@example.org.')->assertSee('>Email for messages</label>', false)->assertSee('name="email"', false)->assertSee('>Save</button>', false);
         $page->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::MEMBER_TAG).'"', false);
         $this->assertSame(self::bodyOf((string) $page->getContent()), self::bodyOf((string) $modal->getContent()));
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
         $calls = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId);
         $this->assertSame(['email' => 'other@example.org'], $calls[0]['body']);
         $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
@@ -314,7 +314,7 @@ final class ProfileTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
         $this->call('DELETE', '/portal/profile/messageEmail', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
 
         $section = InPlace::part($html, 'profileEmail');
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="removeMessageEmail" data-mh-confirm-action="" data-testid="removeMessageEmail">\s*<summary class="btn btn-outline-danger btn-sm">Remove</summary>.*Remove other@example\.org\?.*<form class="mh-modal__form" method="post" action="http://localhost/portal/profile/messageEmail" data-mh-target="profileHead profileDetails profileEmail">#s', $section, 'Remove asks first, in its box.');
@@ -366,7 +366,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Add your date of birth"', false);
         $page->assertSee('Check it before you save. You can&#039;t change it later. Only an admin can correct it.', false);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
         $calls = $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth');
         $this->assertSame(['dateOfBirth' => '1990-04-02'], $calls[0]['body']);
         $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
@@ -462,7 +462,7 @@ final class ProfileTest extends PortalTestCase
         $this->patch('/portal/profile/children/'.$child, $sent)->assertRedirect('http://localhost/portal/profile/children/'.$child);
         $this->assertSame([], $this->writes($child), 'A form sent as drawn calls nothing.');
         $this->call('PATCH', '/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143'] + $sent, [], [], InPlace::pressed(ShowChild::DETAILS, url('/portal/profile/children/'.$child)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile/children/'.$child));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile/children/'.$child));
 
         $calls = $this->api->callsTo('PATCH', '/api/v1/people/'.$child);
         $this->assertCount(1, $calls);
@@ -493,7 +493,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refused_change_of_a_childs_details_comes_back_to_their_page_with_what_was_typed(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('PATCH', '/api/v1/people/'.$child, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->answer('PATCH', '/api/v1/people/'.$child, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile/children/'.$child)->getContent(), 'childForm');
 
         $this->patch('/portal/profile/children/'.$child, ['phone' => 'nine'] + $sent)->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);

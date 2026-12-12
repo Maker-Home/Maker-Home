@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\StaticSettings;
 
 /**
@@ -81,7 +81,7 @@ final class ConcurrentLegacySubscriptionActs
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
-        $app->instance(FakePaymentCompany::class, new FakePaymentCompany);
+        $app->instance(FakePaymentGateway::class, new FakePaymentGateway);
         $act = self::act($app, $values);
         $database = $app->make(ConnectionInterface::class);
         $locks = $app->make(NamedLock::class);

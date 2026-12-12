@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
@@ -247,7 +247,7 @@ final readonly class ImportedCertifications
             $areaPublicId = $areaId === null ? null : $areas[$areaId]->public_id;
             $made = $this->connections->connection()->transaction(function () use ($pluginId, $group, $name, $description, $areaPublicId): Certification {
                 $area = $areaPublicId === null ? null : $this->areas->inUseForUpdate($areaPublicId);
-                $certification = $this->certifications->create(new CertificationFacts($name, $description, $area, null, 0, 0, [], null, null));
+                $certification = $this->certifications->create(new CertificationDetails($name, $description, $area, null, 0, 0, [], null, null));
                 $this->links->link($pluginId, ImportLinkType::Certification, $group->externalId, $certification->id);
 
                 return $certification;

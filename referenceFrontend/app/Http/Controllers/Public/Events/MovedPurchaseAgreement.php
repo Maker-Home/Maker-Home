@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\Enums\PageReason;
 use App\Http\Controllers\Public\Join\MovedJoiningAgreement;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
  * redirect (301) to the event's page, whose panel offers what is still to sign, by the document's id. It
  * calls nothing. An old key is shaped as {@see MovedJoiningAgreement::OLD_KEY}.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class MovedPurchaseAgreement
 {
     /**

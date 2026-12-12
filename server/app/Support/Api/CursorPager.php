@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
  * Laravel's cursor is the values of the order columns of the page's last row, so it carries row keys,
  * which never leave the server. The cursor a caller is given is that cursor sealed with the keyring:
  * encrypted and authenticated under its own derived key, then written in URL-safe base64. A cursor that
- * was changed, or made under a retired key, is refused as malformed, never read, and so is one sealed
+ * was changed, or made under a retired key, is refused as invalidArgument, never read, and so is one sealed
  * here for another list, which lacks a column this list is ordered by. The query must be
  * ordered by columns that make the order total, the last of them unique. A page's cursor forward is made
  * from its last row, and its cursor back from its first; each carries its direction inside the seal, so
@@ -110,7 +110,7 @@ final readonly class CursorPager
      * @param  EloquentBuilder<covariant Model>|QueryBuilder  $query  The list's query, filtered and ordered.
      * @param  PageRequest  $page  The page asked for.
      * @param  EloquentBuilder<covariant Model>|QueryBuilder|null  $counted  The query whose count is the total, where it is not the list's own query.
-     * @return Page<mixed>|Refusal A refusal with code `malformed` when the cursor is not one this server
+     * @return Page<mixed>|Refusal A refusal with code `invalidArgument` when the cursor is not one this server
      *                             sealed for a list ordered as this one is.
      */
     public function page(EloquentBuilder|QueryBuilder $query, PageRequest $page, EloquentBuilder|QueryBuilder|null $counted = null): Page|Refusal
@@ -119,7 +119,7 @@ final readonly class CursorPager
         if ($page->cursor !== null) {
             $cursor = $this->open($page->cursor);
             if ($cursor === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
         // Counted before the page is read: Laravel's paging adds the cursor's condition to the query itself.
@@ -136,7 +136,7 @@ final readonly class CursorPager
             }
         } catch (\UnexpectedValueException) {
             // Laravel's answer to a cursor that lacks a column the list is ordered by: one another list sealed.
-            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
         }
         $items = array_values($paginator->items());
         $next = $paginator->nextCursor();
@@ -255,7 +255,7 @@ final readonly class CursorPager
      * @param  \Closure(TItem): string  $keyOf  An item's key: a string no other item of the list has.
      * @param  bool  $more  Whether the source holds more than was read: the total then says it is more.
      * @param  string  $boundTo  What the cursor is bound to: a name of the list, with what it is kept to.
-     * @return Page<TItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<TItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function slice(array $whole, PageRequest $page, \Closure $keyOf, bool $more = false, string $boundTo = ''): Page|Refusal
     {
@@ -263,7 +263,7 @@ final readonly class CursorPager
         if ($page->cursor !== null) {
             $start = $this->startOf($page->cursor, $whole, $keyOf, $boundTo, $page->limit);
             if ($start === null) {
-                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+                return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
         $items = array_slice($whole, $start, $page->limit);

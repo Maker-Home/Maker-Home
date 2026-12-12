@@ -19,7 +19,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Notifications\CatalogueNotifier;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReminders;
 use App\Support\Billing\CardExpiringReason;
@@ -132,7 +132,7 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
         $payer = $this->people->person();
         $signIn = $this->signIn($payer);
         $second = $this->second($payer, true);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($signIn, NotWorkingReason::Complained, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($signIn, NotWorkingReason::Complained, null)));
 
         $key = $this->tell('firstNotice', $payer);
 

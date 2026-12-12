@@ -76,7 +76,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
     public function test_a_refused_value_comes_back_as_it_was_sent_marked_on_its_input(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Enter a number, such as 12 or 3.5.', 'values.1.value' => 'Choose only from the choices offered.']));
+        $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('invalidArgument', 'Some of what you entered is not right.', ['values.0.value' => 'Enter a number, such as 12 or 3.5.', 'values.1.value' => 'Choose only from the choices offered.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
         $form = self::PAGE;

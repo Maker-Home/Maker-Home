@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Broadcasts;
 
 use App\Http\Resources\Broadcasts\Broadcast;
 use App\Models\Broadcasts\Broadcast as BroadcastRecord;
-use App\Services\Broadcasts\BroadcastAnswers;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 final readonly class ReadBroadcast
 {
     /**
-     * @param  BroadcastAnswers  $answers  The answer.
+     * @param  BroadcastResources  $answers  The answer.
      */
-    public function __construct(private BroadcastAnswers $answers) {}
+    public function __construct(private BroadcastResources $answers) {}
 
     /**
      * Read it.

@@ -9,7 +9,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetLineTypeTaxClassRequest;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -35,14 +35,14 @@ final readonly class SetLineTypeClass
      * @param  UrlGenerator  $urls  The form and the table.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  CurrentPerson  $access  Whether the person is known not to be allowed the press.
-     * @param  AdminAnswers  $pages  The page for a type this frontend does not know.
+     * @param  AdminResponses  $pages  The page for a type this frontend does not know.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

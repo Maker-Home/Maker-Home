@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Support\EventListings\EventListingView;
 use App\Support\PublicId;
-use App\Support\Tasks\EventListingFacts;
+use App\Support\Tasks\EventListingDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
@@ -20,9 +20,9 @@ use App\Support\Tasks\TaskDetails;
 final readonly class ListingsToPostTaskList implements TaskListReader
 {
     /**
-     * @param  EventListingBook  $book  The listings that wait.
+     * @param  EventListingRepository  $book  The listings that wait.
      */
-    public function __construct(private EventListingBook $book) {}
+    public function __construct(private EventListingRepository $book) {}
 
     /**
      * Every listing that waits, the oldest first.
@@ -75,7 +75,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
             $view->listing->publicId(),
             null,
             \DateTimeImmutable::createFromInterface($view->listing->updated_at),
-            eventListing: new EventListingFacts($view->run->head->publicId(), $view->prepared->title ?? (string) $view->run->head->title, $place->id(), $place->name(), $due),
+            eventListing: new EventListingDetails($view->run->head->publicId(), $view->prepared->title ?? (string) $view->run->head->title, $place->id(), $place->name(), $due),
         );
     }
 }

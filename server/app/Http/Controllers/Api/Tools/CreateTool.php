@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Http\Resources\Tools\Tool;
 use App\Services\Places\NamedPlaces;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,12 +25,12 @@ final readonly class CreateTool
     /**
      * @param  Tools  $tools  The tools.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  PlaceAnswers  $answers  The tool's answer.
+     * @param  PlaceResources  $answers  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
         private NamedPlaces $places,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

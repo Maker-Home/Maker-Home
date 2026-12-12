@@ -10,7 +10,7 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\VerifiedIntegrationKey;
@@ -94,13 +94,13 @@ final readonly class IdentifyCaller
      */
     private function refusedAt(Request $request): string
     {
-        $connection = AddressFacts::of($request);
+        $connection = AddressDetails::of($request);
         $key = VerifiedIntegrationKey::besideRefusedToken($request);
         if ($key === null) {
             return $connection->callerAddress();
         }
         $facts = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
-        return $facts instanceof AddressFacts ? $facts->callerAddress() : $connection->callerAddress();
+        return $facts instanceof AddressDetails ? $facts->callerAddress() : $connection->callerAddress();
     }
 }

@@ -17,7 +17,6 @@ use App\Jobs\PaymentReports\MatchKeptPaymentReports;
 use App\Jobs\PaymentReports\SettlePendingRefunds;
 use App\Services\Integrations\PluginDependents;
 use App\Services\PaymentReports\AutomaticRefunds;
-use App\Services\PaymentReports\CompanyReferences;
 use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\DisputePathResolver;
 use App\Services\PaymentReports\Disputes;
@@ -26,15 +25,16 @@ use App\Services\PaymentReports\ImportedPaymentsPlugins;
 use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\OwnCancelGiveBacks;
 use App\Services\PaymentReports\PayerOfDisputeHook;
-use App\Services\PaymentReports\PaymentAnswers;
 use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
+use App\Services\PaymentReports\PaymentResources;
+use App\Services\PaymentReports\ProviderReferences;
 use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundHolds;
 use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrderList;
 use App\Services\PaymentReports\RefundOrderPathResolver;
-use App\Services\PaymentReports\RefundOrderRecordAnswer;
+use App\Services\PaymentReports\RefundOrderRecordResource;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundReauthenticationWords;
 use App\Services\PaymentReports\RefundSettling;
@@ -87,19 +87,19 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->singleton(RefundedTerms::class);
         $this->app->singleton(RefundsUnderWay::class, RefundHolds::class);
         $this->app->singleton(AutomaticRefunds::class);
-        $this->app->singleton(CompanyReferences::class);
+        $this->app->singleton(ProviderReferences::class);
         $this->app->singleton(DisputePathResolver::class);
         $this->app->singleton(DisputesTaskList::class);
         $this->app->singleton(ImportedPaymentsPlugins::class);
         $this->app->singleton(OwnCancelGiveBacks::class);
         $this->app->singleton(PayerOfDisputeHook::class);
-        $this->app->singleton(PaymentAnswers::class);
+        $this->app->singleton(PaymentResources::class);
         $this->app->singleton(PaymentReportsReferenceHolder::class);
         $this->app->singleton(RefundHolds::class);
         $this->app->singleton(RefundOrderList::class);
         $this->app->singleton(RefundOrderPathResolver::class);
         $this->app->singleton(RefundReauthenticationWords::class);
-        $this->app->singleton(RefundOrderRecordAnswer::class);
+        $this->app->singleton(RefundOrderRecordResource::class);
     }
 
     /**
@@ -128,7 +128,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('refundOrderId', fn (): PathRecordResolver => $this->app->make(RefundOrderPathResolver::class));
-        $paths->registerResource(RefundOrderRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RefundOrderRecordAnswer::class));
+        $paths->registerResource(RefundOrderRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RefundOrderRecordResource::class));
         $paths->register('disputeId', fn (): PathRecordResolver => $this->app->make(DisputePathResolver::class));
 
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::Disputes, 'Disputes', [TaskListKey::Disputes->startingRole()], fn (): TaskListReader => $this->app->make(DisputesTaskList::class)));

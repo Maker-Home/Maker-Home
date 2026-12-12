@@ -87,13 +87,13 @@ final readonly class DirectorySyncInput
      *
      * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
-     * @return CreateDirectorySyncRequest|ShownRefusal `malformed`, on its field, for a form that cannot be sent.
+     * @return CreateDirectorySyncRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
     public static function toCreate(Request $request, array $sets): CreateDirectorySyncRequest|ShownRefusal
     {
         $type = FormInput::text($request, self::CHANNEL);
         if ($type !== self::EXISTING && $type !== self::NEW) {
-            return self::malformed(self::CHANNEL, 'Choose an existing channel or a new one.');
+            return self::invalidArgument(self::CHANNEL, 'Choose an existing channel or a new one.');
         }
         $chosen = self::chosenSet($request, $sets);
         if ($chosen instanceof ShownRefusal) {
@@ -102,14 +102,14 @@ final readonly class DirectorySyncInput
         $peopleSet = new CreateDirectorySyncRequestPeopleSet(...$chosen);
         $pluginId = FormInput::filled($request, self::PLUGIN);
         if ($pluginId === null) {
-            return self::malformed(self::PLUGIN, 'Choose a chat service.');
+            return self::invalidArgument(self::PLUGIN, 'Choose a chat service.');
         }
         if ($type === self::NEW) {
             return new CreateDirectorySyncRequest($pluginId, $peopleSet, channelName: FormInput::text($request, self::NAME), channelPrivate: FormInput::ticked($request, self::PRIVATE));
         }
         $place = FormInput::group($request, self::PLACE)[$pluginId] ?? null;
         if (! is_string($place) || $place === '') {
-            return self::malformed(self::PLACE, 'Choose a channel.');
+            return self::invalidArgument(self::PLACE, 'Choose a channel.');
         }
 
         return new CreateDirectorySyncRequest($pluginId, $peopleSet, place: $place);
@@ -120,7 +120,7 @@ final readonly class DirectorySyncInput
      *
      * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key, which say the type of record each is chosen with.
-     * @return ChangeDirectorySyncRequest|ShownRefusal `malformed`, on its field, for a form that cannot be sent.
+     * @return ChangeDirectorySyncRequest|ShownRefusal `invalidArgument`, on its field, for a form that cannot be sent.
      */
     public static function toChange(Request $request, array $sets): ChangeDirectorySyncRequest|ShownRefusal
     {
@@ -162,7 +162,7 @@ final readonly class DirectorySyncInput
      *
      * @param  Request  $request  The form.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
-     * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string|Omitted}|ShownRefusal The set and its record, or `malformed` on its field.
+     * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string|Omitted}|ShownRefusal The set and its record, or `invalidArgument` on its field.
      */
     private static function chosenSet(Request $request, array $sets): array|ShownRefusal
     {
@@ -170,13 +170,13 @@ final readonly class DirectorySyncInput
         $set = $sets[$key] ?? null;
         $setKey = ChangeDirectorySyncRequestPeopleSetSet::tryFrom($key);
         if ($set === null || $setKey === null) {
-            return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
+            return self::invalidArgument(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
         }
         $recordId = Omitted::Field;
         if ($set->recordType instanceof PeopleSetRecordType) {
             $recordId = FormInput::filled($request, MailingListInput::recordField($set->recordType));
             if ($recordId === null) {
-                return self::malformed(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
+                return self::invalidArgument(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
             }
         }
 
@@ -205,7 +205,7 @@ final readonly class DirectorySyncInput
         }
         $set = $sets[$key] ?? null;
         if ($set === null || PeopleSetKey::tryFrom($key) === null) {
-            return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
+            return self::invalidArgument(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
         }
         if (! $set->recordType instanceof PeopleSetRecordType) {
             return ['set' => $key, 'field' => null, 'recordId' => null, 'words' => DirectorySyncWords::fixedPart($set, null)];
@@ -217,7 +217,7 @@ final readonly class DirectorySyncInput
         }
         $recordId = FormInput::query($request, $field);
         if ($recordId === null || ! isset($choices[$recordId])) {
-            return self::malformed(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
+            return self::invalidArgument(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
         }
 
         return ['set' => $key, 'field' => $field, 'recordId' => $recordId, 'words' => DirectorySyncWords::fixedPart($set, $choices[$recordId])];
@@ -313,8 +313,8 @@ final readonly class DirectorySyncInput
      * @param  string  $field  The field at fault, as the operation names it.
      * @param  string  $sentence  What to do.
      */
-    private static function malformed(string $field, string $sentence): ShownRefusal
+    private static function invalidArgument(string $field, string $sentence): ShownRefusal
     {
-        return new ShownRefusal(RefusalCode::Malformed->value, $sentence, [$field => $sentence]);
+        return new ShownRefusal(RefusalCode::InvalidArgument->value, $sentence, [$field => $sentence]);
     }
 }

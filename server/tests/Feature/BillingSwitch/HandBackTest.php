@@ -27,7 +27,7 @@ final class HandBackTest extends BillingSwitchTestCase
     {
         [, $membership] = $this->switchedAndPaid();
 
-        $this->switchAsAdmin($membership, MembershipBiller::ImportSource)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->switchAsAdmin($membership, MembershipBiller::ImportSource)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.reason', 'You can\'t hand this membership back without a reason.');
         $this->assertSame(MembershipBiller::Here, $this->reread($membership)->billed_by);
     }
@@ -38,7 +38,7 @@ final class HandBackTest extends BillingSwitchTestCase
         $payer = $this->payer();
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
 
-        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.membership', 'You can\'t hand this membership back until it is linked to its record at the source.');
         $this->assertSame(MembershipBiller::Here, $this->reread($membership)->billed_by);
     }
@@ -51,7 +51,7 @@ final class HandBackTest extends BillingSwitchTestCase
         $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(200);
         $this->bill($payer, $today);
 
-        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.membership', 'You can\'t hand this membership back while its invoice here is unpaid.');
         $this->assertSame(MembershipBiller::Here, $this->reread($membership)->billed_by);
     }
@@ -65,7 +65,7 @@ final class HandBackTest extends BillingSwitchTestCase
             ->assertJsonPath('error.message', 'You can\'t hand this membership back until it has been refreshed from the source in the last 15 minutes.');
         $this->refresh($payer);
         $words = CarbonImmutable::parse($paidHere)->format('l, F j, Y');
-        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->switchAsAdmin($membership, MembershipBiller::ImportSource, self::REASON)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.membership', "You can't hand this membership back until the source's renewal day is on or after {$words}, the last day paid here. Change it there, then refresh it.");
         $this->assertSame(MembershipBiller::Here, $this->reread($membership)->billed_by);
 

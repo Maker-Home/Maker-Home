@@ -104,11 +104,11 @@ final class ListLogEntriesTest extends SystemTestCase
     {
         [, $as] = $this->person([Permission::SystemLogEntryView]);
 
-        $this->callOperation('GET', '/api/v1/logEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/logEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         [, $settingsReader] = $this->person([Permission::SystemSettingView]);
         $otherCursor = $this->callOperation('GET', '/api/v1/settings?limit=1', headers: $settingsReader)->assertStatus(200)->json('nextCursor');
         $this->assertIsString($otherCursor);
-        $this->callOperation('GET', '/api/v1/logEntries?cursor='.$otherCursor, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/logEntries?cursor='.$otherCursor, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/logEntries?search=charge', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
         $this->callOperation('GET', '/api/v1/logEntries?level=notice', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['level']]]);
     }

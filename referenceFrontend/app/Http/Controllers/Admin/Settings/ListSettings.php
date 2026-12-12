@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -86,6 +86,6 @@ final readonly class ListSettings
             'done' => $this->feedback->notice(),
             'faults' => $faults,
             'refusal' => $faults->pageRefusal(),
-        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
+        ])->render(), $refused === null ? 200 : AdminResponses::statusOf($refused));
     }
 }

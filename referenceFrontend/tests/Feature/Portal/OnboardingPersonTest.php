@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -355,7 +355,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->api->answer('PUT', self::PERSON.'/dateOfBirth', 200, self::newMember(fields: ['dateOfBirth' => $born, 'under18' => true]));
 
         $this->call('PUT', self::PAGE.'/dateOfBirth', ['etag' => self::MEMBER_TAG, 'dateOfBirth' => $born], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $this->assertSame(['dateOfBirth' => $born], $this->api->callsTo('PUT', self::PERSON.'/dateOfBirth')[0]['body']);
 
         $this->scriptPage(self::newMember([[...self::agreement(false), 'stillToSign' => ['person', 'guardian'], 'signers' => ['person', 'guardian']]], fields: ['dateOfBirth' => $born, 'under18' => true]), permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit']);
@@ -399,7 +399,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature('paper', $this->today('11:00'))]]);
         $this->call('POST', self::PAGE.'/paperSignatures', ['documentId' => 'releasexxxxxxxxxxxxxxx', 'versions' => ['releasexxxxxxxxxxxxxxx' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'minor' => '1', 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => '', 'guardianNameAsSigned' => '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal(self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $call = $this->api->callsTo('POST', self::PERSON.'/paperSignatures')[0];
         $this->assertSame(['documentId' => 'releasexxxxxxxxxxxxxxx', 'versionNumber' => 3, 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample'], $call['body'], 'The guardian\'s part left empty is left out.');
@@ -440,7 +440,7 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_a_refused_paper_signature_stays_on_the_form_in_the_servers_words_with_what_was_typed(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['nameAsSigned' => 'Type the name as it is written.']));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['nameAsSigned' => 'Type the name as it is written.']));
 
         $this->call('POST', self::PAGE.'/paperSignatures', ['documentId' => 'releasexxxxxxxxxxxxxxx', 'versions' => ['releasexxxxxxxxxxxxxxx' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => '1', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal(self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/paperSignatures/new');
@@ -462,7 +462,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, $check);
         $sent = ['documentType' => 'passport', 'legalName' => 'Samuel Q. Sample', 'drawn' => ['legalName' => 'Samuel Sample'], 'idempotencyKey' => str_repeat('c', 32)];
         $this->call('POST', self::PAGE.'/identityChecks', $sent, [], [], InPlace::fromModal(self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $this->api->answer('POST', self::PERSON.'/identityChecks', 201, $check);
         $this->post(self::PAGE.'/identityChecks', ['legalName' => 'Samuel Sample'] + $sent);
 
@@ -502,7 +502,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::newMember());
         $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::MEMBER_TAG).'">', false);

@@ -79,7 +79,7 @@ final readonly class HardwareHealth
      * @param  ?string  $from  The address the call came from straight; null where it came through the connector or carried by a frontend.
      * @param  ?Showing  $showing  What it shows now; null where it said nothing.
      * @return ?Refusal Null once it is kept; a refusal with code `noCredential` for a call that brought no
-     *                  working key, `notFound` for a key tied to no piece of hardware, `malformed` for a
+     *                  working key, `notFound` for a key tied to no piece of hardware, `invalidArgument` for a
      *                  port from a piece that is a browser, and `addressRefused` for a port at an address
      *                  that may not be called.
      */
@@ -96,7 +96,7 @@ final readonly class HardwareHealth
         $address = null;
         if ($hookPort !== null) {
             if ($piece->typeOf()->pointsAtAnEvent()) {
-                return new Refusal(RefusalCode::Malformed, 'Hardware that is a browser takes no hooks.', 'hookPort is sent by hardware that listens, never by a check-in tablet (HW-7).', ['hookPort' => 'Hardware that is a browser takes no hooks.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'Hardware that is a browser takes no hooks.', 'hookPort is sent by hardware that listens, never by a check-in tablet (HW-7).', ['hookPort' => 'Hardware that is a browser takes no hooks.']);
             }
             $address = $from === null ? null : CheckedBuildingHttp::addressOf($from, $hookPort);
             $checked = $address === null ? null : $this->building->check($address);

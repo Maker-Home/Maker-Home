@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Database\Fixtures\CourseFixture;
 use PragmaRX\Google2FA\Google2FA;
@@ -121,7 +121,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
     private function limited(HoldingLimitType $type, string $recordId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView]);
-        $this->grantPermissions($person, self::viewing([Area::Certifications]), new HoldingLimit($type, $recordId));
+        $this->grantPermissions($person, self::viewing([Area::Certifications]), new GrantLimit($type, $recordId));
 
         return $headers;
     }

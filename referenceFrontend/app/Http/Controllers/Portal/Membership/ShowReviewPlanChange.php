@@ -9,12 +9,12 @@ use App\ApiClient\Person;
 use App\ApiClient\PreviewMembershipPlanChangeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StandingWords;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -41,7 +41,7 @@ final readonly class ShowReviewPlanChange
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
-     * @param  PortalAnswers  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
@@ -51,7 +51,7 @@ final readonly class ShowReviewPlanChange
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -72,7 +72,7 @@ final readonly class ShowReviewPlanChange
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $memberships = $this->person->memberships();
-        $told = is_array($memberships) ? StandingWords::told($memberships) : null;
+        $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         if ($told === null) {
             return new RedirectResponse($this->urls->route('portal.payments'), 303);
         }

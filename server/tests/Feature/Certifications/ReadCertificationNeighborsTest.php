@@ -180,7 +180,7 @@ final class ReadCertificationNeighborsTest extends CertificationsTestCase
 
         $this->callOperation('GET', $this->path($this->ids->next()->value), headers: $keeper['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'name', 'undeclared' => '1', 'search' => 'a', 'requiredToEnter' => 'maybe', 'carriesPermissions' => 'maybe'] as $field => $value) {
-            $this->callOperation('GET', $this->path($certification)."?{$field}={$value}", headers: $keeper['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->callOperation('GET', $this->path($certification)."?{$field}={$value}", headers: $keeper['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

@@ -18,7 +18,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\DevelopmentSignIns;
 use App\Services\SignInPages\SignInAccounts;
@@ -69,7 +69,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SecondFactorChecks  $checks  Checks an answer.
      * @param  SignInSessionRepository  $sessions  Starts and proves the sign-in session.
      * @param  ReauthenticationRepository  $reauthentications  Gives a reauthentication.
-     * @param  RoleHoldings  $holdings  Whether a person holds a role.
+     * @param  RoleGrantReader  $holdings  Whether a person holds a role.
      * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
      * @param  ClockInterface  $clock  The time now.
@@ -84,7 +84,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         private SecondFactorChecks $checks,
         private SignInSessionRepository $sessions,
         private ReauthenticationRepository $reauthentications,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
         private Teaching $teaching,
         private SessionManager $browser,
         private ClockInterface $clock,
@@ -299,7 +299,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  string  $answer  The code as typed, or the browser's public-key credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
      * @return true|Refusal The check's own answer; for a passkey answered with no challenge kept, a refusal
-     *                      with code `malformed` naming `passkey`.
+     *                      with code `invalidArgument` naming `passkey`.
      */
     public function check(SignInSession|Person $prover, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): true|Refusal
     {

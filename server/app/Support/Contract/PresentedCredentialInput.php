@@ -10,7 +10,7 @@ namespace App\Support\Contract;
  * `#[PresentedCredentialInput('credential')]` on the form request, once for each such field. The contract
  * marks the field as a secret, as it marks a {@see SecretInput}, and the generated client marks the body
  * that carries it sensitive; it is never logged, kept, put in an address or repeated back. It is apart
- * from {@see SecretInput}, which a first-party frontend alone sends, and from {@see OutsideTokenInput},
+ * from {@see SecretInput}, which a first-party frontend alone sends, and from {@see ExternalTokenInput},
  * which an outside system gave, because a reader or any other integration sends a scanned credential
  * with a key of its own.
  */

@@ -17,13 +17,13 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\AccessCards\AssignAccessCard;
 use App\Http\Controllers\Api\AccessCards\ListAccessCards;
 use App\Http\Controllers\Api\AccessCards\UnassignAccessCard;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
@@ -41,7 +41,7 @@ Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invok
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AccessCardTaken, RefusalCode::SignInNotSetUp, RefusalCode::UnknownReference, RefusalCode::Unavailable),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Only a caller unassigning another person's card is asked a recent reauthentication: a member unassigns

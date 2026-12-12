@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Payments\ShowPayments;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\Testing\TestResponse;
@@ -257,7 +257,7 @@ final class MembershipTest extends PortalTestCase
         $this->api->answer('POST', self::reactivation(), 200, self::membershipAnswer('good'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/payments'));
         $this->drawAfresh();
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();

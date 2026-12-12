@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\RecordAuthorization;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
@@ -56,7 +56,7 @@ final readonly class PersonalTokenService
      * @param  CursorPager  $pager  Pages the list.
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
-     * @param  VisibleClassesOfMany  $visible  Whose sign-in the caller is shown, for the list of every token.
+     * @param  BatchVisibility  $visible  Whose sign-in the caller is shown, for the list of every token.
      * @param  RecordAuthorization  $reach  Whether the caller is shown everyone's sign-in, for the list of every token.
      */
     public function __construct(
@@ -68,7 +68,7 @@ final readonly class PersonalTokenService
         private CursorPager $pager,
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,
-        private VisibleClassesOfMany $visible,
+        private BatchVisibility $visible,
         private RecordAuthorization $reach,
     ) {}
 
@@ -164,7 +164,7 @@ final readonly class PersonalTokenService
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignInSession>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {
@@ -184,7 +184,7 @@ final readonly class PersonalTokenService
      *                             that names nobody, or a person the caller is not shown, gives an empty page.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who asks.
-     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignInSession>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -262,7 +262,7 @@ final readonly class PersonalTokenService
      *
      * @param  Builder<SignInSession>  $tokens  The tokens.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SignInSession>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     private function pageOf(Builder $tokens, PageRequest $page): Page|Refusal
     {

@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\ActedBy;
@@ -104,7 +104,7 @@ final class ConcurrentAcceptance
     public static function runNaming(string $eventId, string $personIds, string $gate): void
     {
         $app = self::booted();
-        $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
+        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
         $people = [];
         foreach (explode(',', $personIds) as $personId) {
             $people[] = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');

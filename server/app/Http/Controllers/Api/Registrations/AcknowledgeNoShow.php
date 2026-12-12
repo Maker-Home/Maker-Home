@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRepository;
 use App\Http\Resources\Registrations\Registration;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\NoShows\NoShowAcknowledgments;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -24,12 +24,12 @@ final readonly class AcknowledgeNoShow
 {
     /**
      * @param  NoShowAcknowledgments  $acknowledgments  Writes it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  PersonRepository  $people  The caller.
      */
     public function __construct(
         private NoShowAcknowledgments $acknowledgments,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private PersonRepository $people,
     ) {}
 

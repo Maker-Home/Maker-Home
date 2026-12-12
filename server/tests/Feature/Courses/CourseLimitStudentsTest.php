@@ -17,7 +17,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -193,7 +193,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     private function limitedRole(Person $person, Course $course): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, self::FOUR_STEPS_OF_A_PERSON));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $course->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $course->public_id)));
     }
 
     /**

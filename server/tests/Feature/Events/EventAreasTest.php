@@ -135,9 +135,9 @@ final class EventAreasTest extends EventsTestCase
         $this->assertLessThan($where[$bays[0]->id], $where[$made[2]->id], 'By name.');
         $this->assertLessThan($where[$bays[1]->id], $where[$bays[0]->id], 'By name.');
 
-        $this->callOperation('GET', '/api/v1/eventAreas?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/eventAreas?retired=true', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('GET', '/api/v1/eventAreas?limit=201', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/eventAreas?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/eventAreas?retired=true', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('GET', '/api/v1/eventAreas?limit=201', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_page_reads_the_areas_in_the_same_statements_however_many_there_are(): void

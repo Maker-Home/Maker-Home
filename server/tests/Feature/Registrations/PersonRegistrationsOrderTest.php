@@ -12,8 +12,8 @@ use App\Models\Events\EventMeeting;
 use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Registrations\RegistrationFilter;
@@ -142,7 +142,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $read = fn (int $limit): \Closure => function () use ($person, $limit): void {
             $page = $this->app->make(RegistrationReader::class)->page(new RegistrationFilter(personKey: $person->id, sort: RegistrationSort::CreatedAtDescending), new PageRequest(null, $limit));
             $this->assertInstanceOf(Page::class, $page);
-            $this->assertCount($limit, $this->app->make(RegistrationAnswers::class)->registrations($page->items));
+            $this->assertCount($limit, $this->app->make(RegistrationResources::class)->registrations($page->items));
         };
 
         $this->assertSame($this->statementsOf($read(1)), $this->statementsOf($read(3)));

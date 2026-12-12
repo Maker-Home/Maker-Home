@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItems;
 use App\Services\People\PersonMergeService;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -73,8 +73,8 @@ final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Brought: 2. Brought already: 0. Refused: 0.', $output);
         $tote = $this->stored(RecurringItem::class)->where('item_unit_id', $unit->id)->sole();
-        $this->assertSame([$holder->id, $holder->id, $term->id, MembershipBiller::ImportSource, MembershipFacts::addDays($today, 10)], [$tote->holder_person_id, $tote->payer_person_id, $tote->item_price_id, $tote->billed_by, $tote->counted_from]);
-        $this->assertSame([[MembershipFacts::addDays($today, -20), MembershipFacts::addDays($today, 9)]], $this->spansOf($tote));
+        $this->assertSame([$holder->id, $holder->id, $term->id, MembershipBiller::ImportSource, MembershipDetails::addDays($today, 10)], [$tote->holder_person_id, $tote->payer_person_id, $tote->item_price_id, $tote->billed_by, $tote->counted_from]);
+        $this->assertSame([[MembershipDetails::addDays($today, -20), MembershipDetails::addDays($today, 9)]], $this->spansOf($tote));
         $shelfHolding = $this->stored(RecurringItem::class)->where('holder_person_id', $other->id)->where('item_price_id', $shelf->id)->sole();
         $this->assertSame([null, MembershipBiller::ImportSource], [$shelfHolding->item_unit_id, $shelfHolding->billed_by]);
         $entry = DB::table('audit_entries')->where('record_public_id', $tote->public_id)->orderBy('sequence')->first();
@@ -223,8 +223,8 @@ final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
             'itemId' => $item->public_id,
             'itemPriceId' => $term->public_id,
             'unitId' => $unitId,
-            'startedOn' => MembershipFacts::addDays($today, (int) $startedDays),
-            'paidThrough' => MembershipFacts::addDays($today, (int) $paidDays),
+            'startedOn' => MembershipDetails::addDays($today, (int) $startedDays),
+            'paidThrough' => MembershipDetails::addDays($today, (int) $paidDays),
         ];
 
         return $only ? $row : ['personId' => $holder->public_id, ...$row];
@@ -262,7 +262,7 @@ final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
     private function broughtToteOn(Person $holder, ItemPrice $term, ItemUnit $unit): void
     {
         $today = now()->format('Y-m-d');
-        $this->assertInstanceOf(RecurringItem::class, $this->app->make(RecurringItems::class)->bring($holder, $term, $unit, MembershipFacts::addDays($today, -30), MembershipFacts::addDays($today, 5)));
+        $this->assertInstanceOf(RecurringItem::class, $this->app->make(RecurringItems::class)->bring($holder, $term, $unit, MembershipDetails::addDays($today, -30), MembershipDetails::addDays($today, 5)));
     }
 
     /**

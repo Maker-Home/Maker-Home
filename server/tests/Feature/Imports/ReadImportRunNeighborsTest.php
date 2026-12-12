@@ -70,7 +70,7 @@ final class ReadImportRunNeighborsTest extends PluginListsTestCase
         $place = $this->callOperation('GET', '/api/v1/importRuns/'.$unknown.'/neighbors', headers: $viewer)->assertStatus(404);
         $this->assertSame([$read->status(), $read->json('error')], [$place->status(), $place->json('error')], 'Not found, as reading the run is not.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'state' => 'done'] as $field => $value) {
-            $this->neighborsOf($finished, $viewer, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->neighborsOf($finished, $viewer, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

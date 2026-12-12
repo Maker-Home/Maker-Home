@@ -57,7 +57,7 @@ final readonly class SetImportedPaymentsPlugin
         $page = $this->urls->route('admin.paymentSettings.index');
         $source = FormInput::filled($request, 'source');
         if ($source === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Open the page again, then save.'), null, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Open the page again, then save.'), null, $page, []);
         }
         $form = self::FORM.$source;
         if ($this->access->knownNotPermitted('changeSetting')) {

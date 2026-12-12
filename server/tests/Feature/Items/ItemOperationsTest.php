@@ -49,13 +49,13 @@ final class ItemOperationsTest extends ItemsTestCase
         $before = DB::table('items')->count();
 
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => ['amount' => 6000, 'currency' => 'EUR']]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices.0.price']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['prices.0.price']]]);
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => 6000, 'currency' => 'USD']]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly']]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices.0.price']]]);
         $this->callOperation('POST', '/api/v1/items', [...$body, 'taxClassKey' => $this->pricing->taxClass(['Sales tax' => 75000])->key], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [$body['prices'][0], $body['prices'][0]]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices']]]);
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'yearly', 'price' => -1]]], $as)->assertStatus(400);
@@ -175,7 +175,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('PATCH', $path, ['prices' => [['term' => 'monthly', 'price' => 600]]], $as)->assertStatus(200)
             ->assertJsonPath('prices.0.id', $monthly->public_id)->assertJsonPath('prices.0.offered', true)->assertJsonPath('prices.0.price.amount', 600)
             ->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.offered', false);
-        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
 
         $this->assertSame(3, $this->stored(ItemPrice::class)->where('item_id', $item->id)->count(), 'A price taken off is kept, and an amount is never changed in place.');

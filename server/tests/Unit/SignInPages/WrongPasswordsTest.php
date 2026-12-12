@@ -7,7 +7,7 @@ namespace Tests\Unit\SignInPages;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Services\SignInPages\KnownBrowsers;
 use App\Services\SignInPages\WrongPasswords;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
@@ -222,7 +222,7 @@ final class WrongPasswordsTest extends TestCase
     {
         $request = Request::create('/signIn/password', 'POST');
         $request->setLaravelSession($session ?? self::newSession());
-        (new AddressFacts($from))->keepOn($request);
+        (new AddressDetails($from))->keepOn($request);
 
         return $request;
     }

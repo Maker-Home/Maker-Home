@@ -55,7 +55,7 @@ final class ReadCourseIncludesTest extends AttendanceTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsCourseView]);
 
-        $this->read($this->courseOf($this->aClass()), $as, 'registrations')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
+        $this->read($this->courseOf($this->aClass()), $as, 'registrations')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['include']]]);
     }
 
     /**

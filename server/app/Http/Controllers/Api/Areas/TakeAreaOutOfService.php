@@ -10,7 +10,7 @@ use App\Models\Areas\Area as AreaRecord;
 use App\Services\Areas\Areas;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -30,13 +30,13 @@ final readonly class TakeAreaOutOfService
      * @param  Areas  $areas  The areas.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private Areas $areas,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

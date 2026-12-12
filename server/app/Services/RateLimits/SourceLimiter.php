@@ -14,7 +14,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -776,7 +776,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
             return [CountedBy::Person, $caller->personId->value];
         }
         if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null
-            && (in_array(CountedBy::Key, $counted, true) || AddressFacts::of($request)->vouchedBy !== AddressVoucher::FrontendKey)) {
+            && (in_array(CountedBy::Key, $counted, true) || AddressDetails::of($request)->vouchedBy !== AddressVoucher::FrontendKey)) {
             return [CountedBy::Key, $caller->integrationKeyId->value];
         }
 
@@ -790,7 +790,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      */
     private function addressOf(Request $request): string
     {
-        return self::countedAs(AddressFacts::of($request)->callerAddress());
+        return self::countedAs(AddressDetails::of($request)->callerAddress());
     }
 
     /**

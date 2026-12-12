@@ -20,10 +20,10 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\TokenChoice;
-use App\Support\Contract\AnswersFileRange;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Contract\RespondsWithFileRange;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Http\FormRequest;
@@ -287,7 +287,7 @@ final readonly class OperationDescriber
             $operation['requestBody'] = ['required' => true, 'content' => [($input['form'] ?? false) ? FormBodyRequest::CONTENT_TYPE : 'application/json' => ['schema' => $reference]]];
         }
         $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false, $answer['text'] ?? null);
-        if ($controller->getAttributes(AnswersFileRange::class) !== []) {
+        if ($controller->getAttributes(RespondsWithFileRange::class) !== []) {
             $operation['responses'] = $this->withFileRange($operation['responses'], $answer['file'] ?? false);
         }
 
@@ -511,7 +511,7 @@ final readonly class OperationDescriber
     }
 
     /**
-     * The answers of an operation that answers a range of its file too ({@see AnswersFileRange}): its file's
+     * The answers of an operation that answers a range of its file too ({@see RespondsWithFileRange}): its file's
      * answer, and beside it the range from a byte to the end, 206 with its `Content-Range`.
      *
      * @param  array<int, array<string, mixed>>  $responses  Its answers, by status, the file's at 200.

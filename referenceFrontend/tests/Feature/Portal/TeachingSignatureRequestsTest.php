@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -137,7 +137,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->answer('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
 
         $this->call('POST', $this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $this->scriptRequests([$this->request('first', 'open')]);
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
@@ -154,7 +154,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->call('POST', $this->requestsAt(), ['delivery' => 'email', 'email' => '', 'idempotencyKey' => str_repeat('d', 32), 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $this->scriptRequests([$this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org'])]);
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 

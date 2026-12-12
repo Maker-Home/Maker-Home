@@ -6,10 +6,10 @@ namespace Tests\Feature\AdminScreens;
 
 use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\RateLimits\IpAddress;
 use Database\Fixtures\SecurityScreensFixture;
 use Tests\Feature\SignInPages\SignInPagesTestCase;
@@ -25,7 +25,7 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
     public function test_what_it_makes_is_what_the_specs_lean_on(): void
     {
         $fixture = $this->app->make(SecurityScreensFixture::class);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
 
         $admin = $fixture->systemAdmin(self::PASSWORD);
         $member = $fixture->member(self::PASSWORD);
@@ -33,7 +33,7 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
         $key = $fixture->integrationKey();
         $block = $fixture->blockedAddress();
 
-        $holders = array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $holdings->holders(Permission::SystemGlobalAdmin));
+        $holders = array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $holdings->holders(Permission::SystemGlobalAdmin));
         $this->assertContains($admin['person']->id, $holders);
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));
         $this->assertNotSame('', $admin['authenticatorSecret']);

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Certifications;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding as HoldingRecord;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -22,11 +22,11 @@ final readonly class ListCertificationGrants
 {
     /**
      * @param  CertificationHoldings  $holdings  The grants.
-     * @param  CertificationAnswers  $answers  Each row.
+     * @param  CertificationResources  $answers  Each row.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class ListCertificationGrants
      *
      * @param  PagedListRequest  $request  The page.
      * @param  HoldingRecord  $certificationHoldingId  The holding the path named.
-     * @return Page<CertificationGrant>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<CertificationGrant>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, HoldingRecord $certificationHoldingId): Page|Refusal
     {

@@ -7,7 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationCatalogue;
@@ -87,7 +87,7 @@ final class JoinedChannelsTest extends NotificationsTestCase
      */
     private function choose(Person $person, NotificationEntry $entry, array $channels): void
     {
-        $book = $this->app->make(NotificationPreferenceBook::class);
+        $book = $this->app->make(NotificationPreferenceRepository::class);
         $choice = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $book->change($person, $entry, $channels)));
         $this->assertNotInstanceOf(Refusal::class, $choice);
     }

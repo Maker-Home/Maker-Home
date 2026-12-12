@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
-use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePlaces;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,12 +25,12 @@ final readonly class SetHardwareLocation
     /**
      * @param  HardwareService  $hardware  Moves the piece.
      * @param  HardwarePlaces  $places  The place it goes to.
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
         private HardwarePlaces $places,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
     ) {}
 
     /**
@@ -38,7 +38,7 @@ final readonly class SetHardwareLocation
      *
      * @param  SetHardwareLocationRequest  $request  The type of place and its id.
      * @param  HardwareRecord  $hardwareId  The piece the path named.
-     * @return Hardware|Refusal A refusal with code `malformed` for a type of place its type does not
+     * @return Hardware|Refusal A refusal with code `invalidArgument` for a type of place its type does not
      *                          allow, `unknownReference` for a place not found, `locationFull` for a place
      *                          with eight pieces already, or `notFound` for a piece that is retired.
      */

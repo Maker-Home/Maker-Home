@@ -17,7 +17,7 @@ use App\Models\People\Person;
 use App\Services\Billing\ChargeableMethods;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipPlans;
-use App\Services\Memberships\StandingCandidates;
+use App\Services\Memberships\StatusCandidates;
 use App\Services\Registrations\ComingRegistrations;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -41,8 +41,8 @@ use Psr\Clock\ClockInterface;
  * {@see ComingRegistrations} says what one is, and so are whether they are registered for a class of a
  * course and whether they completed one, and being suspended now. Any other standing is derived when
  * asked (MEM-6), and so is who is in an instructor's set of students, which reads standing: such a list
- * asks the one function that decides it of every candidate before its page, {@see StandingCandidates::BATCH}
- * at a time, the candidates of a standing as {@see StandingCandidates} narrows them, and keeps the row
+ * asks the one function that decides it of every candidate before its page, {@see StatusCandidates::BATCH}
+ * at a time, the candidates of a standing as {@see StatusCandidates} narrows them, and keeps the row
  * keys it keeps as a condition of the query. So every page but the last is full, and the list is placed
  * and counted as any other (API-5). The possible duplicates of a person are at most
  * {@see MOST_DUPLICATES}, paged in memory.
@@ -63,7 +63,7 @@ final readonly class PersonListing
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter.
      * @param  ComingRegistrations  $coming  Who holds a coming registration.
-     * @param  StandingCandidates  $candidates  The people a standing could hold for.
+     * @param  StatusCandidates  $candidates  The people a standing could hold for.
      */
     public function __construct(
         private CursorPager $pager,
@@ -76,7 +76,7 @@ final readonly class PersonListing
         private MembershipPlans $plans,
         private CertificationHoldings $holdings,
         private ComingRegistrations $coming,
-        private StandingCandidates $candidates,
+        private StatusCandidates $candidates,
     ) {}
 
     /**
@@ -85,7 +85,7 @@ final readonly class PersonListing
      * @param  PersonFilter  $filter  Which people, in what order.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?\DateTimeImmutable  $at  The moment a standing is judged at, so the rows can show where each stands at the same one; now when null.
-     * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Person>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PersonFilter $filter, PageRequest $page, ?\DateTimeImmutable $at = null): Page|Refusal
     {
@@ -122,7 +122,7 @@ final readonly class PersonListing
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Person>): list<Person>  $given  The candidates that may be given to the caller, asked of them all at once.
-     * @return Page<PossibleDuplicate>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<PossibleDuplicate>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function duplicates(Person $person, PageRequest $page, \Closure $given): Page|Refusal
     {
@@ -202,7 +202,7 @@ final readonly class PersonListing
      * The query of the people a list by a filter gives, ordered as {@see query()} orders it: with its
      * standing, whether a first term waits (MEM-24) and its set of students as conditions too. Suspended is a condition of its own. Any other
      * standing, and a set whose rule reads standing, are asked of every candidate the rest of the filter
-     * keeps, {@see StandingCandidates::BATCH} at a time in row-key order, and the row keys they keep are
+     * keeps, {@see StatusCandidates::BATCH} at a time in row-key order, and the row keys they keep are
      * the condition, so the query holds exactly the people the list gives. The candidates and where each
      * stands are of one moment.
      *
@@ -236,7 +236,7 @@ final readonly class PersonListing
         $after = 0;
         do {
             /** @var list<Person> $batch */
-            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StandingCandidates::BATCH)->get()->all());
+            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StatusCandidates::BATCH)->get()->all());
             if ($batch === []) {
                 break;
             }
@@ -247,7 +247,7 @@ final readonly class PersonListing
             foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {
                 $kept[] = $person->id;
             }
-        } while (count($batch) === StandingCandidates::BATCH);
+        } while (count($batch) === StatusCandidates::BATCH);
 
         return $query->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $kept).'}']);
     }

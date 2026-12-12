@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * shown is what is listed; a saved view's id the person is not listed is dropped once the bar is read. Each row's
  * link carries the list's address, so the person's page steps through it. A refusal, a search too short
  * among them, is shown above the list in the API's words, on a page answered with the status that
- * refusal has on every screen ({@see AdminAnswers::statusOf()}).
+ * refusal has on every screen ({@see AdminResponses::statusOf()}).
  */
 final readonly class ListPeople
 {
@@ -84,6 +84,6 @@ final readonly class ListPeople
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

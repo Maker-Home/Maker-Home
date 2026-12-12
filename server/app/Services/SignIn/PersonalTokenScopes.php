@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\StatusPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -12,7 +12,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\SignIn\MakePersonalTokenRequest;
 use App\Models\People\Person;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
@@ -41,15 +41,15 @@ final class PersonalTokenScopes
     /**
      * @param  Router  $router  The routes, each operation's declarations read from it.
      * @param  OperationDeclarations  $operations  Reads what each operation declares.
-     * @param  RoleHoldings  $holdings  What the person's roles and certifications give.
-     * @param  StandingPermissions  $standing  What the person holds by their standing.
+     * @param  RoleGrantReader  $holdings  What the person's roles and certifications give.
+     * @param  StatusPermissions  $standing  What the person holds by their standing.
      * @param  PersonalTokenScopesColumn  $column  Whether a token's record keeps its choice yet.
      */
     public function __construct(
         private readonly Router $router,
         private readonly OperationDeclarations $operations,
-        private readonly RoleHoldings $holdings,
-        private readonly StandingPermissions $standing,
+        private readonly RoleGrantReader $holdings,
+        private readonly StatusPermissions $standing,
         private readonly PersonalTokenScopesColumn $column,
     ) {}
 

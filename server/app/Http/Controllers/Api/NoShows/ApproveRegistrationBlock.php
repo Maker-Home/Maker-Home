@@ -8,8 +8,8 @@ use App\Http\Resources\NoShows\RegistrationBlock;
 use App\Models\NoShows\RegistrationBlock as RegistrationBlockRecord;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\NoShows\DecidingAdmin;
-use App\Services\NoShows\RegistrationBlockAnswers;
 use App\Services\NoShows\RegistrationBlockDecisions;
+use App\Services\NoShows\RegistrationBlockResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -27,13 +27,13 @@ final readonly class ApproveRegistrationBlock
 {
     /**
      * @param  RegistrationBlockDecisions  $decisions  Approves it.
-     * @param  RegistrationBlockAnswers  $answers  The answer.
+     * @param  RegistrationBlockResources  $answers  The answer.
      * @param  DecidingAdmin  $admin  Who approves it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RegistrationBlockDecisions $decisions,
-        private RegistrationBlockAnswers $answers,
+        private RegistrationBlockResources $answers,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}

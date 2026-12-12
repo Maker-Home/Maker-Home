@@ -8,7 +8,7 @@ use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Ledger\DueItem;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
@@ -26,10 +26,10 @@ use App\Support\Registrations\SeatCharge;
 final readonly class RegistrationQuotes
 {
     /**
-     * @param  EventBook  $events  The events.
+     * @param  EventRepository  $events  The events.
      * @param  RegistrationChecks  $checks  Which price the person a seat is for pays.
      */
-    public function __construct(private EventBook $events, private RegistrationChecks $checks) {}
+    public function __construct(private EventRepository $events, private RegistrationChecks $checks) {}
 
     /**
      * A seat at the event an ask names, at the price the person it is for pays.

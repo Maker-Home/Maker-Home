@@ -21,7 +21,7 @@ use App\Services\Memberships\FirstTerms;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\PublicId;
-use App\Support\Tasks\FirstTermFacts;
+use App\Support\Tasks\FirstTermDetails;
 use App\Support\Tasks\TaskDetails;
 
 /**
@@ -61,7 +61,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(null);
+        return $this->getDetails(null);
     }
 
     /**
@@ -83,7 +83,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
     {
         $person = Person::query()->where('public_id', $recordId->value)->first();
 
-        return $person === null ? null : ($this->factsOf($person->id)[0] ?? null);
+        return $person === null ? null : ($this->getDetails($person->id)[0] ?? null);
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
      * @param  ?int  $personKey  The one person's row key; null for every person.
      * @return list<TaskDetails>
      */
-    private function factsOf(?int $personKey): array
+    private function getDetails(?int $personKey): array
     {
         $corrections = [];
         foreach (MembershipPeriodCorrection::query()->where('recorded_by', PeriodSource::LimitReached)->orderBy('id')->get() as $correction) {
@@ -145,7 +145,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
                 $person->publicId(),
                 $person,
                 $correction->created_at->toDateTimeImmutable(),
-                firstTerm: new FirstTermFacts($membership->publicId(), Reference::of($plan), Reference::of($course), $this->terms->startedOn($plan, $correction->paid_through, self::coverStart($periods->get($correction->membership_period_id), $correction->paid_through))),
+                firstTerm: new FirstTermDetails($membership->publicId(), Reference::of($plan), Reference::of($course), $this->terms->startedOn($plan, $correction->paid_through, self::coverStart($periods->get($correction->membership_period_id), $correction->paid_through))),
             );
         }
 

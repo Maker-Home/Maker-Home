@@ -40,12 +40,12 @@ final class ItemSeveralPricesTest extends ItemsTestCase
         $before = DB::table('items')->count();
 
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'once', 'price' => 150], ['term' => 'monthly', 'price' => 150], ['term' => 'once', 'price' => 150]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.prices', 'Each amount is given once on a term.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.prices', 'Each amount is given once on a term.');
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => [['term' => 'once', 'price' => null], ['term' => 'once', 'price' => null]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.prices', 'A term has Any amount once at most.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.prices', 'A term has Any amount once at most.');
         $item = $this->items->donation(once: 100, monthly: 300);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 100]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['prices']]]);
 
         $this->assertSame($before + 1, DB::table('items')->count());
         $this->assertSame(2, $this->stored(ItemPrice::class)->where('item_id', $item->id)->where('offered', true)->count());

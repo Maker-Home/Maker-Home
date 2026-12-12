@@ -8,7 +8,7 @@ use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
 use App\Http\Controllers\Public\Events\MemberSide;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -356,7 +356,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'canceled')]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();

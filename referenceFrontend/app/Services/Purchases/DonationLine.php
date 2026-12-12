@@ -94,7 +94,7 @@ final readonly class DonationLine
         $typed = FormInput::sent($request, self::AMOUNT_FIELD);
         $currency = $this->organization->organization()?->currency;
         if ($priceId === '') {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Choose a donation.');
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose a donation.');
         }
         if ($typed === null) {
             return ['priceId' => $priceId, 'amount' => null, 'currency' => null];
@@ -103,7 +103,7 @@ final readonly class DonationLine
         if ($currency === null || $amount === null || $amount <= 0) {
             $fault = MoneyForms::amountFault($currency ?? '');
 
-            return new ShownRefusal(RefusalCode::Malformed->value, $fault, [self::AMOUNT_FIELD => $fault]);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, $fault, [self::AMOUNT_FIELD => $fault]);
         }
 
         return ['priceId' => $priceId, 'amount' => $amount, 'currency' => $currency];

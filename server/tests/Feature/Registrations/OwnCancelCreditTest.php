@@ -34,7 +34,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -61,7 +61,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
@@ -300,7 +300,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_plugin_whose_build_faults_refuses_the_cancel_as_unavailable_and_writes_nothing(): void
     {
         [$registration, $person] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->app->bind(FakePaymentCompany::class, static fn (): never => throw new \RuntimeException('The plugin could not be built.'));
+        $this->app->bind(FakePaymentGateway::class, static fn (): never => throw new \RuntimeException('The plugin could not be built.'));
         $this->forgetCancels();
         $this->app->forgetInstance(PluginRegistry::class);
         [, $as] = $this->signedIn(person: $person);
@@ -606,7 +606,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     {
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
         if ($stored->canceled_at === null) {
-            $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($stored, 'The instructor is ill.'));
+            $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($stored, 'The instructor is ill.'));
         }
         $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {

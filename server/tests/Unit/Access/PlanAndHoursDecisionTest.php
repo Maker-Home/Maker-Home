@@ -16,8 +16,8 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Access\PlaceCertifications;
@@ -34,7 +34,7 @@ use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessPlans;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -49,7 +49,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  */
 final class PlanAndHoursDecisionTest extends TestCase
 {
-    private ScriptedStandings $standings;
+    private ScriptedStatuses $standings;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -80,7 +80,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->standings = new ScriptedStandings;
+        $this->standings = new ScriptedStatuses;
         $this->standings->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
@@ -367,7 +367,7 @@ final class PlanAndHoursDecisionTest extends TestCase
      * @param  Tool|Area|null  $place  Where the reader is; null for nowhere.
      * @param  ?\DateTimeImmutable  $at  The moment; null for noon on the Monday.
      */
-    private function ask(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessAnswer
+    private function ask(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessResult
     {
         return $this->decision->decide(new AccessQuestion(new Person, $at ?? $this->noon, true, null, AccessCredentialType::Badge, 3, $place, $place === null ? null : $this->chainOf($place)));
     }
@@ -398,11 +398,11 @@ final class PlanAndHoursDecisionTest extends TestCase
     /**
      * The two lines of an answer, at the moment of the check.
      *
-     * @param  AccessAnswer  $answer  The answer.
+     * @param  AccessResult  $answer  The answer.
      * @param  \DateTimeImmutable  $now  The moment of the check.
      * @return list<string>
      */
-    private static function lines(AccessAnswer $answer, \DateTimeImmutable $now): array
+    private static function lines(AccessResult $answer, \DateTimeImmutable $now): array
     {
         $lines = AccessWords::of($answer, '', '', null, $now);
 

@@ -13,9 +13,9 @@ use App\Models\Closures\Closure;
 final readonly class ClosurePathResolver implements PathRecordResolver
 {
     /**
-     * @param  ClosureBook  $closures  The closures.
+     * @param  ClosureRepository  $closures  The closures.
      */
-    public function __construct(private ClosureBook $closures) {}
+    public function __construct(private ClosureRepository $closures) {}
 
     /**
      * The closure an id names.

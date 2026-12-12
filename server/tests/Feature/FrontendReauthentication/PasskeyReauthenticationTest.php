@@ -40,7 +40,7 @@ final class PasskeyReauthenticationTest extends FrontendReauthenticationTestCase
         $this->assertSame(SignInFactor::PasskeyOrSecurityKey, $this->reauthentication($reauthenticationId)->given_with);
         $this->assertSame($before, $browser['handle'], 'A reauthentication given with a second factor keeps the handle.');
         $this->assertNotSame($reauthenticationId, $next);
-        $replayed->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $replayed->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $replayed->json('error.fields')));
         $this->assertNull($this->reauthentication($next)->given_at, 'An answer to a challenge already answered gives nothing.');
     }
@@ -66,7 +66,7 @@ final class PasskeyReauthenticationTest extends FrontendReauthenticationTestCase
         $this->assertSame($reauthenticationId, (string) $again->json('id'), 'Begun again while it waits, it is the same reauthentication.');
         $this->assertNotSame($replaced['challenge'] ?? null, $options['challenge'] ?? null, 'Begun again, it has a new challenge.');
         foreach (['a browser that began no challenge' => $elsewhere, 'a challenge replaced' => $stale] as $what => $refused) {
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['answer'], array_keys((array) $refused->json('error.fields')), $what);
         }
         $given->assertStatus(204);

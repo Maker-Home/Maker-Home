@@ -18,12 +18,12 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Events\CourseDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -136,7 +136,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
     {
         $event = $this->eventWithAgeLines([], $this->at(10));
         $canceled = $this->eventWithAgeLines([], $this->at(12));
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room is closed.'));
 
         $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::EventRegistrants, $event->public_id)));
         $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::EventRegistrants, $canceled->public_id)));
@@ -301,7 +301,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
      */
     private function certification(?int $validityDays): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, $validityDays, 0, 0, [RenewalMethod::Grant], null, null)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.bin2hex(random_bytes(4)), '', null, $validityDays, 0, 0, [RenewalMethod::Grant], null, null)));
     }
 
     /**

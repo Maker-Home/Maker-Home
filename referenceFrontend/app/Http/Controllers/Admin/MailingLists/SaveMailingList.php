@@ -9,9 +9,9 @@ use App\ApiClient\MailingListType;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * page drew, so a second press makes no second list. The operation asks no reauthentication. A refusal goes
  * back to New mailing list in the API's words, with what was typed put back.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class SaveMailingList
 {
     /** The form's name on its page. */

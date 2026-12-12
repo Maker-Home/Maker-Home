@@ -19,7 +19,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
@@ -69,7 +69,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  ConnectionInterface  $database  The transactions the agreement and the plugin's state are made in.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
-     * @param  DocumentBook  $documents  Makes the handout of the class whose course carries an agreement.
+     * @param  DocumentRepository  $documents  Makes the handout of the class whose course carries an agreement.
      * @param  AttachedDocuments  $attached  Sets that course's list of documents.
      * @param  SignedAgreementFixture  $signedAgreements  Lists the agreement on the area of the class that asks it.
      */
@@ -89,7 +89,7 @@ final readonly class MemberRegisterScreensFixture
         private ConnectionInterface $database,
         private ClockInterface $clock,
         private PaymentPluginUsesFixture $uses,
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private AttachedDocuments $attached,
         private SignedAgreementFixture $signedAgreements,
     ) {}

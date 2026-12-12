@@ -52,10 +52,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $more = $this->asked($event, $teacher, 4250);
         [, $as] = $this->treasurer();
 
-        $this->approve($request, ['amount' => $this->amount(4251)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->approve($request, ['amount' => $this->amount(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->approve($request, ['amount' => $this->amount(2000)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->approve($request, ['amount' => ['amount' => 2000, 'currency' => 'EUR'], 'reason' => 'Half.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->approve($request, ['amount' => $this->amount(4251)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->approve($request, ['amount' => $this->amount(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->approve($request, ['amount' => $this->amount(2000)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->approve($request, ['amount' => ['amount' => 2000, 'currency' => 'EUR'], 'reason' => 'Half.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNull($this->request($request->public_id)->ended_as, 'Nothing refused changes it.');
 
         $this->approve($request, ['amount' => $this->amount(2000), 'reason' => 'Half the plywood went to another class.'], $as)->assertStatus(200)
@@ -116,7 +116,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->approve($request, [], $as)->assertStatus(200);
         $line = $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
 
-        $this->setTo($line, 5000, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personEarningId']]]);
+        $this->setTo($line, 5000, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['personEarningId']]]);
 
         $this->assertSame(1, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count(), 'Nothing is written against it.');
         $this->voidRequest($request, $as)->assertStatus(200)->assertJsonPath('state', 'voided');

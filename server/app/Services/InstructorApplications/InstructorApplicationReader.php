@@ -96,7 +96,7 @@ final readonly class InstructorApplicationReader
      * @param  ?int  $courseKey  Only applications for this course; null for any.
      * @param  ?InstructorApplicationStatus  $status  Only applications of this status; null for any.
      * @param  PageRequest  $page  The page.
-     * @return Page<InstructorApplication>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<InstructorApplication>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?Person $person, ?int $courseKey, ?InstructorApplicationStatus $status, PageRequest $page): Page|Refusal
     {

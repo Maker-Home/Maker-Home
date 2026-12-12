@@ -101,7 +101,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         $browser = $this->throughFrontend();
 
         $this->callOperation('GET', $this->pathOf($browser['person'], 'signInSecurity').'?soon=1', headers: $browser['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_the_persons_own_token_without_the_frontend_is_refused_for_the_mark(): void

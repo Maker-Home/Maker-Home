@@ -24,7 +24,7 @@ use Illuminate\Database\PostgresConnection;
  * outermost transaction starts with none. As the outermost transaction is about to commit, Laravel's own
  * `committing` step runs, which both `transaction()` and `commit()` take, so a commit cannot skip it:
  * its listeners run first, so a record one of them saves is held too; then the records the held entries
- * are about are handed to the listeners of changed records ({@see ChangedRecordsSeam}), each under a
+ * are about are handed to the listeners of changed records ({@see ChangedRecordsDispatcher}), each under a
  * savepoint of its own; and then the held entries are written to the trail inside the transaction
  * ({@see AuditChainWriter}). Nothing runs between that write and the commit itself.
  *

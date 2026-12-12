@@ -99,8 +99,8 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $refused = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $elsewhere->register($options)], $browser['headers']);
         $broken = $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{"type":"public-key"}'], $browser['headers']);
 
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
-        $broken->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
+        $broken->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['passkey']]]);
         $this->assertSame([], $this->factors->passkeysOf($browser['person']));
         $this->registerThrough($browser, new SoftwareAuthenticator($this->frontend->origin))->assertStatus(201);
     }
@@ -113,7 +113,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $answer = $device->register($options);
 
         $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => '   ', 'answer' => $answer], $browser['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['name']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => $answer], $browser['headers'])->assertStatus(201);
     }
 
@@ -154,7 +154,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser();
 
         $this->callOperation('POST', $this->passkeysPath($browser['person']), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}', 'setUp' => 'x'], $browser['headers'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['setUp']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['setUp']]]);
     }
 
     public function test_no_reauthentication_is_asked(): void

@@ -15,7 +15,7 @@ use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
@@ -84,7 +84,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
 
     public function test_two_members_with_guests_who_together_pass_the_seats_left_one_is_refused(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $start = $this->at(10);
         $event = $book->create(new EventInput(
             pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
@@ -115,7 +115,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $member = $this->member();
         $this->registrations->registered($event, $member);
         $this->work();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
         $gate = 'test.gate:eventCancel-'.bin2hex(random_bytes(4));
         $hookId = $this->unknownId()->value;
 
@@ -142,7 +142,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         DB::transaction(function () use ($reference): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
         });
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
         $gate = 'test.gate:disputedEventCancel-'.bin2hex(random_bytes(4));
         $hookId = $this->unknownId()->value;
         $audited = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();

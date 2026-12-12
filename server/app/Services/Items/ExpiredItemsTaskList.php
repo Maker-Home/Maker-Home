@@ -11,7 +11,7 @@ use App\Models\Items\UnitRelease;
 use App\Services\Memberships\MembershipDays;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
-use App\Support\Tasks\UnitToClearFacts;
+use App\Support\Tasks\UnitToClearDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -45,7 +45,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
         foreach ($this->holdingUnits()->orderBy('id')->get()->chunk(200) as $chunk) {
             /** @var list<RecurringItem> $holdings */
             $holdings = array_values($chunk->all());
-            array_push($items, ...$this->factsOf($holdings));
+            array_push($items, ...$this->getDetails($holdings));
         }
 
         return $items;
@@ -71,7 +71,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
         /** @var list<RecurringItem> $holdings */
         $holdings = array_values($this->holdingUnits()->where('public_id', $recordId->value)->get()->all());
 
-        return $this->factsOf($holdings)[0] ?? null;
+        return $this->getDetails($holdings)[0] ?? null;
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
      * @param  list<RecurringItem>  $holdings  The holdings, each holding its unit.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $holdings): array
+    private function getDetails(array $holdings): array
     {
         $today = $this->days->today();
         $items = [];
@@ -107,7 +107,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
                 $view->holding->publicId(),
                 $view->holder,
                 $this->days->momentOf($clearBy)->modify('+1 microsecond'),
-                unitToClear: new UnitToClearFacts($view->unit->number, $view->unit->location, $clearBy),
+                unitToClear: new UnitToClearDetails($view->unit->number, $view->unit->location, $clearBy),
             );
         }
 

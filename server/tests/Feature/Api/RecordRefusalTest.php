@@ -10,11 +10,11 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RecordPermissions;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\ResolvedPath;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Api\ResponseWithheld;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
@@ -175,7 +175,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $inside = $areas->area('Inside area');
         $outside = $areas->area('Outside area');
         $person = $this->people->withSignIn();
-        $this->grantPermissions($person, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $inside->id));
+        $this->grantPermissions($person, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $inside->id));
         $as = $this->callers->signedIn($person)['headers'];
 
         $this->callOperation('GET', '/api/v1/areas/'.$inside->id, headers: $as)->assertStatus(200);
@@ -328,7 +328,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
 
         $this->assertSame(['permissionMissing', 'access.area.view'], [$keyed->code->value, $this->keyOf($keyed)]);
         $this->assertSame(['permissionMissing', 'members.person.view'], [$classed->code->value, $this->keyOf($classed)]);
-        $this->assertTrue(AnswerWithheld::of($byKey) && AnswerWithheld::of($byClass), 'Marked for the transaction step to count.');
+        $this->assertTrue(ResponseWithheld::of($byKey) && ResponseWithheld::of($byClass), 'Marked for the transaction step to count.');
     }
 
     public function test_a_sites_refusal_of_a_person_it_reached_is_what_an_id_of_none_is_answered_and_names_the_key_asked_to_a_holder(): void
@@ -356,7 +356,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $answer = $this->app->make(RecordPermissions::class)->asMissing($request, 'personId');
 
         $this->assertSame(['permissionMissing', 'members.person.view'], [$answer->code->value, $this->keyOf($answer)]);
-        $this->assertTrue(AnswerWithheld::of($request));
+        $this->assertTrue(ResponseWithheld::of($request));
     }
 
     /**

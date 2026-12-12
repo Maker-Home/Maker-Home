@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Contracts\Purchases;
 
-use App\Services\Purchases\SignInGivingPurchases;
+use App\Services\Purchases\SignInGrantingPurchases;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PurchaseContext;
-use App\Support\Purchases\PurchaseNotGiven;
+use App\Support\Purchases\PurchaseRefused;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Refusal;
 
@@ -48,7 +48,7 @@ interface PurchaseType
 
     /**
      * Whether placing the purchase gives the address a visitor typed a sign-in: a visitor's joining, or a
-     * visitor's item at a recurring price. Such a purchase follows {@see SignInGivingPurchases}.
+     * visitor's item at a recurring price. Such a purchase follows {@see SignInGrantingPurchases}.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
@@ -61,9 +61,9 @@ interface PurchaseType
      * {@see afterPlaced()}.
      *
      * @param  PurchaseContext  $purchase  The purchase, with what was typed.
-     * @return PlacedPurchase|PurchaseNotGiven What it made, or that it cannot be given at all.
+     * @return PlacedPurchase|PurchaseRefused What it made, or that it cannot be given at all.
      */
-    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseNotGiven;
+    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseRefused;
 
     /**
      * Told once the payment is recorded, or at once where nothing was paid, in that transaction: it pushes

@@ -33,13 +33,13 @@ use Illuminate\Database\ConnectionResolverInterface;
 final readonly class SubscriptionChoices
 {
     /**
-     * @param  MailingListBook  $lists  The lists in use.
+     * @param  MailingListRepository  $lists  The lists in use.
      * @param  ListSubscriptions  $subscriptions  Who is sent what, and the acts that change it.
      * @param  MailingListRecipients  $recipients  The people an address is for, and the sets they are in.
      * @param  ConnectionResolverInterface  $connections  The one transaction of a call's choices. Its default connection is asked at each call.
      */
     public function __construct(
-        private MailingListBook $lists,
+        private MailingListRepository $lists,
         private ListSubscriptions $subscriptions,
         private MailingListRecipients $recipients,
         private ConnectionResolverInterface $connections,
@@ -60,7 +60,7 @@ final readonly class SubscriptionChoices
             $inSet = $list->type === MailingListType::Computed && $this->recipients->anyInSet($list, $people);
             $shown = $list->type === MailingListType::Computed
                 ? $inSet
-                : MailingListBook::takesSignUps($list) || ($address !== null && $this->subscriptions->hasActedOn($list, $address));
+                : MailingListRepository::takesSignUps($list) || ($address !== null && $this->subscriptions->hasActedOn($list, $address));
             if ($shown) {
                 $on = $address === null ? $inSet : $this->subscriptions->isOn($list, $address, $inSet);
                 $choices[] = new MailingListChoice($list, $on, $list->in_charge === MailingListCharge::System);
@@ -106,7 +106,7 @@ final readonly class SubscriptionChoices
             }
             foreach ($shown as $listId => $choice) {
                 if (! $choice->changeable && $choice->subscribed !== in_array($listId, $subscribed, true)) {
-                    return MailingListBook::inChargeElsewhere();
+                    return MailingListRepository::inChargeElsewhere();
                 }
             }
             foreach ($shown as $listId => $choice) {
@@ -188,7 +188,7 @@ final readonly class SubscriptionChoices
             return null;
         }
         if (! $choice->changeable) {
-            return MailingListBook::inChargeElsewhere();
+            return MailingListRepository::inChargeElsewhere();
         }
         $inSet = $choice->list->type === MailingListType::Computed && $this->recipients->anyInSet($choice->list, $people);
         $wanted

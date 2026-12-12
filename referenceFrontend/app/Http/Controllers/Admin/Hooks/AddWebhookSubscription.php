@@ -9,7 +9,7 @@ use App\ApiClient\AddWebhookSubscriptionRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HookName;
 use App\ApiClient\Refusal;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\ReauthenticationFor;
@@ -35,13 +35,13 @@ final readonly class AddWebhookSubscription
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a reauthentication.
+     * @param  IntegrationScreenResponses  $answers  Settles a refusal or a reauthentication.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -85,13 +85,13 @@ final readonly class AddWebhookSubscription
      * refusal, or sent to give the reauthentication.
      *
      * @param  AddedWebhookSubscription|Refusal  $answer  The answer.
-     * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
+     * @param  IntegrationScreenResponses  $answers  Settles a refusal.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, for a reauthentication the API asks for.
      * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again.
      */
-    public static function answer(AddedWebhookSubscription|Refusal $answer, IntegrationScreenAnswers $answers, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed): View|RedirectResponse
+    public static function answer(AddedWebhookSubscription|Refusal $answer, IntegrationScreenResponses $answers, Factory $views, UrlGenerator $urls, ?ReauthenticationFor $reauthentication, array $typed): View|RedirectResponse
     {
         if ($answer instanceof AddedWebhookSubscription) {
             return $views->make('admin.hooks.secret', [

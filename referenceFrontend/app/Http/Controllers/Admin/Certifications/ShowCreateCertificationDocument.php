@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Http\Controllers\Admin\Documents\DocumentInput;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Http\Request;
@@ -31,14 +31,14 @@ final readonly class ShowCreateCertificationDocument
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  DocumentForm  $form  The form.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private DocumentForm $form,
         private IdempotencyKeys $keys,
     ) {}

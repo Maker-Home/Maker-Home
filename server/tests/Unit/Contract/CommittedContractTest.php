@@ -41,13 +41,13 @@ final class CommittedContractTest extends TestCase
     {
         $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
 
-        $this->assertSame(RecordTag::encodeAnswers($answers), file_get_contents($this->app->make(ContractFiles::class)->recordAnswersPath()), 'mh api generate writes server/bootstrap/recordAnswers.php again.');
+        $this->assertSame(RecordTag::encodeResources($answers), file_get_contents($this->app->make(ContractFiles::class)->recordResourcesPath()), 'mh api generate writes server/bootstrap/recordResources.php again.');
     }
 
     public function test_a_request_places_every_tag_from_the_committed_map_as_the_routes_place_it(): void
     {
         $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
-        $fromMap = RecordTag::fromMap($this->app->make(ContractFiles::class)->recordAnswersPath(), $this->app->make(OutgoingWebhooks::class));
+        $fromMap = RecordTag::fromMap($this->app->make(ContractFiles::class)->recordResourcesPath(), $this->app->make(OutgoingWebhooks::class));
         $fromRoutes = $this->app->make(RecordTag::class);
 
         $this->assertNotSame([], $answers);

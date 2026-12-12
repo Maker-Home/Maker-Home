@@ -26,7 +26,6 @@ use App\Http\Controllers\Api\Agreements\ReadSignatureScan;
 use App\Http\Controllers\Api\Agreements\RecordPaperSignature;
 use App\Http\Controllers\Api\Agreements\SetSignatureScan;
 use App\Http\Controllers\Api\Agreements\SignAgreement;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -34,6 +33,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
@@ -50,7 +50,7 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent, RefusalCode::AudienceExcludes, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, '__invoke'])->middleware([
@@ -60,7 +60,7 @@ Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, 
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AudienceExcludes, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A scan is set once and never replaced, so a second is refused rather than kept in its place.
@@ -95,7 +95,7 @@ Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureReques
     DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::AlreadySigned, RefusalCode::AgeNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The requests made for a person at onboarding, to an admin who records paper signatures for them.

@@ -7,12 +7,12 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Roles\AgeBands;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -30,7 +30,7 @@ final readonly class ShowAgeBands
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The catalogue of permissions.
-     * @param  AdminAnswers  $answers  The page when the API refuses the catalogue.
+     * @param  AdminResponses  $answers  The page when the API refuses the catalogue.
      * @param  RefusalsForPeople  $refusals  A refused read of the setting, as its card shows it.
      * @param  Factory  $views  Blade.
      */
@@ -38,7 +38,7 @@ final readonly class ShowAgeBands
         private CurrentPerson $access,
         private ApiPool $pool,
         private PermissionCatalogue $catalogue,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -59,12 +59,12 @@ final readonly class ShowAgeBands
         try {
             $setting = $askedSetting->answer();
         } catch (UnexpectedAnswer $failure) {
-            $setting = UnreadableAnswer::of($failure);
+            $setting = UnreadableResponse::of($failure);
         }
         try {
             $defaults = $askedDefaults->answer();
         } catch (UnexpectedAnswer $failure) {
-            $defaults = UnreadableAnswer::of($failure);
+            $defaults = UnreadableResponse::of($failure);
         }
 
         return new Response($this->views->make('admin.roles.ageBands', [

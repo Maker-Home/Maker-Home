@@ -200,7 +200,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
         $this->api->answer('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
-        $this->api->answer('POST', self::versions(), 400, A::refusal('malformed', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
+        $this->api->answer('POST', self::versions(), 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
         $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 9, 'sha256' => str_repeat('d', 64)]]));
         $edit = self::page().'/versions/new';
         $keyOf = function (string $html): string {

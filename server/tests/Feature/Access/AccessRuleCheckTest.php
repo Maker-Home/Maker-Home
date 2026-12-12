@@ -25,13 +25,13 @@ use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Registrations\RegistrationAddressConfirmations;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\RuleVerdict;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
@@ -673,7 +673,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
      *
      * @param  Person  $person  The person.
      */
-    private function ask(Person $person): AccessAnswer
+    private function ask(Person $person): AccessResult
     {
         return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, \DateTimeImmutable::createFromInterface(now()), true, null, AccessCredentialType::Badge, 1));
     }
@@ -731,7 +731,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $event = $this->app->make(EventFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
         $areaKey = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail()->id;
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$areaKey], [], 900, 900, false)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$areaKey], [], 900, 900, false)));
         $this->signedAgreements->current($person);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person, $this->people->person(), withoutCharge: true);
         $this->app->make(RegistrationAddressConfirmations::class)->press($registration);

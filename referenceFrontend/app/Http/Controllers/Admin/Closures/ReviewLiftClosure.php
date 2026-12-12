@@ -11,9 +11,9 @@ use App\Services\Admin\Closures\ClosurePages;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * page draws disabled, draws no review: it goes back to the act's page with the words the disabled control
  * says ({@see FormOutcome::notPermitted()}).
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class ReviewLiftClosure
 {
     /**

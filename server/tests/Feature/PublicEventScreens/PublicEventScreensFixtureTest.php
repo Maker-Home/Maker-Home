@@ -6,7 +6,7 @@ namespace Tests\Feature\PublicEventScreens;
 
 use App\Enums\Memberships\Standing;
 use App\Models\Events\Event;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PublicEventScreensFixture;
 use Psr\Clock\ClockInterface;
@@ -67,7 +67,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
     {
         $fixture = $this->app->make(PublicEventScreensFixture::class);
         $member = $fixture->member(self::PASSWORD);
-        $standings = $this->app->make(StandingService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
         $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
 
         $first = $fixture->events();

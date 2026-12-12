@@ -36,7 +36,7 @@ final readonly class SetEventPayArrangement
      * @param  Event  $eventId  The class the path names.
      * @return EventPayArrangement|Refusal A refusal: `currencyRefused`; `eventCanceled`; `attendanceSubmitted`;
      *                                     `unknownReference` naming the share of a person who does not teach
-     *                                     it; `malformed` naming `shares` where they do not name everyone who does.
+     *                                     it; `invalidArgument` naming `shares` where they do not name everyone who does.
      */
     public function __invoke(SetEventPayArrangementRequest $request, Event $eventId): EventPayArrangement|Refusal
     {

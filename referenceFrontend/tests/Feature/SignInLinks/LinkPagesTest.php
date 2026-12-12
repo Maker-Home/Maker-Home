@@ -307,7 +307,7 @@ final class LinkPagesTest extends TestCase
     public function test_a_password_the_account_does_not_take_comes_back_beside_the_field_with_the_field_empty(): void
     {
         $opening = $this->open('passwordReset');
-        $this->api->answer('POST', self::NEW_PASSWORD, 400, A::refusal('malformed', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']));
+        $this->api->answer('POST', self::NEW_PASSWORD, 400, A::refusal('invalidArgument', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']));
 
         $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => $opening])->assertStatus(303)->assertRedirect('/signIn/newPassword');
         $page = $this->get('/signIn/newPassword');

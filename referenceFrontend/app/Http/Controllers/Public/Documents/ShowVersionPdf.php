@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkCacheControl;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\View\Factory;
@@ -67,7 +67,7 @@ final readonly class ShowVersionPdf
         if ($file instanceof Refusal) {
             $shown = $this->refusals->forPerson($file, 'readDocumentVersionPdf');
 
-            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminAnswers::statusOf($shown));
+            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminResponses::statusOf($shown));
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

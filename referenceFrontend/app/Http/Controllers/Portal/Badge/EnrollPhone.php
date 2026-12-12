@@ -11,11 +11,11 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\DeviceId;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\DeviceName;
 use App\Support\Portal\PortalRefusals;
@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * "message": <the sentence for the person>}`. The badge page holds no forgery secret, so the request
  * passes the forgery check by the browser's own mark that it comes from the same origin.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class EnrollPhone
 {
     /** The field that holds the public key. */
@@ -70,7 +70,7 @@ final readonly class EnrollPhone
         }
         $publicKey = $request->json(self::KEY_FIELD);
         if (! is_string($publicKey) || preg_match('/^[A-Za-z0-9_-]{43}$/', $publicKey) !== 1) {
-            return self::refused(new ShownRefusal(RefusalCode::Malformed->value, 'This phone\'s key could not be read. Open the page again.'));
+            return self::refused(new ShownRefusal(RefusalCode::InvalidArgument->value, 'This phone\'s key could not be read. Open the page again.'));
         }
         $device = trim((string) $request->userAgent());
         $name = $device === '' ? Omitted::Field : mb_substr(DeviceName::of($device), 0, self::LONGEST_NAME);
@@ -89,6 +89,6 @@ final readonly class EnrollPhone
      */
     private static function refused(ShownRefusal $refusal): JsonResponse
     {
-        return new JsonResponse(['refused' => $refusal->code, 'message' => $refusal->message], AdminAnswers::statusOf($refusal), ['Cache-Control' => 'no-store']);
+        return new JsonResponse(['refused' => $refusal->code, 'message' => $refusal->message], AdminResponses::statusOf($refusal), ['Cache-Control' => 'no-store']);
     }
 }

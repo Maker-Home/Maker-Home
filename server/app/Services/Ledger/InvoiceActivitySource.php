@@ -25,19 +25,19 @@ use App\Support\Ledger\LedgerReferences;
  * admin wrote.
  *
  * The ledger gives a payer's records only to a caller who sees both the payer's name and money
- * ({@see PayerSight}), as the person's list of invoices does: for any other caller it gives no line.
+ * ({@see PayerVisibility}), as the person's list of invoices does: for any other caller it gives no line.
  */
 final readonly class InvoiceActivitySource implements ActivitySource
 {
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to give the payer's money only to a caller who may see it.
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PayerSight  $sight  Whether the caller may be given the payer's money.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the payer's money.
      */
     public function __construct(
         private \Closure $caller,
         private LedgerReader $reader,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
     ) {}
 
     /**

@@ -14,7 +14,7 @@ use App\ApiClient\UnplacedRecordList;
 use App\Http\Controllers\Admin\Plugins\PluginImportRunList;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -80,7 +80,7 @@ final readonly class ShowImportRun
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -91,7 +91,7 @@ final readonly class ShowImportRun
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,

@@ -66,7 +66,7 @@ final class AgeLineCheckTest extends TestCase
         ]);
 
         $this->assertInstanceOf(Refusal::class, $refusal);
-        $this->assertSame(RefusalCode::Malformed, $refusal->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refusal->code);
         $this->assertSame(['whoCanCome.ageLines.1.fromAge'], array_keys($refusal->fields));
     }
 

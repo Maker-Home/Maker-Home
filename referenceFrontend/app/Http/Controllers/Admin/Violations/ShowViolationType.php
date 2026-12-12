@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Violations;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\Steps;
@@ -43,7 +43,7 @@ final readonly class ShowViolationType
      * @param  CurrentPerson  $access  Who is calling, read first, and whether they may change types.
      * @param  ApiPool  $pool  The page's reads sent together.
      * @param  OrganizationTime  $time  The organization, read with the type for the page's frame.
-     * @param  AdminAnswers  $pages  The page when the API refuses the type.
+     * @param  AdminResponses  $pages  The page when the API refuses the type.
      * @param  UrlGenerator  $urls  The types, which Back leads to.
      * @param  Factory  $views  Blade.
      */
@@ -51,7 +51,7 @@ final readonly class ShowViolationType
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $time,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Badges\BadgeEnrollments;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Testing\TestResponse;
@@ -194,7 +194,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
 
         $signedIn = $this->callers->admin();
         $this->grantPermissions($signedIn['person'], [Permission::CertificationsCertificationView]);
-        $this->grantPermissions($signedIn['person'], [Permission::AccessToolView, Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $shop));
+        $this->grantPermissions($signedIn['person'], [Permission::AccessToolView, Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $shop));
         $inShop = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $signedIn['headers'])->assertStatus(200);
         $this->assertSame([[$tools[1], $tools[0]], [$shop]], [$names($inShop, 'tools'), $names($inShop, 'areas')], 'A tool or an area outside the shop, and a tool in no area, are left out.');
     }

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
@@ -26,12 +26,12 @@ final readonly class ShowDocumentFile
     /**
      * @param  DocumentScreen  $screen  Whether the file is given to the person.
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      */
     public function __construct(
         private DocumentScreen $screen,
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

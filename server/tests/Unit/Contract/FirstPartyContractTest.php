@@ -9,11 +9,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\SetResponseStatus;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Support\Api\OperationDeclarations;
@@ -71,7 +71,7 @@ final class FirstPartyContractTest extends TestCase
         $this->assertSame([[], ['integrationKey' => []]], $status['security']);
         $this->assertSame([['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/callerKey']], $status['parameters']);
         $this->assertSame(['MH-Request-Id'], array_keys($status['responses']['200']['headers']));
-        $this->assertSame(['$ref' => '#/components/responses/malformed'], $status['responses']['400']);
+        $this->assertSame(['$ref' => '#/components/responses/invalidArgument'], $status['responses']['400']);
     }
 
     public function test_the_stated_values_and_the_handle_are_shared_parameters_and_a_shared_header(): void
@@ -135,7 +135,7 @@ final class FirstPartyContractTest extends TestCase
                 CheckReauthentication::using(Reauthentication::Each),
                 CheckScope::using(TokenScope::Everything),
                 OperationDeclarations::FIRST_PARTY_ONLY,
-                AnswerStatus::using(204),
+                SetResponseStatus::using(204),
             ]);
             $routes[] = Routes::get('/sampleStatus', ReadSampleStatus::class)->middleware([
                 CheckPermission::public(),

@@ -91,10 +91,10 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $row = ['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1];
         $before = $this->stored(Item::class)->count();
 
-        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'numbered' => false, 'includedUnits' => [$row]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.includedUnits', 'Only for an item with numbered units.');
-        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [$row, $row]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'type' => 'role']]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'units' => 0]]], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'numbered' => false, 'includedUnits' => [$row]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.includedUnits', 'Only for an item with numbered units.');
+        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [$row, $row]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'type' => 'role']]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'units' => 0]]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $refused = $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [[...$row, 'planId' => $this->unknownId()->value]]], $as);
         $refused->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['includedUnits.0.planId' => 'Nothing with this id could be found.']);
 

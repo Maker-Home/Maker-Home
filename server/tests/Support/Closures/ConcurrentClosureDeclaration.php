@@ -10,7 +10,7 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Closures\ClosureEventAction;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\ClosureEventChoice;
@@ -77,7 +77,7 @@ final class ConcurrentClosureDeclaration
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
-        $closures = $app->make(ClosureBook::class);
+        $closures = $app->make(ClosureRepository::class);
         $locks = $app->make(NamedLock::class);
         $now = CarbonImmutable::now()->utc();
         $announcement = new AnnouncementWriting(self::title($eventIds), "The space is closed.\n", null, $now->addDays(20), AnnouncementWebsiteVisibility::SignedIn, [], []);

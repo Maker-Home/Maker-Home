@@ -16,7 +16,6 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\IdentityChecks\ListIdentityChecks;
 use App\Http\Controllers\Api\IdentityChecks\RecordIdentityCheck;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -24,6 +23,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
@@ -44,6 +44,6 @@ Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '_
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::LegalNameLocked, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

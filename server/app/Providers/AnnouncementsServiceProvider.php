@@ -11,15 +11,15 @@ use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Jobs\Announcements\KeepPersistentPlaces;
 use App\Models\Announcements\Announcement;
-use App\Services\Announcements\AnnouncementAnswers;
-use App\Services\Announcements\AnnouncementBook;
 use App\Services\Announcements\AnnouncementList;
 use App\Services\Announcements\AnnouncementPathResolver;
 use App\Services\Announcements\AnnouncementReferenceHolder;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Announcements\AnnouncementResources;
 use App\Services\Announcements\PersistentPlaceStates;
 use App\Services\Announcements\PersistentPlaceSync;
 use App\Support\Api\Caller;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\People\PersonReferenceHolders;
@@ -44,8 +44,8 @@ final class AnnouncementsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(AnnouncementAnswers::class);
-        $this->app->singleton(AnnouncementBook::class);
+        $this->app->singleton(AnnouncementResources::class);
+        $this->app->singleton(AnnouncementRepository::class);
         $this->app->singleton(AnnouncementList::class);
         $this->app->singleton(AnnouncementPathResolver::class);
         $this->app->singleton(AnnouncementReferenceHolder::class);
@@ -60,13 +60,13 @@ final class AnnouncementsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('announcementId', fn (): PathRecordResolver => $this->app->make(AnnouncementPathResolver::class));
-        $paths->registerResource('announcementId', fn (): PathRecordResource => new LockedRowAnswer(
+        $paths->registerResource('announcementId', fn (): PathRecordResource => new LockedRowResource(
             $this->app->make(ReadPermission::class),
             'announcementId',
             Announcement::class,
             ReadAnnouncement::class,
             function (Announcement $announcement, Caller $caller): ?AnnouncementAnswer {
-                $answers = $this->app->make(AnnouncementAnswers::class);
+                $answers = $this->app->make(AnnouncementResources::class);
                 $readsAll = $answers->readsAll($caller);
 
                 return $answers->reads($announcement, ! $caller->isNobody(), $readsAll) ? $answers->of([$announcement], $caller, $readsAll)[0] : null;

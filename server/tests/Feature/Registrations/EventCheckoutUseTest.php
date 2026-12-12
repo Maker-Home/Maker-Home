@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\PricingLevel;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +99,7 @@ final class EventCheckoutUseTest extends WaitlistTestCase
     public function test_an_event_nobody_registers_for_says_nothing_of_a_checkout(): void
     {
         $event = $this->openClass();
-        $changed = $this->app->make(EventBook::class)->change($event, new EventInput(['registration'], registration: EventRegistration::None));
+        $changed = $this->app->make(EventRepository::class)->change($event, new EventInput(['registration'], registration: EventRegistration::None));
         $this->assertInstanceOf(Event::class, $changed);
 
         $read = $this->readEvent($event);

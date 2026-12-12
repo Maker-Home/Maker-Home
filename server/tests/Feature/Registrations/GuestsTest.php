@@ -16,7 +16,7 @@ use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
@@ -41,7 +41,7 @@ final class GuestsTest extends EventPurchasesTestCase
 {
     public function test_a_guest_limit_is_refused_on_an_event_with_a_price_the_agreement_or_an_age_line_and_a_price_while_it_stands(): void
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
 
         foreach ([
             'pricingLevels.0.memberPrice' => $this->input(2, memberPrice: 500),
@@ -71,7 +71,7 @@ final class GuestsTest extends EventPurchasesTestCase
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['agreementsAsked' => true], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['note' => 'Bring a friend another time.'], $as)->assertStatus(200);
@@ -86,7 +86,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $course = $this->freeCourse();
         $facts = $this->app->make(Courses::class)->find($course->public_id);
         $this->assertNotNull($facts);
-        $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
+        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);
@@ -103,7 +103,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $other = $this->member();
         [, $asOther] = $this->signedIn(person: $other);
         $this->register($other, $class, ['guestCount' => 1], $asOther)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $noted = $book->change($published, new EventInput(['note'], note: 'Bring closed shoes.'));
         $this->assertInstanceOf(Event::class, $noted, 'A change of the class that does not send the guest limit is taken.');
         $asked = $book->change($noted, new EventInput(['guestLimit'], guestLimit: 2));
@@ -171,9 +171,9 @@ final class GuestsTest extends EventPurchasesTestCase
         $children = array_map(static fn (int $place): array => ['name' => 'Sample Child '.$place, 'dateOfBirth' => $today->modify('-10 years')->format('Y-m-d')], range(1, 2));
 
         $this->buy($event, $this->nonmember(['guestCount' => 1, 'attends' => false, 'dateOfBirth' => $today->modify('-40 years')->format('Y-m-d'), 'children' => $children]))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.guestCount', 'Guests come with a buyer who attends.');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.guestCount', 'Guests come with a buyer who attends.');
         $this->buy($event, $this->nonmember(['guestCount' => 8, 'dateOfBirth' => $today->modify('-40 years')->format('Y-m-d'), 'children' => $children]))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->buy($event, $this->nonmember(['guestCount' => -1]))->assertStatus(400);
     }
 
@@ -202,7 +202,7 @@ final class GuestsTest extends EventPurchasesTestCase
      */
     private function guestEvent(int $guestLimit, int $seats = 10): Event
     {
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $event = $book->create($this->input($guestLimit, $seats), null, EventFixture::inAreas(), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);

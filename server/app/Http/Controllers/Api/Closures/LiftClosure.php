@@ -10,8 +10,8 @@ use App\Http\Requests\Closures\LiftClosureRequest;
 use App\Http\Resources\Closures\Closure;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure as ClosureRecord;
-use App\Services\Closures\ClosureAnswers;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
+use App\Services\Closures\ClosureResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -31,15 +31,15 @@ use App\Support\Refusal;
 final readonly class LiftClosure
 {
     /**
-     * @param  ClosureBook  $closures  Lifts it.
-     * @param  ClosureAnswers  $answers  The answer.
+     * @param  ClosureRepository  $closures  Lifts it.
+     * @param  ClosureResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who lifts it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
-        private ClosureBook $closures,
-        private ClosureAnswers $answers,
+        private ClosureRepository $closures,
+        private ClosureResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,

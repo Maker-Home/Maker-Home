@@ -22,7 +22,7 @@ use Tests\Support\People\RecordingSignInAddressConfirmations;
  * The writes of sign-in take their record's tag (docs/design.md API-26, API-14, MEM-20), the clock stopped: a
  * client's change and removal take the client's. Each is refused without it and from a tag another's change moved past, with nothing written and
  * no audit entry, and taken from the current one; a change answers the client with its new tag. A weak tag and
- * `*` are refused as malformed. A personal token and an integration key are held to it as a person is, and a key
+ * `*` are refused as invalidArgument. A personal token and an integration key are held to it as a person is, and a key
  * that may manage clients and not see them changes one with no tag, and with a stale one. A change of a person's
  * sign-in address made for them makes an ID check and a request to confirm and changes nothing of the person until
  * it is confirmed, so it takes no tag, and is taken after another field of the person changed.

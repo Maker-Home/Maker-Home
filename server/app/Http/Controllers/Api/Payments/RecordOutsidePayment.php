@@ -13,7 +13,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
 use App\Services\Payments\Charger;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -38,7 +38,7 @@ final readonly class RecordOutsidePayment
      * @param  ActedByCaller  $actors  Who records it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended.
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
@@ -46,7 +46,7 @@ final readonly class RecordOutsidePayment
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private EndedTerms $endedTerms,
-        private PaymentAnswers $answers,
+        private PaymentResources $answers,
     ) {}
 
     /**

@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Kit\SendScanSample;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -159,7 +159,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->answer('POST', $this->checkIns(), 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]]);
 
         $this->call('POST', self::card().'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::SCAN))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTeachingCard::SCAN);

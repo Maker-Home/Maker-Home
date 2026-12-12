@@ -30,7 +30,7 @@ final readonly class ListItemUnits
      *
      * @param  ListItemUnitsRequest  $request  The filters and the page.
      * @param  Item  $itemId  The item the path names.
-     * @return ItemUnitList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ItemUnitList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListItemUnitsRequest $request, Item $itemId): ItemUnitList|Refusal
     {

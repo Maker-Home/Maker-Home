@@ -12,10 +12,10 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\Audit\AuditReference;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -106,18 +106,18 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * The limit it carries; null for none. A type the catalogue no longer holds is answered false, which
-     * {@see RoleHoldings} reads as a holding that gives nothing, so a holding is never widened by a rename.
+     * {@see RoleGrantReader} reads as a holding that gives nothing, so a holding is never widened by a rename.
      *
-     * @return HoldingLimit|false|null The limit; null for none; false for a type the catalogue no longer holds.
+     * @return GrantLimit|false|null The limit; null for none; false for a type the catalogue no longer holds.
      */
-    public function limit(): HoldingLimit|false|null
+    public function limit(): GrantLimit|false|null
     {
         if ($this->limit_type === null || $this->limit_record === null) {
             return null;
         }
         $type = HoldingLimitType::tryFrom($this->limit_type);
 
-        return $type === null ? false : new HoldingLimit($type, $this->limit_record);
+        return $type === null ? false : new GrantLimit($type, $this->limit_record);
     }
 
     /**

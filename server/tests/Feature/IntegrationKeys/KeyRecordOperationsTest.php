@@ -59,12 +59,12 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
-        $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('PATCH', $path, ['name' => 'Wider', 'permissions' => ['system.integrationKey.view']], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->callOperation('PATCH', $path, ['name' => ''], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('POST', $path.'/replace', ['key' => 'mine'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('DELETE', $path, ['now' => true], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $path.'/replace', ['key' => 'mine'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('DELETE', $path, ['now' => true], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(0, $this->entries($made['id'], 'updated'));
     }

@@ -25,7 +25,7 @@ final class WrongPasswordsTest extends FrontendReauthenticationTestCase
         $second = $this->dialog($browser, $path, ['way' => 'password', 'answer' => 'not the password either']);
         $held = $this->dialog($browser, $path, ['way' => 'password', 'answer' => self::PASSWORD]);
 
-        $first->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.answer', 'That is not your password.');
+        $first->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.answer', 'That is not your password.');
         $second->assertStatus(400);
         $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertGreaterThan(0, (int) $held->headers->get('Retry-After'), 'The wait says its seconds.');

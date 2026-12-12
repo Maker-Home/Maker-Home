@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterCompletion;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,14 +27,14 @@ final readonly class ShowMarkCompleted
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterCompletion  $completion  The form.
-     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $answers  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterCompletion $completion,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

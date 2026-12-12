@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Tasks\ListTasks;
 use App\Http\Controllers\Api\Tasks\ReadTaskList;
 use App\Http\Controllers\Api\Tasks\ResolveTask;
 use App\Http\Controllers\Api\Tasks\SetTaskAssignee;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -30,6 +29,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/taskLists', [ListTaskLists::class, '__invoke'])->middleware([
@@ -79,7 +79,7 @@ Route::post('/taskLists/{taskListKey}/tasks/{taskId}/resolve', [ResolveTask::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TaskLeavesByFact),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     RequireIfMatch::of('taskId'),
 ]);
 Route::post('/taskLists/{taskListKey}/tasks/{taskId}/notes', [AddTaskNote::class, '__invoke'])->middleware([
@@ -88,6 +88,6 @@ Route::post('/taskLists/{taskListKey}/tasks/{taskId}/notes', [AddTaskNote::class
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

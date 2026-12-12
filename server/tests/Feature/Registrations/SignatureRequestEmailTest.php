@@ -13,13 +13,13 @@ use App\Enums\CredentialType;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\SentToPersonColumn;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequestReferenceHolder;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonMerge;
 use App\Support\PublicId;
@@ -141,8 +141,8 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 403, 'the attendee')->assertJsonPath('error.code', 'permissionMissing');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
-        $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
-        $this->answered($this->email($at['checkInId'], $at['as'], 'not an address'), 400, 'a malformed address')->assertJsonPath('error.code', 'malformed');
+        $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'invalidArgument');
+        $this->answered($this->email($at['checkInId'], $at['as'], 'not an address'), 400, 'a malformed address')->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');
     }
 
@@ -241,8 +241,8 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->assertNotNull($rows[$young->public_id]['emailHint']);
         $this->assertSame([null, false], [$rows[$current->public_id]['emailHint'], $rows[$current->public_id]['guardianOnRecord']], 'Current in the agreement.');
 
-        $registrant = $this->app->make(RegistrationAnswers::class)->registrants($at['event'], [$at['registration']])[0];
-        $writer = $this->app->make(AnswerWriter::class);
+        $registrant = $this->app->make(RegistrationResources::class)->registrants($at['event'], [$at['registration']])[0];
+        $writer = $this->app->make(ResponseWriter::class);
         $attendee = new Caller(CredentialType::Token, $at['person']->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]);
         $this->assertSame([false, false], [array_key_exists('emailHint', $writer->fields($registrant, $attendee)), array_key_exists('guardianOnRecord', $writer->fields($registrant, $attendee))], 'Absent for a caller who does not read the roster.');
     }

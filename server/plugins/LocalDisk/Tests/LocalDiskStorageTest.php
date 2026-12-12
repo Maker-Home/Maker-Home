@@ -127,7 +127,7 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $put = $this->plugin()->put($this->object('../escaped-'.bin2hex(random_bytes(4)), 'bytes'));
 
         $this->assertInstanceOf(Refusal::class, $put);
-        $this->assertSame(RefusalCode::Malformed, $put->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $put->code);
         $this->assertSame($before, scandir($parent) ?: []);
         $this->assertSame([], array_values(array_diff(scandir($this->folder) ?: [], ['.', '..'])));
     }
@@ -148,12 +148,12 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $linked = $store->readStream(new StoredObject('fileLink', 15, hash('sha256', 'not the store\'s')));
 
         $this->assertInstanceOf(Refusal::class, $put);
-        $this->assertSame(RefusalCode::Malformed, $put->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $put->code);
         $this->assertFileDoesNotExist($elsewhere.'/planted');
         $this->assertInstanceOf(Refusal::class, $opened);
-        $this->assertSame(RefusalCode::Malformed, $opened->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $opened->code);
         $this->assertInstanceOf(Refusal::class, $linked);
-        $this->assertSame(RefusalCode::Malformed, $linked->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $linked->code);
     }
 
     /**
@@ -168,8 +168,8 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $deep = $store->put($this->object('link/sub/planted', 'bytes'));
         $deeper = $store->put($this->object('link/sub/more/planted', 'bytes'));
 
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($deep));
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($deeper));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($deep));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($deeper));
         $this->assertSame([], array_values(array_diff(scandir($elsewhere) ?: [], ['.', '..'])), 'Nothing was made outside the folder.');
     }
 
@@ -187,9 +187,9 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         rename($this->folder.'/ab', $this->folder.'/moved');
         symlink($elsewhere, $this->folder.'/ab');
 
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->readStream($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->exists($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->delete($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($store->readStream($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($store->exists($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($store->delete($entry)));
         $this->assertFileExists($elsewhere.'/cd/object');
     }
 
@@ -328,7 +328,7 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $store = $this->plugin();
 
         $this->assertSame(['ab/.object.0123456789ab.partial'], $store->list(null, 100), 'Listed, so nothing of a file stays unnamed; any other hidden file is not.');
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->readStream(new StoredObject('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->refusalCode($store->readStream(new StoredObject('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
     }
 
     /**

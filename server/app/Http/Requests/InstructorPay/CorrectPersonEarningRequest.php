@@ -15,8 +15,8 @@ use App\Support\Memberships\Money;
  * instructor is to have for the class, never below nothing, and the reason.
  */
 #[Describes('The figure the instructor is to have for the class, in all: not a difference. Nothing is allowed.', field: 'amount')]
-#[Describes('A count of minor units, at least nothing. Below nothing is refused with malformed.', field: 'amount.amount')]
-#[Describes('An ISO 4217 currency code: the line\'s own, or it is refused with malformed.', field: 'amount.currency')]
+#[Describes('A count of minor units, at least nothing. Below nothing is refused with invalidArgument.', field: 'amount.amount')]
+#[Describes('An ISO 4217 currency code: the line\'s own, or it is refused with invalidArgument.', field: 'amount.currency')]
 #[Describes('Why, in the treasurer\'s words.', field: 'reason')]
 #[Example(['amount' => ['amount' => 3500, 'currency' => 'USD'], 'reason' => 'The second meeting was cut short.'])]
 final class CorrectPersonEarningRequest extends ApiRequest

@@ -11,7 +11,7 @@ use App\Models\Items\UnitRelease;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlists;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -47,7 +47,7 @@ final class UnitsBoardTest extends RecurringItemsTestCase
         $this->assertSame(['P-1', 'P-2', 'P-3', 'P-4', 'P-5', 'P-6'], $rows->pluck('number')->all(), 'The list gives the units not retired, and the retired ones alone where asked.');
         $this->assertSame(['paid', 'overdue', 'toClear', 'offered', 'free', 'outOfUse'], $rows->pluck('state')->all());
         $today = $this->app->make(MembershipDays::class)->today();
-        $this->assertSame([null, null, MembershipFacts::addDays($today, -20 + 14 + 1 + 30), null, null, null], $rows->pluck('clearBy')->all(), 'To be cleared its days to clear after the first day it stood expired.');
+        $this->assertSame([null, null, MembershipDetails::addDays($today, -20 + 14 + 1 + 30), null, null, null], $rows->pluck('clearBy')->all(), 'To be cleared its days to clear after the first day it stood expired.');
         $this->assertSame([true, true, true, false, false, false], $rows->map(static fn (array $row): bool => $row['holder'] !== null)->all());
         $this->assertSame(['paid' => 1, 'overdue' => 1, 'toClear' => 1, 'offered' => 1, 'free' => 1, 'outOfUse' => 1], self::withoutTags($this->callOperation('GET', '/api/v1/items/'.$item->public_id, headers: $as)->assertStatus(200)->json('unitsByState')));
         $this->assertArrayNotHasKey('unitsByState', (array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id, headers: $member)->assertStatus(200)->json(), 'Left out for a caller who may not list its units.');
@@ -91,7 +91,7 @@ final class UnitsBoardTest extends RecurringItemsTestCase
         $noting = $this->holdings->brought($this->people->person(), $term, $noted, -10);
         $plain = $this->items->unit($item, 'N-2');
         $this->holdings->brought($this->people->person(), $term, $plain, -10);
-        $this->assertSame(MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), -10 + 1 + 7), $this->callOperation('GET', '/api/v1/itemUnits/'.$noted->public_id, headers: $admin)->json('unit.clearBy'));
+        $this->assertSame(MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), -10 + 1 + 7), $this->callOperation('GET', '/api/v1/itemUnits/'.$noted->public_id, headers: $admin)->json('unit.clearBy'));
 
         $this->callOperationFromRead('POST', '/api/v1/itemUnits/'.$noted->public_id.'/confirmEmpty', ['note' => 'Two jars of screws, kept on the shelf.'], $admin)->assertStatus(200)->assertJsonPath('unit.state', 'free');
         $this->callOperationFromRead('POST', '/api/v1/itemUnits/'.$plain->public_id.'/confirmEmpty', null, $admin)->assertStatus(200);

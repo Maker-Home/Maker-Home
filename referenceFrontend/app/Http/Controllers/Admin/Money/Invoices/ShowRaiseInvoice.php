@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Invoices;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,7 +33,7 @@ final readonly class ShowRaiseInvoice
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $time  The organization, whose currency amounts are typed in.
      * @param  IdempotencyKeys  $keys  The key the form carries.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -41,7 +41,7 @@ final readonly class ShowRaiseInvoice
         private ApiPool $pool,
         private OrganizationTime $time,
         private IdempotencyKeys $keys,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
     ) {}
 

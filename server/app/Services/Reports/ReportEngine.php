@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\PeopleRows;
@@ -74,7 +74,7 @@ final readonly class ReportEngine
     /**
      * @param  ReportRuns  $runs  The kept runs.
      * @param  Authorizer  $permissions  The permission function.
-     * @param  VisibleClassesOfMany  $classes  The classes of many people's fields a caller sees.
+     * @param  BatchVisibility  $classes  The classes of many people's fields a caller sees.
      * @param  MembershipDays  $days  Today, and the moment of a day.
      * @param  SettingsReader  $settings  The most rows a run keeps.
      * @param  Dispatcher  $jobs  Pushes the work of a heavy report.
@@ -86,7 +86,7 @@ final readonly class ReportEngine
     public function __construct(
         private ReportRuns $runs,
         private Authorizer $permissions,
-        private VisibleClassesOfMany $classes,
+        private BatchVisibility $classes,
         private MembershipDays $days,
         private SettingsReader $settings,
         private Dispatcher $jobs,
@@ -431,7 +431,7 @@ final readonly class ReportEngine
      * @param  Caller  $caller  Who runs it.
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
-     * @return KeptReportRun|Refusal As {@see mayRun()}, `malformed` naming each field at fault, or as
+     * @return KeptReportRun|Refusal As {@see mayRun()}, `invalidArgument` naming each field at fault, or as
      *                               {@see mayAsk()}.
      */
     public function start(Caller $caller, ReportDefinition $definition, ReportRunInput $input): KeptReportRun|Refusal
@@ -470,7 +470,7 @@ final readonly class ReportEngine
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
-     * @return ReportQuery|Refusal `malformed` naming each field at fault.
+     * @return ReportQuery|Refusal `invalidArgument` naming each field at fault.
      */
     public function plan(ReportDefinition $definition, ReportRunInput $input): ReportQuery|Refusal
     {
@@ -519,7 +519,7 @@ final readonly class ReportEngine
         }
         $faults = [...$faults, ...self::parameterFaults($definition, $input->parameters)];
         if ($faults !== []) {
-            return StandardRefusals::malformed($faults, 'A run of a report is checked against its definition; fields names what is at fault.');
+            return StandardRefusals::invalidArgument($faults, 'A run of a report is checked against its definition; fields names what is at fault.');
         }
 
         return new ReportQuery($from, $to, $this->days->momentOf($to), $this->ranges->parameters($definition, $input->parameters, $to), $input->sort);

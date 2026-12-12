@@ -66,7 +66,7 @@ final class BlockAddressTest extends RateLimitsTestCase
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'A slip.', 'confirmOwnAddress' => false], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownAddress');
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'A slip.', 'confirmOwnAddress' => 'yes'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['confirmOwnAddress']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['confirmOwnAddress']]]);
         $this->assertSame($before, DB::table('blocked_addresses')->count());
         $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 

@@ -56,7 +56,7 @@ final readonly class AttachScan
         $request->files->remove(RecordPaperSignature::FILE_FIELD);
         $scan = $this->uploads->read($file, 'Choose the scan of the paper.');
         if ($scan->fault !== null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => $scan->fault]), self::FORM, $backTo, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', [RecordPaperSignature::FILE_FIELD => $scan->fault]), self::FORM, $backTo, []);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

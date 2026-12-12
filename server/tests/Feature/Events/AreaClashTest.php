@@ -8,7 +8,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingAreaInput;
@@ -73,7 +73,7 @@ final class AreaClashTest extends EventsTestCase
         $draft = $this->events->event('Draft holds', [$category], EventFixture::area($area), $this->at(3), publish: false);
 
         $this->assertSame('areaClash', $this->refusalCode($this->make($area->id, $category->id, $this->at(3, 19), $this->at(3, 21))));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($draft, 'Not run after all.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($draft, 'Not run after all.'));
         $this->assertNotInstanceOf(Refusal::class, $this->make($area->id, $category->id, $this->at(3, 19), $this->at(3, 21)));
     }
 
@@ -93,7 +93,7 @@ final class AreaClashTest extends EventsTestCase
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         foreach ([new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/a'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A hall in town')] as $place) {
             $this->assertNotInstanceOf(Refusal::class, $book->create(new EventInput(['title', 'categoryIds'], title: 'Away', categoryIds: [$category->id]), null, $place, [new MeetingInput(null, $this->at(5), $this->at(5, 22))]));
         }
@@ -186,7 +186,7 @@ final class AreaClashTest extends EventsTestCase
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
-        $made = $this->app->make(EventBook::class)->create(new EventInput(['title', 'categoryIds'], title: 'Twice', categoryIds: [$category->id]), null, new EventPlaceInput(EventPlaceType::Area), [
+        $made = $this->app->make(EventRepository::class)->create(new EventInput(['title', 'categoryIds'], title: 'Twice', categoryIds: [$category->id]), null, new EventPlaceInput(EventPlaceType::Area), [
             new MeetingInput(null, $this->at(4, 10), $this->at(4, 14), [new MeetingAreaInput($area->id), new MeetingAreaInput($area->id, $this->at(4, 11), $this->at(4, 12))]),
         ]);
         $this->assertInstanceOf(Event::class, $made);
@@ -205,11 +205,11 @@ final class AreaClashTest extends EventsTestCase
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
 
         $this->callOperationFromRead('POST', '/api/v1/events', $body([['areaId' => $area->id, 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]), $key())
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.endsAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.endsAt']]]);
         $this->callOperationFromRead('POST', '/api/v1/events', $body([['areaId' => $area->id, 'startsAt' => self::iso($this->at(3, 19))]]), $key())
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.endsAt']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.endsAt']]]);
         $this->callOperationFromRead('POST', '/api/v1/events', $body([]), $key())
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas']]]);
         $this->assertSame(0, DB::table('events')->where('title', 'Parts')->count());
     }
 
@@ -249,7 +249,7 @@ final class AreaClashTest extends EventsTestCase
      */
     private function make(string $areaId, string $categoryId, \DateTimeImmutable $start, \DateTimeImmutable $end): Event|Refusal
     {
-        return $this->app->make(EventBook::class)->create(
+        return $this->app->make(EventRepository::class)->create(
             new EventInput(['title', 'categoryIds'], title: 'Wanted', categoryIds: [$categoryId]),
             null,
             new EventPlaceInput(EventPlaceType::Area),

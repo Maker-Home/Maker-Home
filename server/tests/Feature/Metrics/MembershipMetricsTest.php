@@ -14,7 +14,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipMetrics;
-use App\Services\Memberships\StandingCandidates;
+use App\Services\Memberships\StatusCandidates;
 use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Metrics\MetricValue;
@@ -112,7 +112,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
-        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StandingCandidates::class), 2);
+        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StatusCandidates::class), 2);
 
         $values = $this->valuesOf($source);
 
@@ -129,7 +129,7 @@ final class MembershipMetricsTest extends MetricsTestCase
             $this->fixture->family();
         }
         $this->people->suspended();
-        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StandingCandidates::class), 4);
+        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StatusCandidates::class), 4);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {

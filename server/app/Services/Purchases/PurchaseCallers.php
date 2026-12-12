@@ -9,7 +9,7 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\RateLimits\SourceLimiter;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -47,7 +47,7 @@ final readonly class PurchaseCallers
         if ($this->purchases->holdsSecret($purchase, $secret)) {
             return true;
         }
-        $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+        $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
 
         return StandardRefusals::notFound();
     }
@@ -89,7 +89,7 @@ final readonly class PurchaseCallers
      */
     public function isSomebody(Request $request): bool
     {
-        return Caller::of($request)->isSomebody(AddressFacts::of($request));
+        return Caller::of($request)->isSomebody(AddressDetails::of($request));
     }
 
     /**
@@ -100,6 +100,6 @@ final readonly class PurchaseCallers
      */
     public function addressOf(Request $request): string
     {
-        return SourceLimiter::countedAs(trim(AddressFacts::of($request)->callerAddress()));
+        return SourceLimiter::countedAs(trim(AddressDetails::of($request)->callerAddress()));
     }
 }

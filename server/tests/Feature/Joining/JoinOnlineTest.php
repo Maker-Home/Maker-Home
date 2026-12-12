@@ -27,7 +27,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Services\Billing\BillingDays;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
@@ -269,11 +269,11 @@ final class JoinOnlineTest extends JoiningTestCase
         $body = $this->visitor();
         [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
         $this->signAll($purchaseId, $secret);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($this->agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($this->agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
 
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertStatus(200)->assertJsonPath('agreements', []);
         $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Joiner'])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->payFor($purchaseId, $secret);
 
         $person = $this->peopleAt($body['email'])[0];
@@ -332,8 +332,8 @@ final class JoinOnlineTest extends JoiningTestCase
     {
         $plan = $this->fixture->plan();
 
-        $this->join($plan, $this->visitor(['extra' => 'x']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->join($plan, ['legalName' => 'Sample Joiner'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->join($plan, $this->visitor(['extra' => 'x']))->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->join($plan, ['legalName' => 'Sample Joiner'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.email', 'This is asked of a person who is not on record.');
         $this->callOperation('POST', '/api/v1/plans/'.$this->unknownId()->value.'/purchases', $this->visitor())->assertStatus(404);
     }

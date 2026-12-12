@@ -9,9 +9,9 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\ReadSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Registrations\SignatureRequestAnswers;
+use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -34,12 +34,12 @@ final readonly class ReadSignatureRequest
 {
     /**
      * @param  SignatureRequests  $requests  The secret's check, and the link's.
-     * @param  SignatureRequestAnswers  $answers  The answer.
+     * @param  SignatureRequestResources  $answers  The answer.
      * @param  Authorizer  $permissions  Whether the caller reads the class's roster.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestAnswers $answers,
+        private SignatureRequestResources $answers,
         private Authorizer $permissions,
     ) {}
 
@@ -65,7 +65,7 @@ final readonly class ReadSignatureRequest
                 return StandardRefusals::notFound();
             }
         } else {
-            $proven = $this->requests->proven($signatureRequestId, $secret, AddressFacts::of($request)->callerAddress());
+            $proven = $this->requests->proven($signatureRequestId, $secret, AddressDetails::of($request)->callerAddress());
             if ($proven instanceof Refusal) {
                 return $proven;
             }

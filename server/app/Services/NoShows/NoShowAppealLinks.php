@@ -29,7 +29,7 @@ final readonly class NoShowAppealLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
-     * @param  NoShowAppealStandings  $standings  When appeals of it close, and the appeal on file.
+     * @param  NoShowAppealStatusService  $standings  When appeals of it close, and the appeal on file.
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  SettingsReader  $settings  The frontend's address.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
@@ -37,7 +37,7 @@ final readonly class NoShowAppealLinks
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private NoShowLadder $ladder,
-        private NoShowAppealStandings $standings,
+        private NoShowAppealStatusService $standings,
         private RegistrationBlockTerms $terms,
         private SettingsReader $settings,
         private NoShowAppealsTable $table,

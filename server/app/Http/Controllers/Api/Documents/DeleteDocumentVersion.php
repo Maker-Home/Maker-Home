@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
@@ -22,9 +22,9 @@ use Illuminate\Http\Request;
 final readonly class DeleteDocumentVersion
 {
     /**
-     * @param  DocumentBook  $book  The documents and their versions.
+     * @param  DocumentRepository  $book  The documents and their versions.
      */
-    public function __construct(private DocumentBook $book) {}
+    public function __construct(private DocumentRepository $book) {}
 
     /**
      * Delete it.

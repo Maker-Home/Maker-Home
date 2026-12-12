@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Reauthentication;
 
 use App\Http\Middleware\MarkCacheControl;
-use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\ConfirmAnswers;
+use App\Services\Admin\AdminResponses;
+use App\Services\Admin\ConfirmResponses;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\ConfirmOutcome;
 use App\Support\Api\ShownRefusal;
@@ -27,12 +27,12 @@ final readonly class ResumeAfterSignIn
 {
     /**
      * @param  Reauthentications  $reauthentications  The form kept across the sign-in.
-     * @param  ConfirmAnswers  $answers  The page for an API that cannot say who is signed in.
+     * @param  ConfirmResponses  $answers  The page for an API that cannot say who is signed in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmAnswers $answers,
+        private ConfirmResponses $answers,
         private Factory $views,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ResumeAfterSignIn
 
         return new Response(
             $this->views->make('confirm.again', ['face' => $face, 'refusal' => $next])->render(),
-            $next instanceof ShownRefusal ? AdminAnswers::statusOf($next) : 404,
+            $next instanceof ShownRefusal ? AdminResponses::statusOf($next) : 404,
             MarkCacheControl::forFace($face),
         );
     }

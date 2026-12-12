@@ -124,7 +124,7 @@ final readonly class SquareReading
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  SquareSettings  $settings  The settings.
-     * @return PaymentSettlementPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return PaymentSettlementPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                       `unavailable` for settings that are not complete, Square
      *                                       refusing the call or no longer taking the cursor, a payout of
      *                                       the page still on its way, or a payout that does not add up.
@@ -189,7 +189,7 @@ final readonly class SquareReading
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  SquareSettings  $settings  The settings.
-     * @return ExternalPaymentPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     * @return ExternalPaymentPage|Refusal A refusal with code `invalidArgument` for a cursor it did not give;
      *                                     `unavailable` for settings that are not complete, or Square
      *                                     refusing a call, its catalogue's among them, or no longer taking
      *                                     the cursor.
@@ -1145,7 +1145,7 @@ final readonly class SquareReading
      */
     private static function cursorRefused(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That page is not one this plugin gave.', 'The cursor is not one this plugin handed back.');
+        return new Refusal(RefusalCode::InvalidArgument, 'That page is not one this plugin gave.', 'The cursor is not one this plugin handed back.');
     }
 
     /**

@@ -269,7 +269,7 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $other = $this->member();
         $this->registerWith($other, $event, null, ['pricingLevelIds' => [$ids['Kit']]])->assertStatus(201);
 
-        $this->change($registration, $ids['Regular'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
+        $this->change($registration, $ids['Regular'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelId']]]);
         $this->change($registration, $this->unknownId()->value, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $soldOut = $this->change($registration, $ids['Kit'], $as);
         $this->assertSame(409, $soldOut->getStatusCode(), (string) $soldOut->getContent());

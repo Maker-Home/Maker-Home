@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Http\Controllers\Admin\NoShows\ShowAppeal;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
@@ -100,7 +100,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $from = 'http://localhost'.self::PAGE;
 
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
 
         $call = $this->api->callsTo('POST', self::API_APPEAL.'/decline')[0];
         $this->assertSame(['reason' => 'The class went ahead as planned.'], $call['body']);
@@ -137,14 +137,14 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
         $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Granted#', InPlace::part($html, 'appealFacts'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
         $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 

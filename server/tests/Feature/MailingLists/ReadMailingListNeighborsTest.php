@@ -8,7 +8,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,7 +59,7 @@ final class ReadMailingListNeighborsTest extends MailingListsTestCase
         }
 
         [$limited, $asLimited] = $this->signedIn();
-        $this->grantPermissions($limited, [Permission::MessagesMailingListView, Permission::MessagesMailingListEdit, Permission::MessagesBroadcastSend], new HoldingLimit(HoldingLimitType::MailingList, $mine->public_id));
+        $this->grantPermissions($limited, [Permission::MessagesMailingListView, Permission::MessagesMailingListEdit, Permission::MessagesBroadcastSend], new GrantLimit(HoldingLimitType::MailingList, $mine->public_id));
         $signUpsAlone = [
             'no credential' => [[], 401],
             'a person without the permission' => [$this->signedIn()[1], 403],
@@ -108,7 +108,7 @@ final class ReadMailingListNeighborsTest extends MailingListsTestCase
         }
         $this->assertSame($this->neighborsOf($closed, $callers['a person without the permission'][0])->json('error'), $this->neighborsOf($this->unknownId()->value, $callers['a person without the permission'][0])->json('error'), 'An unknown id and a list outside sight are answered alike.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->neighborsOf($list, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->neighborsOf($list, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

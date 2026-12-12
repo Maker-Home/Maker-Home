@@ -22,9 +22,9 @@ use App\Http\Requests\Roles\ListGivenRolesRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Permissions\GrantsMemo;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
 use App\Services\Permissions\StartingRoleSeeder;
@@ -286,7 +286,7 @@ abstract class PermissionsTestCase extends ApiTestCase
     {
         DB::beginTransaction();
         try {
-            $holdings = $this->app->make(RoleHoldings::class);
+            $holdings = $this->app->make(RoleGrantReader::class);
             $grants = $this->app->make(RoleGrantService::class);
             $this->asSomeone(function () use ($holdings, $grants, $admin): void {
                 foreach ($holdings->current()->whereNull('ends_at')->where('person_id', '!=', $admin->id)->get() as $grant) {
@@ -299,7 +299,7 @@ abstract class PermissionsTestCase extends ApiTestCase
             $work();
         } finally {
             DB::rollBack();
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
         }
     }
 }

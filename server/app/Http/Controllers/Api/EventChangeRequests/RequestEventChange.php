@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -29,13 +29,13 @@ final readonly class RequestEventChange
 {
     /**
      * @param  EventChangeRequests  $requests  Makes the request.
-     * @param  EventChangeRequestAnswers  $answers  The answer.
+     * @param  EventChangeRequestResources  $answers  The answer.
      * @param  PersonRepository  $people  Who asks.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestAnswers $answers,
+        private EventChangeRequestResources $answers,
         private PersonRepository $people,
         private Authorizer $permissions,
     ) {}
@@ -48,7 +48,7 @@ final readonly class RequestEventChange
      * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
      *                                                    `permissionMissing` for a person taken off
      *                                                    the class meanwhile; `changeRequestPending`, carrying the request waiting;
-     *                                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
+     *                                                    `eventCanceled`; `eventEnded`; `invalidArgument` for a move that
      *                                                    changes nothing, meetings at fault or a reason left out where
      *                                                    one is needed; `unknownReference` for an area or a meeting not on
      *                                                    record; `areaClash` for a move made at once into an area held then,

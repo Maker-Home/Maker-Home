@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
 use App\Services\RateLimits\AfterTransactions;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -20,8 +20,8 @@ use App\Support\Refusal;
 
 /**
  * The list of announcements as a caller is given it (docs/design.md MSG-12, ADM-1, SEC-28): one page of it, and
- * an announcement's place in it, both read from one query ({@see AnnouncementBook::page()},
- * {@see AnnouncementBook::neighbors()}) under the one sight worked out in one place ({@see self::sight()}).
+ * an announcement's place in it, both read from one query ({@see AnnouncementRepository::page()},
+ * {@see AnnouncementRepository::neighbors()}) under the one sight worked out in one place ({@see self::sight()}).
  *
  * A caller who reads every broadcast is given every announcement, of the status asked where one is. Anyone
  * else is given the current ones alone, and a visitor only those shown to everyone on the website. The
@@ -32,14 +32,14 @@ use App\Support\Refusal;
 final readonly class AnnouncementList
 {
     /**
-     * @param  AnnouncementBook  $announcements  The list's query.
-     * @param  AnnouncementAnswers  $answers  Who reads which, and the answer for each.
+     * @param  AnnouncementRepository  $announcements  The list's query.
+     * @param  AnnouncementResources  $answers  Who reads which, and the answer for each.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private AnnouncementBook $announcements,
-        private AnnouncementAnswers $answers,
+        private AnnouncementRepository $announcements,
+        private AnnouncementResources $answers,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -51,13 +51,13 @@ final readonly class AnnouncementList
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all the caller may read.
      * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  Caller  $caller  Who is asking.
-     * @param  AddressFacts  $facts  Where the call came from, which tells a visitor from somebody signed in.
+     * @param  AddressDetails  $facts  Where the call came from, which tells a visitor from somebody signed in.
      * @param  PageRequest  $page  The page.
      * @return Page<AnnouncementAnswer>|Refusal A refusal with code `permissionMissing` for the scheduled or the
      *                                          ended ones from a caller who does not read every broadcast;
-     *                                          `malformed` for a cursor this list did not give.
+     *                                          `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts, PageRequest $page): Page|Refusal
+    public function page(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressDetails $facts, PageRequest $page): Page|Refusal
     {
         $readsAll = $this->answers->readsAll($caller);
         $sight = $this->sight($status, $retired, $caller, $facts, $readsAll);
@@ -81,13 +81,13 @@ final readonly class AnnouncementList
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all the caller may read.
      * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  Caller  $caller  Who is asking.
-     * @param  AddressFacts  $facts  Where the call came from.
+     * @param  AddressDetails  $facts  Where the call came from.
      * @return Neighbors<Announcement>|false|Refusal False for an announcement the caller may not read, which the
      *                                               operation refuses as its read does; a refusal with code
      *                                               `permissionMissing` for the scheduled or the ended ones
      *                                               from a caller who does not read every broadcast.
      */
-    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts): Neighbors|false|Refusal
+    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $retired, Caller $caller, AddressDetails $facts): Neighbors|false|Refusal
     {
         $readsAll = $this->answers->readsAll($caller);
         if (! $this->answers->reads($announcement, $caller->isSomebody($facts), $readsAll)) {
@@ -108,11 +108,11 @@ final readonly class AnnouncementList
      * @param  ?AnnouncementStatus  $status  The status asked; null for none.
      * @param  bool  $retired  Whether the retired ones alone are asked, which only a caller who reads every broadcast may ask.
      * @param  Caller  $caller  Who is asking.
-     * @param  AddressFacts  $facts  Where the call came from.
+     * @param  AddressDetails  $facts  Where the call came from.
      * @param  bool  $readsAll  Whether the caller reads every broadcast.
      * @return array{0: ?AnnouncementStatus, 1: bool}|Refusal
      */
-    private function sight(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts, bool $readsAll): array|Refusal
+    private function sight(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressDetails $facts, bool $readsAll): array|Refusal
     {
         if ($readsAll) {
             return [$status, false];

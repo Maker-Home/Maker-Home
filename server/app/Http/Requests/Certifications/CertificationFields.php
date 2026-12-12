@@ -55,7 +55,7 @@ final class CertificationFields
     public const string REFRESHER_WORDS = 'The course that refreshes it, by its id. Null for none.';
 
     /** What the list of requirements is for. */
-    public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with malformed. Empty for none.';
+    public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with invalidArgument. Empty for none.';
 
     /** What removing people from the course's channel is for. */
     public const string COURSE_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.';

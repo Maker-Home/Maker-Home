@@ -19,7 +19,7 @@ final class KeepsMaterialsFeeFields
     public const string FIELD = 'keepsMaterialsFee';
 
     /** What the field is. */
-    public const string WORDS = 'Whether a person\'s cancel after the time for changing the pricing level (pricingLevelChangeHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back by the event\'s terms either way. It is true only where that time is set, and refused with malformed otherwise. An event the organization cancels or moves still gives everything back.';
+    public const string WORDS = 'Whether a person\'s cancel after the time for changing the pricing level (pricingLevelChangeHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back by the event\'s terms either way. It is true only where that time is set, and refused with invalidArgument otherwise. An event the organization cancels or moves still gives everything back.';
 
     /** What a person reads beside the field where no time for changing is set. */
     public const string NEEDS_TIME = 'Set until when people may change their option first.';
@@ -59,12 +59,12 @@ final class KeepsMaterialsFeeFields
      *
      * @param  bool  $keeps  Whether it keeps the fee, as it would stand.
      * @param  ?int  $hours  Until how many hours before the first meeting a person changes the level, as it would stand.
-     * @return ?Refusal `malformed` naming the field; null where it may stand.
+     * @return ?Refusal `invalidArgument` naming the field; null where it may stand.
      */
     public static function refusal(bool $keeps, ?int $hours): ?Refusal
     {
         return $keeps && $hours === null
-            ? StandardRefusals::malformed([self::FIELD => self::NEEDS_TIME], 'keepsMaterialsFee is true only where pricingLevelChangeHoursBefore is set (EVT-7).')
+            ? StandardRefusals::invalidArgument([self::FIELD => self::NEEDS_TIME], 'keepsMaterialsFee is true only where pricingLevelChangeHoursBefore is set (EVT-7).')
             : null;
     }
 }

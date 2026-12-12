@@ -13,7 +13,7 @@ use App\ApiClient\Relationship;
 use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Classes\CourseGallery;
@@ -69,7 +69,7 @@ final readonly class ShowCourse
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The time zone a day is shown in.
-     * @param  PortalAnswers  $answers  The page when the course cannot be read.
+     * @param  PortalResponses  $answers  The page when the course cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  The forms, the class's page and the way back.
      * @param  Session  $session  What the last press left.
@@ -79,7 +79,7 @@ final readonly class ShowCourse
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $organization,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,

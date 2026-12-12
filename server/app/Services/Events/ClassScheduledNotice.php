@@ -49,7 +49,7 @@ final readonly class ClassScheduledNotice
      * @param  NotificationRoles  $roles  Who holds the events role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends it.
-     * @param  EventBook  $events  The class's meetings.
+     * @param  EventRepository  $events  The class's meetings.
      * @param  EventRules  $rules  The class's title, its course's name.
      * @param  AreaRepository  $areas  The area's name.
      * @param  EventDays  $days  The organization's time of a moment.
@@ -61,7 +61,7 @@ final readonly class ClassScheduledNotice
         private NotificationRoles $roles,
         private ChannelChoice $channels,
         private Notifier $notifier,
-        private EventBook $events,
+        private EventRepository $events,
         private EventRules $rules,
         private AreaRepository $areas,
         private EventDays $days,

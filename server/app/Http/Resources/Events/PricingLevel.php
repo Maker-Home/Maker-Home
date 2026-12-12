@@ -7,7 +7,7 @@ namespace App\Http\Resources\Events;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\PublicId;
 
 /**
@@ -45,10 +45,10 @@ final readonly class PricingLevel
     /**
      * The answer for a level.
      *
-     * @param  PricingLevelFacts  $level  The level, priced as the rule leaves it.
+     * @param  PricingLevelDetails  $level  The level, priced as the rule leaves it.
      * @param  ?bool  $soldOut  Whether it is sold out at the event; null on a course's read.
      */
-    public static function of(PricingLevelFacts $level, ?bool $soldOut = null): self
+    public static function of(PricingLevelDetails $level, ?bool $soldOut = null): self
     {
         return new self(
             $level->publicId(),

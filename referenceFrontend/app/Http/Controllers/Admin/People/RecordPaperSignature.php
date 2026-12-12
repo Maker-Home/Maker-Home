@@ -89,7 +89,7 @@ final readonly class RecordPaperSignature
         $withScan = $scan->fault !== self::NO_SCAN;
         $version = FormInput::wholeNumber($request, 'versionNumber', 'Some of what you entered is not right.');
         if (($withScan && $scan->fault !== null) || ! is_int($version)) {
-            return $this->back($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', array_filter([
+            return $this->back($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', array_filter([
                 'versionNumber' => is_int($version) ? null : 'Give the number of the version on the paper.',
                 self::FILE_FIELD => $scan->fault,
             ], static fn (?string $fault): bool => $fault !== null)), $backTo);

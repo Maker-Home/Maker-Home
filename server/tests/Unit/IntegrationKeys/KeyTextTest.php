@@ -49,9 +49,9 @@ final class KeyTextTest extends TestCase
         $text = new KeyText(self::SHORT, self::SECRET);
 
         $this->assertSame(hash('sha256', self::SECRET), $text->secretHash());
-        $this->assertTrue($text->matches(hash('sha256', self::SECRET)));
-        $this->assertFalse($text->matches(hash('sha256', strrev(self::SECRET))));
-        $this->assertFalse($text->matches(hash('sha256', self::SHORT.'_'.self::SECRET)), 'The hash is of the secret alone.');
+        $this->assertTrue($text->verify(hash('sha256', self::SECRET)));
+        $this->assertFalse($text->verify(hash('sha256', strrev(self::SECRET))));
+        $this->assertFalse($text->verify(hash('sha256', self::SHORT.'_'.self::SECRET)), 'The hash is of the secret alone.');
     }
 
     public function test_a_dump_never_shows_the_secret(): void

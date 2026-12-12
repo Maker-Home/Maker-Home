@@ -135,7 +135,7 @@ final readonly class SecondFactorStepPage
     public static function statusOf(ShownRefusal $refusal): int
     {
         return match ($refusal->knownCode()) {
-            RefusalCode::Malformed => 422,
+            RefusalCode::InvalidArgument => 422,
             RefusalCode::NotFound => 404,
             RefusalCode::PermissionMissing => 403,
             RefusalCode::SignInRanOut => 409,

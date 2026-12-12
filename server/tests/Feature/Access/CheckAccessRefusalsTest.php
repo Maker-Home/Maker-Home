@@ -111,7 +111,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
             ['device', ['credential' => $this->newCode(), 'action' => 'start', 'device' => 'front']],
         ] as [$field, $body]) {
             $this->callOperation('POST', '/api/v1/access/check', $body, $reader)->assertStatus(400)
-                ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+                ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
         $this->assertSame(0, $this->codeReads);
         $this->assertSame([], $this->recordsAfter($before));

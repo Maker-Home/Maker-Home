@@ -64,21 +64,21 @@ use App\Services\People\PersonAgeService;
 use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonIdentifications;
 use App\Services\People\PersonListing;
-use App\Services\People\PersonListSight;
-use App\Services\People\PersonMergeAnswer;
+use App\Services\People\PersonListVisibility;
+use App\Services\People\PersonMergeResource;
 use App\Services\People\PersonMergeService;
 use App\Services\People\PersonNoteReferenceHolder;
 use App\Services\People\PersonNotes;
 use App\Services\People\PersonPathResolver;
 use App\Services\People\PersonProfileReferenceHolder;
-use App\Services\People\PersonReadAnswer;
+use App\Services\People\PersonReadResource;
 use App\Services\People\PersonRecordService;
 use App\Services\People\PersonRelationshipReader;
 use App\Services\People\PersonViews;
 use App\Services\People\PersonWholeFields;
 use App\Services\People\PlanChildService;
 use App\Services\People\PossibleDuplicateFinder;
-use App\Services\People\ProfileFieldListSight;
+use App\Services\People\ProfileFieldListVisibility;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\SignInAddressService;
 use App\Services\People\StandingPeople;
@@ -87,7 +87,7 @@ use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Tasks\Facts\GuardianMissing;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
@@ -181,7 +181,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonAgeService::class);
         $this->app->singleton(PersonCourseFilters::class);
         $this->app->singleton(PersonIdentifications::class);
-        $this->app->singleton(PersonListSight::class);
+        $this->app->singleton(PersonListVisibility::class);
         $this->app->singleton(PersonListing::class);
         $this->app->singleton(PersonMergeService::class);
         $this->app->singleton(PersonNoteReferenceHolder::class);
@@ -193,12 +193,12 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonWholeFields::class);
         $this->app->singleton(PlanChildService::class);
         $this->app->singleton(PossibleDuplicateFinder::class);
-        $this->app->singleton(ProfileFieldListSight::class);
+        $this->app->singleton(ProfileFieldListVisibility::class);
         $this->app->singleton(ProfileFieldPathResolver::class);
         $this->app->singleton(StandingPeople::class);
         $this->app->singleton(SuspensionService::class);
         $this->app->singleton(UnavailableSignInAddressConfirmations::class);
-        $this->app->singleton(PersonReadAnswer::class);
+        $this->app->singleton(PersonReadResource::class);
         $this->app->singleton(SignInAddressService::class);
     }
 
@@ -223,10 +223,10 @@ final class PeopleServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
-        $paths->registerResource(PersonReadAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonReadAnswer::class));
-        $paths->registerResource(PersonMergeAnswer::NAME, fn (): PathRecordResource => $this->app->make(PersonMergeAnswer::class));
+        $paths->registerResource(PersonReadResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonReadResource::class));
+        $paths->registerResource(PersonMergeResource::NAME, fn (): PathRecordResource => $this->app->make(PersonMergeResource::class));
         // A person's note is named by nothing of its own, and is answered under its type, held by the person's row.
-        $paths->registerResource('personNote', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
+        $paths->registerResource('personNote', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 

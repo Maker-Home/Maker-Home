@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\ClassRequests\ListPersonClassRequests;
 use App\Http\Controllers\Api\ClassRequests\RequestClass;
 use App\Http\Controllers\Api\ClassRequests\SendClassRequestMessage;
 use App\Http\Controllers\Api\ClassRequests\WithdrawClassRequest;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Services\ClassRequests\CourseAsks;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +44,7 @@ Route::post('/people/{personId}/classRequests', [RequestClass::class, '__invoke'
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::UnknownReference, RefusalCode::ClassScheduled, RefusalCode::AlreadyRequested, RefusalCode::OverLimit),
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/classRequests', [ListPersonClassRequests::class, '__invoke'])->middleware([
@@ -98,6 +98,6 @@ Route::post('/classRequests/{classRequestId}/messages', [SendClassRequestMessage
     KeepIdempotency::class,
     // A repeat sent without a key would write the message, and tell its recipients, twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

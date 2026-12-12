@@ -95,7 +95,7 @@ final class ReadCreditPayoutOrderNeighborsTest extends PayerListNeighborsTestCas
         $this->assertSame([$nothing->getStatusCode(), $nothing->json()], [$elsewhere->getStatusCode(), $elsewhere->json()], 'Another person\'s order is answered as an id that names nothing.');
         $this->assertSame($this->refusalsCounted() - $before - $countedElsewhere, $countedElsewhere, 'And counted as one.');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true', 'sort' => 'id', 'undeclared' => '1'] as $field => $value) {
-            $this->callOperation('GET', $this->path($payer, $order->public_id)."?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('GET', $this->path($payer, $order->public_id)."?{$field}={$value}", headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
     }
 

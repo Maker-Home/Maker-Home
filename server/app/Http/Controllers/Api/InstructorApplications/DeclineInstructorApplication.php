@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\InstructorApplications;
 use App\Http\Requests\InstructorApplications\DeclineInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
-use App\Services\InstructorApplications\InstructorApplicationAnswers;
+use App\Services\InstructorApplications\InstructorApplicationResources;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -25,13 +25,13 @@ final readonly class DeclineInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Declines it.
-     * @param  InstructorApplicationAnswers  $answers  The answer.
+     * @param  InstructorApplicationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the application keeps the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ItemUnitHolding;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
@@ -51,7 +51,7 @@ final readonly class ShowRecurringItem
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form that frees the unit sends.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The item's page, which Back leads to.
@@ -60,7 +60,7 @@ final readonly class ShowRecurringItem
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private IdempotencyKeys $keys,
         private Stepping $stepping,
         private UrlGenerator $urls,

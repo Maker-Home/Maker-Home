@@ -30,7 +30,7 @@ final readonly class ClearSetting
      *
      * @param  SettingDeclaration  $settingKey  The setting the path named.
      * @return Setting|Refusal The setting as it now reads; a refusal with code `keyedSetting` for a setting kept by key, or
-     *                         `malformed` naming `value` where the setting's check refuses its default now.
+     *                         `invalidArgument` naming `value` where the setting's check refuses its default now.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      */

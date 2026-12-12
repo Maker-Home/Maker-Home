@@ -26,7 +26,7 @@ use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\System\SystemSettings;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * A membership's past terms rebuilt by the import (docs/design.md R494, MIG-2, MEM-17): from the source's
@@ -45,14 +45,14 @@ final class ImportedTermsTest extends ImportsTestCase
     /** A plan's price for one term, as the fixture makes it. */
     private const int PRICE = 2500;
 
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
-        $this->swap(FakePaymentCompany::class, $this->company);
+        $this->company = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->company);
     }
 
     public function test_paid_invoices_dated_ahead_of_their_terms_give_consecutive_terms_ending_on_the_last_paid_day(): void

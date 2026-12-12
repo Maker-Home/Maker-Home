@@ -8,7 +8,7 @@ use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
-use App\Support\Tasks\ReimbursementRequestFacts;
+use App\Support\Tasks\ReimbursementRequestDetails;
 
 /**
  * What a reimbursement request is, as the API gives it on a task of the list Reimbursements (docs/design.md
@@ -33,9 +33,9 @@ final readonly class TaskReimbursementRequest
     /**
      * The answer for what a request is.
      *
-     * @param  ReimbursementRequestFacts  $facts  What the task list found.
+     * @param  ReimbursementRequestDetails  $facts  What the task list found.
      */
-    public static function of(ReimbursementRequestFacts $facts): self
+    public static function of(ReimbursementRequestDetails $facts): self
     {
         return new self($facts->eventId === null ? null : Reference::byId($facts->eventId, $facts->eventTitle ?? ''), Money::of($facts->amount), $facts->description, $facts->state);
     }

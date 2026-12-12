@@ -11,7 +11,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Files\StoredFile;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\ActedBy;
 use App\Support\Files\FilesSettings;
@@ -31,7 +31,7 @@ use Tests\Support\TableText;
 /**
  * A version of an agreement given as a PDF (docs/design.md AGR-1, AGR-2, CNT-7, SEC-17): sent in base64 inside the
  * one publish in place of the body, written as a version of format `pdf` with an empty body and its one stored
- * file, or not at all; refused as malformed where it is not exactly one of the two or not base64, and as a file
+ * file, or not at all; refused as invalidArgument where it is not exactly one of the two or not base64, and as a file
  * refused where its bytes are not a PDF or are too many, and undone where no storage plugin can keep it or a
  * write after it fails, leaving no row, no entry and no object at the storage plugin; taken only on an agreement and only by
  * whoever manages agreements, a key among them; the same PDF and title again writing nothing; its bytes carried
@@ -86,7 +86,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement();
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
-        $refused = $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'pdfBase64' => str_repeat('A', DocumentVersionPdfs::BASE64_MAX + 4)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $refused = $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'pdfBase64' => str_repeat('A', DocumentVersionPdfs::BASE64_MAX + 4)], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNotNull($refused->json('error.fields.pdfBase64'));
         $this->assertSame(1, $this->rowsOf('document_versions', $agreement->id));
     }
@@ -178,7 +178,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $page = $this->documents->document();
         $retired = $this->documents->agreement();
         $agreement = $this->documents->agreement();
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null));
 
         $this->publishPdf($page, self::TITLE, $this->pdfBytes(400), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentNotAgreement')
             ->assertJsonPath('error.message', 'Only an agreement can be a PDF. Require signing first.');
@@ -295,7 +295,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $bytes = $this->pdfBytes(1500);
         $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201);
         $this->publishPdf($retired, self::TITLE, $bytes, $as)->assertStatus(201);
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null));
 
         $this->callOperation('GET', self::pathOf($retired).'/versions/2/pdf')->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         foreach ([[$agreement, []], [$retired, $reader]] as [$document, $headers]) {
@@ -369,14 +369,14 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     }
 
     /**
-     * The words of a `malformed` refusal beside one field.
+     * The words of a `invalidArgument` refusal beside one field.
      *
      * @param  TestResponse<Response>  $refused  The answer.
      * @param  string  $field  The field.
      */
     private function refusedField(TestResponse $refused, string $field): mixed
     {
-        $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         return $refused->json('error.fields.'.$field);
     }

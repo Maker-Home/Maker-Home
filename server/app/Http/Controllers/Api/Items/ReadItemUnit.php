@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Items;
 
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\ItemUnit;
-use App\Services\Items\RecurringItemAnswers;
+use App\Services\Items\RecurringItemResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -21,9 +21,9 @@ use Illuminate\Http\Request;
 final readonly class ReadItemUnit
 {
     /**
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      */
-    public function __construct(private RecurringItemAnswers $answers) {}
+    public function __construct(private RecurringItemResources $answers) {}
 
     /**
      * The unit and who holds it.

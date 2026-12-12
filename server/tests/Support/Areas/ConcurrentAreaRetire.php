@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventPlaceType;
 use App\Models\Events\EventMeeting;
 use App\Services\Areas\Areas;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Hardware\HardwareService;
 use App\Services\Places\NamedPlaces;
 use App\Services\Tools\Tools;
@@ -104,14 +104,14 @@ final class ConcurrentAreaRetire
                 return $hardware->setLocation($piece, $to);
             });
         } elseif ($act === 'moveEvent') {
-            $events = $app->make(EventBook::class);
+            $events = $app->make(EventRepository::class);
             $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
             $kept = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($toId)]), $events->meetingsOf([$event])[$event->id] ?? []);
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);
             $done = $events->schedule($event, new EventSchedule($kept, new EventPlaceInput(EventPlaceType::Area), 'Moved.'));
         } elseif ($act === 'setEventAccess') {
-            $events = $app->make(EventBook::class);
+            $events = $app->make(EventRepository::class);
             $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);

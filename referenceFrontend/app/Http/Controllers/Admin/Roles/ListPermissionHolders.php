@@ -7,11 +7,11 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\PermissionMeanings;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,13 +26,13 @@ final readonly class ListPermissionHolders
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the permission lets a person do.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
     ) {}
@@ -48,7 +48,7 @@ final readonly class ListPermissionHolders
         try {
             $holders = $this->pool->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         } catch (UnexpectedAnswer $failure) {
-            $holders = UnreadableAnswer::of($failure);
+            $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
             return $this->answers->refusedPage($holders, 'listPermissionHolders', 'Who has this permission');

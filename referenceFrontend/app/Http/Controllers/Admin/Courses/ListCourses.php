@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandLinks;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
  * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
  * while the bar names it.
- * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
+ * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGives()}).
  */
 final readonly class ListCourses
 {
@@ -35,7 +35,7 @@ final readonly class ListCourses
      * @param  CourseList  $courses  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  ClassDemandLinks  $links  The address of each class's page the person may open.
      */
@@ -43,7 +43,7 @@ final readonly class ListCourses
         private CourseList $courses,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private ClassDemandLinks $links,
     ) {}

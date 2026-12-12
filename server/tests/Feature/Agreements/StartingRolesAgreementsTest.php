@@ -10,8 +10,8 @@ use App\Models\Documents\Document;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 
@@ -66,7 +66,7 @@ final class StartingRolesAgreementsTest extends AgreementsTestCase
      */
     private function starting(string $name): Role
     {
-        $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf($name))->orderBy('id')->first();
+        $role = $this->app->make(RoleGrantReader::class)->inUse()->where('starting_key', StartingRoles::keyOf($name))->orderBy('id')->first();
         $this->assertInstanceOf(Role::class, $role);
 
         return $role;

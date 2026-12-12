@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\EventCategories;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,13 +28,13 @@ final readonly class RetireEventCategory
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list.
-     * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  AdminResponses  $answers  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the list with a refusal, named for the list.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private FormOutcome $outcome,
     ) {}
 

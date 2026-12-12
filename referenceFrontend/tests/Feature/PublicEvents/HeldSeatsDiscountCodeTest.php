@@ -6,7 +6,7 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\NonmemberSide;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Purchases\DiscountCodeWords;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
@@ -229,7 +229,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     private function drawn(TestResponse $answer, bool $inPlace, bool $refused = false): string
     {
         if ($inPlace && ! $refused) {
-            $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+            $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
 
             return (string) $this->get($this->path(), InPlace::read(NonmemberSide::PART))->assertOk()->getContent();
         }

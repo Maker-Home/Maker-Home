@@ -32,9 +32,9 @@
 
     It draws its fields alone: where it stands is the caller's. $classPricesWhen and $ownPricesWhen are
     the choices of course a class's and a general event's prices are shown for, or null where the course is
-    not chosen on the form (App\Support\Admin\Events\EventFactsDrawn::courseChoice()). $form is the form's
+    not chosen on the form (App\Support\Admin\Events\EventDetailsDrawn::courseChoice()). $form is the form's
     name, $faults the page's faults, $values each field's value as the record holds it, $now the value a
-    field stands at and $fault a field's fault (EventFactsDrawn), and $fromLabel, where not null, says that a
+    field stands at and $fault a field's fault (EventDetailsDrawn), and $fromLabel, where not null, says that a
     field left empty is the event's it starts from.
 --}}
 @use('App\ApiClient\Course')

@@ -18,7 +18,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\LegacySubscriptions\LegacySubscriptionFacts;
+use App\Support\LegacySubscriptions\LegacySubscriptionDetails;
 use App\Support\Memberships\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
@@ -259,18 +259,18 @@ final readonly class LegacySubscriptions
      *
      * @param  LegacySubscription  $subscription  The subscription.
      */
-    public function factsOf(LegacySubscription $subscription): LegacySubscriptionFacts
+    public function getDetails(LegacySubscription $subscription): LegacySubscriptionDetails
     {
         $made = $subscription->amount !== null && $subscription->currency !== null ? new Money($subscription->amount, $subscription->currency) : null;
         if ($subscription->company_reference === null) {
-            return new LegacySubscriptionFacts($made, $subscription->interval_months, null);
+            return new LegacySubscriptionDetails($made, $subscription->interval_months, null);
         }
         $history = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference);
         $amount = (clone $history)->whereNotNull('amount')->orderByDesc('reported_at')->orderByDesc('id')->first();
         $interval = (clone $history)->whereNotNull('interval_months')->orderByDesc('reported_at')->orderByDesc('id')->first();
         $payment = (clone $history)->where('type', SubscriptionReportType::PaymentReceived->value)->orderByDesc('reported_at')->orderByDesc('id')->first();
 
-        return new LegacySubscriptionFacts(
+        return new LegacySubscriptionDetails(
             $amount !== null && $amount->amount !== null && $amount->currency !== null ? new Money($amount->amount, $amount->currency) : $made,
             $interval->interval_months ?? $subscription->interval_months,
             $payment === null ? null : $this->days->dayOf($payment->reported_at),

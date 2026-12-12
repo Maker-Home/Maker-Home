@@ -25,12 +25,12 @@ final readonly class CertificationDocuments
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction it is made in. Its default connection is asked at each call.
-     * @param  DocumentBook  $book  Makes the document.
+     * @param  DocumentRepository  $book  Makes the document.
      * @param  AttachedDocuments  $attached  Adds it to the certification's documents.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private AttachedDocuments $attached,
     ) {}
 
@@ -51,7 +51,7 @@ final readonly class CertificationDocuments
      * @param  DocumentWriting  $writing  What it says.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
      * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system.
-     * @return Document|Refusal The document; `notFound` for a deleted certification; what {@see DocumentBook::create()}
+     * @return Document|Refusal The document; `notFound` for a deleted certification; what {@see DocumentRepository::create()}
      *                          refuses of the audience; what {@see AttachedDocuments::addLast()} refuses of a
      *                          certification that carries as many as it may. Nothing is made where it refuses.
      */

@@ -6,7 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Security\MakePersonalToken;
 use App\Http\Controllers\Portal\Security\ShowSecurity;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SessionSignInStore;
@@ -176,7 +176,7 @@ final class SecurityTest extends PortalTestCase
             ]));
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));
             $this->call('DELETE', $address, [], [], [], InPlace::pressed($part, 'http://localhost/portal/security'))
-                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/security');
+                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/security');
             $html = (string) $this->get('/portal/security', InPlace::read($part))->assertOk()->getContent();
             $this->assertStringNotContainsString('data-testid="done"', $html, 'The list drawn again is the answer, and nothing is said.');
             $parts[] = InPlace::part($html, $part);
@@ -288,7 +288,7 @@ final class SecurityTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptLists();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('malformed', 'Give the token a name.', ['name' => 'A name is needed.']));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('invalidArgument', 'Give the token a name.', ['name' => 'A name is needed.']));
 
         $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => ''])->assertRedirect('http://localhost/portal/security');
 

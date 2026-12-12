@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Reimbursements;
 use App\Contracts\People\PersonRepository;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,12 +26,12 @@ final readonly class WithdrawReimbursementRequest
     /**
      * @param  ReimbursementRequests  $requests  Withdraws it.
      * @param  PersonRepository  $people  Who withdraws it.
-     * @param  ReimbursementRequestAnswers  $answers  The answer.
+     * @param  ReimbursementRequestResources  $answers  The answer.
      */
     public function __construct(
         private ReimbursementRequests $requests,
         private PersonRepository $people,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
     ) {}
 
     /**

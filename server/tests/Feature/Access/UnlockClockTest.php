@@ -15,7 +15,7 @@ use App\Models\Areas\Area as Place;
 use App\Models\Events\Event;
 use App\Models\Tools\Tool;
 use App\Services\Access\UnlockMoments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
@@ -89,13 +89,13 @@ final class UnlockClockTest extends AreasTestCase
         $before = count($this->hooks->announced);
         Bus::fake([QueueUnlockMoments::class]);
         // The events' book and the access part's answer to it hold the dispatcher they were made with.
-        foreach ([UnlockChanges::class, EventBook::class] as $holdsBus) {
+        foreach ([UnlockChanges::class, EventRepository::class] as $holdsBus) {
             $this->app->forgetInstance($holdsBus);
         }
         $this->forgetBuiltServices();
 
         $toolKey = $this->toolKey($tool);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([], [$toolKey => false], 900, 900, false, [], [$toolKey => 1800])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([], [$toolKey => false], 900, 900, false, [], [$toolKey => 1800])));
 
         $told = array_values(array_filter(array_slice($this->hooks->announced, $before), static fn (array $hook): bool => $hook[0] === HookName::HardwareChanged));
         $this->assertSame([['hardwareId' => $reader['id']]], array_map(static fn (array $hook): array => $hook[1], $told));
@@ -117,7 +117,7 @@ final class UnlockClockTest extends AreasTestCase
         $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => EventRegistration::None], publish: true);
         if ($doorId !== null) {
             $door = $this->areaKey($doorId);
-            $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+            $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
         }
 
         return $event;

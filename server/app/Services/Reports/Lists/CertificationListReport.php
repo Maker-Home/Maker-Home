@@ -14,7 +14,7 @@ use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Requests\RetiredFilter;
 use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification;
-use App\Services\Certifications\CertificationAnswers;
+use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
 use App\Support\Memberships\Money;
@@ -30,7 +30,7 @@ use App\Support\Requirements\RequirementWords;
  * saved as a view, exported and sent on a schedule: every certification on file by the end of a day,
  * those not deleted or the deleted ones alone, by name, under the filters of the list `listCertifications` by the same names. It
  * reads its rows through the list's own query ({@see Certifications::listQuery()}), each value checked by
- * the list's own rules, and each row as the list answers it ({@see CertificationAnswers::rows()}). Whether
+ * the list's own rules, and each row as the list answers it ({@see CertificationResources::rows()}). Whether
  * one is required to enter, and whether it carries any permission, are read by the same conditions the
  * list's filters keep to, so a cell and its filter never differ. It needs the permission that views
  * certifications, and holds no personal data: a row is about a certification and names nobody.
@@ -47,13 +47,13 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     /**
      * @param  Certifications  $certifications  The list's own query, and which are required to enter.
      * @param  CertificationSources  $sources  The condition of a certification that carries any permission.
-     * @param  CertificationAnswers  $answers  Each row, as the list answers it.
+     * @param  CertificationResources  $answers  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private Certifications $certifications,
         private CertificationSources $sources,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ListFilters $filters,
     ) {}
 

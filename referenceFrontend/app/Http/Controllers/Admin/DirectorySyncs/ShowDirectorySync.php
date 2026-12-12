@@ -12,7 +12,7 @@ use App\ApiClient\PeopleSetRecordType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\MailingLists\MailingListChoices;
 use App\Http\Controllers\Admin\MailingLists\MailingListInput;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\DirectorySyncWords;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -51,7 +51,7 @@ final readonly class ShowDirectorySync
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  MailingListChoices  $choices  The sets of people and their records.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
@@ -60,7 +60,7 @@ final readonly class ShowDirectorySync
     public function __construct(
         private ApiPool $pool,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private MailingListChoices $choices,
         private Stepping $stepping,
         private UrlGenerator $urls,

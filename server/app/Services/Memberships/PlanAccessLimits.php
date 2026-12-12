@@ -40,16 +40,16 @@ final readonly class PlanAccessLimits
      * {@see MOST_AREAS}, or one given twice. Asked before the change's transaction opens.
      *
      * @param  list<string>  $areaIds  The areas' public ids, as sent.
-     * @return ?Refusal A refusal with code `malformed` naming `areaIds` or `areaIds.<its place>`; null where none.
+     * @return ?Refusal A refusal with code `invalidArgument` naming `areaIds` or `areaIds.<its place>`; null where none.
      */
     public function areasRefused(array $areaIds): ?Refusal
     {
         if (count($areaIds) > self::MOST_AREAS) {
-            return new Refusal(RefusalCode::Malformed, 'Choose at most '.self::MOST_AREAS.' areas.', 'More than '.self::MOST_AREAS.' areaIds were sent.', [self::AREAS_FIELD => 'At most '.self::MOST_AREAS.' areas.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Choose at most '.self::MOST_AREAS.' areas.', 'More than '.self::MOST_AREAS.' areaIds were sent.', [self::AREAS_FIELD => 'At most '.self::MOST_AREAS.' areas.']);
         }
         foreach ($areaIds as $place => $id) {
             if (array_search($id, $areaIds, true) !== $place) {
-                return new Refusal(RefusalCode::Malformed, 'An area is chosen twice. Choose it once.', "areaIds.{$place} is given before.", [self::AREAS_FIELD.'.'.$place => 'This area is chosen already.']);
+                return new Refusal(RefusalCode::InvalidArgument, 'An area is chosen twice. Choose it once.', "areaIds.{$place} is given before.", [self::AREAS_FIELD.'.'.$place => 'This area is chosen already.']);
             }
         }
 

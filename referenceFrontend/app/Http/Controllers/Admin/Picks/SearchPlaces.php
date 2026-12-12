@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\Picks;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\EventAccessWords;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
  * are listed only to a person who may also see the areas, whose permission the server checks every place
  * named against, as the event's form always held ({@see PickSearch}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchPlaces
 {
     /** The most of each read: the largest page the API gives. */

@@ -11,7 +11,7 @@ use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
@@ -34,7 +34,7 @@ final readonly class ReadInvoiceNeighbors
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
+     * @param  PayerVisibility  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  DayRanges  $ranges  Resolves a preset of days.
@@ -42,7 +42,7 @@ final readonly class ReadInvoiceNeighbors
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private DayRanges $ranges,

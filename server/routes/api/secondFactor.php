@@ -14,13 +14,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SignIn\ResetSecondFactor;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/secondFactors/reset', [ResetSecondFactor::class, '__invoke'])->middleware([
@@ -29,6 +29,6 @@ Route::post('/people/{personId}/secondFactors/reset', [ResetSecondFactor::class,
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnSecondFactor, RefusalCode::NoSecondFactor),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

@@ -9,7 +9,7 @@ use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Http\Controllers\Public\Waitlist\ShowWaitlistLinkNotWorking;
 use App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Links\LinkTokens;
 use App\Support\Events\PricingLevelChoices;
@@ -324,7 +324,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
 
         $this->call('DELETE', '/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowWaitlistPlace::PART, url('/waitlist/'.$this->entryId)))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/waitlist/'.$this->entryId));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/waitlist/'.$this->entryId));
         $this->scriptEntry('left', null, null);
         $html = (string) $this->get('/waitlist/'.$this->entryId, InPlace::read(ShowWaitlistPlace::PART))->assertOk()->getContent();
         $part = InPlace::parts($html, ShowWaitlistPlace::PART)[ShowWaitlistPlace::PART];

@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\System\HealthStatus;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Scheduling\SchedulerRuns;
-use App\Support\Api\ExceptionAnswers;
+use App\Support\Api\ExceptionResponses;
 use App\Support\System\HealthWatch;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * is asked; a fault of the check itself, which is no answer about the server, is logged at error with the
  * exception's class and message, and the address still says failing. A database that does not answer fails the request before it reaches here, in the API layer's
  * own steps; that request is answered failing where the layer's failures are answered
- * ({@see ExceptionAnswers}), so the address says failing itself either way.
+ * ({@see ExceptionResponses}), so the address says failing itself either way.
  */
 final readonly class Health
 {

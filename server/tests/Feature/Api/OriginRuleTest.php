@@ -10,7 +10,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Http\Middleware\AnswerOrigins;
+use App\Http\Middleware\RespondToOrigins;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
@@ -63,7 +63,7 @@ final class OriginRuleTest extends ApiTestCase
 
         $answered->assertStatus(200);
         $refused->assertStatus(400);
-        $this->assertSame(['*', '*', '*'], [$answered->headers->get(AnswerOrigins::HEADER), $refused->headers->get(AnswerOrigins::HEADER), $health->headers->get(AnswerOrigins::HEADER)]);
+        $this->assertSame(['*', '*', '*'], [$answered->headers->get(RespondToOrigins::HEADER), $refused->headers->get(RespondToOrigins::HEADER), $health->headers->get(RespondToOrigins::HEADER)]);
         $this->assertNull($answered->headers->get('Access-Control-Allow-Credentials'));
     }
 
@@ -79,6 +79,6 @@ final class OriginRuleTest extends ApiTestCase
         $answered->assertStatus(200);
         $refused->assertStatus(401);
         $unknown->assertStatus(404);
-        $this->assertSame([null, null, null], [$answered->headers->get(AnswerOrigins::HEADER), $refused->headers->get(AnswerOrigins::HEADER), $unknown->headers->get(AnswerOrigins::HEADER)]);
+        $this->assertSame([null, null, null], [$answered->headers->get(RespondToOrigins::HEADER), $refused->headers->get(RespondToOrigins::HEADER), $unknown->headers->get(RespondToOrigins::HEADER)]);
     }
 }

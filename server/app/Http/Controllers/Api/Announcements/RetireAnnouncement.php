@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Announcements;
 
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
-use App\Services\Announcements\AnnouncementAnswers;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Announcements\AnnouncementResources;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
@@ -21,12 +21,12 @@ use Illuminate\Http\Request;
 final readonly class RetireAnnouncement
 {
     /**
-     * @param  AnnouncementBook  $announcements  The announcements.
-     * @param  AnnouncementAnswers  $answers  The answer.
+     * @param  AnnouncementRepository  $announcements  The announcements.
+     * @param  AnnouncementResources  $answers  The answer.
      */
     public function __construct(
-        private AnnouncementBook $announcements,
-        private AnnouncementAnswers $answers,
+        private AnnouncementRepository $announcements,
+        private AnnouncementResources $answers,
     ) {}
 
     /**

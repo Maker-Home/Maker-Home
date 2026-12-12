@@ -8,7 +8,7 @@ use App\Http\Requests\Places\SetAgeLinesRequest;
 use App\Http\Resources\Areas\AccessArea;
 use App\Models\Areas\Area;
 use App\Services\Access\PlaceAgeLines;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -22,11 +22,11 @@ final readonly class SetAreaAgeLines
 {
     /**
      * @param  PlaceAgeLines  $ageLines  The age lines of tools and areas.
-     * @param  PlaceAnswers  $answers  The area's answer.
+     * @param  PlaceResources  $answers  The area's answer.
      */
     public function __construct(
         private PlaceAgeLines $ageLines,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ final readonly class SetAreaAgeLines
      * @param  SetAgeLinesRequest  $request  The lines.
      * @param  Area  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `ageBandUnknown` for a line whose age starts no band,
-     *                            `malformed` for a band given two lines, `notFound` for an area that is retired, or `unavailable` before the update that adds age lines has run.
+     *                            `invalidArgument` for a band given two lines, `notFound` for an area that is retired, or `unavailable` before the update that adds age lines has run.
      */
     public function __invoke(SetAgeLinesRequest $request, Area $areaId): AccessArea|Refusal
     {

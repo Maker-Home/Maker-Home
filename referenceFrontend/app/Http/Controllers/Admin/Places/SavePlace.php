@@ -13,10 +13,10 @@ use App\ApiClient\ToolSessionMode;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +31,7 @@ use Illuminate\Http\Request;
  * sent, and goes back to the page marked. A refusal goes back to the new one's page in the API's words, with
  * what was typed and the same idempotency key, so a second press adds nothing more.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class SavePlace
 {
     /** The form's name on its page. */
@@ -97,7 +97,7 @@ final readonly class SavePlace
      */
     public static function notWholeMinutes(Request $request, FormOutcome $outcome, string $backTo): RedirectResponse
     {
-        return $outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM, $backTo);
+        return $outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM, $backTo);
     }
 
     /**

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Feedback;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -51,7 +51,7 @@ final readonly class ShowFeedbackReport
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IdempotencyKeys  $keys  The keys the presses carry.
      * @param  Router  $router  Which addresses are pages of this frontend.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  Factory  $views  Blade.
@@ -61,7 +61,7 @@ final readonly class ShowFeedbackReport
         private ApiPool $pool,
         private IdempotencyKeys $keys,
         private Router $router,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,

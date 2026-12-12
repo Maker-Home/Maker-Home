@@ -10,7 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\Contracts\AccessTokens;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\FrontendWiring;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\NetworkException;
@@ -47,7 +47,7 @@ use Psr\Log\LoggerInterface;
  * token reach only the API's own address (SEC-65): it is answered as `unexpected`, with its status in
  * the log. An error status whose body was cut off is read by its status alone, as such a failure. A call
  * that cannot be sent at all, a form's field that is not UTF-8 or an idempotency key holding a control
- * character, is answered as `malformed` and not made.
+ * character, is answered as `invalidArgument` and not made.
  *
  * A call to an operation that only a first-party frontend may call is marked so by the generated client,
  * with the marker `MH-First-Party` among its headers, and one that is made with the frontend's key alone
@@ -217,7 +217,7 @@ final readonly class HttpApiTransport implements ApiTransport
         if ($unsendable !== null) {
             $this->log->info('A call held what cannot be sent, so it is not made', ['method' => $method, 'path' => $path, 'field' => $unsendable]);
 
-            return self::envelope(400, RefusalCode::Malformed, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
+            return self::envelope(400, RefusalCode::InvalidArgument, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
         }
         if ($this->callerKey !== null) {
             return $this->attempt($method, $path, $query, $body, $headers, null, false);
@@ -303,7 +303,7 @@ final readonly class HttpApiTransport implements ApiTransport
      * Send several reads at once, and give back each one's answer under its key, whatever its status:
      * the token's rules of {@see send()}, in its order, over the whole round.
      *
-     * 1. A call that cannot be sent is answered `malformed` and not made.
+     * 1. A call that cannot be sent is answered `invalidArgument` and not made.
      * 2. A transport that carries a key for the browser sends no token and never asks for one.
      * 3. The person's token is asked once: the sign-in ended in this request answers every call
      *    `noCredential`, and a token that cannot be sent now every call `unavailable`, none made; with
@@ -332,7 +332,7 @@ final readonly class HttpApiTransport implements ApiTransport
             $unsendable = self::unsendable(null, $headers);
             if ($unsendable !== null) {
                 $this->log->info('A call held what cannot be sent, so it is not made', ['method' => self::READ_METHOD, 'path' => $call->path, 'field' => $unsendable]);
-                $answers[$key] = self::envelope(400, RefusalCode::Malformed, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
+                $answers[$key] = self::envelope(400, RefusalCode::InvalidArgument, 'Some of what was entered cannot be sent: it holds characters that are not text. Look at what you typed, and send it again.');
 
                 continue;
             }
@@ -741,7 +741,7 @@ final readonly class HttpApiTransport implements ApiTransport
             $headers['Authorization'] = 'Bearer '.$token;
         }
         $facts = $this->addresses->of($this->request);
-        $stated = $facts instanceof AddressFacts ? $facts->addressToState() : null;
+        $stated = $facts instanceof AddressDetails ? $facts->addressToState() : null;
         if ($stated !== null) {
             $headers[self::ADDRESS_HEADER] = $stated;
         }

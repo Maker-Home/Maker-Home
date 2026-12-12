@@ -47,7 +47,7 @@ final class SecondFactorStepPageTest extends TestCase
 
     public function test_a_refusals_page_answers_with_the_status_of_its_code(): void
     {
-        $this->assertSame(422, SecondFactorStepPage::statusOf(new ShownRefusal('malformed', 'Check it.')));
+        $this->assertSame(422, SecondFactorStepPage::statusOf(new ShownRefusal('invalidArgument', 'Check it.')));
         $this->assertSame(403, SecondFactorStepPage::statusOf(new ShownRefusal('permissionMissing', 'Not this key.')));
         $this->assertSame(409, SecondFactorStepPage::statusOf(new ShownRefusal('signInRanOut', 'Start again.')));
         $this->assertSame(429, SecondFactorStepPage::statusOf(new ShownRefusal('overLimit', 'Wait.')));

@@ -7,14 +7,14 @@ namespace App\Services\Imports;
 use App\Http\Requests\EventCategories\EventCategoryName;
 use App\Models\EventCategories\EventCategory;
 use App\Services\EventCategories\EventCategories;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 
 /**
  * The categories a source event's tags bring (docs/design.md MIG-2, MIG-6), for a general event and for a
  * course the import makes from an event alike: each tag is matched, trimmed and without regard to case, to
  * a category in use of that name, and one is made where none in use or retired has it; a tag whose only
- * category of that name is retired brings none. The first {@see EventBook::MOST_CATEGORIES} are taken in
+ * category of that name is retired brings none. The first {@see EventRepository::MOST_CATEGORIES} are taken in
  * the source's order. A category is made in the caller's open transaction, so a refusal of what it was made
  * for undoes it.
  */
@@ -56,9 +56,9 @@ final readonly class ImportedEventCategories
             $found[$category->id] ??= $category;
         }
         $found = array_values($found);
-        if (count($found) > EventBook::MOST_CATEGORIES) {
-            $notes[] = 'It has more than '.EventBook::MOST_CATEGORIES.' tags, so only the first '.EventBook::MOST_CATEGORIES.' are its categories here.';
-            $found = array_slice($found, 0, EventBook::MOST_CATEGORIES);
+        if (count($found) > EventRepository::MOST_CATEGORIES) {
+            $notes[] = 'It has more than '.EventRepository::MOST_CATEGORIES.' tags, so only the first '.EventRepository::MOST_CATEGORIES.' are its categories here.';
+            $found = array_slice($found, 0, EventRepository::MOST_CATEGORIES);
         }
 
         return [$found, $notes];

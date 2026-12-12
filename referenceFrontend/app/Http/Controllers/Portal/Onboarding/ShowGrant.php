@@ -13,7 +13,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -49,7 +49,7 @@ final readonly class ShowGrant
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  PortalAnswers  $answers  The page when the person or what is granted cannot be read.
+     * @param  PortalResponses  $answers  The page when the person or what is granted cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
@@ -58,7 +58,7 @@ final readonly class ShowGrant
         private CurrentPerson $access,
         private ApiPool $pool,
         private ApiClient $api,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Factory $views,

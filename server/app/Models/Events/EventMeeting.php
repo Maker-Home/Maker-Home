@@ -10,7 +10,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One meeting of an event (docs/design.md EVT-15): its start and its end, moments in UTC, and the areas it
- * is held in as {@see EventMeetingArea} rows. It keeps its row and its id when its time moves. Written only through {@see EventBook}.
+ * is held in as {@see EventMeetingArea} rows. It keeps its row and its id when its time moves. Written only through {@see EventRepository}.
  *
  * @property int $id
  * @property string $public_id

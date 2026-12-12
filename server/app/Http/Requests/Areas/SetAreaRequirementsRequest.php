@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
  * whole, checked by the rules every holder's list keeps, with no credential.
  */
 #[Describes('The certifications attached to the area, each once by its id, `certificationId`, ten at most; the list sent replaces the one before. A person who holds one, or one attached to a tool or an area inside it, may come in. `required` is true where the area marks it as required: then nobody enters the area, or uses anything inside it, without it, whatever else they hold; it is meant for the building. A certification not found or deleted is refused with unknownReference.', field: 'certifications', checkedBeyondRules: true)]
-#[Describes('What a person must have to be in the area or to use anything inside it, whole, in the order shown, up to 25: an agreement signed, or an ID check on record. The areas inside it ask the same. Each agreement is named once and the ID check once; a credential is refused with malformed. Left out, it is unchanged. Empty for none.', field: 'requirements', checkedBeyondRules: true)]
+#[Describes('What a person must have to be in the area or to use anything inside it, whole, in the order shown, up to 25: an agreement signed, or an ID check on record. The areas inside it ask the same. Each agreement is named once and the ID check once; a credential is refused with invalidArgument. Left out, it is unchanged. Empty for none.', field: 'requirements', checkedBeyondRules: true)]
 #[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]

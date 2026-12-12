@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Registrations\EventWalkInCode;
 use App\Models\Events\Event;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Registrations\EventWalkInCodeAnswers;
+use App\Services\Registrations\EventWalkInCodeResources;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -28,12 +28,12 @@ final readonly class CreateEventWalkInCode
 {
     /**
      * @param  EventWalkInCodes  $codes  Makes the code.
-     * @param  EventWalkInCodeAnswers  $answers  The answer.
+     * @param  EventWalkInCodeResources  $answers  The answer.
      * @param  PersonRepository  $people  Who presses.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeAnswers $answers,
+        private EventWalkInCodeResources $answers,
         private PersonRepository $people,
     ) {}
 

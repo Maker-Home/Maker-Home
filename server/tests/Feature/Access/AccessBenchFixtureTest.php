@@ -301,7 +301,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
             $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->whereNull('revoked_at')->count(), 'The reader has no key that works.');
             $this->assertSame(1, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->count(), 'No key is made.');
             $stood = $this->stored(Hardware::class)->whereKey($reader->id)->sole();
-            $this->assertFalse($this->app->make(HardwareService::class)->factsOf([$stood])[$stood->id]->state->hasWorkingKey());
+            $this->assertFalse($this->app->make(HardwareService::class)->getDetails([$stood])[$stood->id]->state->hasWorkingKey());
         }
     }
 }

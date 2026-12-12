@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Places\ShowPlace;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
@@ -220,7 +220,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.A::id('sam').'/givenRoles', 201, ['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'));
 
         $this->call('POST', '/admin/areas/'.$id.'/stewards', ['personId' => A::id('sam'), 'roleId' => A::id('steward')], [], [], InPlace::pressed(ShowPlace::STEWARDS, 'http://localhost/admin/areas/'.$id))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/areas/'.$id);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/areas/'.$id);
 
         $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => $id]], $this->api->callsTo('POST', '/api/v1/people/'.A::id('sam').'/givenRoles')[0]['body']);
     }
@@ -428,7 +428,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Track saw')]));
 
-        $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
@@ -449,7 +449,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/tools/'.$id.'/takeOutOfService', 200, ['inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Track saw'));
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Track saw'));
 
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
@@ -457,7 +457,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
     }
 
     public function test_a_press_keeps_the_lists_page_and_a_referer_of_another_host_or_none_changes_nothing(): void
@@ -469,9 +469,9 @@ final class PlaceScreensTest extends AdminScreenTestCase
         }
 
         $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://localhost/admin/tools?cursor=next'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
         $this->call('DELETE', 'http://localhost/admin/tools/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', 'http://elsewhere.example/admin/tools?cursor=next'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools/'.$id);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/tools/'.$id);
         $this->delete('http://localhost/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools/'.$id);
     }
 

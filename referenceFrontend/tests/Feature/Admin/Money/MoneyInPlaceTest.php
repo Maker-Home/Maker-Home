@@ -15,7 +15,7 @@ use App\Http\Controllers\Admin\Money\Payments\ShowPayment;
 use App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder;
 use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
 use App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -77,7 +77,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
 
         $this->call('POST', $page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/payments/'.A::id('payment'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/payments/'.A::id('payment'));
         $html = (string) $this->get($page, InPlace::read(ShowPayment::ACTS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'Only the refused call was made.');
@@ -118,7 +118,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['refunds' => [M::refund('refund', 5000)], 'refunded' => M::money(5000)]));
 
         $this->call('POST', $page.'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
 
         $html = $this->savedInModal($page.'/outsideRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Given back in cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], $page, ShowPayment::HEAD);
@@ -182,7 +182,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
         $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('h', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
 
         $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('i', 32), 'shown' => '1800 USD'], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
@@ -242,9 +242,9 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
 
         $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'currency' => 'USD'], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
         $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/creditPayouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/creditPayouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'), 'Ordering is sent once.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Ordering spends nothing.');
         $this->assertSame('accountHead accountSummary', ShowAccount::HEAD);
@@ -353,15 +353,15 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, $claims.'?orderReference=ORDER-1'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $claims.'?orderReference=ORDER-1');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $claims.'?orderReference=ORDER-1');
         $html = (string) $this->get($claims.'?orderReference=ORDER-1', InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('Released', InPlace::part($html, ListBar::RESULTS));
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
     }
 
     public function test_a_note_added_to_a_dispute_redraws_the_notes_and_a_chargeback_leads_on_to_the_payment(): void
@@ -379,7 +379,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', self::HERE.'/admin/payments/'.A::id('payment').'/outsideRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/payments/'.A::id('payment'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/payments/'.A::id('payment'));
         $this->assertSame('disputeHead', ShowDispute::HEAD);
     }
 
@@ -447,7 +447,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/notes', 201, self::note(['contact' => true]));
 
         $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('s', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $board);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $board);
         $html = (string) $this->get($board, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="caseRow"', InPlace::part($html, ListBar::RESULTS));
         $this->assertNotice($html, 'Reminder sent');
@@ -458,7 +458,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/data-testid="caseRow".*This case is on hold\. Release it first\./s', $row, 'The refusal stands in the row.');
 
         $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/notes', ['form' => 'logContact', 'return' => 'board', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('u', 32)], [], [], InPlace::fromModal($board))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $board);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $board);
     }
 
     public function test_a_reminder_sent_in_place_from_the_board_with_no_referer_leads_to_the_case_with_the_board_as_its_way_back_and_never_redraws_another_view(): void
@@ -470,7 +470,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         unset($headers['HTTP_REFERER']);
 
         $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', $press, [], [], $headers)
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/recoveryCases/'.A::id('case').'?from=%2Fadmin%2FrecoveryCases');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/recoveryCases/'.A::id('case').'?from=%2Fadmin%2FrecoveryCases');
         $this->post(self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', [...$press, 'idempotencyKey' => str_repeat('w', 32)])
             ->assertRedirect(self::HERE.'/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
     }
@@ -536,7 +536,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      */
     private function pressed(string $method, string $action, array $input, string $target, string $page, ?string $goes = null): string
     {
-        $this->call($method, $action, $input, [], [], InPlace::pressed($target, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $goes ?? $page);
+        $this->call($method, $action, $input, [], [], InPlace::pressed($target, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $goes ?? $page);
 
         return (string) $this->get($page, InPlace::read($target))->assertOk()->getContent();
     }
@@ -553,7 +553,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      */
     private function savedInModal(string $action, array $input, string $under, string $target): string
     {
-        $this->call('POST', $action, $input, [], [], InPlace::fromModal($under))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $under);
+        $this->call('POST', $action, $input, [], [], InPlace::fromModal($under))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $under);
 
         return (string) $this->get($under, InPlace::read($target))->assertOk()->getContent();
     }

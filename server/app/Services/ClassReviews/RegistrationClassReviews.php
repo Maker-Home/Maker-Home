@@ -14,9 +14,9 @@ use App\Models\ClassReviews\ClassReview;
 final readonly class RegistrationClassReviews
 {
     /**
-     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
      */
-    public function __construct(private ClassReviewStanding $standing) {}
+    public function __construct(private ClassReviewStatus $standing) {}
 
     /**
      * The review of each registration that has one.

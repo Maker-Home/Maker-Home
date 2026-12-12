@@ -42,7 +42,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Memberships\AssignmentRefused;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
@@ -79,7 +79,7 @@ use Illuminate\Database\Eloquent\Model;
  * about a person a merge has just folded into another; the plan a household is covered by is read under
  * a shared lock, so a change of its size waits for the opening and is judged with it. A list derives each row's standing as it is
  * read, never from a stored value; a list asked for one standing asks it of every membership the rest of
- * its filter keeps that the standing could hold for ({@see StandingCandidates}), before its page, and
+ * its filter keeps that the standing could hold for ({@see StatusCandidates}), before its page, and
  * keeps the row keys of those that stand so as a condition of its query, so its pages are full and it is
  * placed and counted as any other (API-5).
  */
@@ -96,7 +96,7 @@ final readonly class MembershipService implements MembershipRepository
      * @param  ActorContext  $actors  Who is acting, which tells the import apart.
      * @param  StandingPeople  $people  Checks the people a write names still stand, under a lock.
      * @param  HouseholdRepository  $households  The household a person is in, and who is in one.
-     * @param  StandingService  $standings  Derives standing.
+     * @param  MembershipStatusService  $standings  Derives standing.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  MembershipAnnouncements  $announcements  Announces a change once.
      * @param  CursorPager  $pager  Pages and seals cursors.
@@ -119,7 +119,7 @@ final readonly class MembershipService implements MembershipRepository
      * @param  Ledger  $ledger  The payer's ledger lock, which an assignment to be paid takes before any row.
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
-     * @param  StandingCandidates  $candidates  The memberships a standing could hold for.
+     * @param  StatusCandidates  $candidates  The memberships a standing could hold for.
      * @param  FirstTerms  $firstTermsWaiting  The first terms that wait for a course, as the answer gives them.
      */
     public function __construct(
@@ -127,7 +127,7 @@ final readonly class MembershipService implements MembershipRepository
         private ActorContext $actors,
         private StandingPeople $people,
         private HouseholdRepository $households,
-        private StandingService $standings,
+        private MembershipStatusService $standings,
         private MembershipDays $days,
         private MembershipAnnouncements $announcements,
         private CursorPager $pager,
@@ -150,7 +150,7 @@ final readonly class MembershipService implements MembershipRepository
         private Ledger $ledger,
         private RenewalsByInvoice $byInvoice,
         private FreeMonthCounts $freeMonths,
-        private StandingCandidates $candidates,
+        private StatusCandidates $candidates,
         private FirstTerms $firstTermsWaiting,
     ) {}
 
@@ -193,7 +193,7 @@ final readonly class MembershipService implements MembershipRepository
     {
         $today = $this->days->today();
         if ($endsOn !== null && ! $this->days->mayEndOn($endsOn)) {
-            return StandardRefusals::malformed(['endsOn' => MembershipDays::ENDS_TOO_EARLY]);
+            return StandardRefusals::invalidArgument(['endsOn' => MembershipDays::ENDS_TOO_EARLY]);
         }
         $household = $plan->isFamilyPlan() ? $this->households->findForPerson($holder) : null;
 
@@ -335,11 +335,11 @@ final readonly class MembershipService implements MembershipRepository
     public function end(Membership $membership, ?string $endsOn, string $reason, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
-        $yesterday = MembershipFacts::addDays($today, -1);
+        $yesterday = MembershipDetails::addDays($today, -1);
         $asked = $endsOn;
         $endsOn ??= $yesterday;
         if ($endsOn < $yesterday) {
-            return StandardRefusals::malformed(['endsOn' => 'A membership is ended from yesterday on: its last day is yesterday or later.']);
+            return StandardRefusals::invalidArgument(['endsOn' => 'A membership is ended from yesterday on: its last day is yesterday or later.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($membership, $asked, $endsOn, $reason, $by, $today): Membership|Refusal {
@@ -373,7 +373,7 @@ final readonly class MembershipService implements MembershipRepository
                 $stored->save();
             }
             $this->scheduled->remove($stored);
-            $endedOn = MembershipFacts::addDays($endsOn, 1);
+            $endedOn = MembershipDetails::addDays($endsOn, 1);
             if ($endedOn <= $today) {
                 $this->announcements->announceEnd($stored, $endedOn, $holder);
             }
@@ -596,7 +596,7 @@ final readonly class MembershipService implements MembershipRepository
     {
         $writer = $this->writerOf(MembershipWriter::Import);
         if ($endsOn >= $this->days->today()) {
-            return StandardRefusals::malformed(['endsOn' => 'The import ends a membership on a day before today.']);
+            return StandardRefusals::invalidArgument(['endsOn' => 'The import ends a membership on a day before today.']);
         }
 
         return $this->connections->connection()->transaction(function () use ($membership, $endsOn, $writer): Membership|Refusal {
@@ -628,7 +628,7 @@ final readonly class MembershipService implements MembershipRepository
     public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer, ?PeriodSource $source = null): MembershipPeriod|Refusal
     {
         if ($paidThrough !== null && $paidThrough < $startsOn) {
-            return StandardRefusals::malformed(['paidThrough' => 'A span is paid through its first day or later.']);
+            return StandardRefusals::invalidArgument(['paidThrough' => 'A span is paid through its first day or later.']);
         }
         $writer = $this->writerOf($writer);
         if ($source !== null && ($writer !== MembershipWriter::Import || ! in_array($source, [PeriodSource::Invoices, PeriodSource::CompanyPayments], true))) {
@@ -673,7 +673,7 @@ final readonly class MembershipService implements MembershipRepository
             }
             $now = $this->getPaidThrough($period);
             if ($paidThrough < $period->starts_on || ($now !== null && $paidThrough >= $now)) {
-                return StandardRefusals::malformed(['paidThrough' => 'A correction ends a span on or after its first day and before the day it ends now.']);
+                return StandardRefusals::invalidArgument(['paidThrough' => 'A correction ends a span on or after its first day and before the day it ends now.']);
             }
             $correction = new MembershipPeriodCorrection([
                 'membership_period_id' => $period->id,
@@ -878,7 +878,7 @@ final readonly class MembershipService implements MembershipRepository
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  PageRequest  $page  The page asked for.
      * @param  ?list<Person>  $shownHolders  The only people a row may be answered as, its holder or a household's payer; null for every one.
-     * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(MembershipFilter $filter, PageRequest $page, ?array $shownHolders = null): Page|Refusal
     {
@@ -915,7 +915,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * The query of the memberships a list by a filter gives, as {@see listQuery()} orders it, its standing
      * a condition too: standing is asked of every membership the rest of the filter keeps that the
-     * standing could hold for, {@see StandingCandidates::BATCH} at a time in row-key order, and the row
+     * standing could hold for, {@see StatusCandidates::BATCH} at a time in row-key order, and the row
      * keys of those that stand so now are the condition.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
@@ -935,7 +935,7 @@ final readonly class MembershipService implements MembershipRepository
         $after = 0;
         do {
             /** @var list<Membership> $batch */
-            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StandingCandidates::BATCH)->get()->all());
+            $batch = array_values((clone $candidates)->where('id', '>', $after)->orderBy('id')->limit(StatusCandidates::BATCH)->get()->all());
             if ($batch === []) {
                 break;
             }
@@ -945,7 +945,7 @@ final readonly class MembershipService implements MembershipRepository
                     $kept[] = $key;
                 }
             }
-        } while (count($batch) === StandingCandidates::BATCH);
+        } while (count($batch) === StatusCandidates::BATCH);
 
         return $query->whereRaw('id = any(?::bigint[])', ['{'.implode(',', $kept).'}']);
     }
@@ -997,7 +997,7 @@ final readonly class MembershipService implements MembershipRepository
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function pageForPerson(Person $person, PageRequest $page): Page|Refusal
     {
@@ -1040,7 +1040,7 @@ final readonly class MembershipService implements MembershipRepository
      *
      * @param  Builder<Membership>  $query  The query, filtered and ordered by columns that end in `id`.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<MembershipView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MembershipView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     private function viewPage(Builder $query, PageRequest $page): Page|Refusal
     {
@@ -1059,7 +1059,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Every membership with the two days a list can be ordered by, derived from its spans: the last day
      * paid for, each span read by its latest correction and none past the membership's end, and the
-     * first day, each the last day of all where it has none or no end, as {@see MembershipFacts} reads
+     * first day, each the last day of all where it has none or no end, as {@see MembershipDetails} reads
      * them.
      *
      * @return Builder<Membership>

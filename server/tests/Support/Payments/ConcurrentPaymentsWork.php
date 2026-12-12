@@ -46,7 +46,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Memberships\ShownPlanChange;
 use Tests\Support\StaticSettings;
 
@@ -126,8 +126,8 @@ final class ConcurrentPaymentsWork
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
-        $company = new FakePaymentCompany;
-        $app->instance(FakePaymentCompany::class, $company);
+        $company = new FakePaymentGateway;
+        $app->instance(FakePaymentGateway::class, $company);
         $act = match ($work) {
             'order' => self::ordering($app, $values[0]),
             'merge' => self::merging($app, $values[0], $values[1]),
@@ -204,13 +204,13 @@ final class ConcurrentPaymentsWork
      * Work a charge as the worker's job does.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentCompany  $company  Its own fake company.
+     * @param  FakePaymentGateway  $company  Its own fake company.
      * @param  string  $chargeId  The charge's public id.
      * @param  string  $token  The token its method has, which the company holds.
      * @param  bool  $taken  Whether the company took the charge already, its answer lost.
      * @return \Closure(): string The work, answering what it prints.
      */
-    private static function carrying(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
+    private static function carrying(Application $app, FakePaymentGateway $company, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         $company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);

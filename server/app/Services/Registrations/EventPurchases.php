@@ -18,7 +18,7 @@ use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Events\AgeLineCheck;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
@@ -26,7 +26,7 @@ use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\GuestRule;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 use App\Support\Purchases\NewPurchase;
@@ -88,7 +88,7 @@ final readonly class EventPurchases
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a purchase is opened in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering, and the price each person pays.
-     * @param  EventBook  $events  An event's rules.
+     * @param  EventRepository  $events  An event's rules.
      * @param  AgeLineCheck  $ageLines  Whether an event asks a person's age.
      * @param  PersonAges  $ages  Whether a buyer is an adult, to be a guardian.
      * @param  Purchases  $purchases  Opens the purchase, and what stands open.
@@ -106,7 +106,7 @@ final readonly class EventPurchases
     public function __construct(
         private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
-        private EventBook $events,
+        private EventRepository $events,
         private AgeLineCheck $ageLines,
         private PersonAges $ages,
         private Purchases $purchases,
@@ -131,7 +131,7 @@ final readonly class EventPurchases
      * caller's address; then the purchase, held for the setting's seconds.
      *
      * @param  EventPurchaseAsk  $ask  The call.
-     * @return StartedPurchase|Refusal A refusal: `malformed` for no seat asked, or for what the event asks
+     * @return StartedPurchase|Refusal A refusal: `invalidArgument` for no seat asked, or for what the event asks
      *                                 and was not typed, or for more than the buyer's own seat with an
      *                                 event walk-in code; `paymentUnderWay` while a charge for the caller's
      *                                 earlier purchase there is not settled; `walkInCodeRefused` for a code
@@ -171,17 +171,17 @@ final readonly class EventPurchases
     {
         $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
         if ($ask->seats() === 0) {
-            return StandardRefusals::malformed(['attends' => 'At least one seat is asked: the buyer\'s, a child\'s, or both.'], 'The buyer does not attend and no child is named.');
+            return StandardRefusals::invalidArgument(['attends' => 'At least one seat is asked: the buyer\'s, a child\'s, or both.'], 'The buyer does not attend and no child is named.');
         }
         if ($ask->guestCount > 0 && ! $ask->attends) {
-            return StandardRefusals::malformed(['guestCount' => 'Guests come with a buyer who attends.'], 'A buyer who does not attend brings no guests.');
+            return StandardRefusals::invalidArgument(['guestCount' => 'Guests come with a buyer who attends.'], 'A buyer who does not attend brings no guests.');
         }
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
-            return StandardRefusals::malformed(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
+            return StandardRefusals::invalidArgument(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
         }
         $code = $ask->walkInCode;
         if ($code !== null && $ask->guestCount > 0) {
-            return StandardRefusals::malformed(['guestCount' => self::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.');
+            return StandardRefusals::invalidArgument(['guestCount' => self::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.');
         }
         $offer = $ask->waitlistEntry === null ? ($ask->buyer === null ? null : $this->waitlist->liveOfferOf($event, $ask->buyer)) : EventWaitlistEntry::query()->whereKey($ask->waitlistEntry->id)->lockForUpdate()->firstOrFail();
         if ($ask->waitlistEntry !== null && ($offer === null || ! $this->waitlist->offerLive($offer))) {
@@ -206,7 +206,7 @@ final readonly class EventPurchases
         }
         $ids = $ask->levelIds();
         $levels = $ids === null
-            ? StandardRefusals::malformed(['pricingLevelIds' => 'One option for each person registered.'], 'More pricing levels were named than people are seated.')
+            ? StandardRefusals::invalidArgument(['pricingLevelIds' => 'One option for each person registered.'], 'More pricing levels were named than people are seated.')
             : $this->checks->chosenLevels($event, $ids, $ask->guestCount, 'pricingLevelIds', offer: $offer);
         if ($levels instanceof Refusal && $levels->code === RefusalCode::PricingLevelSoldOut && $offer?->offer_shared === true) {
             // A seat of a level offered to everyone waiting for it that another place took first.
@@ -566,7 +566,7 @@ final readonly class EventPurchases
             $missing['dateOfBirth'] = $ask->typedChildren !== [] ? 'Your date of birth is needed, as the guardian of the children you register.' : 'This event depends on age, so your date of birth is needed.';
         }
         if ($missing !== []) {
-            return StandardRefusals::malformed($missing, 'A field the event asks of a buyer nobody signed in was not sent, or one only a signed-in caller sends was.');
+            return StandardRefusals::invalidArgument($missing, 'A field the event asks of a buyer nobody signed in was not sent, or one only a signed-in caller sends was.');
         }
         if ($ask->typedChildren !== [] && $ask->dateOfBirth !== null && ! $this->ages->isKnownAdult(new Person(['name' => (string) $ask->name, 'date_of_birth' => $ask->dateOfBirth->format('Y-m-d')]))) {
             return new Refusal(RefusalCode::GuardianNeeded, 'Children are registered by a parent or guardian who is an adult.', 'A buyer under 18 registers no children.', ['dateOfBirth' => 'A guardian is 18 or older.']);
@@ -600,7 +600,7 @@ final readonly class EventPurchases
      *
      * @param  Event  $event  The event.
      * @param  EventPurchaseAsk  $ask  The call.
-     * @param  list<PricingLevelFacts>  $levels  The level of each person seated, in order.
+     * @param  list<PricingLevelDetails>  $levels  The level of each person seated, in order.
      */
     private function priced(Event $event, EventPurchaseAsk $ask, array $levels): EventPurchaseDetails
     {

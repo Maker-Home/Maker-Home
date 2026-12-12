@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Events\CheckInTabletsCard;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Hardware\TabletWords;
@@ -85,9 +85,9 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->api->fallback('GET', self::tablets(), 200, ['items' => []]);
         $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/checkInTablets/'.$tablet;
 
-        $this->call('PUT', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $this->call('PUT', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $read = (string) $this->get(self::card(), InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
-        $this->call('DELETE', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+        $this->call('DELETE', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $this->delete($press)->assertStatus(303)->assertRedirect('http://localhost/portal/teaching/'.A::id(self::CLASS_WORD));
 
         InPlace::part($read, CheckInTabletsCard::PART);

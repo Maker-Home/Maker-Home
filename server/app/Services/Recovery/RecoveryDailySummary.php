@@ -15,7 +15,7 @@ use App\Models\Recovery\RecoveryCaseLine;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Ledger\LedgerAmounts;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -105,7 +105,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
     #[\Override]
     public function getValues(string $date): ?array
     {
-        $before = MembershipFacts::addDays($date, -1);
+        $before = MembershipDetails::addDays($date, -1);
         $opened = RecoveryCase::query()->where('opened_on', $before)->count();
         $needsContact = count(array_filter($this->taskList->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
         [$recovered, $sum] = $this->recoveredOn($before);
@@ -130,7 +130,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
      */
     private function recoveredOn(string $day): array
     {
-        $after = $this->days->momentOf(MembershipFacts::addDays($day, -1));
+        $after = $this->days->momentOf(MembershipDetails::addDays($day, -1));
         $until = $this->days->momentOf($day);
         $written = static fn (QueryBuilder $query, string $table): QueryBuilder => $query->from($table)->select('invoice_line_id')
             ->where('created_at', '>', $after)->where('created_at', '<=', $until);
@@ -143,7 +143,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
         foreach (array_chunk($caseKeys, self::BATCH) as $keys) {
             $cases = array_values(RecoveryCase::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
             $recovered = [];
-            foreach ($this->reader->factsOf($cases) as $key => $facts) {
+            foreach ($this->reader->getDetails($cases) as $key => $facts) {
                 if ($this->reader->standingFrom($facts) === RecoveryCaseStanding::Recovered) {
                     $recovered[] = $key;
                 }

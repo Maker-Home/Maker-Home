@@ -22,13 +22,13 @@ use App\Http\Controllers\Api\Access\ListPresences;
 use App\Http\Controllers\Api\Access\ListToolSessions;
 use App\Http\Controllers\Api\Access\ReadPresencePhoto;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
@@ -47,7 +47,7 @@ Route::post('/toolSessions/{toolSessionId}/end', [EndToolSession::class, '__invo
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
-    AnswerStatus::using(204),
+    SetResponseStatus::using(204),
 ]);
 Route::get('/toolSessions', [ListToolSessions::class, '__invoke'])->middleware([
     CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.tool.view'),

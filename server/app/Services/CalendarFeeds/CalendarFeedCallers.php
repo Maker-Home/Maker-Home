@@ -6,7 +6,7 @@ namespace App\Services\CalendarFeeds;
 
 use App\Contracts\RateLimits\FailureLimit;
 use App\Models\People\Person;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -41,7 +41,7 @@ final readonly class CalendarFeedCallers
         if ($this->feeds->holdsSecret($person, $secret)) {
             return true;
         }
-        $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+        $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
 
         return StandardRefusals::notFound();
     }

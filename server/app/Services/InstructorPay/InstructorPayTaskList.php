@@ -14,7 +14,7 @@ use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Support\PublicId;
-use App\Support\Tasks\PersonEarningFacts;
+use App\Support\Tasks\PersonEarningDetails;
 use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -50,7 +50,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
         if (! $this->tables->earningsAreThere()) {
             return [];
         }
-        $facts = $this->factsOf(array_values($this->ofPay()->get()->all()));
+        $facts = $this->getDetails(array_values($this->ofPay()->get()->all()));
         usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
         return $facts;
@@ -78,7 +78,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
         }
         $line = $this->ofPay()->where('public_id', $recordId->value)->first();
 
-        return $line instanceof PersonEarning ? ($this->factsOf([$line])[0] ?? null) : null;
+        return $line instanceof PersonEarning ? ($this->getDetails([$line])[0] ?? null) : null;
     }
 
     /**
@@ -97,7 +97,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
      * @param  list<PersonEarning>  $lines  The lines, each waiting or owed.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $lines): array
+    private function getDetails(array $lines): array
     {
         if ($lines === []) {
             return [];
@@ -132,7 +132,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
                 $line->publicId(),
                 $person,
                 $since,
-                personEarning: new PersonEarningFacts($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status),
+                personEarning: new PersonEarningDetails($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status),
             );
         }
 

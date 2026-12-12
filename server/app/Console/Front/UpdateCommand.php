@@ -483,7 +483,7 @@ final readonly class UpdateCommand
             return $this->failedAfterPull('The migrations failed; the services were not started on the new code.', $left, $stopped);
         }
         $this->showWaitingPlugins();
-        $this->showWaitingSeams();
+        $this->showWaitingStubs();
 
         if ($host) {
             // PHP's code cache in production never looks for a changed file (production/opcache.ini), so
@@ -901,7 +901,7 @@ final readonly class UpdateCommand
      * code declares its phase whole. It fails while there is one, which is said and does not fail the
      * update.
      */
-    private function showWaitingSeams(): void
+    private function showWaitingStubs(): void
     {
         $this->terminal->line('Listing the seams still at their default, once the phase is whole.');
         if ($this->workplace->artisan(['mh:stubs:waiting', '--once-whole']) !== 0) {

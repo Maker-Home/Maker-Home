@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\InstructorPay;
 
 use App\Http\Requests\InstructorPay\ListAllPersonEarningsRequest;
 use App\Http\Resources\InstructorPay\PersonEarningList;
-use App\Services\InstructorPay\PersonEarningAnswers;
 use App\Services\InstructorPay\PersonEarningReader;
+use App\Services\InstructorPay\PersonEarningResources;
 use App\Support\Refusal;
 
 /**
@@ -19,18 +19,18 @@ final readonly class ListAllPersonEarnings
 {
     /**
      * @param  PersonEarningReader  $reader  The lines.
-     * @param  PersonEarningAnswers  $answers  The answer for each.
+     * @param  PersonEarningResources  $answers  The answer for each.
      */
     public function __construct(
         private PersonEarningReader $reader,
-        private PersonEarningAnswers $answers,
+        private PersonEarningResources $answers,
     ) {}
 
     /**
      * One page of the lines.
      *
      * @param  ListAllPersonEarningsRequest  $request  The filters and the page.
-     * @return PersonEarningList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PersonEarningList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAllPersonEarningsRequest $request): PersonEarningList|Refusal
     {

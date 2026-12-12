@@ -29,7 +29,6 @@ use App\Http\Controllers\Api\Areas\SetAreaHours;
 use App\Http\Controllers\Api\Areas\SetAreaRequirements;
 use App\Http\Controllers\Api\Areas\TakeAreaOutOfService;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -37,6 +36,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $rest = [
@@ -60,7 +60,7 @@ Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
     ...$rest,
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$rest]);

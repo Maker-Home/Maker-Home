@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  * under the name replaces them; it says whether it holds one; removing one leaves it not held and not
  * found; a name or a location that would reach outside its store, or that is not a plain path of
  * segments by any spelling (an encoded dot, a backslash, an empty segment, a closing slash, a closing line
- * feed), is refused as malformed by every call and nothing is kept; and, where it declares it, it lists what it holds in byte order, a page at a time. Its own test
+ * feed), is refused as invalidArgument by every call and nothing is kept; and, where it declares it, it lists what it holds in byte order, a page at a time. Its own test
  * answers without throwing. Every name is a fresh one, so a store that keeps what earlier tests put still
  * passes.
  */
@@ -117,12 +117,12 @@ abstract class StorageInterfaceConformance extends TestCase
         $climbing = ['../'.$this->freshName('climbing'), $this->freshName('deep').'/../../'.$this->freshName('out'), '/'.$this->freshName('rooted'), $this->freshName('dot').'/./x', '.hidden'];
 
         foreach ($climbing as $name) {
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->put($this->object($name, 'bytes'))), $name);
+            $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->put($this->object($name, 'bytes'))), $name);
         }
         $entry = new StoredObject($outside, 5, hash('sha256', 'bytes'));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->readStream($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->exists($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->delete($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->readStream($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->exists($entry)));
+        $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->delete($entry)));
     }
 
     public function test_a_name_that_climbs_out_by_another_spelling_is_refused_everywhere_and_nothing_is_kept(): void
@@ -133,11 +133,11 @@ abstract class StorageInterfaceConformance extends TestCase
         $before = in_array(StorageAbility::Lists, $this->abilities(), true) ? $plugin->list(null, 100_000) : null;
 
         foreach ($spellings as $name) {
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->put($this->object($name, 'bytes'))), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->put($this->object($name, 'bytes'))), json_encode($name, JSON_THROW_ON_ERROR));
             $entry = new StoredObject($name, 5, hash('sha256', 'bytes'));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->readStream($entry)), json_encode($name, JSON_THROW_ON_ERROR));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->exists($entry)), json_encode($name, JSON_THROW_ON_ERROR));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->delete($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->readStream($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->exists($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::InvalidArgument, $this->codeOf($plugin->delete($entry)), json_encode($name, JSON_THROW_ON_ERROR));
         }
         foreach (["{$stem}/x", "{$stem}/b", $stem] as $plain) {
             $this->assertFalse($plugin->exists(new StoredObject($plain, 5, hash('sha256', 'bytes'))), "Nothing was kept under {$plain}.");

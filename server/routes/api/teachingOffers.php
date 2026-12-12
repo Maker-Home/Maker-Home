@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\TeachingOffers\ListTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\OfferToTeach;
 use App\Http\Controllers\Api\TeachingOffers\WithdrawTeachingOffer;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -30,6 +29,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -41,7 +41,7 @@ Route::post('/people/{personId}/teachingOffers', [OfferToTeach::class, '__invoke
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotCourseInstructor, RefusalCode::TeacherNotNeeded, RefusalCode::AlreadyOffered),
     // A repeat answers the offer the first call made, and makes no second one.
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/teachingOffers', [ListPersonTeachingOffers::class, '__invoke'])->middleware([

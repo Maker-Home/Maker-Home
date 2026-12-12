@@ -318,7 +318,7 @@ final class ReauthenticationsTest extends TestCase
     public function test_a_wrong_answer_after_which_the_server_answers_another_reauthentication_keeps_the_form_waiting_for_that_one(): void
     {
         $other = 'Proof0000000000000000002';
-        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [400, Harness::refused('malformed')], [200, Harness::begun($other)], [204, '']]);
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [400, Harness::refused('invalidArgument')], [200, Harness::begun($other)], [204, '']]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true);
         $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
         $state = (string) $this->session->get(Reauthentications::DIALOG_KEY.'.state');
@@ -332,7 +332,7 @@ final class ReauthenticationsTest extends TestCase
 
     public function test_where_the_reauthentication_cannot_be_begun_again_for_want_of_a_sign_in_the_form_is_kept_across_one(): void
     {
-        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [400, Harness::refused('malformed')], [401, Harness::refused('signInNeeded')], [204, '']]);
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()], [400, Harness::refused('invalidArgument')], [401, Harness::refused('signInNeeded')], [204, '']]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true);
         $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
         $state = (string) $this->session->get(Reauthentications::DIALOG_KEY.'.state');

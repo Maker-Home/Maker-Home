@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Teaching\SetClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -270,7 +270,7 @@ final class ClassLinksTest extends PortalTestCase
             1 => ['title' => 'Safety video', 'address' => 'https://video.example.org/saw', 'position' => '1'],
             3 => ['title' => 'Glue chart', 'address' => 'https://example.org/glue', 'position' => '3'],
             4 => ['title' => '', 'address' => '', 'position' => ''],
-        ]], [], [], InPlace::fromModal($meetingCard))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
+        ]], [], [], InPlace::fromModal($meetingCard))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
 
         $sets = $this->sets();
         $this->assertCount(1, $sets);
@@ -317,7 +317,7 @@ final class ClassLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
         $words = 'Enter a web address that starts with http:// or https://.';
-        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => $words]));
+        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => $words]));
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [
             5 => ['title' => 'Notes', 'address' => 'slides.example.org/notes', 'position' => '2'],
@@ -335,7 +335,7 @@ final class ClassLinksTest extends PortalTestCase
     public function test_more_than_the_server_takes_is_drawn_under_the_rows(): void
     {
         $this->signInTeaching();
-        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'A class can have 20 links at most.']));
+        $this->api->answer('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'A class can have 20 links at most.']));
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]]);
 

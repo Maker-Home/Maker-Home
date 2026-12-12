@@ -10,7 +10,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * One shared place a broadcast is posted to, as a notification's is (docs/design.md MSG-4, SLK-5): the message
  * transport that reaches it, the transport's own id for it, and the name the transport listed for it when
  * it was written, which never follows a later rename. Made and removed only through
- * {@see BroadcastBook}.
+ * {@see BroadcastRepository}.
  *
  * @property int $id
  * @property string $public_id

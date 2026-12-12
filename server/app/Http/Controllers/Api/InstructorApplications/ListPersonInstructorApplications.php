@@ -26,7 +26,7 @@ final readonly class ListPersonInstructorApplications
      *
      * @param  ListInstructorApplicationsRequest  $request  The filters and the page.
      * @param  Person  $personId  The person the path names.
-     * @return InstructorApplicationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return InstructorApplicationList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListInstructorApplicationsRequest $request, Person $personId): InstructorApplicationList|Refusal
     {

@@ -106,7 +106,7 @@ final class ReversedTermHoldTest extends BillingTestCase
         $this->callOperationFromRead('DELETE', $path, headers: $member)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $member)->assertStatus(200)->assertJsonPath('id', $membership->public_id)->assertJsonMissingPath('renewalHoldReasons');
         $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$this->unknownId()->value.'/renewalHold', headers: $as)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $path, ['reason' => 'Why not.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('DELETE', $path, ['reason' => 'Why not.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->reauthentications->given = false;
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;

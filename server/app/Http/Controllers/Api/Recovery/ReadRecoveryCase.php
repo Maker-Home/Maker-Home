@@ -8,7 +8,7 @@ use App\Http\Requests\Recovery\ReadRecoveryCaseRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Includes\IncludeReader;
-use App\Services\Recovery\RecoveryCaseAnswers;
+use App\Services\Recovery\RecoveryCaseResources;
 use App\Support\Api\Caller;
 
 /**
@@ -28,11 +28,11 @@ use App\Support\Api\Caller;
 final readonly class ReadRecoveryCase
 {
     /**
-     * @param  RecoveryCaseAnswers  $answers  The case as it stands.
+     * @param  RecoveryCaseResources  $answers  The case as it stands.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private RecoveryCaseAnswers $answers,
+        private RecoveryCaseResources $answers,
         private IncludeReader $includes,
     ) {}
 

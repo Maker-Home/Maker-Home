@@ -19,10 +19,10 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -226,7 +226,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
 
         $this->assertSame([true, true, true], $holds($this->aClass(meetings: 2)), 'A class with a meeting to come.');
         $cancel = function (Event $event): Event {
-            $canceled = $this->app->make(EventBook::class)->cancel($event, 'The room flooded.');
+            $canceled = $this->app->make(EventRepository::class)->cancel($event, 'The room flooded.');
             $this->assertInstanceOf(Event::class, $canceled);
 
             return $canceled;
@@ -346,7 +346,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $event = $this->aClass(days: 3);
         $course = $this->courseOf($event);
         $notRenewed = $this->certificationOf($course, validityDays: 30);
-        $renewed = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null));
+        $renewed = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null));
         $holder = $this->member(null);
         foreach ([$notRenewed, $renewed] as $certification) {
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $certification, GrantMethod::Hand, ActedBy::system(), 'Checked by hand.'));

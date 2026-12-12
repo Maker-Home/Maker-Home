@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRepository;
 use App\Http\Requests\InstructorApplications\WithdrawInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
-use App\Services\InstructorApplications\InstructorApplicationAnswers;
+use App\Services\InstructorApplications\InstructorApplicationResources;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -22,13 +22,13 @@ final readonly class WithdrawInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Withdraws it.
-     * @param  InstructorApplicationAnswers  $answers  The answer.
+     * @param  InstructorApplicationResources  $answers  The answer.
      * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's application as one that does not exist.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationAnswers $answers,
+        private InstructorApplicationResources $answers,
         private PersonRepository $people,
         private RecordPermissions $records,
     ) {}

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Tools;
 
 use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,11 +21,11 @@ final readonly class ReturnToolToService
 {
     /**
      * @param  Tools  $tools  The tools.
-     * @param  PlaceAnswers  $answers  The tool's answer.
+     * @param  PlaceResources  $answers  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

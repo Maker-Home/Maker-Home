@@ -56,7 +56,7 @@ final readonly class Unlock
         $hours = FormInput::text($request, 'hours');
         $minutes = FormInput::text($request, 'minutes');
         if ($hardwareId === '' || preg_match('/\A\d{1,2}\z/', $hours === '' ? '0' : $hours) !== 1 || preg_match('/\A\d{1,2}\z/', $minutes === '' ? '0' : $minutes) !== 1) {
-            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Nothing was unlocked: choose a door or tool, and how long.', $hardwareId === '' ? ['hardwareId' => 'Choose a door or tool.'] : ['seconds' => 'Type whole hours and minutes.']), self::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal('invalidArgument', 'Nothing was unlocked: choose a door or tool, and how long.', $hardwareId === '' ? ['hardwareId' => 'Choose a door or tool.'] : ['seconds' => 'Type whole hours and minutes.']), self::FORM, $backTo);
         }
         $etag = RecordTags::sent($request, $hardwareId);
         if ($etag === null) {

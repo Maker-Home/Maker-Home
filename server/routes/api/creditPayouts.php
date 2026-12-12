@@ -18,7 +18,6 @@ use App\Http\Controllers\Api\CreditPayouts\ListPersonCreditPayoutOrders;
 use App\Http\Controllers\Api\CreditPayouts\OrderCreditPayout;
 use App\Http\Controllers\Api\CreditPayouts\ReadCreditPayoutOrder;
 use App\Http\Controllers\Api\CreditPayouts\ReadCreditPayoutOrderNeighbors;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -27,6 +26,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
@@ -38,7 +38,7 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
@@ -70,6 +70,6 @@ Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirm', [ConfirmCreditP
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

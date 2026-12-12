@@ -22,7 +22,7 @@
  * browser's device id read from its cookie and written back (App\Http\Middleware\KeepDeviceId), the refusal of a front header that is not
  * an address, the answer of the dialog that confirms it is you, given at the kept form's own address
  * before the form's fields are put back from the session store, and, innermost, the answer to a form sent
- * from a modal (App\Http\Middleware\AnswerModal), which turns a redirect into the modal's `204` from
+ * from a modal (App\Http\Middleware\RespondToModal), which turns a redirect into the modal's `204` from
  * what the controller left, so no controller knows a modal exists; inside it, on a development site, the
  * list of the request's calls to the API for the development bar, which a redirect keeps for the next
  * page (App\Http\Middleware\CarryApiCalls); and, innermost, the organization's read asked for the shell of a
@@ -41,7 +41,6 @@ page, which goes in the page's first round of reads (App\Http\Middleware\AskShel
 declare(strict_types=1);
 
 use App\Http\Controllers\Public\ShowNotFound;
-use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\AskShellReads;
 use App\Http\Middleware\CarryApiCalls;
 use App\Http\Middleware\CheckCallerAddress;
@@ -53,6 +52,7 @@ use App\Http\Middleware\KeepDeviceId;
 use App\Http\Middleware\MarkCacheControl;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
+use App\Http\Middleware\RespondToModal;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\StartBrowserSession;
 use App\Http\Middleware\TraceRequest;
@@ -99,7 +99,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [KeepBrowserHandle::class, KeepDeviceId::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class, AskShellReads::class],
+            append: [KeepBrowserHandle::class, KeepDeviceId::class, CheckCallerAddress::class, ConfirmAndResume::class, RespondToModal::class, CarryApiCalls::class, AskShellReads::class],
             prepend: [MarkCacheControl::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );

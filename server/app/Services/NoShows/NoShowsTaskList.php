@@ -46,7 +46,7 @@ final readonly class NoShowsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->table->isThere() ? [...$this->factsOf(array_values($this->records->pending()->get()->all())), ...$this->appealsWaiting(null)] : [];
+        return $this->table->isThere() ? [...$this->getDetails(array_values($this->records->pending()->get()->all())), ...$this->appealsWaiting(null)] : [];
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class NoShowsTaskList implements TaskListReader
             return null;
         }
 
-        return $this->factsOf(array_values($this->records->pending()->where('public_id', $recordId->value)->get()->all()))[0] ?? $this->appealsWaiting($recordId)[0] ?? null;
+        return $this->getDetails(array_values($this->records->pending()->where('public_id', $recordId->value)->get()->all()))[0] ?? $this->appealsWaiting($recordId)[0] ?? null;
     }
 
     /**
@@ -117,7 +117,7 @@ final readonly class NoShowsTaskList implements TaskListReader
         foreach ($appeals as $appeal) {
             $registration = $registrations[$appeal->event_registration_id] ?? null;
             $person = $registration === null ? null : ($people[$registration->person_id] ?? null);
-            if ($registration === null || NoShowAppealStandings::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealStatus::Pending) {
+            if ($registration === null || NoShowAppealStatusService::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealStatus::Pending) {
                 continue;
             }
             $items[] = new TaskDetails(TaskRecordType::NoShowAppeal, $appeal->publicId(), $person, $appeal->created_at->toDateTimeImmutable());
@@ -132,7 +132,7 @@ final readonly class NoShowsTaskList implements TaskListReader
      * @param  list<RegistrationBlock>  $blocks  The blocks.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $blocks): array
+    private function getDetails(array $blocks): array
     {
         if ($blocks === []) {
             return [];

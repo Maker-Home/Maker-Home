@@ -15,7 +15,7 @@ use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
-use App\Services\Closures\ClosureBook;
+use App\Services\Closures\ClosureRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\NewClosure;
@@ -84,7 +84,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->listing($transport, 'storm-channel');
         $event = $this->aClass(3);
         [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-        $book = $this->app->make(ClosureBook::class);
+        $book = $this->app->make(ClosureRepository::class);
         $writing = static fn (CarbonImmutable $endsAt): AnnouncementWriting => new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $endsAt, AnnouncementWebsiteVisibility::SignedIn, [], [new SharedPlace($transport->id, 'storm-channel')]);
         $now = CarbonImmutable::now()->utc();
         $new = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $writing($now->addDays(20)), []);
@@ -259,7 +259,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
 
         $refused = $this->lift((string) $declared->json('id'), $as, ['endsAt' => self::iso(CarbonImmutable::now()->subHour())])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame(['announcement.endsAt'], array_keys((array) $refused->json('error.fields')));
         $this->assertNull($this->closureOf($declared)->lifted_at);

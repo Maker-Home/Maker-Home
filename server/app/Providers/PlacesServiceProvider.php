@@ -18,15 +18,15 @@ use App\Services\Areas\RetireMoves;
 use App\Services\Areas\RetireUseMoves;
 use App\Services\Places\AreaRetirementPreviews;
 use App\Services\Places\NamedPlaces;
-use App\Services\Places\PlaceAnswers;
 use App\Services\Places\PlacePathResolver;
-use App\Services\Places\PlaceRecordAnswer;
+use App\Services\Places\PlaceRecordResource;
 use App\Services\Places\PlaceReferenceHolder;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\ToolList;
 use App\Services\Tools\Tools;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Permissions\HoldingLimitRecords;
+use App\Support\Permissions\GrantLimitRecords;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -50,7 +50,7 @@ final class PlacesServiceProvider extends ServiceProvider
         $this->app->singleton(Tools::class);
         $this->app->singleton(Areas::class);
         $this->app->singleton(NamedPlaces::class);
-        $this->app->singleton(PlaceAnswers::class);
+        $this->app->singleton(PlaceResources::class);
         $this->app->singleton(PlaceReferenceHolder::class);
         $this->app->singleton(AreaAccessHours::class);
         $this->app->singleton(AreaHours::class);
@@ -69,11 +69,11 @@ final class PlacesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $paths = $this->app->make(PathRecords::class);
-        foreach ([PlaceRecordAnswer::TOOL, PlaceRecordAnswer::AREA] as $parameter) {
+        foreach ([PlaceRecordResource::TOOL, PlaceRecordResource::AREA] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(PlacePathResolver::class, ['parameter' => $parameter]));
-            $paths->registerResource($parameter, fn (): PathRecordResource => $this->app->make(PlaceRecordAnswer::class, ['parameter' => $parameter]));
+            $paths->registerResource($parameter, fn (): PathRecordResource => $this->app->make(PlaceRecordResource::class, ['parameter' => $parameter]));
         }
-        $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Area, fn (string $id): bool => $this->app->make(Areas::class)->record($id) !== null);
+        $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Area, fn (string $id): bool => $this->app->make(Areas::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PlaceReferenceHolder::class));
     }
 }

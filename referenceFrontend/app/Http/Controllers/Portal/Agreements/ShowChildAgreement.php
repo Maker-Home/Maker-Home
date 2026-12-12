@@ -12,8 +12,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MinorSignatures;
@@ -61,7 +61,7 @@ final readonly class ShowChildAgreement
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
+     * @param  PortalResponses  $answers  The page when the child is not theirs or the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  Session  $session  What the last press left.
@@ -72,7 +72,7 @@ final readonly class ShowChildAgreement
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

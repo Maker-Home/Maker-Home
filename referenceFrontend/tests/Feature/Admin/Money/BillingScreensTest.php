@@ -56,7 +56,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/billingRuns', 400, A::refusal('malformed', 'The last day is at most 92 days after the first.'));
+        $this->api->answer('GET', '/api/v1/billingRuns', 400, A::refusal('invalidArgument', 'The last day is at most 92 days after the first.'));
 
         $page = $this->get('/admin/billing/runs?from=2030-01-01&until=2030-12-31');
 

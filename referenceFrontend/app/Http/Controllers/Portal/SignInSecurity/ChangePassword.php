@@ -11,8 +11,8 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\SecurityForms;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * the session, a log line or the page (SEC-19, LOG-3). Done, the browser goes on to the page of how the
  * person signs in, which says so.
  */
-#[AnswersWith(PageReason::SignInSecret)]
+#[RespondsWith(PageReason::SignInSecret)]
 final readonly class ChangePassword
 {
     /** The operation the change is, and the reauthentication is asked for. */

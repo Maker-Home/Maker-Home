@@ -113,7 +113,7 @@ final readonly class PluginFaults
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal Each row with `public_id`, `type`, `action`, `summary`, `request_id` and
-     *                                 `occurred_at`; a refusal with code `malformed` for a cursor this list did not give.
+     *                                 `occurred_at`; a refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(InstalledPlugin $plugin, PageRequest $page): Page|Refusal
     {

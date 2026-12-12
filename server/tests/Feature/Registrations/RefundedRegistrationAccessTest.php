@@ -26,15 +26,15 @@ use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\RegistrationAccess;
 use App\Support\ActedBy;
 use App\Support\Events\EventAccess;
@@ -95,7 +95,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
         $this->assertTrue($this->read($registration)->refunded);
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->askPass($registration, $person, $place), 'Everything paid went back.');
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->askPass($registration, $person, $place), 'Everything paid went back.');
         $this->assertSame([AccessReason::NoMembership], $this->askBadge($person, $place)->reasons, 'The badge is left with the membership\'s reason.');
         $kept = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertSame([true, null], [$kept->confirmed_at !== null, $kept->canceled_at], 'It stays confirmed until an admin cancels it.');
@@ -133,7 +133,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->voidSeat($registration);
 
         $this->assertTrue($this->read($registration)->refunded, 'What paid it went back as credit.');
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->askPass($registration, $person, $place));
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->askPass($registration, $person, $place));
     }
 
     public function test_a_seat_paid_by_credit_and_voided_whole_stops_the_pass(): void
@@ -152,7 +152,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->voidSeat($registration);
 
         $this->assertTrue($this->read($registration)->refunded);
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->askPass($registration, $person, $place));
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->askPass($registration, $person, $place));
     }
 
     public function test_a_seat_waived_whole_is_never_refunded(): void
@@ -204,7 +204,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         });
 
         $this->assertTrue($this->read($registration)->refunded);
-        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->askPass($registration, $person, $place));
+        $this->assertEquals(AccessResult::registrationRefunded(), $this->askPass($registration, $person, $place));
     }
 
     public function test_a_refund_that_failed_stops_nothing(): void
@@ -328,7 +328,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     private function opened(Event $event): Area
     {
         $area = $this->ground->area();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$area->key], [], 900, 900, false)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$area->key], [], 900, 900, false)));
         $place = $this->stored(Area::class)->whereKey($area->key)->sole();
         $this->assertInstanceOf(Area::class, $place);
 
@@ -376,7 +376,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
      * @param  Person  $person  Its person.
      * @param  Area  $place  Where.
      */
-    private function askPass(Registration $registration, Person $person, Area $place): AccessAnswer
+    private function askPass(Registration $registration, Person $person, Area $place): AccessResult
     {
         $pass = $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->whereNull('replaced_at')->sole();
         $this->assertInstanceOf(ClassPass::class, $pass);
@@ -390,7 +390,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
      * @param  Person  $person  The person.
      * @param  Area  $place  Where.
      */
-    private function askBadge(Person $person, Area $place): AccessAnswer
+    private function askBadge(Person $person, Area $place): AccessResult
     {
         return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $place));
     }

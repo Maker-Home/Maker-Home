@@ -127,7 +127,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $this->answerArea([], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 400, A::refusal('malformed', 'Some of what you entered is not right.', [
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
             'requirements.1.documentId' => 'Each agreement is named once.',
         ]));
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());

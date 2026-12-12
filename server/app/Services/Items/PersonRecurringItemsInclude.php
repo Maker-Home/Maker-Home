@@ -28,11 +28,11 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
 {
     /**
      * @param  RecurringItemReader  $reader  The holdings.
-     * @param  RecurringItemAnswers  $answers  The answer for each.
+     * @param  RecurringItemResources  $answers  The answer for each.
      */
     public function __construct(
         private RecurringItemReader $reader,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecurringItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecurringItem>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {

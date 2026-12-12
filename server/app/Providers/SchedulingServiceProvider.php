@@ -15,17 +15,17 @@ use App\Listeners\Scheduling\RecordSchedulerRuns;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledDeferredSteps;
-use App\Services\Scheduling\ScheduledJobAnswers;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobPathResolver;
+use App\Services\Scheduling\ScheduledJobResources;
 use App\Services\Scheduling\ScheduledJobRunner;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Services\Scheduling\SchedulerRuns;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Scheduling\JobParameterValue;
-use App\Support\Scheduling\ProcessFacts;
+use App\Support\Scheduling\ProcessDetails;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
@@ -64,17 +64,17 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->when(ScheduledJobEvents::class)->needs('$backgroundOutput')->give(static fn (): ?string => config('logging.default') === 'stdout' && is_writable(ScheduledJobEvents::CONTAINER_ERROR_STREAM) ? ScheduledJobEvents::CONTAINER_ERROR_STREAM : null);
         $this->app->singleton(ScheduledJobRunner::class);
         $this->app->singleton(RecordSchedulerRuns::class);
-        $this->app->singleton(ProcessFacts::class, static function (): ProcessFacts {
+        $this->app->singleton(ProcessDetails::class, static function (): ProcessDetails {
             $host = gethostname();
             $processId = getmypid();
 
-            return new ProcessFacts(is_string($host) && $host !== '' ? $host : 'unknown', is_int($processId) ? $processId : 0);
+            return new ProcessDetails(is_string($host) && $host !== '' ? $host : 'unknown', is_int($processId) ? $processId : 0);
         });
         $this->app->when(ScheduledDeferredSteps::class)->needs('$everyProcessFolder')->give(static fn (): string => database_path('migrations'));
         $this->app->singleton(DeferredStepScheduler::class, ScheduledDeferredSteps::class);
         $this->app->singleton(BuiltInSchedule::class);
         $this->app->singleton(JobParameterValue::class);
-        $this->app->singleton(ScheduledJobAnswers::class);
+        $this->app->singleton(ScheduledJobResources::class);
         $this->app->singleton(ScheduledJobPathResolver::class);
     }
 
@@ -90,7 +90,7 @@ final class SchedulingServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('scheduledJobId', fn (): PathRecordResolver => $this->app->make(ScheduledJobPathResolver::class));
-        $paths->registerResource('scheduledJobId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'scheduledJobId', ScheduledJobRecord::class, ListScheduledJobs::class, fn (ScheduledJobRecord $job): ScheduledJob => $this->app->make(ScheduledJobAnswers::class)->one($job)));
+        $paths->registerResource('scheduledJobId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'scheduledJobId', ScheduledJobRecord::class, ListScheduledJobs::class, fn (ScheduledJobRecord $job): ScheduledJob => $this->app->make(ScheduledJobResources::class)->one($job)));
 
         Event::listen(ScheduledTaskStarting::class, [RecordSchedulerRuns::class, 'starting']);
         Event::listen(ScheduledTaskFinished::class, [RecordSchedulerRuns::class, 'finished']);

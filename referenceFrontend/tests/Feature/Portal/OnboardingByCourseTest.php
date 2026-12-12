@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboarding;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Api\OperationPermission;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\OnboardingPermissions;
@@ -127,7 +127,7 @@ final class OnboardingByCourseTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding'])]));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation'));
 
         $this->assertSame(['instructorId' => $this->personId, 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/courses')[0]['query']);
     }
@@ -140,7 +140,7 @@ final class OnboardingByCourseTest extends PortalTestCase
         $person = 'http://localhost/portal/onboarding/'.A::id('newMember');
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person);
         $this->api->answer('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personAnswer(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'standing' => 'good']));
         $html = (string) $this->get($person)->assertOk()->getContent();
 

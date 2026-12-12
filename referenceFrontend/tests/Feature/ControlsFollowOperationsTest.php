@@ -19,7 +19,7 @@ use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\People\AddGuardian;
 use App\Http\Controllers\Admin\People\AttachScan;
 use App\Http\Controllers\Admin\Roles\GiveRole;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Api\OperationPermission;
@@ -585,7 +585,7 @@ final class ControlsFollowOperationsTest extends TestCase
 
     /**
      * The operations a class of the frontend opens its page by, itself or through the classes it is given:
-     * those it asks `mayCall()` or the page's gate of ({@see AdminAnswers::unlessRoleGives()}).
+     * those it asks `mayCall()` or the page's gate of ({@see AdminResponses::unlessRoleGives()}).
      *
      * @param  class-string  $class  The class.
      * @param  int  $depth  How many steps through the classes it is given to follow.

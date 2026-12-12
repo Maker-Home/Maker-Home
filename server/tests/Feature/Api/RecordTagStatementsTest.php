@@ -6,9 +6,9 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
+use App\Support\Api\ResponseWriter;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ final class RecordTagStatementsTest extends TestCase
 {
     public function test_the_tags_of_a_read_and_of_a_page_cost_no_statement_however_many_rows(): void
     {
-        $writer = $this->app->make(AnswerWriter::class);
+        $writer = $this->app->make(ResponseWriter::class);
         $request = Request::create('/');
         (new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
         // The first answer of a process reads what the routes answer, which is code and no statement.

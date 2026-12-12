@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\Billing\ListBillingRuns;
 use App\Http\Controllers\Api\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Api\Billing\ReadAccount;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -33,6 +32,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/people/{personId}/account', [ReadAccount::class, '__invoke'])->middleware([
@@ -63,6 +63,6 @@ Route::post('/people/{personId}/account/chargeDue', [ChargeAccountNow::class, '_
     KeepIdempotency::class,
     // A repeat sent without a key could charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

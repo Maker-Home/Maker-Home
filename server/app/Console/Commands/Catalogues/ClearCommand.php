@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Catalogues;
 
-use App\Support\Api\AnswerFieldCatalogue;
+use App\Support\Api\ResourceFieldCatalogue;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -27,7 +27,7 @@ final class ClearCommand extends Command
      */
     public function handle(Filesystem $files): int
     {
-        $files->delete(AnswerFieldCatalogue::fileOf($this->laravel));
+        $files->delete(ResourceFieldCatalogue::fileOf($this->laravel));
         $this->line('The compiled catalogue is removed.');
 
         return self::SUCCESS;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -13,7 +13,7 @@ use App\Enums\SignIn\SignInSessionType;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\LinkReferenceHolder;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Services\SignIn\TokenScopeSubjects;
+use App\Services\SignIn\TokenScopeSubjectResolver;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -27,7 +27,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The sign-in part's single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): it fulfils the
- * seams `SinglePurposeLinks` and `ScopeSubjects`, binds the registry of the types of sign-in session with
+ * seams `SinglePurposeLinks` and `ScopeSubjectResolver`, binds the registry of the types of sign-in session with
  * the rules of its own three types and the registry of the records links are for, declares the links'
  * settings, and registers the links' references to people for a merge. The operation that exchanges a
  * link is in `routes/api/links.php`.
@@ -44,7 +44,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
         $this->app->singleton(LinkSubjects::class);
         $this->app->singleton(SinglePurposeLinkService::class);
         $this->app->singleton(SinglePurposeLinkRepository::class, SinglePurposeLinkService::class);
-        $this->app->singleton(ScopeSubjects::class, TokenScopeSubjects::class);
+        $this->app->singleton(ScopeSubjectResolver::class, TokenScopeSubjectResolver::class);
     }
 
     /**

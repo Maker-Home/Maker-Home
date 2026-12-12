@@ -202,7 +202,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks());
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links.0.address' => self::ADDRESS_WORDS]));
+        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.0.address' => self::ADDRESS_WORDS]));
         $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['position'] = '1';
@@ -233,7 +233,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks());
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'An event can have 20 links at most.']));
+        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'An event can have 20 links at most.']));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][2] = ['title' => 'Plans', 'address' => 'https://plans.example.org/box', 'position' => '3'];
 
@@ -264,7 +264,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::API, 200, self::withLinks());
         $this->api->answer('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
         $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('malformed', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => self::ADDRESS_WORDS]));
+        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => self::ADDRESS_WORDS]));
         $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['note'] = 'Bring gloves.';

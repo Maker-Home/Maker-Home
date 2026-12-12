@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\BillingAnswers as B;
@@ -22,7 +22,7 @@ use Tests\Support\PricingLevelAnswers as Levels;
 final class CourseTaxClassFormsTest extends EventsScreenTestCase
 {
     /** The header the modal's script sends. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+    private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** The course's tag as the change form reads it. */
     private const string READ_TAG = '"r2d6b0c1e9f8a7b6c5d4e3f2a1b0c9d8e"';
@@ -257,7 +257,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400,
-            self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+            self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
 
         $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/courses/'.self::COURSE);
 
@@ -320,7 +320,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing(PermissionKey::MoneyTaxTableView);
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'goods'], ['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']]]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 400, self::refused('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the course a name.']));
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the course a name.']));
         $form = self::changeForm(['name' => 'Typed again', 'drawn' => [...self::DRAWN, 'taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]]);
         unset($form['taxClasses']);
 
@@ -441,7 +441,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->answer('POST', '/api/v1/courses', 201, self::created());
-        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400, self::refused('invalidArgument', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/picture', 200, self::created());
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::created());
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());

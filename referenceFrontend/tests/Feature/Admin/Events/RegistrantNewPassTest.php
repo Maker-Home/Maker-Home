@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\ReissueRegistrantPass;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -58,7 +58,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
         $page = url('/admin/events/'.self::EVENT);
 
         $this->call('POST', '/admin/events/'.self::EVENT.'/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed('registrantsList', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
 
         $this->scriptPage();

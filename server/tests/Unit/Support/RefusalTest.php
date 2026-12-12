@@ -15,9 +15,9 @@ final class RefusalTest extends TestCase
 {
     public function test_a_refusal_carries_its_code_as_the_api_writes_it(): void
     {
-        $refused = new Refusal(RefusalCode::Malformed, 'For the person.', 'For the developer.', ['personId' => 'Not an id.']);
+        $refused = new Refusal(RefusalCode::InvalidArgument, 'For the person.', 'For the developer.', ['personId' => 'Not an id.']);
 
-        $this->assertSame('malformed', $refused->codeText());
+        $this->assertSame('invalidArgument', $refused->codeText());
         $this->assertSame('For the person.', $refused->message);
         $this->assertSame('For the developer.', $refused->devMessage);
         $this->assertSame(['personId' => 'Not an id.'], $refused->fields);
@@ -25,9 +25,9 @@ final class RefusalTest extends TestCase
 
     public function test_the_type_comes_from_the_code(): void
     {
-        $refused = new Refusal(RefusalCode::Malformed, 'm', 'd');
+        $refused = new Refusal(RefusalCode::InvalidArgument, 'm', 'd');
 
-        $this->assertSame(RefusalType::Malformed, $refused->type());
+        $this->assertSame(RefusalType::InvalidArgument, $refused->type());
         $this->assertSame([], $refused->fields);
     }
 
@@ -49,7 +49,7 @@ final class RefusalTest extends TestCase
     {
         $this->assertSame(4000, (new Refusal(RefusalCode::PriceChanged, 'm', 'd', total: new Money(4000, 'USD')))->total?->amount);
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::PriceChanged, 'm', 'd'), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', total: new Money(0, 'USD')), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::InvalidArgument, 'm', 'd', total: new Money(0, 'USD')), \InvalidArgumentException::class);
     }
 
     public function test_only_a_refusal_that_a_person_is_blocked_carries_when_the_block_ends(): void
@@ -57,7 +57,7 @@ final class RefusalTest extends TestCase
         $ends = new \DateTimeImmutable('@0');
         $this->assertSame($ends, (new Refusal(RefusalCode::RegistrationBlocked, 'm', 'd', blockedUntil: $ends))->blockedUntil);
         $this->assertNull((new Refusal(RefusalCode::RegistrationBlocked, 'm', 'd'))->blockedUntil);
-        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', blockedUntil: $ends), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::InvalidArgument, 'm', 'd', blockedUntil: $ends), \InvalidArgumentException::class);
     }
 
     public function test_a_refusal_that_a_meeting_is_begun_too_early_and_no_other_carries_when_it_is_taken(): void
@@ -65,7 +65,7 @@ final class RefusalTest extends TestCase
         $opens = new \DateTimeImmutable('@0');
         $this->assertSame($opens, (new Refusal(RefusalCode::TooEarly, 'm', 'd', opensAt: $opens))->opensAt);
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::TooEarly, 'm', 'd'), \InvalidArgumentException::class);
-        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', opensAt: $opens), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::InvalidArgument, 'm', 'd', opensAt: $opens), \InvalidArgumentException::class);
     }
 
     public function test_every_core_code_is_lower_camel_case(): void

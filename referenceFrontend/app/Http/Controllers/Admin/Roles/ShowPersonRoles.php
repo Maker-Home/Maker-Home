@@ -9,14 +9,14 @@ use App\ApiClient\PersonPermission;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleLimitChoices;
 use App\Support\Admin\Roles\HoldingLimitWords;
 use App\Support\Admin\Roles\LimitChoices;
 use App\Support\Admin\Roles\PowerWords;
-use App\Support\Admin\Roles\UnreadableAnswer;
+use App\Support\Admin\Roles\UnreadableResponse;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,7 +55,7 @@ final readonly class ShowPersonRoles
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the person holds, and the grid it is drawn in.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
@@ -63,7 +63,7 @@ final readonly class ShowPersonRoles
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private PermissionCatalogue $catalogue,
         private RoleLimitChoices $limits,
@@ -81,7 +81,7 @@ final readonly class ShowPersonRoles
         try {
             $person = $this->pool->readPerson($personId)->answer();
         } catch (UnexpectedAnswer $failure) {
-            $person = UnreadableAnswer::of($failure);
+            $person = UnreadableResponse::of($failure);
         }
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', 'A person\'s roles');

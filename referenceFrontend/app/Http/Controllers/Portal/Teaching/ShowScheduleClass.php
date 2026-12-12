@@ -9,8 +9,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\SchedulableCourse;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
@@ -42,7 +42,7 @@ final readonly class ShowScheduleClass
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  PortalAnswers  $answers  The page when what it needs cannot be read.
+     * @param  PortalResponses  $answers  The page when what it needs cannot be read.
      * @param  OrganizationTime  $organization  The time zone the end worked out is shown in.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press makes no second class.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -52,7 +52,7 @@ final readonly class ShowScheduleClass
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,

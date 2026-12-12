@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Portal\RosterScreens;
 use App\Support\SignIn\TokenGrant;
@@ -277,7 +277,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->scriptRoster($this->tour(), [self::registrant('nia', 'Nia Notyet', false, ['attendance' => 'attended'])], [$this->checkIn('nia', 'Nia Notyet')]);
 
         $this->call('POST', self::card().'/registrations/'.A::id('nia').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);

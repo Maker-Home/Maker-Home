@@ -40,7 +40,7 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
 
         $this->assertNotNull($this->stored($session)->authenticator_code_proven_at);
         $this->assertInstanceOf(Refusal::class, $again);
-        $this->assertSame('malformed', $again->code->value);
+        $this->assertSame('invalidArgument', $again->code->value);
         $this->assertArrayHasKey('code', $again->fields);
         $this->assertNull($this->stored($other)->authenticator_code_proven_at, 'The code used once proves nothing in another session.');
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($other, $this->codes->oathTotp($setUp['secret'], $step - 1)), 'The code the app was set up with is used too.');
@@ -220,13 +220,13 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $credential['response']['signature'] = rtrim(strtr(base64_encode(random_bytes(40)), '+/', '-_'), '=');
         $wrong = $this->checks->checkPasskey($session, $forged->kept, json_encode($credential, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $this->assertInstanceOf(Refusal::class, $wrong);
-        $this->assertSame('malformed', $wrong->code->value, 'A signature that is not one is a wrong answer, not a failure.');
+        $this->assertSame('invalidArgument', $wrong->code->value, 'A signature that is not one is a wrong answer, not a failure.');
         $again = $this->checks->beginPasskeyCheck($person);
         $credential = json_decode($device->answer($again->forBrowser), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($credential);
         $this->assertIsArray($credential['response']);
         $credential['response']['signature'] = 'AAAA';
-        $this->assertSame('malformed', $this->refusalOf($this->checks->checkPasskey($session, $again->kept, json_encode($credential, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)))->code->value);
+        $this->assertSame('invalidArgument', $this->refusalOf($this->checks->checkPasskey($session, $again->kept, json_encode($credential, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)))->code->value);
         $next = $this->checks->beginPasskeyCheck($person);
         $this->assertSame('overLimit', $this->refusalOf($this->checks->checkPasskey($session, $next->kept, $device->answer($next->forBrowser)))->code->value, 'The wrong one took a place in the count.');
     }

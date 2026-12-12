@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ReportRuns;
 use App\Contracts\Reports\ReportDefinition;
 use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Http\Resources\Reports\ReportRun;
-use App\Services\Reports\ReportRunAnswers;
+use App\Services\Reports\ReportRunResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,9 +23,9 @@ use App\Support\Refusal;
 final readonly class RunReport
 {
     /**
-     * @param  ReportRunAnswers  $answers  Begins the run and writes its answer.
+     * @param  ReportRunResources  $answers  Begins the run and writes its answer.
      */
-    public function __construct(private ReportRunAnswers $answers) {}
+    public function __construct(private ReportRunResources $answers) {}
 
     /**
      * Run it.
@@ -34,7 +34,7 @@ final readonly class RunReport
      * @param  ReportDefinition  $reportKey  The report the path names.
      * @return ReportRun|Refusal `permissionMissing` naming the report's own permission,
      *                           `exportPermissionNeeded` for a key without the permission to export a
-     *                           report that holds personal data, or `malformed` for a day, a group or a
+     *                           report that holds personal data, or `invalidArgument` for a day, a group or a
      *                           parameter the report does not take.
      */
     public function __invoke(RunReportRequest $request, ReportDefinition $reportKey): ReportRun|Refusal

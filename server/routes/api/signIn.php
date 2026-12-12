@@ -29,7 +29,6 @@ use App\Http\Controllers\Api\SignIn\ReadCurrentToken;
 use App\Http\Controllers\Api\SignIn\RequestReauthentication;
 use App\Http\Controllers\Api\SignIn\RevokeCurrentToken;
 use App\Http\Controllers\Api\SignIn\RevokePersonalToken;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -37,6 +36,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Making a person's own personal token, and listing the choices for one: named in the path and checked
@@ -73,7 +73,7 @@ Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middl
 Route::post('/tokens/current/requestReauthentication', [RequestReauthentication::class, '__invoke'])->middleware([
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::ReturnAddressRefused),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 
@@ -96,7 +96,7 @@ Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__i
     ...$own(CheckPermission::byPath(onlyFor: [Relationship::Own]), Reauthentication::Recent),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware([...$revoke(), RequireIfMatch::none(NoIfMatch::SetMember)]);

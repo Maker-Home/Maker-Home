@@ -25,7 +25,7 @@ use App\Services\Billing\DueAccounts;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\BillingSwitch\BillerSwitchReadiness;
-use App\Services\BillingSwitch\SourceStandings;
+use App\Services\BillingSwitch\SourceStatuses;
 use App\Services\Imports\ImportedMembershipRecords;
 use App\Services\Imports\ImportLinks;
 use App\Services\Imports\ImportRuns;
@@ -60,7 +60,7 @@ abstract class BillingSwitchTestCase extends BillingTestCase
     protected const array SWITCHES = [Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
     /** The services of the part, made afresh after the plugins are read. */
-    private const array PART = [SourceStandings::class, BillerSwitchReadiness::class, BillerSwitchList::class, BillerSwitches::class, ImportRuns::class];
+    private const array PART = [SourceStatuses::class, BillerSwitchReadiness::class, BillerSwitchList::class, BillerSwitches::class, ImportRuns::class];
 
     protected InstalledPlugin $source;
 

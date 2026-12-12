@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
  * The fake payment plugin over a company that signs nothing passes its contract's conformance suite
@@ -19,9 +19,9 @@ final class FakePaymentPluginAskingBackTest extends FakePaymentPluginTest
      * A company that signs nothing it sends.
      */
     #[\Override]
-    protected function company(): FakePaymentCompany
+    protected function company(): FakePaymentGateway
     {
-        $company = new FakePaymentCompany;
+        $company = new FakePaymentGateway;
         $company->signsCalls = false;
 
         return $company;

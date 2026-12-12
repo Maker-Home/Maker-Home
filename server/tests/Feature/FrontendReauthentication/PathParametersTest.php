@@ -28,7 +28,7 @@ final class PathParametersTest extends FrontendReauthenticationTestCase
         ], $browser['token']);
 
         foreach ([$begun, $asked] as $refused) {
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertArrayHasKey('pathParameters.personId', (array) $refused->json('error.fields'));
         }
         $this->assertSame(0, (new Reauthentication)->newQuery()->where('sign_in_session_id', $browser['session']->id)->count());

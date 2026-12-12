@@ -8,7 +8,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Refusal;
@@ -24,11 +24,11 @@ use App\Support\Refusal;
 final readonly class AgreementFixture
 {
     /**
-     * @param  DocumentBook  $documents  The documents.
+     * @param  DocumentRepository  $documents  The documents.
      * @param  AgreementDocuments  $agreements  The version an agreement stands at.
      */
     public function __construct(
-        private DocumentBook $documents,
+        private DocumentRepository $documents,
         private AgreementDocuments $agreements,
     ) {}
 

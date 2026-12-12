@@ -24,12 +24,12 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgreementNotCurrent;
@@ -186,8 +186,8 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->signedAgreements->sign($second, $member);
         $this->assertSame($one, $this->statementsOfAsk($member, $door), 'Two agreements for members read the set once, as one does.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
-        $this->app->make(DocumentBook::class)->change($membersOnly, new DocumentChange(true, null), null);
-        $this->app->make(DocumentBook::class)->change($second, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, null), null);
+        $this->app->make(DocumentRepository::class)->change($second, new DocumentChange(true, null), null);
     }
 
     public function test_an_id_check_listed_on_a_doors_area_is_never_asked_at_the_door(): void
@@ -572,7 +572,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
      */
     private function forMembers(Document $agreement): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
     }
 
     /**
@@ -659,7 +659,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
      * @param  \DateTimeImmutable  $at  When.
      * @param  bool  $inService  Whether the place is in service.
      */
-    private function ask(Person $person, Tool|Area $place, \DateTimeImmutable $at, bool $inService = true): AccessAnswer
+    private function ask(Person $person, Tool|Area $place, \DateTimeImmutable $at, bool $inService = true): AccessResult
     {
         return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $at, $inService, null, AccessCredentialType::Badge, 1, $place));
     }
@@ -736,10 +736,10 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     /**
      * The two lines a reader shows for an answer.
      *
-     * @param  AccessAnswer  $answer  The answer.
+     * @param  AccessResult  $answer  The answer.
      * @return list<string>
      */
-    private static function words(AccessAnswer $answer): array
+    private static function words(AccessResult $answer): array
     {
         $lines = AccessWords::of($answer, '');
 

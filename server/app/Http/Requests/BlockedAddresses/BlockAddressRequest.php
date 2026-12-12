@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\BlockedAddresses;
 
 use App\Http\Requests\ApiRequest;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\RateLimits\IpAddress;
@@ -123,7 +123,7 @@ final class BlockAddressRequest extends ApiRequest
      */
     public function holdsOwnAddress(IpRange $range): bool
     {
-        $facts = AddressFacts::of($this);
+        $facts = AddressDetails::of($this);
         foreach ([$facts->callerAddress(), $facts->connectionAddress] as $text) {
             $address = IpAddress::parse($text);
             if ($address !== null && $range->contains($address)) {

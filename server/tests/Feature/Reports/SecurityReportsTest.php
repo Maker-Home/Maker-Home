@@ -23,18 +23,18 @@ use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\GrantUses;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\HoldingRef;
+use App\Support\Certifications\CertificationDetails;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\GrantRef;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
@@ -116,11 +116,11 @@ final class SecurityReportsTest extends ReportsTestCase
         $steward = $this->role([Permission::AccessToolView]);
         $short = $this->role([Permission::AccessToolView]);
         $grants = $this->app->make(RoleGrantService::class);
-        $given = $grants->give($holder, $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id));
+        $given = $grants->give($holder, $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id));
         $this->assertInstanceOf(RoleGrant::class, $given);
         $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $short, CarbonImmutable::now()->addDay(), ActedBy::system()));
         $this->travel(2)->days();
-        $this->app->make(HoldingUses::class)->stamp($holder->publicId(), [HoldingRef::roleGrant($given->id)]);
+        $this->app->make(GrantUses::class)->stamp($holder->publicId(), [GrantRef::roleGrant($given->id)]);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData, Permission::AccessAreaView]);
         [, $areaBlind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::ReportsReportRunExportPersonalData]);
@@ -205,7 +205,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(Area::class, $area);
         $needed = $this->certification(null);
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
         $seeing = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];
         [, $admin] = $this->signedIn([...$seeing, Permission::AccessAreaView]);
         [, $areaBlind] = $this->signedIn($seeing);
@@ -232,7 +232,7 @@ final class SecurityReportsTest extends ReportsTestCase
             $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
         }
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         $this->settings->set(ReportsSettings::ROW_LIMIT, $holdings->current()->count() + $holdings->stopped()->count() - 1);
 
         $response = $this->runReport('adminRoles', [], $admin);
@@ -400,7 +400,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $more = 20;
         $batch = 200;
         $today = $this->days->today();
-        [$counting, $bindings] = $this->app->make(CertificationStandings::class)->countingCondition($today);
+        [$counting, $bindings] = $this->app->make(CertificationStatuses::class)->countingCondition($today);
         $held = fn (): int => $this->app->make(CertificationHoldings::class)->listQuery(null, null, null, $today, null, $this->app->make(CertificationSources::class)->carriesCondition())->whereRaw($counting, $bindings)->count();
         while ($held() === 0 || intdiv($held(), $batch) !== intdiv($held() + $more, $batch)) {
             $this->grantTo($this->people->person(), $certification);
@@ -428,7 +428,7 @@ final class SecurityReportsTest extends ReportsTestCase
      */
     private function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null): Certification
     {
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', $area, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->ids->next()->value, '', $area, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
         DB::transaction(static function () use ($certification, $permissions, $within): void {
             $certification->permissions_within = $within?->value;
             $certification->save();
@@ -468,7 +468,7 @@ final class SecurityReportsTest extends ReportsTestCase
     {
         $batch = 200;
         $fits = static fn (int $held): bool => $held > 0 && intdiv($held - 1, $batch) === intdiv($held + $more - 1, $batch);
-        $holdings = $this->app->make(RoleHoldings::class);
+        $holdings = $this->app->make(RoleGrantReader::class);
         $grants = $this->app->make(RoleGrantService::class);
         foreach ([[$counts, static fn (): int => $holdings->current()->count()], [$stops, static fn (): int => $holdings->stopped()->count()]] as [$role, $held]) {
             while (! $fits($held())) {
@@ -484,7 +484,7 @@ final class SecurityReportsTest extends ReportsTestCase
      */
     private function certification(?int $validityDays): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->ids->next()->value, '', null, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
     }
 
     /**

@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\ApiClient\PermissionKey;
 use App\Enums\PortalMenuPlace;
 use App\Http\Controllers\Portal\Home\ShowHome;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
@@ -169,7 +169,7 @@ final class HomeTest extends PortalTestCase
         $this->api->answer('POST', $path, 200, self::membershipAnswer('good'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::STANDING))->assertOk()->getContent();
@@ -214,7 +214,7 @@ final class HomeTest extends PortalTestCase
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="done">Missed class acknowledged</div>', false);
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertCount(2, $this->api->callsTo('POST', $path));

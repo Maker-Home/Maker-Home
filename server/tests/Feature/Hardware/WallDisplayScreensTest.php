@@ -101,7 +101,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
             'a control character' => ['', "https://example.org/\u{7}", 'A web page address is one line, with no control character.'],
             '2,049 characters' => ['', 'https://example.org/'.str_repeat('a', 2049 - 20), null],
         ] as $case => [$layout, $url, $words]) {
-            $refused = $this->setScreen($display['id'], $layout, $admin['headers'], url: $url)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused = $this->setScreen($display['id'], $layout, $admin['headers'], url: $url)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertNotNull($refused->json('error.fields.url'), "The address {$case} is refused naming the field.");
             if ($words !== null) {
                 $this->assertSame($words, $refused->json('error.fields.url'), "The address {$case}.");
@@ -141,8 +141,8 @@ final class WallDisplayScreensTest extends HardwareTestCase
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200)->assertJsonPath('screen.layout', $layout);
         }
         $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
-        $this->setScreen($display['id'], 'welcome', $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.layout', 'Choose one of this type\'s screens.');
-        $this->setScreen($display['id'], 'whosHere', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.values', 'This screen takes no words.');
+        $this->setScreen($display['id'], 'welcome', $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.layout', 'Choose one of this type\'s screens.');
+        $this->setScreen($display['id'], 'whosHere', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.values', 'This screen takes no words.');
         $this->assertSame('whosHere', $this->current($display['key'])->json('hardware.screen.layout'), 'A refusal changes nothing.');
 
         $reader = $this->reader($admin['headers']);

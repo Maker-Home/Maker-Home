@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Certifications\CertificationHoldings;
 use App\Support\Audit\AuditReference;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -122,7 +122,7 @@ final class CertificationHolding extends Model implements AuditedRecord, Limited
     /**
      * Whether it is under the limits: those its certification is under.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool

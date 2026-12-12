@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -24,12 +24,12 @@ use Illuminate\Http\Request;
 final readonly class PublishEvent
 {
     /**
-     * @param  EventBook  $book  The events.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $book  The events.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
-        private EventBook $book,
-        private EventReadAnswers $answers,
+        private EventRepository $book,
+        private EventReadResources $answers,
     ) {}
 
     /**

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Memberships;
 
 use App\Http\Requests\Memberships\ListMembershipsRequest;
 use App\Http\Resources\Memberships\Membership;
-use App\Services\Memberships\MembershipListSight;
+use App\Services\Memberships\MembershipListVisibility;
 use App\Services\Memberships\MembershipService;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -30,11 +30,11 @@ final readonly class ListMemberships
 {
     /**
      * @param  MembershipService  $memberships  The memberships.
-     * @param  MembershipListSight  $sight  Whether the caller may read the list, and whose memberships it shows them.
+     * @param  MembershipListVisibility  $sight  Whether the caller may read the list, and whose memberships it shows them.
      */
     public function __construct(
         private MembershipService $memberships,
-        private MembershipListSight $sight,
+        private MembershipListVisibility $sight,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ListMemberships
      * @return Page<Membership>|Refusal A refusal with code `permissionMissing` for a caller who may not
      *                                  see the fields of every membership, `secondFactorNeeded` where
      *                                  only their roles would let them and those powers are not live, or
-     *                                  `malformed` for a cursor this list did not give.
+     *                                  `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListMembershipsRequest $request): Page|Refusal
     {

@@ -15,7 +15,7 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
 use App\Support\Refusal;
 
@@ -186,7 +186,7 @@ final readonly class CarriedPermissionGrants
         }
         foreach ($limits as $held) {
             foreach ($within as $recordId) {
-                if ($held->equals(new HoldingLimit($limit->type, $recordId))) {
+                if ($held->equals(new GrantLimit($limit->type, $recordId))) {
                     return true;
                 }
             }

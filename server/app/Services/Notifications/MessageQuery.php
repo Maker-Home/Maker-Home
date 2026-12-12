@@ -41,7 +41,7 @@ final readonly class MessageQuery
      *
      * @param  MessageFilter  $filter  What to keep to.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Message>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Message>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(MessageFilter $filter, PageRequest $page): Page|Refusal
     {

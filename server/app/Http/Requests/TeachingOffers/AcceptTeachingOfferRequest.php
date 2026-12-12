@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
  * start of the draft class made of it, its end, the areas it is held in and whether a double booking of
  * one is saved; for an offer for a class, nothing.
  */
-#[Describes('For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as malformed.', field: 'startsAt')]
+#[Describes('For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as invalidArgument.', field: 'startsAt')]
 #[Describes('When it ends, after it starts. Left out, the start and the course\'s length.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes('The areas the class\'s meeting is held in, in order, one or more; the first is the class\'s place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.', field: 'areas')]
 #[Describes('The area, not retired.', field: 'areas.*.areaId')]

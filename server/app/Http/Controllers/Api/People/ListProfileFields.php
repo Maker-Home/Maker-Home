@@ -8,7 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\People\ProfileField;
 use App\Http\Resources\People\ProfileFieldList;
 use App\Models\People\ProfileField as ProfileFieldRecord;
-use App\Services\People\ProfileFieldListSight;
+use App\Services\People\ProfileFieldListVisibility;
 use App\Services\People\ProfileFields;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -25,18 +25,18 @@ final readonly class ListProfileFields
 {
     /**
      * @param  ProfileFields  $fields  The fields.
-     * @param  ProfileFieldListSight  $sight  Whether the caller is given the admins' fields.
+     * @param  ProfileFieldListVisibility  $sight  Whether the caller is given the admins' fields.
      */
     public function __construct(
         private ProfileFields $fields,
-        private ProfileFieldListSight $sight,
+        private ProfileFieldListVisibility $sight,
     ) {}
 
     /**
      * One page of the fields.
      *
      * @param  PagedListRequest  $request  The page, and the caller.
-     * @return ProfileFieldList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ProfileFieldList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): ProfileFieldList|Refusal
     {

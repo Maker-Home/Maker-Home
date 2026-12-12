@@ -153,7 +153,7 @@ final readonly class PurchasePrices
      * @param  ?Money  $amount  The amount given, where the price has none; null where it has its own.
      * @return PurchaseView|Refusal A refusal with code `purchaseExpired`, `paymentUnderWay`; `unavailable`
      *                              where donations are not taken; `unknownReference` for a price that is
-     *                              not a donation's paid once that anyone may give; `malformed` for an
+     *                              not a donation's paid once that anyone may give; `invalidArgument` for an
      *                              amount left out, given against the price or not above nothing, or for a
      *                              purchase of an item; `currencyRefused` for an amount in another
      *                              currency; `priceUnavailable` as the price quote answers. A code kept
@@ -168,7 +168,7 @@ final readonly class PurchasePrices
                 return $refused;
             }
             if ($locked->type === PurchaseType::Item) {
-                return StandardRefusals::malformed(['itemPriceId' => 'A purchase of an item takes no added donation.'], 'A purchase of an item, a donation among them, takes no added donation: give again by starting another.');
+                return StandardRefusals::invalidArgument(['itemPriceId' => 'A purchase of an item takes no added donation.'], 'A purchase of an item, a donation among them, takes no added donation: give again by starting another.');
             }
             $facts = $this->purchases->facts($locked);
             $donation = $this->donations->getDueItem($itemPriceId, $amount, $facts->buyer?->public_id);

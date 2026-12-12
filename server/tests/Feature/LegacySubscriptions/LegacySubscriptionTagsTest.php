@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * MIG-32): linking a subscription to a membership and recording its end take the subscription's, and assigning
  * a held payment takes the held payment's. Each is refused without it and from a tag another's change moved
  * past, with nothing written and no audit entry, and taken from the current one, answering its record with its
- * new tag. A weak tag and `*` are refused as malformed, and a personal token and an integration key are held
+ * new tag. A weak tag and `*` are refused as invalidArgument, and a personal token and an integration key are held
  * to it as a person is. The records are made first, since making a member moves the clock to a billing day,
  * and the callers sign in after.
  *

@@ -182,7 +182,7 @@ final readonly class Checkouts
      *                                 bills; `nothingOwed` where the invoices owe nothing; `termEnded` where
      *                                 what a line still owed on is for has ended; `pluginNotOffered`
      *                                 where the plugin is off or does not fit, or saves no method and one is
-     *                                 to be saved; `malformed` for a redirect the plugin was given no way back
+     *                                 to be saved; `invalidArgument` for a redirect the plugin was given no way back
      *                                 from; `unavailable` when the plugin cannot begin one now.
      */
     public function begin(CheckoutBeginning $beginning): StartedCheckout|Refusal
@@ -255,7 +255,7 @@ final readonly class Checkouts
      *
      * @param  Checkout  $checkout  The checkout, its secret proven.
      * @param  array<array-key, mixed>  $entry  What the payer's entry gave, as it came.
-     * @return CheckoutView|Refusal A refusal with code `malformed` for an entry that cannot be read or holds
+     * @return CheckoutView|Refusal A refusal with code `invalidArgument` for an entry that cannot be read or holds
      *                              what could be a card's number; `nothingOwed` where what it pays is owed
      *                              no more, or is being paid by another charge, or a purchase's total
      *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`,
@@ -566,7 +566,7 @@ final readonly class Checkouts
         try {
             $request = new PaymentCheckoutRequest($reference, CheckoutEntries::keyOf($reference), $amount, $saveMethod, $description, $returnAddress, $cancelAddress, $state);
         } catch (\InvalidArgumentException $wrong) {
-            return new Refusal(RefusalCode::Malformed, 'This payment cannot be begun as it was asked.', $wrong->getMessage());
+            return new Refusal(RefusalCode::InvalidArgument, 'This payment cannot be begun as it was asked.', $wrong->getMessage());
         }
 
         return $payments->createCheckout($request);

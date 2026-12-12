@@ -74,7 +74,7 @@ final readonly class AuditPath
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
      * @param  MigrationWindow  $migrations  Whether a database migration runs now, which alone records a rename.
-     * @param  RequestReach  $reach  How the request reached its records, which each change entry names.
+     * @param  RequestAuthorization  $reach  How the request reached its records, which each change entry names.
      */
     public function __construct(
         private ActorContext $actors,
@@ -83,7 +83,7 @@ final readonly class AuditPath
         private NamedLock $locks,
         private DeleteGuards $deleteGuards,
         private MigrationWindow $migrations,
-        private RequestReach $reach,
+        private RequestAuthorization $reach,
     ) {}
 
     /**
@@ -297,7 +297,7 @@ final readonly class AuditPath
     /**
      * Record that some fields of a record were set to the values they already held (AUD-1): an entry of
      * the type `change` and the action `updated`, by whoever is acting, naming each field with its stored
-     * value before and after, the same, and how the request was reached ({@see RequestReach}). A set that
+     * value before and after, the same, and how the request was reached ({@see RequestAuthorization}). A set that
      * changes nothing otherwise writes no entry; this is for a set whose being made is itself the fact,
      * as an instructor confirming a value on record is. The values are read from the stored row, never
      * from the model. It is written at commit like any other entry.

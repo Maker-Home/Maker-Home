@@ -100,14 +100,14 @@ final readonly class AdminAdditions
      * @param  string  $name  Their name.
      * @param  string  $address  Their sign-in address, which nobody signs in with.
      * @param  ?PublicId  $for  The person the change is made for; null for the first admin.
-     * @return array{person: Person, link: IssuedLink, reset: false}|Refusal A refusal with code `malformed` for an address
+     * @return array{person: Person, link: IssuedLink, reset: false}|Refusal A refusal with code `invalidArgument` for an address
      *                                                                       that is not one, `signInOnRecord` for one somebody
      *                                                                       signs in with, and as {@see forWhom()} says.
      */
     public function addNew(string $name, string $address, ?PublicId $for): array|Refusal
     {
         if (filter_var($address, FILTER_VALIDATE_EMAIL) === false || trim($name) === '') {
-            return new Refusal(RefusalCode::Malformed, 'Give a name and an email address to sign in with.', 'The name is empty or the address is not an email address.');
+            return new Refusal(RefusalCode::InvalidArgument, 'Give a name and an email address to sign in with.', 'The name is empty or the address is not an email address.');
         }
         if ($this->signInAddresses->isSignInAddressTaken($address)) {
             return new Refusal(RefusalCode::SignInOnRecord, 'Somebody signs in with that address already: name them with --person.', 'The address is a sign-in address already.');
@@ -182,13 +182,13 @@ final readonly class AdminAdditions
      *
      * @param  ?PublicId  $for  The person named.
      * @return ?Refusal A refusal with code `unknownReference` when the person named is not on file, or
-     *                  `malformed` when nobody is named while somebody is a system admin.
+     *                  `invalidArgument` when nobody is named while somebody is a system admin.
      */
     private function forWhom(?PublicId $for): ?Refusal
     {
         if ($for === null) {
             return $this->anyExists()
-                ? new Refusal(RefusalCode::Malformed, 'There is a system admin already: name the person this is done for with --for.', 'Only the first system admin is added for nobody named.')
+                ? new Refusal(RefusalCode::InvalidArgument, 'There is a system admin already: name the person this is done for with --for.', 'Only the first system admin is added for nobody named.')
                 : null;
         }
 

@@ -24,13 +24,13 @@ use App\Models\People\SignInAddressCheck;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\NotificationWordings;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
-use App\Services\Permissions\HoldingsMemo;
+use App\Services\Notifications\SuppressionListService;
+use App\Services\Permissions\GrantsMemo;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
 use App\Support\ActedBy;
@@ -388,7 +388,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $entry = $this->entry('board.pluginSettingsChanged');
 
         $this->withOnly($admin, [$doer, $listed], function () use ($entry, $doer, $listed, $admin): void {
-            $this->assertTrue($this->app->make(DoNotSendList::class)->add($this->emailOf($listed), NotWorkingReason::Bounced, null));
+            $this->assertTrue($this->app->make(SuppressionListService::class)->add($this->emailOf($listed), NotWorkingReason::Bounced, null));
             $told = $this->toldOf($entry, $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
 
             $this->assertSame([$listed->public_id, $admin->public_id], $told);
@@ -634,7 +634,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         DB::beginTransaction();
         try {
             $grants = $this->app->make(RoleGrantService::class);
-            $holdings = $this->app->make(RoleHoldings::class);
+            $holdings = $this->app->make(RoleGrantReader::class);
             $this->app->make(SystemAdmins::class)->grant($admin);
             $boardRole = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
             foreach ($board as $holder) {
@@ -658,11 +658,11 @@ final class NoticeReceiversTest extends NotificationsTestCase
                     $this->assertTrue($grants->end($grant, ActedBy::system()));
                 }
             }
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
             $work();
         } finally {
             DB::rollBack();
-            $this->app->make(HoldingsMemo::class)->forget();
+            $this->app->make(GrantsMemo::class)->forget();
         }
     }
 

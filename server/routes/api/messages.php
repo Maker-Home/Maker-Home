@@ -34,7 +34,6 @@ use App\Http\Controllers\Api\Messages\ReadNotification;
 use App\Http\Controllers\Api\Messages\ReadNotificationNeighbors;
 use App\Http\Controllers\Api\Messages\SendNotificationTest;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -45,6 +44,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/notifications', [ListNotifications::class, '__invoke'])->middleware([
@@ -88,7 +88,7 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::Unavailable, RefusalCode::UnknownReference),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
@@ -170,7 +170,7 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
     CountTarget::pathRecord('personId'),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoPhoneOnRecord, RefusalCode::ChannelUnsupported),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/phoneConfirmations/answer', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([

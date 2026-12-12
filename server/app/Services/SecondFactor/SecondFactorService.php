@@ -290,7 +290,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      *                                    recorded as proven in the same transaction; none from a fixture.
      * @param  ?bool  $hadSecondFactor  Whether the person had a second factor when the set-up began, its
      *                                  reauthentication given then; null where no reauthentication was asked, from a fixture.
-     * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
+     * @return FactorSetUp|Refusal A refusal with code `invalidArgument` naming `name` for an empty or too long
      *                             name, `secret` for one this server would not have made, or `code` for
      *                             a wrong code or one used already; `overLimit`, with the time left,
      *                             while a wait runs after too many wrong answers; `reauthenticationNeeded` for a
@@ -303,10 +303,10 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
-            return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
+            return StandardRefusals::invalidArgument(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
         }
         if (preg_match('/^[A-Z2-7]{32}$/', $secret) !== 1) {
-            return StandardRefusals::malformed(['secret' => 'The secret this server created for the app.']);
+            return StandardRefusals::invalidArgument(['secret' => 'The secret this server created for the app.']);
         }
         $guess = $this->wrong->guess($person, $provenIn);
         if ($guess instanceof Refusal) {
@@ -359,7 +359,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      *                                    recorded as proven in the same transaction; none from a fixture.
      * @param  ?bool  $hadSecondFactor  Whether the person had a second factor when the registration began,
      *                                  its reauthentication given then; null where no reauthentication was asked, from a fixture.
-     * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
+     * @return FactorSetUp|Refusal A refusal with code `invalidArgument` naming `name` for an empty or too long
      *                             name, or `passkey` for options this server did not give, used already or
      *                             past their time or begun for another person, an answer that does
      *                             not verify, or a credential registered already; `reauthenticationNeeded` for
@@ -372,7 +372,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
-            return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
+            return StandardRefusals::invalidArgument(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
         }
         $options = $this->ceremonies->take($ceremony, PublicKeyCredentialCreationOptions::class, $person);
         $credential = $options === null ? null : self::credentialOf($answer);
@@ -881,6 +881,6 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public static function wrongAnswer(string $field, string $message): Refusal
     {
-        return StandardRefusals::malformed([$field => $message], 'The answer is not right, or not right any more.');
+        return StandardRefusals::invalidArgument([$field => $message], 'The answer is not right, or not right any more.');
     }
 }

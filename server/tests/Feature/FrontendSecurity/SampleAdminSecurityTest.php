@@ -49,7 +49,7 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
             $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 
             $this->assertTrue($given->isGiven(), 'The sample password proves on a developer\'s machine.');
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['password']]]);
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
             $changed->assertStatus(204);
             $this->assertSame(PasswordCheck::Right, $this->app->make(Passwords::class)->check($admin, self::NEW_PASSWORD));
         } finally {

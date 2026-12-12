@@ -31,7 +31,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values($this->reader->pending()->get()->all()));
+        return $this->getDetails(array_values($this->reader->pending()->get()->all()));
     }
 
     /**
@@ -51,7 +51,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->reader->pending()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getDetails(array_values($this->reader->pending()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -60,7 +60,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
      * @param  list<EventChangeRequest>  $requests  The requests.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $requests): array
+    private function getDetails(array $requests): array
     {
         if ($requests === []) {
             return [];

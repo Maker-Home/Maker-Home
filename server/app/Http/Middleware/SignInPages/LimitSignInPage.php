@@ -16,7 +16,7 @@ use App\Services\SignInPages\LinkAddressLimits;
 use App\Services\SignInPages\SignInLinkLimits;
 use App\Services\SignInPages\SignIns;
 use App\Services\SignInPages\WrongPasswords;
-use App\Support\Api\FailedAnswer;
+use App\Support\Api\FailedResponse;
 use App\Support\Api\RefusalResponse;
 use Closure;
 use Illuminate\Http\Request;
@@ -42,7 +42,7 @@ use Symfony\Component\HttpFoundation\Response;
  * A counted page also limits failures, as every class does ({@see FailureLimit}): once the page has
  * answered, its call is counted as a failure of the sign-in class against its source when the answer is
  * a refusal of a type that fails, or a form sent back with what was wrong, which the page marks
- * ({@see FailedAnswer}): a wrong password, a wrong one-time or recovery code, and a form with faults.
+ * ({@see FailedResponse}): a wrong password, a wrong one-time or recovery code, and a form with faults.
  * The count by source above asks those failures before the page runs, so past the class's number every
  * counted page from that source is answered over the limit, with the time to the minute's end, drawn as a
  * page. A page that is refused for a limit counts no failure, and drawing a page counts nothing. The
@@ -109,9 +109,9 @@ final readonly class LimitSignInPage
         if ($counted !== null) {
             return $counted;
         }
-        FailedAnswer::watch($request);
+        FailedResponse::watch($request);
         $answer = $next($request);
-        if (FailedAnswer::isMarked($request) || self::fails($answer)) {
+        if (FailedResponse::isMarked($request) || self::fails($answer)) {
             $this->limiter->countFailure(RateLimitClass::SignIn, $request);
         }
 
@@ -121,7 +121,7 @@ final readonly class LimitSignInPage
     /**
      * Whether a page's answer is a refusal of a type that fails: by its type where it is a refusal, and
      * otherwise by its status, which the pages' layer keeps when it draws the answer as a page
-     * ({@see AnswerAsPage}), so a page not found, or a form the framework refused, fails as the API's
+     * ({@see RespondAsPage}), so a page not found, or a form the framework refused, fails as the API's
      * refusal of that status does.
      *
      * @param  Response  $answer  The page's answer.

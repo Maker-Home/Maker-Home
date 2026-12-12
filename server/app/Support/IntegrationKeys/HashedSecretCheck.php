@@ -8,7 +8,7 @@ use App\Contracts\IntegrationKeys\KeySecretCheck;
 
 /**
  * Compares a presented secret's SHA-256 hash with a stored one in constant time (docs/design.md API-22),
- * as {@see KeyText::matches()} does.
+ * as {@see KeyText::verify()} does.
  */
 final readonly class HashedSecretCheck implements KeySecretCheck
 {
@@ -21,6 +21,6 @@ final readonly class HashedSecretCheck implements KeySecretCheck
     #[\Override]
     public function verify(KeyText $presented, string $storedHash): bool
     {
-        return $presented->matches($storedHash);
+        return $presented->verify($storedHash);
     }
 }

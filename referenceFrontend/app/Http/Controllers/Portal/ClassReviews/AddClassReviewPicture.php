@@ -56,7 +56,7 @@ final readonly class AddClassReviewPicture
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, ClassReviewPictureWords::FORM);
         $upload = $this->uploads->read($request->files->get(ClassReviewPictureWords::FILE_FIELD), 'Choose a picture to add.');
         $added = $upload->fault !== null
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault, 'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, $upload->fault, 'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->addClassReviewPicture($classReviewId, $upload->bytes, $key);
         if ($added instanceof Refusal) {
             $form = $this->urls->route('portal.classReview.pictures.new', ['eventRegistrationId' => $eventRegistrationId, 'classReviewId' => $classReviewId]);

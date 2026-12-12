@@ -13,8 +13,8 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventAnswers;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
+use App\Services\Events\EventResources;
 use App\Services\Registrations\CheckInGuestsPresentColumn;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\Registrations;
@@ -66,10 +66,10 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->json('id');
 
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 0], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 0);
-        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
-        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 4], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+        $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 4], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
         foreach (['true', '"2"', '1.0'] as $wrong) {
-            $this->callOperationWithBody('PATCH', $path, '{"guestsPresent": '.$wrong.'}', 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
+            $this->callOperationWithBody('PATCH', $path, '{"guestsPresent": '.$wrong.'}', 'application/json', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
         }
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 3], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 3);
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 1);
@@ -162,7 +162,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
             });
             $this->swap(CheckInGuestsPresentColumn::class, new CheckInGuestsPresentColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(RosterCounts::class);
-            $this->app->forgetInstance(EventAnswers::class);
+            $this->app->forgetInstance(EventResources::class);
 
             $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 2)->json('id');
             $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1, 'late' => true], $as)->assertStatus(200)->assertJsonPath('late', true)->assertJsonPath('guestsPresent', 2);
@@ -185,7 +185,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 20, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = CarbonImmutable::instance($this->at(3));
-        $book = $this->app->make(EventBook::class);
+        $book = $this->app->make(EventRepository::class);
         $made = $book->create(
             new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit),
             null,

@@ -139,7 +139,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
         InPlace::assertDisabledIn(InPlace::part($refusedPerson, 'documentHead'), 'save', ListDocuments::AGREEMENTS_ONLY);
 
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('malformed', 'That audience names nothing on record.'));
+        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'That audience names nothing on record.'));
         $this->post('/admin/documents', ['bodyType' => 'text', 'title' => 'Typed title', 'body' => 'Typed text.', 'audience' => 'everyone', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect('/admin/documents/new');
         $again = (string) $this->get('/admin/documents/new')->assertOk()->getContent();

@@ -63,7 +63,7 @@ final readonly class BroadcastHandOver
      * @param  MessageRecords  $records  The record of messages.
      * @param  MessageTransports  $transports  The transport that carries it.
      * @param  NamedLock  $locks  The lock a message is handed over under.
-     * @param  BroadcastBook  $broadcasts  The broadcast and its lists.
+     * @param  BroadcastRepository  $broadcasts  The broadcast and its lists.
      * @param  BroadcastWords  $words  What the message says.
      * @param  BroadcastRecipients  $recipients  The row the link an email carried is named on.
      * @param  SubscriptionLinks  $subscriptionLinks  Makes the link to manage subscriptions.
@@ -81,7 +81,7 @@ final readonly class BroadcastHandOver
         private MessageRecords $records,
         private MessageTransports $transports,
         private NamedLock $locks,
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private BroadcastWords $words,
         private BroadcastRecipients $recipients,
         private SubscriptionLinks $subscriptionLinks,

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenuGroup;
@@ -344,7 +344,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('malformed', 'A title holds no control character.', ['title' => 'Remove the control character.']));
+        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'A title holds no control character.', ['title' => 'Remove the control character.']));
         $sent = ['title' => 'Rules', 'body' => 'Kept text.', 'audience' => 'goodStandingOrGrace', 'inMenu' => '0', 'idempotencyKey' => str_repeat('k', 32)];
 
         $this->assertBackWithRefusal($this->post('/admin/documents', $sent), '/admin/documents/new', 'A title holds no control character.', 'document-title');
@@ -661,7 +661,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), 403, A::refusal('permissionMissing', 'You may not manage documents.', [], 'messages.document.edit'));
 
         $this->call('DELETE', '/admin/documents/'.A::id('page').'/files/'.A::id('rulesFile'), [], [], [], InPlace::pressed(ShowDocument::FILES, $shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $shown);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'files' => [self::file('mapFile', 'map.png', 'png')]]));
         $removed = (string) $this->get($shown, InPlace::read(ShowDocument::FILES))->assertOk()->getContent();
         $this->call('DELETE', '/admin/documents/'.A::id('page').'/files/'.A::id('mapFile'), [], [], [], InPlace::pressed(ShowDocument::FILES, $shown))->assertRedirect($shown);
@@ -684,7 +684,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/plan.pdf', 200, self::file('planFile', 'plan.pdf', 'pdf'));
 
         $this->call('POST', '/admin/documents/'.A::id('page').'/files', ['name' => '', 'etag' => self::TAG], [], ['file' => UploadedFile::fake()->createWithContent('plan.pdf', "%PDF-1.7\nsample")], InPlace::fromModal($shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $shown);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['files' => [self::file('planFile', 'plan.pdf', 'pdf')]]));
         $html = (string) $this->get($shown, InPlace::read(ShowDocument::FILES))->assertOk()->getContent();
 
@@ -769,7 +769,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $versions = InPlace::part((string) $this->get($shown)->assertOk()->getContent(), ShowDocument::VERSIONS);
         $this->call('DELETE', '/admin/documents/'.A::id('page').'/versions/2', [], [], [], InPlace::pressed(ShowDocument::VERSIONS, $shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $shown);
 
         $this->assertMatchesRegularExpression('#disabled="" title="Signed" data-testid="deleteVersion">Delete#', $versions);
         $this->assertMatchesRegularExpression('#disabled="" title="Current" data-testid="deleteVersion">Delete#', $versions);

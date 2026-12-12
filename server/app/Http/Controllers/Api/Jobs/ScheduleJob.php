@@ -41,7 +41,7 @@ final readonly class ScheduleJob
      *
      * @param  ScheduleJobRequest  $request  The job, its schedule, its time and its parameters.
      * @return ScheduledJob|Refusal A refusal with code `notSchedulable` for a job that does not declare
-     *                              itself schedulable or parameters it does not declare, or `malformed`
+     *                              itself schedulable or parameters it does not declare, or `invalidArgument`
      *                              for a time given or missing against the schedule, or `unavailable`
      *                              for a key while the update that keeps it has not run.
      */

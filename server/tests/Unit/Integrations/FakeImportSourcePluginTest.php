@@ -135,7 +135,7 @@ final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
     #[\Override]
     protected function refuseWrites(): void
     {
-        $this->writer()->refuseWrites(new Refusal(RefusalCode::Malformed, 'The source refused the write.', 'A test of a refused write.'));
+        $this->writer()->refuseWrites(new Refusal(RefusalCode::InvalidArgument, 'The source refused the write.', 'A test of a refused write.'));
     }
 
     /**

@@ -11,7 +11,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
-use App\Services\Memberships\ContinuousStanding;
+use App\Services\Memberships\ContinuousStatus;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PersonStatus;
@@ -28,7 +28,7 @@ use Carbon\CarbonImmutable;
  * their standing comes from. A member is who the one place the reports count members says
  * ({@see MemberCounts}), in good standing or in grace, so the members of every band add up to the members
  * Joins and departures gives at the end of that day. Since when each has been a member is read from the
- * periods on record ({@see ContinuousStanding::memberSince()}): a day in grace keeps the run, so a payment
+ * periods on record ({@see ContinuousStatus::memberSince()}): a day in grace keeps the run, so a payment
  * that failed and was recovered in grace costs nothing, and a lapse, an end or a suspension breaks it.
  * Every band is a row of each plan counted, even at none.
  *
@@ -50,12 +50,12 @@ final readonly class MembershipLengthReport implements WholeReport
 
     /**
      * @param  MemberCounts  $counts  Who is a member at the run's moment.
-     * @param  ContinuousStanding  $standing  Since when each has been a member without a break.
+     * @param  ContinuousStatus  $standing  Since when each has been a member without a break.
      * @param  MembershipPlans  $plans  The plan each membership is on, on the day.
      */
     public function __construct(
         private MemberCounts $counts,
-        private ContinuousStanding $standing,
+        private ContinuousStatus $standing,
         private MembershipPlans $plans,
     ) {}
 

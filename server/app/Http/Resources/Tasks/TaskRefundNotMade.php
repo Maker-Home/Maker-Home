@@ -7,7 +7,7 @@ namespace App\Http\Resources\Tasks;
 use App\Enums\Registrations\RefundNotMadeCause;
 use App\Http\Resources\Memberships\Money;
 use App\Support\PublicId;
-use App\Support\Tasks\RefundNotMadeFacts;
+use App\Support\Tasks\RefundNotMadeDetails;
 
 /**
  * A refund for a canceled event that was not made, as the API gives it on a payment's task of the
@@ -34,9 +34,9 @@ final readonly class TaskRefundNotMade
     /**
      * The answer for a refund not made.
      *
-     * @param  RefundNotMadeFacts  $facts  What the task list found.
+     * @param  RefundNotMadeDetails  $facts  What the task list found.
      */
-    public static function of(RefundNotMadeFacts $facts): self
+    public static function of(RefundNotMadeDetails $facts): self
     {
         return new self($facts->registrationIds, Money::of($facts->owed), $facts->cause, array_map(TaskRefundNotMadeLine::of(...), $facts->lines));
     }

@@ -15,7 +15,7 @@ use App\Models\Areas\Area as AreaRecord;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -187,7 +187,7 @@ final class ToolListReportTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
-        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($person, self::viewing([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }

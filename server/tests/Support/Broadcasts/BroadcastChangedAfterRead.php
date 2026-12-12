@@ -6,7 +6,7 @@ namespace Tests\Support\Broadcasts;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Broadcasts\BroadcastChange;
 use App\Support\Refusal;
 
@@ -18,11 +18,11 @@ use App\Support\Refusal;
 final readonly class BroadcastChangedAfterRead implements PathRecordResolver
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
      * @param  BroadcastChange  $change  The change made once the broadcast is read.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
+        private BroadcastRepository $broadcasts,
         private BroadcastChange $change,
     ) {}
 

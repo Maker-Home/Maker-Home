@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\RecordSignatureRequest;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -61,7 +61,7 @@ final class SignAgainTest extends AgreementsTestCase
         $agreement = $this->agreement();
 
         foreach ([$this->dayAhead(0), $this->dayAhead(-1), '2-1-1', 'tomorrow', $this->dayAhead(1).'T00:00:00'] as $refused) {
-            $this->publishText($agreement, 'Refused.', $as, ['signAgainBy' => $refused])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
+            $this->publishText($agreement, 'Refused.', $as, ['signAgainBy' => $refused])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
         }
         $today = $this->publishText($agreement, 'Refused.', $as, ['signAgainBy' => $this->dayAhead(0)])->assertStatus(400);
         $this->assertSame('Choose a day after today, so that people have time to sign.', $today->json('error.fields.signAgainBy'));
@@ -272,7 +272,7 @@ final class SignAgainTest extends AgreementsTestCase
      */
     private function dayAhead(int $days): string
     {
-        return MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), $days);
+        return MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), $days);
     }
 
     /**

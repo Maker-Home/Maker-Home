@@ -11,8 +11,8 @@ use App\Http\Resources\Reference;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\References;
-use App\Support\IntegrationKeys\KeyHealthFacts;
-use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\IntegrationKeys\KeyHealthDetails;
+use App\Support\IntegrationKeys\KeyStatus;
 use App\Support\PublicId;
 
 /**
@@ -79,15 +79,15 @@ final readonly class IntegrationKey
      * The answer for a key.
      *
      * @param  IntegrationKeyRecord  $key  The key, saved.
-     * @param  KeyHealthFacts  $health  When it last called and whether it is quiet.
-     * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
+     * @param  KeyHealthDetails  $health  When it last called and whether it is quiet.
+     * @param  KeyStatus  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
      * @param  ?Reference  $madeBy  Its maker, where the caller is signed in or is an integration key.
      * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
      * @param  ?KeyHardware  $hardware  The piece of hardware it is tied to; null for none.
      *
      * @throws \LogicException When the client the key names has an id of a shape no client is given.
      */
-    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?Reference $madeBy, array $unusualUses, ?KeyHardware $hardware = null): self
+    public static function of(IntegrationKeyRecord $key, KeyHealthDetails $health, KeyStatus $standing, ?Reference $madeBy, array $unusualUses, ?KeyHardware $hardware = null): self
     {
         $networks = $key->allowedNetworks();
 

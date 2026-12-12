@@ -27,6 +27,6 @@ final class CountingSecretCheck implements KeySecretCheck
     {
         $this->comparedLengths[] = strlen($storedHash);
 
-        return $presented->matches($storedHash);
+        return $presented->verify($storedHash);
     }
 }

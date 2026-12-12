@@ -19,7 +19,7 @@ use App\Models\Referrals\Referral;
 use App\Services\Memberships\FreeMonthService;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Referrals\ReferralSettling;
-use App\Services\Referrals\ReferralStanding;
+use App\Services\Referrals\ReferralStatusService;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Ledger\DueItem;
@@ -27,8 +27,8 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Ledger\PricedLine;
-use App\Support\Memberships\MembershipFacts;
-use App\Support\Referrals\ReferralStandingView;
+use App\Support\Memberships\MembershipDetails;
+use App\Support\Referrals\ReferralStatusView;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -92,7 +92,7 @@ abstract class ReferralSettlingTestCase extends LedgerTestCase
         $day = new BillingDay($from);
         $made = [];
         foreach ($terms as $place => $paid) {
-            $made[] = $this->term($referral, $day->monthsAfter($from, $place), MembershipFacts::addDays($day->monthsAfter($from, $place + 1), -1), $paid);
+            $made[] = $this->term($referral, $day->monthsAfter($from, $place), MembershipDetails::addDays($day->monthsAfter($from, $place + 1), -1), $paid);
         }
 
         return $made;
@@ -156,11 +156,11 @@ abstract class ReferralSettlingTestCase extends LedgerTestCase
      *
      * @param  Referral  $referral  The referral.
      */
-    protected function standing(Referral $referral): ReferralStandingView
+    protected function standing(Referral $referral): ReferralStatusView
     {
         $stored = $this->fresh($referral);
 
-        return $this->app->make(ReferralStanding::class)->of([$stored])[$stored->id];
+        return $this->app->make(ReferralStatusService::class)->of([$stored])[$stored->id];
     }
 
     /**

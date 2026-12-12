@@ -6,8 +6,8 @@ namespace App\Services\Settings;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Services\Permissions\RoleHoldings;
-use App\Support\Permissions\PermissionHolding;
+use App\Services\Permissions\RoleGrantReader;
+use App\Support\Permissions\PermissionHolderGrants;
 
 /**
  * Who a write that follows the replacement of the master key may be made for (docs/design.md SEC-29,
@@ -18,9 +18,9 @@ use App\Support\Permissions\PermissionHolding;
 final readonly class KeyReplacementAdmins
 {
     /**
-     * @param  RoleHoldings  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
      */
-    public function __construct(private RoleHoldings $holdings) {}
+    public function __construct(private RoleGrantReader $holdings) {}
 
     /**
      * Why a write may not be made for a person, or null when it may.
@@ -30,7 +30,7 @@ final readonly class KeyReplacementAdmins
      */
     public function refusalFor(Person $person): ?string
     {
-        $admins = array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin));
+        $admins = array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin));
 
         return in_array($person->id, $admins, true) ? null : 'the person named holds no role with the global admin permission, and the master key is replaced for a system admin.';
     }

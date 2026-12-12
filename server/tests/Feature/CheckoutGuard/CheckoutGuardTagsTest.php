@@ -19,7 +19,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * SEC-12, SEC-29), a record named by nothing of its own, read at `/api/v1/checkoutState`. Each is refused
  * without it and from a tag another admin's pause or resume moved past, with nothing written and no audit
  * entry, and taken from the current one, answering how checkout stands with its new tag. A weak tag and `*`
- * are refused as malformed, and a personal token and an integration key are held to it as a person is.
+ * are refused as invalidArgument, and a personal token and an integration key are held to it as a person is.
  */
 final class CheckoutGuardTagsTest extends MembershipsTestCase
 {

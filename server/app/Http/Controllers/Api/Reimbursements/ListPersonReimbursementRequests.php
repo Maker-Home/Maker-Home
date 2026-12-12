@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Reimbursements;
 use App\Http\Requests\Reimbursements\ListPersonReimbursementRequestsRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequestList;
 use App\Models\People\Person;
-use App\Services\Reimbursements\ReimbursementRequestAnswers;
 use App\Services\Reimbursements\ReimbursementRequestReader;
+use App\Services\Reimbursements\ReimbursementRequestResources;
 use App\Support\Refusal;
 
 /**
@@ -21,11 +21,11 @@ final readonly class ListPersonReimbursementRequests
 {
     /**
      * @param  ReimbursementRequestReader  $reader  The requests.
-     * @param  ReimbursementRequestAnswers  $answers  The answer for each.
+     * @param  ReimbursementRequestResources  $answers  The answer for each.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private ReimbursementRequestAnswers $answers,
+        private ReimbursementRequestResources $answers,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class ListPersonReimbursementRequests
      *
      * @param  ListPersonReimbursementRequestsRequest  $request  The filters and the page.
      * @param  Person  $personId  The person the path named.
-     * @return ReimbursementRequestList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ReimbursementRequestList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListPersonReimbursementRequestsRequest $request, Person $personId): ReimbursementRequestList|Refusal
     {

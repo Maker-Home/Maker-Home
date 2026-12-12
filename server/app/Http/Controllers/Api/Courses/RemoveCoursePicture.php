@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Courses;
 
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
-use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CoursePictures;
+use App\Services\Courses\CourseResources;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
@@ -23,11 +23,11 @@ final readonly class RemoveCoursePicture
 {
     /**
      * @param  CoursePictures  $pictures  Removes the picture.
-     * @param  CourseAnswers  $answers  The course as its read gives it to the caller.
+     * @param  CourseResources  $answers  The course as its read gives it to the caller.
      */
     public function __construct(
         private CoursePictures $pictures,
-        private CourseAnswers $answers,
+        private CourseResources $answers,
     ) {}
 
     /**

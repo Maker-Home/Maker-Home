@@ -8,8 +8,8 @@ use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CoursePictures;
-use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Courses\CoursePictureInPath;
@@ -50,7 +50,7 @@ final readonly class ReadCoursePicture
     {
         $caller = Caller::of($request);
         if (! $courseId instanceof CourseForAudience && $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) !== true && $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) !== true) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

@@ -11,7 +11,7 @@ use App\ApiClient\ItemPrice;
 use App\ApiClient\PreviewItemAssignmentRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
@@ -63,7 +63,7 @@ final readonly class ShowAssignItem
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  The items' refusal, and the preview's, as a person reads it.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Session  $session  What the last sending of the form left.
@@ -73,7 +73,7 @@ final readonly class ShowAssignItem
         private CurrentPerson $access,
         private ApiPool $pool,
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,

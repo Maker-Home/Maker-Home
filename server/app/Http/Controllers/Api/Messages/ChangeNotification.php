@@ -34,7 +34,7 @@ final readonly class ChangeNotification
      *
      * @param  ChangeNotificationRequest  $request  The versions and the places.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
-     * @return Notification|Refusal A refusal with code `malformed` for wording the notification cannot
+     * @return Notification|Refusal A refusal with code `invalidArgument` for wording the notification cannot
      *                              take or a shared place for one that tells people;
      *                              `wordingDropsParameter` for a notice to a starting role whose wording
      *                              leaves out a value its default names; `unknownReference` for a place

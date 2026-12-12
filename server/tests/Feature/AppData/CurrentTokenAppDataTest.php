@@ -47,6 +47,6 @@ final class CurrentTokenAppDataTest extends AppDataTestCase
     {
         [, $headers] = $this->throughApp();
 
-        $this->callOperation('GET', '/api/v1/tokens/current?include=messages', headers: $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/tokens/current?include=messages', headers: $headers)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 }

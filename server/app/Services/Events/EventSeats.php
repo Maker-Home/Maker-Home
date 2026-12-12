@@ -11,7 +11,7 @@ use App\Http\Resources\Calendar\CalendarSeats;
 use App\Models\Events\Event;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsSettings;
-use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\SeatsTaken;
 
 /**
@@ -62,7 +62,7 @@ final readonly class EventSeats
      */
     public function soldOutLevels(array $events, array $rules): array
     {
-        $limited = array_values(array_filter($events, static fn (Event $event): bool => array_filter($rules[$event->id]->pricingLevels, static fn (PricingLevelFacts $level): bool => $level->limit !== null) !== []));
+        $limited = array_values(array_filter($events, static fn (Event $event): bool => array_filter($rules[$event->id]->pricingLevels, static fn (PricingLevelDetails $level): bool => $level->limit !== null) !== []));
         $taken = $limited === [] ? [] : $this->taken->ofLevels(array_map(static fn (Event $event): int => $event->id, $limited));
         $soldOut = [];
         foreach ($events as $event) {
@@ -81,10 +81,10 @@ final readonly class EventSeats
      * How many registrations of a level are left at an event: its number less the seats of it taken,
      * never below none; null for a level with no number.
      *
-     * @param  PricingLevelFacts  $level  The level.
+     * @param  PricingLevelDetails  $level  The level.
      * @param  array<int, int>  $taken  The seats taken of each level at the event, by the levels' row keys, as {@see SeatsTaken::ofLevels()} counts them.
      */
-    public static function levelLeft(PricingLevelFacts $level, array $taken): ?int
+    public static function levelLeft(PricingLevelDetails $level, array $taken): ?int
     {
         return $level->limit === null ? null : max(0, $level->limit - ($taken[$level->key] ?? 0));
     }

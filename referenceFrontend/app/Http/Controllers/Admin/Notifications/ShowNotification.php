@@ -14,7 +14,7 @@ use App\ApiClient\PluginList;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -82,7 +82,7 @@ final readonly class ShowNotification
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  CurrentPerson  $permissions  Which controls work.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
@@ -93,7 +93,7 @@ final readonly class ShowNotification
         private ApiPool $pool,
         private ApiClient $api,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private AdminFeedback $feedback,
         private CurrentPerson $permissions,
         private IdempotencyKeys $keys,

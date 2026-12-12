@@ -31,7 +31,7 @@ final readonly class ChangeProfileField
      *
      * @param  ChangeProfileFieldRequest  $request  What changes.
      * @param  ProfileFieldRecord  $profileFieldKey  The field in use the path names.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `inWebsiteDirectory` for a field only
+     * @return ProfileField|Refusal A refusal with code `invalidArgument` naming `inWebsiteDirectory` for a field only
      *                              admins see that would be offered in the website directory, and naming
      *                              `visibility` for a wider class while the field has values, and naming
      *                              `choices`, or the one choice at fault, for choices of a field of a type

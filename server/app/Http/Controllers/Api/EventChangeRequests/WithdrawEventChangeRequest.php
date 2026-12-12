@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\EventChangeRequests;
 use App\Contracts\People\PersonRepository;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
 use App\Models\EventChangeRequests\EventChangeRequest;
-use App\Services\EventChangeRequests\EventChangeRequestAnswers;
+use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -26,13 +26,13 @@ final readonly class WithdrawEventChangeRequest
     /**
      * @param  EventChangeRequests  $requests  Withdraws it.
      * @param  PersonRepository  $people  Who withdraws it.
-     * @param  EventChangeRequestAnswers  $answers  The answer.
+     * @param  EventChangeRequestResources  $answers  The answer.
      * @param  RecordPermissions  $records  Refuses a request another person asked as one that does not exist.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private PersonRepository $people,
-        private EventChangeRequestAnswers $answers,
+        private EventChangeRequestResources $answers,
         private RecordPermissions $records,
     ) {}
 

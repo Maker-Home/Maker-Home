@@ -9,7 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList;
 use App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Admin\BillingSwitch\SwitchMembershipBiller;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListOrder;
@@ -198,7 +198,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $from = self::PAGE.'?billedBy=importSource';
 
         $this->call('POST', '/admin/billingSwitch/people/'.A::id('samMember').'/importRefresh', ['membershipId' => A::id('samMembership')], [], [], InPlace::pressed(ListBillerSwitches::ROWS, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get($from, InPlace::read(ListBillerSwitches::ROWS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('POST', $refresh));
@@ -349,7 +349,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $key = str_repeat('a', 32);
 
         $this->call('PUT', '/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '  '.self::REASON.' ', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListBillerSwitches::ROWS, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get($from, InPlace::read(ListBillerSwitches::ROWS))->assertOk()->getContent();
         $this->from($from)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect($from);
 
@@ -375,7 +375,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
             'still renews' => [422, 'sourceStillRenews', 'You can\'t switch this membership while the source still renews it automatically. Stop the automatic renewal there, then refresh it.', []],
             'no card' => [422, 'noSavedMethod', 'You can\'t switch this membership until the payer saves a card here, or you give a reason.', []],
             'import running' => [409, 'runInProgress', 'You can\'t switch this membership while an import from the source is running. Try again when it is done.', []],
-            'no paid day' => [400, 'malformed', $paidThrough, ['membership' => $paidThrough]],
+            'no paid day' => [400, 'invalidArgument', $paidThrough, ['membership' => $paidThrough]],
         ];
     }
 
@@ -455,7 +455,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $put = '/api/v1/memberships/'.A::id('kaiMembership').'/switchBiller';
         $handed = self::row('kai', 'Kai Example', 'importSource', ['billerReason' => self::REASON]);
         $this->api->answer('POST', $put, 200, $handed);
-        $this->api->answer('POST', $put, 400, A::refusal('malformed', 'You can\'t hand this membership back without a reason.', ['reason' => 'You can\'t hand this membership back without a reason.']));
+        $this->api->answer('POST', $put, 400, A::refusal('invalidArgument', 'You can\'t hand this membership back without a reason.', ['reason' => 'You can\'t hand this membership back without a reason.']));
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('kai', 'Kai Example', 'here', ['switchedOn' => '2030-01-10', 'ready' => false])]));
         $action = '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller';
 

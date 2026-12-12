@@ -56,7 +56,7 @@ final class SavedViewsTest extends ReportsTestCase
 
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'No key'], $owner)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd', 'parameters' => ['colour' => 'red']], $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['parameters']]]);
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd', 'unknownField' => 1], $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd', 'unknownField' => 1], $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'noSuchReport', 'name' => 'Odd'], $key())->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Twice'], $key())->assertStatus(201);
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Twice'], $key())->assertStatus(409)->assertJsonPath('error.code', 'savedViewNameTaken');
@@ -84,7 +84,7 @@ final class SavedViewsTest extends ReportsTestCase
         $made = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], $key())->assertStatus(201);
         $this->assertSame('-createdAt', $made->json('sort'));
         $viewId = (string) $made->json('id');
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd order', 'sort' => 'colour'], $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd order', 'sort' => 'colour'], $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'No order', 'sort' => 'name'], $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $owner)->assertStatus(200)->assertJsonPath('sort', 'displayName');

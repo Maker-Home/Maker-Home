@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -78,7 +78,7 @@ final readonly class ShowCertification
      * @param  ApiPool  $pool  The request's reads sent together, for the certification's neighbors.
      * @param  CertificationScreen  $screen  What the form opens and offers.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  What a save of two calls left, where the second was refused.
      * @param  RefusalsForPeople  $refusals  The holders' refusal as a person reads it.
      * @param  OrganizationTime  $time  The organization's time zone.
@@ -94,7 +94,7 @@ final readonly class ShowCertification
         private ApiPool $pool,
         private CertificationScreen $screen,
         private CurrentPerson $access,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,

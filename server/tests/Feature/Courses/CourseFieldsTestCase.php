@@ -18,7 +18,7 @@ use App\Services\Courses\CourseEditableFields;
 use App\Services\People\ProfileFields;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\People\NewProfileField;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -72,7 +72,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      */
     protected function limitedRole(Person $person, Course $course): void
     {
-        $this->grantPermissions($person, [Permission::MembersCourseFieldEdit], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        $this->grantPermissions($person, [Permission::MembersCourseFieldEdit], new GrantLimit(HoldingLimitType::Course, $course->public_id));
     }
 
     /**

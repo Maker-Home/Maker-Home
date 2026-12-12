@@ -228,7 +228,7 @@ final readonly class CourseCertifications
      *                                           or `refreshedCertificationIds` for a caller who may not manage
      *                                           certifications;
      *                                           `unknownReference` naming the field for a certification not
-     *                                           found, deleted or not the caller's to reach; `malformed`
+     *                                           found, deleted or not the caller's to reach; `invalidArgument`
      *                                           naming the field where the course would require one it
      *                                           grants, or more than eight; `certificationInUse` naming the
      *                                           field for one a course, this one or another, names for its teachers.
@@ -255,13 +255,13 @@ final readonly class CourseCertifications
             }
             $required = array_values(array_unique([...$named, ...($course === null ? [] : $this->unreached($caller, Permission::CertificationsCertificationView, $this->requiredKeys($course), $named))]));
             if (count($required) > self::MOST_REQUIRED) {
-                return StandardRefusals::malformed([self::REQUIRED => 'A course requires at most '.self::MOST_REQUIRED.' certifications.'], 'The course would require more than '.self::MOST_REQUIRED.' certifications.');
+                return StandardRefusals::invalidArgument([self::REQUIRED => 'A course requires at most '.self::MOST_REQUIRED.' certifications.'], 'The course would require more than '.self::MOST_REQUIRED.' certifications.');
             }
         }
         $grants = $granted[0] ?? ($course === null ? [] : $this->grantedKeys($course));
         $requires = $required ?? ($course === null ? [] : $this->requiredKeys($course));
         if (array_intersect($grants, $requires) !== []) {
-            return StandardRefusals::malformed([$required !== null ? self::REQUIRED : self::GRANTED => 'A course does not require a certification it grants.'], 'A course may not require a certification it grants itself.');
+            return StandardRefusals::invalidArgument([$required !== null ? self::REQUIRED : self::GRANTED => 'A course does not require a certification it grants.'], 'A course may not require a certification it grants itself.');
         }
 
         return new CourseCertificationChoice($granted[0] ?? null, $granted[1] ?? [], $granted[2] ?? [], $required, $refreshed[0] ?? null, $refreshed[1] ?? [], $refreshed[2] ?? []);

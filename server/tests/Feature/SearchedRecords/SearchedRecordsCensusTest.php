@@ -15,7 +15,7 @@ use App\Models\Documents\Document;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginSearchSource;
@@ -84,7 +84,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
         $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, ActedBy::person($person));
         $this->assertInstanceOf(Payment::class, $payment);
-        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Census page', 'Made by a person.'), null, true, ActedBy::person($person));
+        $document = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Census page', 'Made by a person.'), null, true, ActedBy::person($person));
         $this->assertInstanceOf(Document::class, $document);
         $key = $this->app->make(IntegrationKeyService::class)->make('Census key', [Permission::MembersPlanView], null, null, $person->publicId());
         $client = $this->app->make(ClientService::class)->register('Census client', ['https://census.example.org/back']);
@@ -117,7 +117,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             $invoice = $this->rows()->invoice($payer, [500]);
             $made['invoices'][] = $invoice->public_id;
             $made['payments'][] = $this->rows()->pay($invoice)->public_id;
-            $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Cost page '.$index, 'A page.'), null, true, ActedBy::system());
+            $document = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Cost page '.$index, 'A page.'), null, true, ActedBy::system());
             $this->assertInstanceOf(Document::class, $document);
             $made['documents'][] = $document->public_id;
             $made['plans'][] = $this->fixture->plan()->public_id;

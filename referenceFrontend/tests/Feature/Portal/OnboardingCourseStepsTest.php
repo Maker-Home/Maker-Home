@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers;
@@ -182,7 +182,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $page = 'http://localhost'.self::PAGE;
 
         $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
         $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => ['type' => 'text', 'value' => 'Welding']]);
 
@@ -227,7 +227,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
         $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
         $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
+        $this->api->answer('PATCH', self::PERSON.'/courseFields', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
         $set = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation');
         $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/profileField:skills/edit?course='.A::id('orientation');
 
@@ -317,7 +317,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from)->assertOk()
             ->assertSee('This grants Orientation.')->assertSee('name="certificationIds[]" value="'.A::id('orientationCert').'"', false);
         $this->call('POST', '/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from, ['certificationIds' => [A::id('orientationCert'), A::id('other')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('tourClass').'/meetings/'.A::id('tourClassm0'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('tourClass').'/meetings/'.A::id('tourClassm0'));
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/certificationHoldings');
         $this->assertCount(1, $calls, 'Only what the course grants is granted.');

@@ -18,7 +18,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessRecordPresence;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
 use App\Support\Events\EventAccess;
@@ -173,7 +173,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventFixture::class)->publish($draft));
         $this->assertMoment($opens->addHour(), $this->untilAt($reader), 'The same event published unlocks.');
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($draft, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($draft, 'Called off'));
         $this->assertNull($this->untilAt($reader), 'A canceled event unlocks nothing.');
 
         $private = $this->eventAt($door, $opens, 1800, private: true);
@@ -181,7 +181,7 @@ final class DoorUnlockTest extends AreasTestCase
 
         $moved = $opens->addDays(2);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $private->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($private, new EventSchedule([new MeetingInput($meeting->public_id, $moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($private, new EventSchedule([new MeetingInput($meeting->public_id, $moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
         $this->assertNull($this->untilAt($reader), 'The old time no longer holds.');
         $this->travelTo($moved);
         $this->assertMoment($moved->addMinutes(30), $this->untilAt($reader), 'The new time does.');
@@ -203,7 +203,7 @@ final class DoorUnlockTest extends AreasTestCase
         }
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader));
 
-        $set = $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$this->areaKey($door)], [], 900, 900, false));
+        $set = $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$this->areaKey($door)], [], 900, 900, false));
         $this->assertInstanceOf(Event::class, $set);
         $this->assertNull($this->untilAt($reader), 'A time switched off locks.');
     }
@@ -231,7 +231,7 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $this->area($as));
 
         $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'sample-scanned-code', 'action' => 'unlock'], $this->withKey($reader['key']))
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.action', fn (mixed $words): bool => is_string($words) && $words !== '');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.action', fn (mixed $words): bool => is_string($words) && $words !== '');
         $this->assertSame(0, $this->unlockEntries($this->keyOf($reader['id'])));
     }
 
@@ -311,7 +311,7 @@ final class DoorUnlockTest extends AreasTestCase
             $this->assertStringContainsString('pg_try_advisory_xact_lock', $taking[0], 'It is tried, never waited for.');
             $this->assertSame(0, $this->unlockEntries($key), 'The read that holds the lock writes the entry.');
 
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'Called off'));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'Called off'));
             $this->assertNull($this->untilAt($reader), 'An event canceled while the lock is held is answered locked by the next read.');
             $this->assertSame(0, $this->unlockEntries($key));
         } finally {
@@ -379,11 +379,11 @@ final class DoorUnlockTest extends AreasTestCase
         $event = $this->eventAt($room, $opens, 1800);
         [$buildingKey, $roomKey] = [$this->areaKey($building), $this->areaKey($room)];
         $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->id;
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
         // Its two-hour meeting names the room for its second hour alone (EVT-25).
         $start = $opens->addMinutes(15);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->schedule($event, new EventSchedule([
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([
             new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
         ], new EventPlaceInput(EventPlaceType::Area), 'Held in the room for its second hour.')));
 
@@ -408,7 +408,7 @@ final class DoorUnlockTest extends AreasTestCase
 
         $this->travelTo($opens);
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($first, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($first, 'Called off'));
         $this->travelTo($opens->addHour());
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader), 'The second event keeps the door unlocked until the same moment.');
 
@@ -426,7 +426,7 @@ final class DoorUnlockTest extends AreasTestCase
         $opens = CarbonImmutable::now()->subMinutes(10);
         $event = $this->eventAt($front, $opens, 3600);
         $doors = [$this->areaKey($front), $this->areaKey($back)];
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess($doors, [], 900, 900, false, [$doors[0] => 3600, $doors[1] => 3600])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess($doors, [], 900, 900, false, [$doors[0] => 3600, $doors[1] => 3600])));
 
         $this->assertMoment($opens->addHour(), $this->untilAt($reader));
         $this->locate($as, $reader['id'], 'area', $back)->assertStatus(200);
@@ -555,7 +555,7 @@ final class DoorUnlockTest extends AreasTestCase
     private function setUnlock(Event $event, string $doorId, int $seconds): void
     {
         $door = $this->areaKey($doorId);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
     }
 
     /**

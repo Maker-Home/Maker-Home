@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Jobs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Contracts\ProvenAction;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -32,14 +32,14 @@ final readonly class RetryJobQueueItem implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on.
+     * @param  SystemScreenResponses  $answers  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  ListRegistry  $lists  The registered lists, the background jobs among them.
      * @param  ListBars  $bars  The list's address.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,

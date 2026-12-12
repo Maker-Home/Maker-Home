@@ -13,8 +13,8 @@ use App\Enums\EventListings\EventListingStatus;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingBook;
-use App\Services\Events\EventBook;
+use App\Services\EventListings\EventListingRepository;
+use App\Services\Events\EventRepository;
 use App\Services\Notifications\QueuedJobTries;
 use App\Support\ActedBy;
 use App\Support\EventListings\EventListingView;
@@ -53,13 +53,13 @@ final class EventListingGuardsTest extends EventListingsTestCase
     {
         [$publisher, $event, $listing] = $this->waiting();
         [, $admin] = $this->admin();
-        $this->locks->held = [EventListingBook::LOCK.$listing->public_id];
+        $this->locks->held = [EventListingRepository::LOCK.$listing->public_id];
 
         $this->markListing($event, $publisher, [], $admin)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertNull($this->stored(EventListing::class)->whereKey($listing->id)->sole()->posted_at, 'Nothing is marked.');
 
         $other = $this->event('Intro to sewing');
-        $this->locks->held = [EventListingBook::LOCK.'run.'.$other->id];
+        $this->locks->held = [EventListingRepository::LOCK.'run.'.$other->id];
         try {
             $this->announce(HookName::EventPublished, $other);
             $this->fail('A publication whose run is held is tried again.');
@@ -71,7 +71,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
     public function test_a_marking_made_while_a_call_was_out_stands_and_keeps_what_the_place_answered(): void
     {
         [, $event, $listing] = $this->waiting();
-        $book = $this->app->make(EventListingBook::class);
+        $book = $this->app->make(EventListingRepository::class);
         $before = $book->viewOf($listing);
         [$admin] = $this->admin();
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): EventListingView|Refusal => $book->markPosted($this->listingOf($event), ActedBy::person($admin), null)));
@@ -175,7 +175,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->work([$event]);
         $this->assertSame([EventListingStatus::Waiting, EventListingDue::Change], [$this->viewAt($event, $publisher)->status, $this->viewAt($event, $publisher)->due]);
         $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
-        $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
+        $this->app->make(EventRepository::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
 
@@ -218,7 +218,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
      */
     private function change(Event $event, EventInput $input): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->change($event, $input));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->change($event, $input));
     }
 
     /**
@@ -239,6 +239,6 @@ final class EventListingGuardsTest extends EventListingsTestCase
      */
     private function viewAt(Event $event, InstalledPlugin $plugin): EventListingView
     {
-        return $this->app->make(EventListingBook::class)->viewOf($this->listing($event, $plugin));
+        return $this->app->make(EventListingRepository::class)->viewOf($this->listing($event, $plugin));
     }
 }

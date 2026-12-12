@@ -13,7 +13,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Hardware\HardwareService;
 use App\Support\ActedBy;
 use Illuminate\Testing\TestResponse;
@@ -193,7 +193,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      */
     protected function cancelClass(Event $event): void
     {
-        $canceled = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(EventBook::class)->cancel($event, 'The room is closed.'));
+        $canceled = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(EventRepository::class)->cancel($event, 'The room is closed.'));
         $this->assertInstanceOf(Event::class, $canceled);
     }
 

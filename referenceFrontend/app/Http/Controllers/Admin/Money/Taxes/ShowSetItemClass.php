@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Http\Response;
 
@@ -25,13 +25,13 @@ final readonly class ShowSetItemClass
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  TaxForms  $forms  The table and the page.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private TaxForms $forms,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

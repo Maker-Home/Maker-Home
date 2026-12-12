@@ -11,9 +11,9 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\EventListings\EventListingChoices;
 use App\Services\Events\EventAccessPlaces;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRepository;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Events\EventAccess;
@@ -45,18 +45,18 @@ final readonly class ChangeEvent
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, changed.
-     * @param  EventBook  $book  What the event's registrations open now, whose places the caller may not see a save keeps as they stand.
+     * @param  EventRepository  $book  What the event's registrations open now, whose places the caller may not see a save keeps as they stand.
      * @param  EventAccessPlaces  $places  Finds each place its registrations open and asks whether the caller reaches it.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller reaches a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventBook $book,
+        private EventRepository $book,
         private EventAccessPlaces $places,
-        private EventReadAnswers $answers,
+        private EventReadResources $answers,
         private PersonViews $views,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
@@ -68,14 +68,14 @@ final readonly class ChangeEvent
      * @param  ChangeEventRequest  $request  What changes.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `privateNotPublished` naming `audience`;
-     *                               `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
+     *                               `unknownReference`, `currencyRefused`, `ageBandUnknown` or `invalidArgument`
      *                               naming the fact at fault; `unknownReference` naming the field of an
      *                               area or a tool of `access` not on record, retired, or not the caller's
-     *                               to see; `malformed` naming a door's time longer than the setting
+     *                               to see; `invalidArgument` naming a door's time longer than the setting
      *                               allows; `notCourseInstructor` naming `courseId`;
-     *                               `malformed` naming `listingChoices` for a repeat, and
+     *                               `invalidArgument` naming `listingChoices` for a repeat, and
      *                               `unknownReference` naming the choice of a place that is no option of it;
-     *                               `malformed` naming `range` for an event of no run, or a range of more
+     *                               `invalidArgument` naming `range` for an event of no run, or a range of more
      *                               than 400 events.
      */
     public function __invoke(ChangeEventRequest $request, Event $eventId): CalendarEvent|Refusal

@@ -62,7 +62,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\ShownTotal;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
 use App\Support\PublicId;
@@ -176,7 +176,7 @@ final readonly class RecurringItems
      * @param  ?int  $amount  The amount the giver chose, where the price has none; null otherwise.
      * @return ItemTakePrice|Refusal A refusal: `unknownReference` naming `itemPriceId` for a price or an
      *                               item not offered, one only admins give to a member's own take, or a
-     *                               donation or a price paid once to an assignment; `malformed` naming
+     *                               donation or a price paid once to an assignment; `invalidArgument` naming
      *                               `amount` for an amount missing where the price has none, or given where
      *                               it has one; `notInGoodStanding` for a member's own take by a holder not
      *                               in good standing, of an item that is not anyone's to take; what the
@@ -526,7 +526,7 @@ final readonly class RecurringItems
                 'holder_person_id' => $holder->id,
                 'payer_person_id' => $holder->id,
                 'billed_by' => MembershipBiller::ImportSource,
-                'counted_from' => MembershipFacts::addDays($paidThrough, 1),
+                'counted_from' => MembershipDetails::addDays($paidThrough, 1),
                 'started_on' => $startedOn,
                 'assigned_without_charge' => false,
             ]);
@@ -563,10 +563,10 @@ final readonly class RecurringItems
                     throw new \LogicException('A holding is switched paid through a day on or after the day recorded.');
                 }
                 if ($paidThrough !== null && $recorded !== null && $paidThrough > $recorded) {
-                    (new RecurringItemPeriod(['recurring_item_id' => $stored->id, 'starts_on' => MembershipFacts::addDays($recorded, 1), 'ends_on' => $paidThrough, 'invoice_line_id' => null]))->save();
+                    (new RecurringItemPeriod(['recurring_item_id' => $stored->id, 'starts_on' => MembershipDetails::addDays($recorded, 1), 'ends_on' => $paidThrough, 'invoice_line_id' => null]))->save();
                 }
                 if ($paidThrough !== null) {
-                    $stored->counted_from = MembershipFacts::addDays($paidThrough, 1);
+                    $stored->counted_from = MembershipDetails::addDays($paidThrough, 1);
                 }
                 $stored->billed_by = MembershipBiller::Here;
                 $stored->save();
@@ -1006,10 +1006,10 @@ final readonly class RecurringItems
             return new Refusal(RefusalCode::UnknownReference, 'That item is not offered at that price.', 'The price, or its item, is not offered now, only admins give the item, or a donation or a price paid once is assigned.', ['itemPriceId' => 'Not a price offered now.']);
         }
         if ($term->price_amount === null && $amount === null) {
-            return new Refusal(RefusalCode::Malformed, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'Give the amount you choose.', 'The price has no amount of its own, so amount is needed.', ['amount' => 'Needed for this price.']);
         }
         if ($term->price_amount !== null && $amount !== null) {
-            return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
+            return new Refusal(RefusalCode::InvalidArgument, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
         if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->standings->getStatusNow($holder)->standing !== Standing::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'This item is taken by a member in good standing.', 'The holder\'s standing is not good (SVC-1).');

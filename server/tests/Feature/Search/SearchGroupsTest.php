@@ -10,9 +10,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
-use App\Services\People\PersonListSight;
-use App\Services\Search\SearchAnswers;
+use App\Services\People\PersonListVisibility;
 use App\Services\Search\SearchCopy;
+use App\Services\Search\SearchResources;
 use App\Support\PublicId;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchQuery;
@@ -109,7 +109,7 @@ final class SearchGroupsTest extends SearchTestCase
         [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
-        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
+        $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
         $this->useSources($this->app->make(PeopleTestSource::class, ['sight' => $sight]));
         $suspended = $this->people->suspended();
         $this->peopleSource->offer($suspended);
@@ -187,14 +187,14 @@ final class SearchGroupsTest extends SearchTestCase
         $rest->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['evtSaw3'], array_column((array) $rest->json('items'), 'id'));
         $this->assertNull($rest->json('nextCursor'));
-        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $back = $rest->json('previousCursor');
         $this->assertIsString($back);
         $first = $this->lines(SearchGroup::Events, 'saw', $member, ['cursor' => $back])->assertStatus(200);
         $this->assertSame([3, null], [count((array) $first->json('items')), $first->json('previousCursor')], 'Fewer lines are before it than a page holds, so the first page is answered whole.');
-        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_page_the_check_has_emptied_reads_on_before_it_answers_that_there_is_no_more(): void
@@ -242,7 +242,7 @@ final class SearchGroupsTest extends SearchTestCase
         } while (is_string($cursor) && $pages < 10);
 
         $this->assertSame(5, $pages);
-        $this->assertCount(SearchAnswers::DEEPEST, array_unique($seen));
+        $this->assertCount(SearchResources::DEEPEST, array_unique($seen));
     }
 
     public function test_a_group_whose_second_ask_fails_is_refused_as_unavailable_and_gives_no_part_of_its_lines(): void
@@ -256,7 +256,7 @@ final class SearchGroupsTest extends SearchTestCase
 
         $refused = $this->lines(SearchGroup::Events, 'plane', $member)->assertStatus(503);
 
-        $this->assertSame(['unavailable', SearchAnswers::NOT_WORKING], [$refused->json('error.code'), $refused->json('error.message')]);
+        $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$refused->json('error.code'), $refused->json('error.message')]);
     }
 
     public function test_with_the_engine_down_or_search_not_set_up_both_refuse_as_unavailable_in_a_plain_sentence(): void
@@ -267,7 +267,7 @@ final class SearchGroupsTest extends SearchTestCase
         $down = $this->search('lathe', $member)->assertStatus(503);
 
         $this->assertAnswersAsDeclared($down);
-        $this->assertSame(['unavailable', SearchAnswers::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
+        $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
         $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->engine->mend();
         $calls = $this->engine->calls;
@@ -283,12 +283,12 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
 
-        $this->search('a', $member)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->search('a', $member)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->search('one two three four five six seven eight nine', $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
-        $this->search('lathe', $member, ['groups' => 'people,nothing'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->search('lathe', $member, ['groups' => 'people,nothing'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->search('lathe', $member, ['resultLimit' => 11])->assertStatus(400);
-        $this->search('lathe', $member, ['limit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->lines(SearchGroup::Events, 'lathe', $member, ['resultLimit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->search('lathe', $member, ['limit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::Events, 'lathe', $member, ['resultLimit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 51])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/searchGroups/nothing/results?search=lathe', null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }

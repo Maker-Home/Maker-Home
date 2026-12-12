@@ -16,11 +16,11 @@ use App\Models\Events\Event;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
-use App\Services\Events\EventBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Events\EventInstructors;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RegistrationResources;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -92,7 +92,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame('Quartz bench pledge', $first[1]['title']);
         $this->assertSame($first, $yours(), 'The event names the agreement and the course\'s agreement, each by its title.');
 
-        $made = $this->app->make(DocumentBook::class)->publish($this->pledge, new DocumentWriting('Quartz bench pledge, second text', "Wipe the quartz bench after use.\n"), ActedBy::system(), null, null);
+        $made = $this->app->make(DocumentRepository::class)->publish($this->pledge, new DocumentWriting('Quartz bench pledge, second text', "Wipe the quartz bench after use.\n"), ActedBy::system(), null, null);
         $this->assertInstanceOf(DocumentVersion::class, $made);
         $second = [$this->named($this->placeAgreement, 1), ['documentId' => $this->pledge->public_id, 'versionNumber' => 2, 'title' => 'Quartz bench pledge, second text']];
         $this->assertSame($second, $yours(), 'A new version is named by its own title.');
@@ -224,7 +224,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertTrue($mayMessage($event, $admin()));
 
         $this->travelBack();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The kiln room is closed.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'The kiln room is closed.'));
         $this->assertFalse($mayMessage($event, $this->live($teacher)), 'A canceled class.');
         $this->assertFalse($mayMessage($event, $admin()));
     }
@@ -247,7 +247,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
             return function () use ($person, $caller, $presenting): void {
                 $page = $this->app->make(RegistrationReader::class)->page(new RegistrationFilter(personKey: $person->id), new PageRequest(null, 50));
                 $this->assertInstanceOf(Page::class, $page);
-                $this->app->make(RegistrationAnswers::class)->registrations($page->items, presentedTo: $presenting ? $caller : null);
+                $this->app->make(RegistrationResources::class)->registrations($page->items, presentedTo: $presenting ? $caller : null);
             };
         };
         $add(3);

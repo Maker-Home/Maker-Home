@@ -154,7 +154,7 @@ final class ItemAssignmentPreviewTest extends IncludedUnitsTestCase
         [, $as] = $this->signedIn(self::ASSIGNER);
 
         $this->assign(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($this->unitItem())->public_id], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }
 

@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementDocuments;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
@@ -100,7 +100,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
      * @param  ClockInterface  $clock  The moment, as the walk moves it.
-     * @param  EventBook  $events  An event's age lines and seats.
+     * @param  EventRepository  $events  An event's age lines and seats.
      * @param  PaymentMethods  $methods  Whether a person has a saved card.
      * @param  Waitlists  $waitlists  Puts people on the full class's waitlist.
      * @param  WaitlistReader  $waitlist  Who waits there already.
@@ -115,7 +115,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         private Ledger $ledger,
         private LedgerReader $reader,
         private ClockInterface $clock,
-        private EventBook $events,
+        private EventRepository $events,
         private PaymentMethods $methods,
         private Waitlists $waitlists,
         private WaitlistReader $waitlist,

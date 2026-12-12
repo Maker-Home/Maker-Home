@@ -146,7 +146,7 @@ final readonly class PaymentsReader
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page.
-     * @return Page<SavedMethodView>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<SavedMethodView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function savedMethods(Person $person, PageRequest $page): Page|Refusal
     {

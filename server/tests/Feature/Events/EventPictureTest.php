@@ -16,9 +16,9 @@ use App\Models\Events\EventPicture;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
+use App\Services\Events\EventRepository;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Events\EventCategoryDetails;
 use App\Support\Hooks\HookAnnouncement;
@@ -253,7 +253,7 @@ final class EventPictureTest extends EventsTestCase
     {
         $event = $this->event('Open night');
         $id = $this->idOf($this->set($event, self::png(2, 2))->assertStatus(200));
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The building is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The building is closed.'));
         $this->hooks->announced = [];
 
         $this->set($event, self::png(3, 3))->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled')->assertJsonPath('error.message', 'This event was canceled, and changes no more.');

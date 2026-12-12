@@ -18,9 +18,9 @@ use App\Support\Memberships\PersonStatus;
 final readonly class EventMembers implements PeopleSetOfStatus
 {
     /**
-     * @param  StandingPeopleReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $standing  Where people stand.
      */
-    public function __construct(private StandingPeopleReader $standing) {}
+    public function __construct(private PeopleStatusReader $standing) {}
 
     /**
      * The set of members as events count them.

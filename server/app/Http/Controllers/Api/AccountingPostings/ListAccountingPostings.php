@@ -32,7 +32,7 @@ final readonly class ListAccountingPostings
      * One page of them.
      *
      * @param  ListAccountingPostingsRequest  $request  The filters and the page.
-     * @return Page<AccountingPosting>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<AccountingPosting>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListAccountingPostingsRequest $request): Page|Refusal
     {

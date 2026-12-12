@@ -12,7 +12,7 @@ use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Resources\People\Person;
 use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -50,7 +50,7 @@ final readonly class ListPeople
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
+     * @param  PersonListVisibility  $sight  Whether the caller may read the list as asked.
      * @param  Authorizer  $permissions  Whether the caller holds the permission to view people.
      * @param  StudentAuthorization  $students  The caller's students, where they reach any.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
@@ -59,7 +59,7 @@ final readonly class ListPeople
     public function __construct(
         private PersonListing $listing,
         private PersonViews $views,
-        private PersonListSight $sight,
+        private PersonListVisibility $sight,
         private Authorizer $permissions,
         private StudentAuthorization $students,
         private PersonCourseFilters $courses,
@@ -73,7 +73,7 @@ final readonly class ListPeople
      * @return Page<Person>|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                              field the caller may not see, `secondFactorNeeded` where only their
      *                              roles would let them see it and those powers are not live, or
-     *                              `malformed` for a cursor this list did not give. A course not on
+     *                              `invalidArgument` for a cursor this list did not give. A course not on
      *                              record keeps nobody.
      */
     public function __invoke(ListPeopleRequest $request): Page|Refusal

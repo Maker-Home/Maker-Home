@@ -12,7 +12,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\PublicId;
-use App\Support\Tasks\SourceRollWriteFacts;
+use App\Support\Tasks\SourceRollWriteDetails;
 use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -45,7 +45,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->factsOf(array_values(Membership::query()->where('billed_by', MembershipBiller::Here->value)->orderBy('id')->get()->all()), null);
+        return $this->getDetails(array_values(Membership::query()->where('billed_by', MembershipBiller::Here->value)->orderBy('id')->get()->all()), null);
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
                 }
             })->orderBy('id')->get()->all();
 
-        return $this->factsOf(array_values($memberships), $person->id)[0] ?? null;
+        return $this->getDetails(array_values($memberships), $person->id)[0] ?? null;
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      * @param  ?int  $personKey  The one person asked about; null for everyone.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $memberships, ?int $personKey): array
+    private function getDetails(array $memberships, ?int $personKey): array
     {
         $entries = [];
         foreach ($this->roll->of($memberships) as $entry) {
@@ -106,9 +106,9 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      * The item of one person out of step.
      *
      * @param  SourceRollEntry  $entry  Where they stand against the roll.
-     * @param  ?SourceRollWriteFacts  $lastWrite  What the hourly write of the roll last did for them; null for nothing.
+     * @param  ?SourceRollWriteDetails  $lastWrite  What the hourly write of the roll last did for them; null for nothing.
      */
-    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteFacts $lastWrite): TaskDetails
+    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteDetails $lastWrite): TaskDetails
     {
         return new TaskDetails(TaskRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts->withLastWrite($lastWrite));
     }

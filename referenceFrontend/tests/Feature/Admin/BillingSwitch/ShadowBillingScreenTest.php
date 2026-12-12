@@ -168,7 +168,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_a_refusal_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 400, A::refusal('malformed', 'The last day is on or after the first.'));
+        $this->api->answer('GET', self::LIST, 400, A::refusal('invalidArgument', 'The last day is on or after the first.'));
 
         $page = $this->get(self::PAGE.'?from=2030-02-01&until=2030-01-01');
 

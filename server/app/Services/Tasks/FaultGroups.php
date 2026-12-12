@@ -15,7 +15,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Tasks\FaultGroup;
 use App\Support\Tasks\FaultOccurrence;
 use App\Support\Tasks\FoldedFault;
-use App\Support\Tasks\TaskResolutionFacts;
+use App\Support\Tasks\TaskResolutionDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -140,7 +140,7 @@ final readonly class FaultGroups
             if ($resolution !== null) {
                 $person = $resolution->resolved_by_person_id === null ? null : $people->get($resolution->resolved_by_person_id);
                 $key = $resolution->resolved_by_integration_key_id === null ? null : $keys->get($resolution->resolved_by_integration_key_id);
-                $last = new TaskResolutionFacts($person instanceof Person ? $person : null, $key instanceof IntegrationKey ? $key : null, $resolution->resolved_at->toDateTimeImmutable());
+                $last = new TaskResolutionDetails($person instanceof Person ? $person : null, $key instanceof IntegrationKey ? $key : null, $resolution->resolved_at->toDateTimeImmutable());
             }
             $lastSeen = CarbonImmutable::parse((string) $row->last_at)->utc()->toDateTimeImmutable();
             $folded[] = new FoldedFault(

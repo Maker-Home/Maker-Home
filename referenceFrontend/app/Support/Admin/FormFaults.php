@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Session\Session;
 
@@ -14,7 +14,7 @@ use Illuminate\Contracts\Session\Session;
  * API's refusal, for the one form it answered, and the sentence that says an action was done. A form
  * that is refused sends the browser back to its page with these flashed, so the page shows the refusal
  * in the API's own words beside that form and marks each field the refusal names. A refusal that names
- * no form (an action answered by {@see AdminAnswers::back()}, such as a reset of
+ * no form (an action answered by {@see AdminResponses::back()}, such as a reset of
  * the second factor sent from the person's page) is the page's own: it is the page's notice,
  * with the sentence that says an action was done (<x-notices>), and beside no form. Both are
  * kept under the keys every screen uses ({@see AdminFeedback}).

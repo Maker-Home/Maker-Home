@@ -36,7 +36,7 @@ final readonly class SettleGoneImportRecord
      * @param  SettleGoneImportRecordRequest  $request  The source, the record and the membership's last day.
      * @return null|Refusal A refusal: `unknownReference` for a plugin that is not an import source in
      *                      use, or a record its newest whole run did not list as no longer given;
-     *                      `runInProgress` while a run of the source waits or runs; `malformed` naming
+     *                      `runInProgress` while a run of the source waits or runs; `invalidArgument` naming
      *                      `endsOn` for a day given for a record that is not a membership's;
      *                      `inChargeElsewhere` for a day given for a membership this system bills;
      *                      `stillDependedOn` for the record of a person who pays for a household the

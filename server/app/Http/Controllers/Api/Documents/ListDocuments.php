@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\ListDocumentsRequest;
 use App\Http\Resources\Documents\Document;
-use App\Services\Documents\DocumentAnswers;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
+use App\Services\Documents\DocumentResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,19 +27,19 @@ use App\Support\Refusal;
 final readonly class ListDocuments
 {
     /**
-     * @param  DocumentBook  $book  The documents.
-     * @param  DocumentAnswers  $answers  The answer for each.
+     * @param  DocumentRepository  $book  The documents.
+     * @param  DocumentResources  $answers  The answer for each.
      */
     public function __construct(
-        private DocumentBook $book,
-        private DocumentAnswers $answers,
+        private DocumentRepository $book,
+        private DocumentResources $answers,
     ) {}
 
     /**
      * One page of the caller's documents.
      *
      * @param  ListDocumentsRequest  $request  The filter and the page.
-     * @return Page<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Document>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListDocumentsRequest $request): Page|Refusal
     {

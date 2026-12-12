@@ -11,7 +11,7 @@ use Illuminate\Validation\Validator;
  * The query field `include` of a read of one record (docs/design.md API-25, R577): the names of the
  * includes asked for, each once, with a comma between, as `messages,agreements`. A name the read does
  * not declare, an empty one and a trailing comma fail the rule, and a name sent twice fails the check
- * of {@see self::includeChecks()}: each is refused as malformed. A request that uses it names the enum of
+ * of {@see self::includeChecks()}: each is refused as invalidArgument. A request that uses it names the enum of
  * its record's includes.
  */
 trait TakesInclude

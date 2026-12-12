@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Keys\ListIntegrationKeys;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -74,7 +74,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $from = 'http://localhost'.self::PAGE.'?tokensCursor=thisPage';
 
         $this->call('DELETE', '/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ListIntegrationKeys::TOKENS_PARTS, $from))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE.'?tokensCursor=thisPage', InPlace::read(ListIntegrationKeys::TOKENS_PARTS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script')));

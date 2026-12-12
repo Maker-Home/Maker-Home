@@ -18,7 +18,7 @@
  * the web server's limit of sixty seconds), but looks for one past it only once in each third of that
  * time, so a request can run for four thirds of it; the lock lasts that and a margin. A request waits
  * for it no longer than the lock lasts, and is then told to try again
- * (App\Http\Middleware\SignInPages\AnswerAsPage).
+ * (App\Http\Middleware\SignInPages\RespondAsPage).
  */
 
 declare(strict_types=1);

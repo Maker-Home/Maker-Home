@@ -17,13 +17,13 @@ use App\Enums\Contract\NoIfMatch;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\Links\EndLinkSession;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/linkSessions', [ExchangeSinglePurposeLink::class, '__invoke'])->middleware([
@@ -32,7 +32,7 @@ Route::post('/linkSessions', [ExchangeSinglePurposeLink::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::LinkRefused),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 

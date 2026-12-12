@@ -9,7 +9,7 @@ use App\Http\Resources\Ledger\LedgerPayoutOrder;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Ledger\PayoutOrders;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -25,12 +25,12 @@ final readonly class ListPersonCreditPayoutOrders
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PayoutOrders  $orders  Each order as read, with where it stands.
-     * @param  PayerSight  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
      */
     public function __construct(
         private LedgerReader $reader,
         private PayoutOrders $orders,
-        private PayerSight $sight,
+        private PayerVisibility $sight,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class ListPersonCreditPayoutOrders
      * @param  PagedListRequest  $request  The page, and the caller.
      * @param  Person  $personId  The person the path named.
      * @return Page<LedgerPayoutOrder>|Refusal A refusal with code `permissionMissing` for a person whose money the
-     *                                         caller may not be given, or `malformed` for a cursor this
+     *                                         caller may not be given, or `invalidArgument` for a cursor this
      *                                         list did not give.
      *
      * @throws \LogicException When an order's admin is not on file, which a merge never leaves.

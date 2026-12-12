@@ -172,7 +172,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         [$empty, $emptyTeacher] = $this->taughtClass(signedUp: false);
         $before = $this->stored(EventChangeRequest::class)->count();
 
-        $this->ask($signedUp, ['type' => 'cancel'], $this->signedIn(person: $teacher)[1])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->ask($signedUp, ['type' => 'cancel'], $this->signedIn(person: $teacher)[1])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields', ['reason' => 'Somebody is signed up for this class, so an admin decides: say why, for the admin.']);
         [, $asEmpty] = $this->signedIn(person: $emptyTeacher);
         $this->ask($empty, ['type' => 'cancel'], $asEmpty)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);

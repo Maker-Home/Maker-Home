@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Api;
 
 use App\Enums\AddressVoucher;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\IpAddress;
 use App\Support\Api\MalformedAddress;
 use Illuminate\Http\Request;
@@ -40,25 +40,25 @@ final readonly class CallerAddress
      * Where a request came from.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @return AddressFacts|MalformedAddress Malformed when the front's header is believed and does not
-     *                                       hold one address.
+     * @return AddressDetails|MalformedAddress Malformed when the front's header is believed and does not
+     *                                         hold one address.
      */
-    public function of(Request $request): AddressFacts|MalformedAddress
+    public function of(Request $request): AddressDetails|MalformedAddress
     {
         $connection = $this->connectionAddress($request);
         if ($request->server->get('MH_LISTENER') !== self::CONNECTOR_LISTENER || $this->frontAddressHeader === '') {
-            return new AddressFacts($connection);
+            return new AddressDetails($connection);
         }
         $sent = $request->headers->get($this->frontAddressHeader);
         if ($sent === null || $sent === '') {
-            return new AddressFacts($connection);
+            return new AddressDetails($connection);
         }
         $stated = IpAddress::parse($sent);
         if ($stated === null) {
             return new MalformedAddress($this->frontAddressHeader);
         }
 
-        return new AddressFacts($connection, $stated->text(), AddressVoucher::Front);
+        return new AddressDetails($connection, $stated->text(), AddressVoucher::Front);
     }
 
     /**

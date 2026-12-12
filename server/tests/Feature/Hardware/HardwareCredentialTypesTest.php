@@ -13,12 +13,12 @@ use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
 use App\Models\Hardware\Hardware;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Hardware\CredentialTypesColumn;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -63,7 +63,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('credentialTypes', ['badge', 'classPass', 'accessCard']);
         $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('credentialTypes', ['accessCard']);
         $this->add($as)->assertJsonPath('credentialTypes', self::CODES);
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader of nothing', 'type' => 'reader', 'credentialTypes' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader of nothing', 'type' => 'reader', 'credentialTypes' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_list_out_of_shape_is_refused_naming_the_field_and_nothing_changes(): void
@@ -80,11 +80,11 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
             'a text in place of a list' => 'badge',
             'a list keyed by name' => ['first' => 'badge'],
         ] as $what => $types) {
-            $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => $types], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame($updates, $this->updates($pieceId), $what);
         }
-        $this->callOperationFromRead('PUT', $this->path($pieceId), [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => ['badge'], 'name' => 'Other'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $this->path($pieceId), [], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PUT', $this->path($pieceId), ['credentialTypes' => ['badge'], 'name' => 'Other'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(self::CODES, $this->stored(Hardware::class)->where('public_id', $pieceId)->sole()->credential_types);
     }
 
@@ -140,7 +140,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
         $pieceId = (string) $this->add($as)->json('id');
 
-        $this->whileColumnIsPending('hardware', 'credential_types', [CredentialTypesColumn::class, HardwareService::class, HardwareAnswers::class], function () use ($as, $pieceId): void {
+        $this->whileColumnIsPending('hardware', 'credential_types', [CredentialTypesColumn::class, HardwareService::class, HardwareResources::class], function () use ($as, $pieceId): void {
             // A route keeps the controller it made, so each is made again and asks the column afresh, as a new process would.
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 $route->flushController();
@@ -231,7 +231,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         [$person, $headers] = $this->signedIn();
         $access = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->roleMayHold()));
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), $access));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
 
         return $headers;
     }

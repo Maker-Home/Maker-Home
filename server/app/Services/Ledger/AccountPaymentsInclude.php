@@ -12,7 +12,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\People\Person;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -29,11 +29,11 @@ final readonly class AccountPaymentsInclude implements RecordInclude
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PaymentAnswers $answers,
+        private PaymentResources $answers,
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class AccountPaymentsInclude implements RecordInclude
      *
      * @param  Person  $payer  The payer.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<LedgerPayment>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<LedgerPayment>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $payer, PageRequest $page): Page|Refusal
     {

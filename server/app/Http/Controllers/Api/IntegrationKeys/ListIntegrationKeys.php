@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\IntegrationKeys;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Resources\IntegrationKeys\IntegrationKeyList;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyAnswers;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -20,18 +20,18 @@ final readonly class ListIntegrationKeys
 {
     /**
      * @param  IntegrationKeyService  $keys  The keys.
-     * @param  KeyAnswers  $answers  The answer for each key.
+     * @param  KeyResources  $answers  The answer for each key.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyAnswers $answers,
+        private KeyResources $answers,
     ) {}
 
     /**
      * One page of the keys.
      *
      * @param  ListIntegrationKeysRequest  $request  The filters and the page.
-     * @return IntegrationKeyList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return IntegrationKeyList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListIntegrationKeysRequest $request): IntegrationKeyList|Refusal
     {

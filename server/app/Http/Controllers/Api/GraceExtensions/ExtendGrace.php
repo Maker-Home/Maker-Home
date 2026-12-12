@@ -51,7 +51,7 @@ final readonly class ExtendGrace
      *
      * @param  ExtendGraceRequest  $request  The last day of grace and the reason.
      * @param  MembershipRecord  $membershipId  The membership the path named.
-     * @return Membership|Refusal The membership as it now stands. A refusal with code `malformed` naming
+     * @return Membership|Refusal The membership as it now stands. A refusal with code `invalidArgument` naming
      *                            `until` for a day before today or past the longest day allowed, `notInGrace` for a membership pending, in good standing or lapsed, `membershipEnded` for a membership that
      *                            has ended, `ownRecord` for one that covers the caller or the maker of the
      *                            key that calls, `unavailable` while the update that keeps it has not run, and `noCredential` for a caller who is neither a person on

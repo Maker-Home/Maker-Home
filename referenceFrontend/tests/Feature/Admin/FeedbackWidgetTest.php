@@ -64,7 +64,7 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/feedbackReports', 413, A::refusal('attachmentTooLarge', 'The screenshot is larger than a report takes.', ['screenshotBase64' => 'Too large.']));
         $this->api->answer('POST', '/api/v1/feedbackReports', 422, A::refusal('attachmentRefused', 'The recording can\'t be sent.', ['videoBase64' => 'Not taken.']));
         $this->api->answer('POST', '/api/v1/feedbackReports', 429, A::refusal('overLimit', 'Too many reports. Try again later.'));
-        $this->api->answer('POST', '/api/v1/feedbackReports', 400, A::refusal('malformed', 'Type what you want to tell us.', ['message' => 'Type what you want to tell us.']));
+        $this->api->answer('POST', '/api/v1/feedbackReports', 400, A::refusal('invalidArgument', 'Type what you want to tell us.', ['message' => 'Type what you want to tell us.']));
         $screenshot = UploadedFile::fake()->createWithContent('screenshot.png', 'PNGBYTES');
 
         $this->post('/feedback', ['report' => $report, 'screenshot' => $screenshot])->assertStatus(201)->assertExactJson(['id' => A::id('stored')]);

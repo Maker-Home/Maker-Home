@@ -21,7 +21,7 @@ use App\Models\People\Person;
 use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\PaidLineHandlers;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Testing\TestResponse;
@@ -96,7 +96,7 @@ abstract class StorageSwitchTestCase extends BillingSwitchTestCase
     {
         $term ??= $this->toteTerm();
         $unit = $this->unitOf($term);
-        $brought = $this->app->make(RecurringItems::class)->bring($holder, $term, $unit, MembershipFacts::addDays($paidThrough, -30), $paidThrough);
+        $brought = $this->app->make(RecurringItems::class)->bring($holder, $term, $unit, MembershipDetails::addDays($paidThrough, -30), $paidThrough);
         $this->assertInstanceOf(RecurringItem::class, $brought);
 
         return $brought;

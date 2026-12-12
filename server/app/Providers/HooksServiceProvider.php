@@ -31,7 +31,7 @@ use App\Services\Hooks\WebhookSender;
 use App\Services\Hooks\WebhookSigningSecrets;
 use App\Services\Hooks\WebhookSubscriptionPathResolver;
 use App\Services\Hooks\WebhookSubscriptions;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Contract\OutgoingWebhooks;
@@ -116,7 +116,7 @@ final class HooksServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('webhookSubscriptionId', fn (): PathRecordResolver => $this->app->make(WebhookSubscriptionPathResolver::class));
         $paths->register('webhookDeliveryId', fn (): PathRecordResolver => $this->app->make(WebhookDeliveryPathResolver::class));
-        $paths->registerResource('webhookSubscriptionId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'webhookSubscriptionId', WebhookSubscription::class, ReadWebhookSubscription::class, fn (WebhookSubscription $subscription): WebhookSubscriptionAnswer => WebhookSubscriptionAnswer::of($subscription, $this->app->make(WebhookDeliveries::class)->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null)));
+        $paths->registerResource('webhookSubscriptionId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'webhookSubscriptionId', WebhookSubscription::class, ReadWebhookSubscription::class, fn (WebhookSubscription $subscription): WebhookSubscriptionAnswer => WebhookSubscriptionAnswer::of($subscription, $this->app->make(WebhookDeliveries::class)->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null)));
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {

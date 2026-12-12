@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
  * Guardians card of a person under 18: a search of the roll ({@see PersonSearch}) whose every person found
  * has Add, which ties them to the person as their guardian ({@see AddGuardian}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindGuardian
 {
     /** What each person found offers. */

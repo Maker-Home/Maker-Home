@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\WebsiteDirectory;
 use App\Http\Resources\WebsiteDirectory\WebsiteDirectoryEntry;
 use App\Models\People\Person;
 use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
-use App\Support\Api\AnswerWithheld;
+use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -36,7 +36,7 @@ final readonly class ReadWebsiteDirectoryEntry
     {
         $entry = $this->websiteDirectory->shownOf([$personId])[$personId->id] ?? null;
         if ($entry === null) {
-            AnswerWithheld::mark($request);
+            ResponseWithheld::mark($request);
 
             return StandardRefusals::notFound();
         }

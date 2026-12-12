@@ -37,7 +37,7 @@ final readonly class ListSharedPlaces
      * @param  PagedListRequest  $request  The page.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
      * @return Page<MessagePlace>|Refusal A refusal with code `notFound` for a plugin that is not a message
-     *                                    transport that is on and fits; `malformed` for a cursor this list
+     *                                    transport that is on and fits; `invalidArgument` for a cursor this list
      *                                    did not give; `unavailable` when the transport cannot tell now.
      */
     public function __invoke(PagedListRequest $request, InstalledPlugin $pluginId): Page|Refusal

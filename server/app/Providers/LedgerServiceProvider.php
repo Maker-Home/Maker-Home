@@ -24,7 +24,7 @@ use App\Services\Ledger\AccountPaymentsInclude;
 use App\Services\Ledger\CreditPayoutOrderPathResolver;
 use App\Services\Ledger\InvoiceActivitySource;
 use App\Services\Ledger\InvoicePathResolver;
-use App\Services\Ledger\InvoiceRecordAnswer;
+use App\Services\Ledger\InvoiceRecordResource;
 use App\Services\Ledger\InvoiceSearchSource;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
@@ -34,11 +34,11 @@ use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Ledger\PayerLegalNameColumns;
 use App\Services\Ledger\PayerLegalNames;
-use App\Services\Ledger\PayerListSight;
-use App\Services\Ledger\PayerSight;
+use App\Services\Ledger\PayerListVisibility;
+use App\Services\Ledger\PayerVisibility;
 use App\Services\Ledger\PaymentActivitySource;
 use App\Services\Ledger\PaymentPathResolver;
-use App\Services\Ledger\PaymentRecordAnswer;
+use App\Services\Ledger\PaymentRecordResource;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
 use App\Services\Ledger\PayoutOrders;
@@ -94,14 +94,14 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->singleton(LedgerPeriods::class);
         $this->app->singleton(LedgerReferenceHolder::class);
         $this->app->singleton(PayerLegalNames::class);
-        $this->app->singleton(PayerListSight::class);
-        $this->app->singleton(PayerSight::class);
+        $this->app->singleton(PayerListVisibility::class);
+        $this->app->singleton(PayerVisibility::class);
         $this->app->singleton(PaymentPathResolver::class);
         $this->app->singleton(PaymentSearchSource::class);
         $this->app->singleton(PaymentsAwaitingDecision::class);
         $this->app->singleton(PayoutOrders::class);
         $this->app->singleton(PayoutReauthenticationWords::class);
-        $this->app->singleton(InvoiceRecordAnswer::class);
+        $this->app->singleton(InvoiceRecordResource::class);
     }
 
     /**
@@ -118,8 +118,8 @@ final class LedgerServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('invoiceId', fn (): PathRecordResolver => $this->app->make(InvoicePathResolver::class));
         $paths->register('paymentId', fn (): PathRecordResolver => $this->app->make(PaymentPathResolver::class));
-        $paths->registerResource(InvoiceRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(InvoiceRecordAnswer::class));
-        $paths->registerResource(PaymentRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PaymentRecordAnswer::class));
+        $paths->registerResource(InvoiceRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(InvoiceRecordResource::class));
+        $paths->registerResource(PaymentRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PaymentRecordResource::class));
         $paths->register('creditPayoutOrderId', fn (): PathRecordResolver => $this->app->make(CreditPayoutOrderPathResolver::class));
 
         $caller = function (): Caller {

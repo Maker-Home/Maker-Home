@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
  * ({@see PersonSearch}) whose every person found has Review, which opens the page that compares the two
  * records and merges the one found into this one ({@see ShowMerge}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindMerge
 {
     /** What each person found offers. */

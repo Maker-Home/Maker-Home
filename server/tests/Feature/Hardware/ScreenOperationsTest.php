@@ -130,11 +130,11 @@ final class ScreenOperationsTest extends HardwareTestCase
         foreach ($cases as $case => [$layout, $values, $field]) {
             $refused = $this->setScreen($made['id'], $layout, $values, $admin['headers']);
 
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $case);
         }
         foreach ([['values' => new \stdClass], ['layout' => 'welcome'], ['layout' => null, 'values' => new \stdClass], ['layout' => 'welcome', 'values' => 'Welcome'], ['layout' => 'welcome', 'values' => new \stdClass, 'inService' => true]] as $body) {
-            $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$made['id'].'/screen', $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$made['id'].'/screen', $body, $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
 
         $this->assertSame(1, $this->changesAfterSetUp($made['id']), 'Nothing refused changed the key.');

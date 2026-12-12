@@ -38,7 +38,7 @@ final readonly class ListMailingListMembers
      *
      * @param  PagedListRequest  $request  The page.
      * @param  MailingList  $mailingListId  The list the path names.
-     * @return Page<MailingListMember>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MailingListMember>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, MailingList $mailingListId): Page|Refusal
     {

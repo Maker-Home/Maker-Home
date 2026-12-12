@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Hardware;
 use App\Http\Requests\Hardware\UnlockHardwareRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
-use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
@@ -29,12 +29,12 @@ final readonly class UnlockHardware
 {
     /**
      * @param  HardwareService  $hardware  Unlocks it.
-     * @param  HardwareAnswers  $answers  The piece's answer.
+     * @param  HardwareResources  $answers  The piece's answer.
      * @param  ActedByCaller  $actors  Who unlocks it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareAnswers $answers,
+        private HardwareResources $answers,
         private ActedByCaller $actors,
     ) {}
 

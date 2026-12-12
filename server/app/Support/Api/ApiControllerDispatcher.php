@@ -9,7 +9,7 @@ use Illuminate\Routing\ControllerDispatcher;
 use Illuminate\Routing\Route;
 
 /**
- * Laravel's controller dispatcher, with an operation's return value handed to the {@see AnswerWriter}.
+ * Laravel's controller dispatcher, with an operation's return value handed to the {@see ResponseWriter}.
  * Every other controller, such as a sign-in page's, is dispatched as Laravel does.
  */
 final class ApiControllerDispatcher extends ControllerDispatcher
@@ -17,12 +17,12 @@ final class ApiControllerDispatcher extends ControllerDispatcher
     /**
      * @param  Container  $container  Laravel's container, which resolves a controller's parameters.
      * @param  OperationDeclarations  $operations  Says whether a route is an operation.
-     * @param  AnswerWriter  $writer  Writes an operation's answer.
+     * @param  ResponseWriter  $writer  Writes an operation's answer.
      */
     public function __construct(
         Container $container,
         private readonly OperationDeclarations $operations,
-        private readonly AnswerWriter $writer,
+        private readonly ResponseWriter $writer,
     ) {
         parent::__construct($container);
     }
@@ -39,6 +39,6 @@ final class ApiControllerDispatcher extends ControllerDispatcher
     {
         $result = parent::dispatch($route, $controller, $method);
 
-        return $this->operations->isOperation($route) ? new OperationAnswer($result, $this->writer) : $result;
+        return $this->operations->isOperation($route) ? new OperationResult($result, $this->writer) : $result;
     }
 }

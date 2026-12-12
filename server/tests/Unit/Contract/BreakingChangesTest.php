@@ -672,7 +672,7 @@ final class BreakingChangesTest extends TestCase
                             'draft' => ['type' => 'boolean', 'default' => true],
                             'labels' => ['type' => 'array', 'items' => ['type' => 'string']],
                         ]]]]],
-                        'responses' => ['201' => $ok('note'), '400' => ['description' => 'Malformed.', 'x-refusalCodes' => ['malformed']]]],
+                        'responses' => ['201' => $ok('note'), '400' => ['description' => 'Malformed.', 'x-refusalCodes' => ['invalidArgument']]]],
                 ],
                 '/api/v1/notes/{noteId}' => [
                     'parameters' => [['name' => 'noteId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]],

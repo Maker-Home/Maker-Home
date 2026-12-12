@@ -13,8 +13,8 @@ use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyGrantRules;
+use App\Services\IntegrationKeys\KeyResources;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -46,7 +46,7 @@ final readonly class MakeIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  KeyGrantRules  $rules  What the maker may give it.
-     * @param  KeyAnswers  $answers  The key's answer.
+     * @param  KeyResources  $answers  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware a key is tied to.
      * @param  Authorizer  $permissions  Whether the maker may manage that piece.
      * @param  HardwareKeySend  $send  Sends the key to a piece whose type says its key is sent.
@@ -54,7 +54,7 @@ final readonly class MakeIntegrationKey
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
-        private KeyAnswers $answers,
+        private KeyResources $answers,
         private HardwareService $hardware,
         private Authorizer $permissions,
         private HardwareKeySend $send,
@@ -64,7 +64,7 @@ final readonly class MakeIntegrationKey
      * Make it.
      *
      * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks, hardware and the address to send it to.
-     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`, `malformed`
+     * @return MadeIntegrationKey|Refusal A refusal with code `invalidArgument`, `permissionNotHeld`, `invalidArgument`
      *                                    (a key that cannot be sent where it was asked to be), `unknownReference` (a
      *                                    client that is not registered, or hardware not on record or
      *                                    retired), the refusal of a piece of hardware the maker may not
@@ -94,7 +94,7 @@ final readonly class MakeIntegrationKey
         $sendTo = $request->sendTo();
         if ($sendTo !== null) {
             $sendable = $hardware === null
-                ? StandardRefusals::malformed([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only with hardwareId (HW-4).')
+                ? StandardRefusals::invalidArgument([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only with hardwareId (HW-4).')
                 : $this->send->check($hardware, $sendTo);
             if ($sendable instanceof Refusal) {
                 return $sendable;

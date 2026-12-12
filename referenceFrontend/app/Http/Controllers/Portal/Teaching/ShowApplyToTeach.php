@@ -12,7 +12,7 @@ use App\ApiClient\TeachingOffer;
 use App\ApiClient\TeachingOfferStatus;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -55,7 +55,7 @@ final readonly class ShowApplyToTeach
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalAnswers  $answers  The page when a read is refused.
+     * @param  PortalResponses  $answers  The page when a read is refused.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
@@ -66,7 +66,7 @@ final readonly class ShowApplyToTeach
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,

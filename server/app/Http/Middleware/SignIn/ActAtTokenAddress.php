@@ -9,7 +9,7 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Audit\Actor;
 use Closure;
 use Illuminate\Http\Request;
@@ -47,7 +47,7 @@ final readonly class ActAtTokenAddress
     public function handle(Request $request, Closure $next): Response
     {
         $requestId = $this->context->get(LogContextKey::RequestId->value);
-        $address = AddressFacts::of($request);
+        $address = AddressDetails::of($request);
         $this->context->add(LogContextKey::StatedAddress->value, $address->statedAddress);
         $this->context->add(LogContextKey::AddressVouchedBy->value, $address->vouchedBy->value);
         $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $address->vouchingIntegrationKeyId?->value);

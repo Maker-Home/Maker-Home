@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\PersonNames;
 use App\Support\Portal\PlanPeoplePages;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -228,7 +228,7 @@ final class PlanPeopleTest extends PortalTestCase
             $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
 
             $this->call('POST', $address, [...$fields, 'etag' => '"rTestTag"'], [], [], $press === 'Add a person' ? InPlace::fromModal(url('/portal/payments')) : InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
-                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
+                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/payments'));
             $this->drawAfresh();
             $this->signInAsMember([], [$press === 'Add a person' ? $added : self::family()]);
             $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());

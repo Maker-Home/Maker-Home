@@ -18,7 +18,7 @@ use App\Services\HardwareReleases\HardwareReleases;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
 use App\Support\HardwareReleases\ReleaseVersion;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -127,7 +127,7 @@ final class HardwareRelease extends Model implements AuditedRecord, LimitedRecor
     /**
      * Never: a release belongs to no area, and so is under no limit.
      *
-     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
      */
     #[\Override]
     public function isUnderLimits(array $limits): bool

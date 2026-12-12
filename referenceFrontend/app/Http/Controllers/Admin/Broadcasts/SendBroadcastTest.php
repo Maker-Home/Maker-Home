@@ -62,7 +62,7 @@ final readonly class SendBroadcastTest
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'version') ?? '');
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
         if ($version === null || $key === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Choose the test to send.'), null, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the test to send.'), null, $page, []);
         }
         $sent = $this->api->sendBroadcastTest($broadcastId, new SendBroadcastTestRequest($version), $key);
         if ($sent instanceof Refusal) {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
@@ -23,14 +23,14 @@ final readonly class ShowNewRole
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the roles that hold each.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  RoleNeedChoices  $needs  The certifications it may need.
      */
     public function __construct(
         private CurrentPerson $access,
         private PermissionCatalogue $catalogue,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private Factory $views,
         private RoleNeedChoices $needs,
     ) {}

@@ -12,7 +12,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * want it on, in the order they want them tried, none where they switched it off, so whether they want it
  * follows from the channels ({@see isWanted()}) and is not stored. A notification they made no
  * choice for has its own defaults, so a row is written only when they choose. Made, changed and removed
- * only through {@see NotificationPreferenceBook}.
+ * only through {@see NotificationPreferenceRepository}.
  *
  * @property int $id
  * @property string $public_id

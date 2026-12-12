@@ -39,7 +39,7 @@ use App\Support\Refusal;
  * new price, and it can be removed until then (removeMembershipPlanChange); `now` applies it at once, and what
  * its invoice gives back is refunded, as far as it can be, to the payment method that paid the present term,
  * in the same act, and the rest is left to the payer as credit. The caller sends `refundAmount`, the amount the
- * preview's `now.refundAmount` showed, and the change is refused as malformed where that has moved. The refund
+ * preview's `now.refundAmount` showed, and the change is refused as invalidArgument where that has moved. The refund
  * is ordered and confirmed with the change and followed by `refundOrderId` with readRefundOrder; while it is
  * under way the credit it pays out is held, and where it fails the credit stays as the payer's credit and the plan
  * stays changed. A change of term length made at once makes today the account's billing day. The payer is
@@ -82,7 +82,7 @@ final readonly class ChangeMembershipPlan
      *                                      it has not run; `inChargeElsewhere` for a membership the import source
      *                                      bills; `membershipEnded`; `notRenewing` for one canceled or
      *                                      assigned; `notInGoodStanding`; `planChangeWaiting` where a change
-     *                                      is pending or scheduled; `malformed` naming `planId` for the plan it
+     *                                      is pending or scheduled; `invalidArgument` naming `planId` for the plan it
      *                                      is on, `takesEffect` where a move down names no way or another
      *                                      change names one, or `effectiveOn` for a day that is not the one the
      *                                      change takes effect on; `priceChanged` where what it would charge is

@@ -9,8 +9,6 @@ use App\Contracts\ShapedPathRecordResource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Support\Api\AnswerFieldCatalogue;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\IfMatchCheck;
 use App\Support\Api\IfMatchTag;
@@ -21,6 +19,8 @@ use App\Support\Api\RecordShape;
 use App\Support\Api\RecordShapes;
 use App\Support\Api\RecordTag;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\ResourceFieldCatalogue;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\Contract\ContractFrame;
 use App\Support\Permissions\RoutePermission;
@@ -73,7 +73,7 @@ final class IfMatchCheckTest extends TestCase
         $rowOnly = fn (): array => [[self::read(), false, static fn (): ?object => null], [self::row(), true, static fn (): object => self::rowRecord('Kept')]];
 
         $this->assertSame(RefusalCode::IfMatchNeeded, $this->shapedCheck($rowOnly())->refusal($this->request(null))?->code);
-        $this->assertSame(RefusalCode::Malformed, $this->shapedCheck($rowOnly())->refusal($this->request('*'))?->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $this->shapedCheck($rowOnly())->refusal($this->request('*'))?->code);
         $this->assertSame(RefusalCode::ChangedSinceRead, $this->shapedCheck($rowOnly())->refusal($this->request($this->tagOf(self::readRecord('Kept'), false)))?->code, 'A read tag, to a caller given only a row.');
     }
 
@@ -208,9 +208,9 @@ final class IfMatchCheckTest extends TestCase
     /**
      * The answer writer the checks are given.
      */
-    private function writer(): AnswerWriter
+    private function writer(): ResponseWriter
     {
-        return new AnswerWriter(new ScriptedAuthorizer, new NoFieldsShownByRole, new AnswerFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
+        return new ResponseWriter(new ScriptedAuthorizer, new NoFieldsShownByRole, new ResourceFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
     }
 
     /**

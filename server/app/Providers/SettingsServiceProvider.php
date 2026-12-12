@@ -10,13 +10,13 @@ use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\SettingsReader;
-use App\Services\Api\IdempotentAnswerSecrets;
+use App\Services\Api\IdempotentResponseSecrets;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\WorkingStore;
 use App\Services\Settings\KeyReplacementAdmins;
 use App\Services\Settings\ProcessMasterKeys;
 use App\Services\Settings\SettingPathResolver;
-use App\Services\Settings\SettingRecordAnswer;
+use App\Services\Settings\SettingRecordResource;
 use App\Services\Settings\SettingSecrets;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
@@ -77,8 +77,8 @@ final class SettingsServiceProvider extends ServiceProvider
         // So is the stores' of the one-off that removes a value no key decrypts.
         $this->app->when(RemoveUnreadableValueCommand::class)->needs(AuditSensitiveValueSecrets::class)->give(static fn (Application $app): AuditSensitiveValueSecrets => (new \ReflectionClass(AuditSensitiveValueSecrets::class))
             ->newLazyProxy(static fn (): AuditSensitiveValueSecrets => $app->make(AuditSensitiveValueSecrets::class)));
-        $this->app->when(RemoveUnreadableValueCommand::class)->needs(IdempotentAnswerSecrets::class)->give(static fn (Application $app): IdempotentAnswerSecrets => (new \ReflectionClass(IdempotentAnswerSecrets::class))
-            ->newLazyProxy(static fn (): IdempotentAnswerSecrets => $app->make(IdempotentAnswerSecrets::class)));
+        $this->app->when(RemoveUnreadableValueCommand::class)->needs(IdempotentResponseSecrets::class)->give(static fn (Application $app): IdempotentResponseSecrets => (new \ReflectionClass(IdempotentResponseSecrets::class))
+            ->newLazyProxy(static fn (): IdempotentResponseSecrets => $app->make(IdempotentResponseSecrets::class)));
         // Counted as running for as long as its own queue connection could still hand its job on.
         $handOn = [];
         $connections = config('queue.connections');
@@ -104,7 +104,7 @@ final class SettingsServiceProvider extends ServiceProvider
         $this->app->singleton(KeyReplacementAdmins::class);
         $this->app->singleton(SettingPathResolver::class);
         $this->app->singleton(SettingSecrets::class);
-        $this->app->singleton(SettingRecordAnswer::class);
+        $this->app->singleton(SettingRecordResource::class);
     }
 
     /**
@@ -138,7 +138,7 @@ final class SettingsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('settingKey', fn (): PathRecordResolver => $this->app->make(SettingPathResolver::class));
-        $paths->registerResource(SettingRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(SettingRecordAnswer::class));
+        $paths->registerResource(SettingRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(SettingRecordResource::class));
         $this->app->make(PathParameterSchemas::class)->declare('settingKey', "The setting's key.", pattern: self::KEY_PATTERN, maxLength: self::KEY_MAX_LENGTH);
     }
 }

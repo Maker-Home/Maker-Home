@@ -23,7 +23,7 @@ use App\Services\People\AffiliationReferenceHolder;
 use App\Services\People\AffiliationTypePathResolver;
 use App\Services\People\PersonAffiliationsInclude;
 use App\Services\Scheduling\ScheduledJobEvents;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
@@ -51,8 +51,8 @@ final class AffiliationsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('affiliationTypeId', fn (): PathRecordResolver => $this->app->make(AffiliationTypePathResolver::class));
         $paths->register('affiliationId', fn (): PathRecordResolver => $this->app->make(AffiliationPathResolver::class));
-        $paths->registerResource('affiliationTypeId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'affiliationTypeId', AffiliationType::class, ReadAffiliationType::class, static fn (AffiliationType $type): AffiliationTypeAnswer => AffiliationTypeAnswer::of($type)));
-        $paths->registerResource('affiliationId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'affiliationId', Affiliation::class, ListPersonAffiliations::class, fn (Affiliation $affiliation): ?AffiliationAnswer => $this->app->make(PersonAffiliationsInclude::class)->answerOf($affiliation)));
+        $paths->registerResource('affiliationTypeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationTypeId', AffiliationType::class, ReadAffiliationType::class, static fn (AffiliationType $type): AffiliationTypeAnswer => AffiliationTypeAnswer::of($type)));
+        $paths->registerResource('affiliationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationId', Affiliation::class, ListPersonAffiliations::class, fn (Affiliation $affiliation): ?AffiliationAnswer => $this->app->make(PersonAffiliationsInclude::class)->answerOf($affiliation)));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Affiliations, fn (): RecordInclude => $this->app->make(PersonAffiliationsInclude::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AffiliationReferenceHolder::class));
 

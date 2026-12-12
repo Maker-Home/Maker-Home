@@ -206,7 +206,7 @@ final readonly class ChangeDocument
      * @param  Document  $document  The document as it stands.
      * @param  DocumentInput  $input  What the form holds.
      * @param  array{publish: bool, audience: bool, menu: bool, set: bool, clear: bool}  $open  The fields open to the person.
-     * @return ChangeDocumentRequest|ShownRefusal|null Null where neither changed; `malformed`, on the plan,
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where neither changed; `invalidArgument`, on the plan,
      *                                                 the role or the certification, for one of them chosen
      *                                                 with none named.
      */
@@ -232,7 +232,7 @@ final readonly class ChangeDocument
      * @param  Request  $request  The form.
      * @param  Document  $document  The document as it stands.
      * @param  bool  $mayAsk  Whether the terms were drawn open to the person.
-     * @return SetDocumentSigningRequest|ShownRefusal|null Null where nothing is to be set; `malformed`, on
+     * @return SetDocumentSigningRequest|ShownRefusal|null Null where nothing is to be set; `invalidArgument`, on
      *                                                     the days, for a yes without a whole number.
      */
     private function signingOf(Request $request, Document $document, bool $mayAsk): SetDocumentSigningRequest|ShownRefusal|null

@@ -10,7 +10,7 @@ use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\InstructorApplicationFacts;
+use App\Support\Tasks\InstructorApplicationDetails;
 use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,7 +36,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->tables->areThere() ? $this->factsOf(array_values($this->open()->orderBy('id')->get()->all())) : [];
+        return $this->tables->areThere() ? $this->getDetails(array_values($this->open()->orderBy('id')->get()->all())) : [];
     }
 
     /**
@@ -56,7 +56,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->tables->areThere() ? ($this->factsOf(array_values($this->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null) : null;
+        return $this->tables->areThere() ? ($this->getDetails(array_values($this->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null) : null;
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
      * @param  list<InstructorApplication>  $applications  The applications.
      * @return list<TaskDetails>
      */
-    private function factsOf(array $applications): array
+    private function getDetails(array $applications): array
     {
         if ($applications === []) {
             return [];
@@ -86,7 +86,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
         $items = [];
         foreach ($applications as $application) {
             $person = $people->get($application->person_id);
-            $facts = new InstructorApplicationFacts((string) ($courses[$application->course_id] ?? ''));
+            $facts = new InstructorApplicationDetails((string) ($courses[$application->course_id] ?? ''));
             $items[] = new TaskDetails(TaskRecordType::InstructorApplication, $application->publicId(), $person instanceof Person ? $person : null, $application->created_at->toDateTimeImmutable(), instructorApplication: $facts);
         }
 

@@ -8,12 +8,12 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * person (EVT-15), which the page draws above the box when it opens, so the choice stands while the person
  * types.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindEventInstructor
 {
     /** The page's title. */
@@ -76,6 +76,6 @@ final readonly class FindEventInstructor
             'refusal' => $refusal,
             'etag' => $event instanceof CalendarEvent ? $event->etag : null,
             'ranges' => $event instanceof CalendarEvent && $event->ranges?->thisAndFollowing !== null ? $event->ranges : null,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

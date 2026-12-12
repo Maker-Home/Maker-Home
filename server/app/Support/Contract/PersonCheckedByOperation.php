@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Contract;
 
-use App\Http\Middleware\AnswerUnknownInputIds;
+use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\ResolveInputIds;
 
 /**
@@ -13,7 +13,7 @@ use App\Http\Middleware\ResolveInputIds;
  * its answer tells of the person, or the instructors an event keeps whoever sets its list. The step that resolves the input's ids
  * ({@see ResolveInputIds}) finds the person and does not ask whether the caller may address them, as it asks of every
  * other person an input names; an id of none is held, and the operation refuses it where it takes the person, in the
- * words it refuses a person its rule refuses ({@see AnswerUnknownInputIds}), so the two are answered alike. Each
+ * words it refuses a person its rule refuses ({@see RefuseUnknownInputIds}), so the two are answered alike. Each
  * use says why in `$reason`.
  */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::IS_REPEATABLE)]

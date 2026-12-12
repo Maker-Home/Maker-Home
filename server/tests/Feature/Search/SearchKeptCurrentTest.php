@@ -13,7 +13,7 @@ use App\Jobs\Search\CatchUpSearch;
 use App\Models\People\Person;
 use App\Services\Search\SearchCopy;
 use App\Support\Search\SearchCollection;
-use App\Support\Search\SearchCopyOutcome;
+use App\Support\Search\SearchCopyResult;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use Illuminate\Console\Scheduling\Schedule;
@@ -228,10 +228,10 @@ final class SearchKeptCurrentTest extends SearchTestCase
     /**
      * One group's outcome of a run.
      *
-     * @param  list<SearchCopyOutcome>  $outcomes  The outcomes.
+     * @param  list<SearchCopyResult>  $outcomes  The outcomes.
      * @param  SearchGroup  $group  The group.
      */
-    private function outcome(array $outcomes, SearchGroup $group): SearchCopyOutcome
+    private function outcome(array $outcomes, SearchGroup $group): SearchCopyResult
     {
         foreach ($outcomes as $outcome) {
             if ($outcome->group === $group) {

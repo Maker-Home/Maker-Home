@@ -30,10 +30,8 @@ use App\Services\Events\CourseEventsInclude;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventAccessPlaces;
 use App\Services\Events\EventAgreements;
-use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAreas;
 use App\Services\Events\EventAudiences;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
@@ -46,10 +44,12 @@ use App\Services\Events\EventPicturePathResolver;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
 use App\Services\Events\EventRanges;
-use App\Services\Events\EventReadAnswers;
-use App\Services\Events\EventRecordAnswer;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRecordResource;
 use App\Services\Events\EventRegistrantMessages;
 use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRepository;
+use App\Services\Events\EventResources;
 use App\Services\Events\EventRules;
 use App\Services\Events\EventSeats;
 use App\Services\Events\EventsSearchSource;
@@ -57,11 +57,11 @@ use App\Services\Events\EventTaxClasses;
 use App\Services\Events\EventTermsReader;
 use App\Services\Events\EventUnlocks;
 use App\Services\Events\Practice\PracticeAnswerer;
-use App\Services\Events\Practice\PracticeAnswers;
+use App\Services\Events\Practice\PracticeAuthorization;
 use App\Services\Events\Practice\PracticeClasses;
 use App\Services\Events\Practice\PracticePermissions;
 use App\Services\Events\Practice\PracticePhotoFiles;
-use App\Services\Events\Practice\PracticeReach;
+use App\Services\Events\Practice\PracticeResources;
 use App\Services\Events\Practice\PracticeState;
 use App\Services\Events\Practice\PracticeWriter;
 use App\Services\Events\PricingLevels;
@@ -72,11 +72,11 @@ use App\Services\Metrics\MetricSources;
 use App\Services\Permissions\MentionPhotos;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Scheduling\ScheduledJobEvents;
-use App\Support\Api\AnswerFieldCatalogue;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
+use App\Support\Api\ResourceFieldCatalogue;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\EventsSettings;
@@ -103,7 +103,7 @@ use Illuminate\Support\ServiceProvider;
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting
  * at which seats stand as few; resolves the path parameters `eventId`, with the event's answer for the
- * check of a write's `If-Match` ({@see EventRecordAnswer}), and `eventPictureId`, and declares the purpose
+ * check of a write's `If-Match` ({@see EventRecordResource}), and `eventPictureId`, and declares the purpose
  * an event's picture is kept under ({@see EventPictures}); and schedules, hourly, the job that
  * records what each class that is over ran at ({@see RecordWhatClassesRanAt}), and, daily at midnight where
  * the organization is, the job that makes the next events of each recurrence that never ends
@@ -145,9 +145,9 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(ClassScheduling::class);
         $this->app->singleton(CourseEventsInclude::class);
         $this->app->singleton(EarlyStarts::class);
-        $this->app->singleton(EventAnswers::class);
+        $this->app->singleton(EventResources::class);
         $this->app->singleton(EventAudiences::class);
-        $this->app->singleton(EventBook::class);
+        $this->app->singleton(EventRepository::class);
         $this->app->singleton(EventDays::class);
         $this->app->singleton(EventInstructorReferenceHolder::class);
         $this->app->singleton(EventInstructors::class);
@@ -157,7 +157,7 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(EventPathResolver::class);
         $this->app->singleton(EventPicturePathResolver::class);
         $this->app->singleton(EventRanges::class);
-        $this->app->singleton(EventReadAnswers::class);
+        $this->app->singleton(EventReadResources::class);
         $this->app->singleton(EventRegistrantMessages::class);
         $this->app->singleton(EventMessageNotices::class);
         $this->app->singleton(EventRepeats::class);
@@ -174,11 +174,11 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(EventAreas::class);
         $this->app->singleton(EventTermsReader::class);
         $this->app->singleton(WaitlistModes::class);
-        $this->app->singleton(EventRecordAnswer::class);
+        $this->app->singleton(EventRecordResource::class);
         // The practice class (EVT-48): who reaches it, what was pressed, its records, its writer and its answers.
-        $this->app->singleton(PracticeReach::class);
+        $this->app->singleton(PracticeAuthorization::class);
         $this->app->singleton(PracticeState::class);
-        $this->app->singleton(PracticeAnswers::class);
+        $this->app->singleton(PracticeResources::class);
         $this->app->singleton(PracticePermissions::class);
         $this->app->singleton(PracticePhotoFiles::class);
         // The practice class's own answer writer, asking the permission function as the practice class's records
@@ -187,10 +187,10 @@ final class EventsServiceProvider extends ServiceProvider
             $permissions = $app->make(PracticePermissions::class);
             $seen = new SeenClasses;
 
-            return new PracticeWriter(new AnswerWriter(
+            return new PracticeWriter(new ResponseWriter(
                 $permissions,
                 new NoFieldsShownByRole,
-                $app->make(AnswerFieldCatalogue::class),
+                $app->make(ResourceFieldCatalogue::class),
                 $seen,
                 $app->make(RecordTag::class),
                 null,
@@ -223,8 +223,8 @@ final class EventsServiceProvider extends ServiceProvider
         $checks->add(EventsSettings::RECURRENCE_DAYS_AHEAD, SettingChecks::between(EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD, EventsSettings::MOST_RECURRENCE_DAYS_AHEAD));
 
         $paths = $this->app->make(PathRecords::class);
-        $paths->register(EventRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
-        $paths->registerResource(EventRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(EventRecordAnswer::class));
+        $paths->register(EventRecordResource::PARAMETER, fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
+        $paths->registerResource(EventRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(EventRecordResource::class));
         $paths->register('eventPictureId', fn (): PathRecordResolver => $this->app->make(EventPicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(EventPictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));

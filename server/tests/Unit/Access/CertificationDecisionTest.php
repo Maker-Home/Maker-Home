@@ -16,9 +16,9 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessLines;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AreaCertifications;
 use App\Support\Access\CertificationShortfall;
@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -45,7 +45,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  */
 final class CertificationDecisionTest extends TestCase
 {
-    private ScriptedStandings $standings;
+    private ScriptedStatuses $standings;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -72,7 +72,7 @@ final class CertificationDecisionTest extends TestCase
     {
         parent::setUp();
         $this->at = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStandings;
+        $this->standings = new ScriptedStatuses;
         $this->standings->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
@@ -237,7 +237,7 @@ final class CertificationDecisionTest extends TestCase
      * @param  Tool|Area|null  $place  Where the reader is.
      * @param  ?\DateTimeImmutable  $at  The moment; null for the test's.
      */
-    private function badge(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessAnswer
+    private function badge(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessResult
     {
         return $this->decision->decide(new AccessQuestion(new Person, $at ?? $this->at, true, null, AccessCredentialType::Badge, 3, $place, $place instanceof Area ? new AreaChain([$place]) : null));
     }

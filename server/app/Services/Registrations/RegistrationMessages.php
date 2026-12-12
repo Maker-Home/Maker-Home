@@ -19,9 +19,9 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -72,7 +72,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
      * @param  EventInstructors  $instructors  Who is named on a class, and when its time for messages ends.
-     * @param  EventBook  $events  A class's meetings.
+     * @param  EventRepository  $events  A class's meetings.
      * @param  EventDays  $days  The moment now, and a moment on the organization's calendar.
      * @param  SettingsReader  $settings  The limits.
      * @param  MadeLimit  $made  Counts a person's message at the door.
@@ -84,7 +84,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
     public function __construct(
         private ConnectionResolverInterface $connections,
         private EventInstructors $instructors,
-        private EventBook $events,
+        private EventRepository $events,
         private EventDays $days,
         private SettingsReader $settings,
         private MadeLimit $made,
@@ -209,7 +209,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
      *
      * @param  Registration  $registration  The registration.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RegistrationMessage>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RegistrationMessage>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Registration $registration, PageRequest $page): Page|Refusal
     {

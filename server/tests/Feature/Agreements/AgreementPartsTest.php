@@ -10,7 +10,7 @@ use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -62,7 +62,7 @@ final class AgreementPartsTest extends AgreementsTestCase
 
         $replaced = $this->agreement();
         $earlier = $this->sign($replaced, $adult);
-        $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
+        $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
         $this->book->publish($replaced, 'The second text.', $day);
         $this->assertSame([$earlier->public_id => true], $this->counts($adult, $replaced, $as), 'Before the day to sign again.');
         $this->travelTo(CarbonImmutable::now()->addDays(2)->addHour());

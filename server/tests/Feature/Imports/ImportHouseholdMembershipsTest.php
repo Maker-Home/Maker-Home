@@ -23,14 +23,14 @@ use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -50,7 +50,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
     private HouseholdRepository $households;
 
-    private StandingService $standings;
+    private MembershipStatusService $standings;
 
     private Plan $family;
 
@@ -61,7 +61,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
     {
         parent::setUp();
         $this->households = $this->app->make(HouseholdRepository::class);
-        $this->standings = $this->app->make(StandingService::class);
+        $this->standings = $this->app->make(MembershipStatusService::class);
         $this->family = $this->memberships->plan(4);
         $this->mail = $this->tail();
     }
@@ -122,11 +122,11 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->importFrom($source);
         $leaver = $this->person($source, 'p1');
         $payer = $this->person($source, 'p2');
-        $tomorrow = MembershipFacts::addDays($today, 1);
+        $tomorrow = MembershipDetails::addDays($today, 1);
 
         $this->assertSame(Standing::Good, $this->standings->getStatusOnDate($leaver, $today)->standing, 'Their last day is a day of the household.');
         $this->assertTrue($this->standings->getStatusOnDate($leaver, $tomorrow)->isNone(), 'The day after it, nothing covers them.');
-        $this->assertSame(Standing::Good, $this->standings->getStatusOnDate($leaver, MembershipFacts::addDays($today, -10))->standing, 'A past day is read as it was.');
+        $this->assertSame(Standing::Good, $this->standings->getStatusOnDate($leaver, MembershipDetails::addDays($today, -10))->standing, 'A past day is read as it was.');
         $this->assertSame([$leaver->id => Standing::Good, $payer->id => Standing::Good], $this->standings->getStatusesNow([$leaver, $payer]), 'A list half an hour before midnight reads their last day.');
 
         $this->app->forgetInstance(Authorizer::class);

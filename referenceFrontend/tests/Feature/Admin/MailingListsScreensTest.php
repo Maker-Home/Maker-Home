@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\MailingLists\ShowMailingList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
@@ -289,7 +289,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->scriptNeighbors('news');
 
         $this->call('PATCH', '/admin/mailingLists/'.A::id('news').'?'.$kept, ['etag' => self::TAG, 'drawn' => '[]', 'name' => 'The newsletter', 'description' => 'News.'], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $done = session(AdminFeedback::DONE);
         $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->assertOk()->getContent(), ShowMailingList::PARTS);
 
@@ -379,7 +379,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->scriptNeighbors('imported');
 
         $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('POST', '/admin/mailingLists/'.A::id('imported').'/takeOver?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
 
         $head = InPlace::part($shown, 'mailingListHead');
@@ -411,7 +411,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->scriptNeighbors('news');
 
         $shown = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire?'.$kept, ['etag' => self::TAG], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowMailingList::PARTS))->getContent();
         $refused = $this->call('POST', '/admin/mailingLists/'.A::id('news').'/retire?'.$kept, ['etag' => self::TAG], [], [], ['HTTP_REFERER' => $page]);
 

@@ -16,7 +16,6 @@ use App\Services\Items\ExpiredItemsTaskList;
 use App\Services\Items\HeldUnits;
 use App\Services\Items\IncludedTerms;
 use App\Services\Items\IncludedUnits;
-use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemAssignments;
 use App\Services\Items\ItemDonationOffers;
 use App\Services\Items\ItemPathResolver;
@@ -25,23 +24,23 @@ use App\Services\Items\ItemPictures;
 use App\Services\Items\ItemPurchases;
 use App\Services\Items\ItemPurchaseType;
 use App\Services\Items\ItemQuotes;
-use App\Services\Items\ItemRecordAnswer;
+use App\Services\Items\ItemRecordResource;
+use App\Services\Items\ItemResources;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnitPathResolver;
-use App\Services\Items\ItemUnitRecordAnswer;
+use App\Services\Items\ItemUnitRecordResource;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemUnitsInclude;
-use App\Services\Items\ItemWaitlistAnswers;
 use App\Services\Items\ItemWaitlistEntriesInclude;
-use App\Services\Items\ItemWaitlistEntryRecordAnswer;
+use App\Services\Items\ItemWaitlistEntryRecordResource;
 use App\Services\Items\ItemWaitlistNotices;
 use App\Services\Items\ItemWaitlistPathResolver;
 use App\Services\Items\ItemWaitlistReader;
 use App\Services\Items\ItemWaitlistReferenceHolder;
+use App\Services\Items\ItemWaitlistResources;
 use App\Services\Items\ItemWaitlists;
 use App\Services\Items\ListedItems;
 use App\Services\Items\PersonRecurringItemsInclude;
-use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemList;
 use App\Services\Items\RecurringItemMessages;
@@ -51,7 +50,8 @@ use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Items\RecurringItemPathResolver;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItemReceiptSentence;
-use App\Services\Items\RecurringItemRecordAnswer;
+use App\Services\Items\RecurringItemRecordResource;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RecurringItemsReferenceHolder;
 use App\Services\Items\RecurringItemStopSentences;
@@ -103,7 +103,7 @@ final class ItemsServiceProvider extends ServiceProvider
         $this->app->singleton(IncludedUnits::class);
         $this->app->singleton(IncludedUnitsReport::class);
         $this->app->singleton(IncomeByItemReport::class);
-        $this->app->singleton(ItemAnswers::class);
+        $this->app->singleton(ItemResources::class);
         $this->app->singleton(ItemAssignments::class);
         $this->app->singleton(ItemDonationOffers::class);
         $this->app->singleton(ItemPathResolver::class);
@@ -116,7 +116,7 @@ final class ItemsServiceProvider extends ServiceProvider
         $this->app->singleton(ItemUnits::class);
         $this->app->singleton(ItemUnitsByItemReport::class);
         $this->app->singleton(ItemUnitsInclude::class);
-        $this->app->singleton(ItemWaitlistAnswers::class);
+        $this->app->singleton(ItemWaitlistResources::class);
         $this->app->singleton(ItemWaitlistEntriesInclude::class);
         $this->app->singleton(ItemWaitlistNotices::class);
         $this->app->singleton(ItemWaitlistPathResolver::class);
@@ -128,7 +128,7 @@ final class ItemsServiceProvider extends ServiceProvider
         $this->app->singleton(ListedItems::class);
         $this->app->singleton(NoUnitsHeld::class);
         $this->app->singleton(PersonRecurringItemsInclude::class);
-        $this->app->singleton(RecurringItemAnswers::class);
+        $this->app->singleton(RecurringItemResources::class);
         $this->app->singleton(RecurringItemDues::class);
         $this->app->singleton(RecurringItemList::class);
         $this->app->singleton(RecurringItemMessages::class);
@@ -147,10 +147,10 @@ final class ItemsServiceProvider extends ServiceProvider
         $this->app->singleton(UnitStates::class);
         $this->app->singleton(UnitStillToClear::class);
         $this->app->singleton(UnitToClearReceivers::class);
-        $this->app->singleton(ItemRecordAnswer::class);
-        $this->app->singleton(ItemUnitRecordAnswer::class);
-        $this->app->singleton(ItemWaitlistEntryRecordAnswer::class);
-        $this->app->singleton(RecurringItemRecordAnswer::class);
+        $this->app->singleton(ItemRecordResource::class);
+        $this->app->singleton(ItemUnitRecordResource::class);
+        $this->app->singleton(ItemWaitlistEntryRecordResource::class);
+        $this->app->singleton(RecurringItemRecordResource::class);
     }
 
     /**
@@ -168,9 +168,9 @@ final class ItemsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));
-        $paths->registerResource(ItemRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemRecordAnswer::class));
+        $paths->registerResource(ItemRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemRecordResource::class));
         $paths->register('itemPictureId', fn (): PathRecordResolver => $this->app->make(ItemPicturePathResolver::class));
         $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
-        $paths->registerResource(ItemUnitRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemUnitRecordAnswer::class));
+        $paths->registerResource(ItemUnitRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemUnitRecordResource::class));
     }
 }

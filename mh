@@ -17,7 +17,7 @@ use App\Console\Front\Front;
 use App\Console\Front\KeptAudits;
 use App\Console\Front\Menu;
 use App\Console\Front\PromptsPrompter;
-use App\Console\Front\SystemHostFacts;
+use App\Console\Front\SystemHostDetails;
 use App\Console\Front\SystemProcessRunner;
 use App\Console\Front\Terminal;
 use App\Console\Front\TestCommand;
@@ -50,7 +50,7 @@ if (! is_file($autoloader)) {
 require $autoloader;
 
 $environment = getenv();
-$host = new SystemHostFacts($environment);
+$host = new SystemHostDetails($environment);
 $processes = new SystemProcessRunner($environment);
 $terminal = new Terminal(STDOUT, STDERR);
 // A production host runs production's containers (production/README.md).

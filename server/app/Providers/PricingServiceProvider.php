@@ -12,9 +12,9 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Resources\Pricing\DiscountCodeWithClaims;
 use App\Models\Pricing\DiscountCode;
-use App\Services\Pricing\DiscountCodeAnswers;
 use App\Services\Pricing\DiscountCodeClaimPathResolver;
 use App\Services\Pricing\DiscountCodePathResolver;
+use App\Services\Pricing\DiscountCodeResources;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\DiscountRedemptions;
@@ -23,12 +23,12 @@ use App\Services\Pricing\LineTypePathResolver;
 use App\Services\Pricing\PlanQuotes;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TableTaxRule;
-use App\Services\Pricing\TaxClassAnswer;
 use App\Services\Pricing\TaxClassPathResolver;
+use App\Services\Pricing\TaxClassResource;
 use App\Services\Pricing\TaxTable;
-use App\Services\Pricing\TaxTableAnswers;
-use App\Services\Pricing\TaxTableRecordAnswer;
-use App\Support\Api\LockedRowAnswer;
+use App\Services\Pricing\TaxTableRecordResource;
+use App\Services\Pricing\TaxTableResources;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Contract\PathParameterSchemas;
@@ -72,7 +72,7 @@ final class PricingServiceProvider extends ServiceProvider
             [$app->make(TableTaxRule::class)],
         ));
         $this->app->singleton(PriceQuotes::class, PricingQuotes::class);
-        $this->app->singleton(DiscountCodeAnswers::class);
+        $this->app->singleton(DiscountCodeResources::class);
         $this->app->singleton(DiscountCodeClaimPathResolver::class);
         $this->app->singleton(DiscountCodePathResolver::class);
         $this->app->singleton(DiscountCodeRule::class);
@@ -82,9 +82,9 @@ final class PricingServiceProvider extends ServiceProvider
         $this->app->singleton(PricingQuotes::class);
         $this->app->singleton(TableTaxRule::class);
         $this->app->singleton(TaxClassPathResolver::class);
-        $this->app->singleton(TaxTableAnswers::class);
-        $this->app->singleton(TaxClassAnswer::class);
-        $this->app->singleton(TaxTableRecordAnswer::class);
+        $this->app->singleton(TaxTableResources::class);
+        $this->app->singleton(TaxClassResource::class);
+        $this->app->singleton(TaxTableRecordResource::class);
     }
 
     /**
@@ -99,9 +99,9 @@ final class PricingServiceProvider extends ServiceProvider
         $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
         $paths->register('lineType', fn (): PathRecordResolver => $this->app->make(LineTypePathResolver::class));
-        $paths->registerResource('discountCodeId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeAnswers::class)->one($code)));
-        $paths->registerResource(TaxClassAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaxClassAnswer::class));
-        $paths->registerResource(TaxTableRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(TaxTableRecordAnswer::class));
+        $paths->registerResource('discountCodeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeResources::class)->one($code)));
+        $paths->registerResource(TaxClassResource::PARAMETER, fn (): PathRecordResource => $this->app->make(TaxClassResource::class));
+        $paths->registerResource(TaxTableRecordResource::NAME, fn (): PathRecordResource => $this->app->make(TaxTableRecordResource::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('taxClassKey', 'The tax class\'s key.', pattern: TaxClassPathResolver::KEY_PATTERN, maxLength: TaxClassPathResolver::KEY_MAX_LENGTH);
         $schemas->declare('lineType', 'A type of invoice line.', enum: InvoiceLineType::class);

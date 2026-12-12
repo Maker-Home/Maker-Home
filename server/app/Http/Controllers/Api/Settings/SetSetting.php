@@ -30,7 +30,7 @@ final readonly class SetSetting
      *
      * @param  SetSettingRequest  $request  The value, and whether to keep it secret.
      * @param  SettingDeclaration  $settingKey  The setting the path named.
-     * @return Setting|Refusal A refusal with code `keyedSetting` for a setting kept by key, or `malformed`
+     * @return Setting|Refusal A refusal with code `keyedSetting` for a setting kept by key, or `invalidArgument`
      *                         naming `value` when the value is not of the setting's type or not one the
      *                         setting takes.
      *

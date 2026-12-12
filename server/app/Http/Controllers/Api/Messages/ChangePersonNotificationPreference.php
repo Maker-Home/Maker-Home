@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Messages;
 use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
 use App\Http\Resources\Messages\NotificationPreference;
 use App\Models\People\Person;
-use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\NotificationPreferenceRepository;
 use App\Support\Notifications\PersonNotification;
 use App\Support\Refusal;
 
@@ -21,9 +21,9 @@ use App\Support\Refusal;
 final readonly class ChangePersonNotificationPreference
 {
     /**
-     * @param  NotificationPreferenceBook  $book  The choices.
+     * @param  NotificationPreferenceRepository  $book  The choices.
      */
-    public function __construct(private NotificationPreferenceBook $book) {}
+    public function __construct(private NotificationPreferenceRepository $book) {}
 
     /**
      * Change it.
@@ -33,7 +33,7 @@ final readonly class ChangePersonNotificationPreference
      * @param  PersonNotification  $notificationKey  The notification the path named, as the person has it.
      * @return NotificationPreference|Refusal A refusal with code `channelNeeded` for none, of a notification
      *                                        that cannot be switched off; `consentNeeded` for text, by a
-     *                                        person who may not be texted now; `malformed` for a channel the
+     *                                        person who may not be texted now; `invalidArgument` for a channel the
      *                                        notification does not go on, or one named twice.
      */
     public function __invoke(ChangePersonNotificationPreferenceRequest $request, Person $personId, PersonNotification $notificationKey): NotificationPreference|Refusal

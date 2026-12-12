@@ -11,7 +11,7 @@ use App\Console\Front\E2e\StageStatus;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\E2e\StagingProcessRunner;
-use Tests\Support\FixedHostFacts;
+use Tests\Support\FixedHostDetails;
 use Tests\Support\MemoryTerminal;
 
 final class BrowserStageTest extends TestCase
@@ -380,7 +380,7 @@ final class BrowserStageTest extends TestCase
      */
     private function stage(StagingProcessRunner $processes, ?MemoryTerminal $terminal = null, float $startSeconds = 1.0, float $stopSeconds = 1.0): BrowserStage
     {
-        $workplace = new Workplace(new FixedHostFacts, $processes, $this->checkout);
+        $workplace = new Workplace(new FixedHostDetails, $processes, $this->checkout);
         $this->runners[] = $processes;
 
         return new BrowserStage($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, $startSeconds, $stopSeconds, $processes);

@@ -54,7 +54,7 @@ final class CursorPagerPagingTest extends TestCase
         $page = $this->app->make(CursorPager::class)->page($this->app->make(WorkingStore::class)->table(WorkingTable::Migrations)->orderBy('id'), new PageRequest('eyJpZCI6MX0', 2));
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame('malformed', $page->codeText());
+        $this->assertSame('invalidArgument', $page->codeText());
         $this->assertSame(['cursor'], array_keys($page->fields));
     }
 
@@ -66,7 +66,7 @@ final class CursorPagerPagingTest extends TestCase
         $page = $pager->page($this->app->make(WorkingStore::class)->table(WorkingTable::Migrations)->orderBy('id'), new PageRequest($foreign, 2));
 
         $this->assertInstanceOf(Refusal::class, $page);
-        $this->assertSame('malformed', $page->codeText());
+        $this->assertSame('invalidArgument', $page->codeText());
         $this->assertSame(['cursor'], array_keys($page->fields));
     }
 
@@ -169,7 +169,7 @@ final class CursorPagerPagingTest extends TestCase
 
         $otherOrder = $pager->page(ListedRows::query($rows)->orderBy('name')->orderBy('id'), new PageRequest($second->previousCursor, 2));
         $this->assertInstanceOf(Refusal::class, $otherOrder, 'A list ordered otherwise refuses it.');
-        $this->assertSame('malformed', $otherOrder->codeText());
+        $this->assertSame('invalidArgument', $otherOrder->codeText());
         $otherFilter = $pager->page(ListedRows::query($rows)->where('name', 'odd')->orderBy('id'), new PageRequest($second->previousCursor, 2));
         $this->assertInstanceOf(Page::class, $otherFilter);
         $this->assertSame([3, 5], self::ids($otherFilter), 'Under another filter it reaches only the rows that filter gives, just before the row it was made from.');

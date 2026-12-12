@@ -6,7 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\Memberships\TermsGivenBack;
+use App\Contracts\Memberships\RefundedMembershipTerms;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
@@ -27,9 +27,9 @@ use App\Services\Billing\DueAccounts;
 use App\Services\Billing\EndedTerms;
 use App\Services\Billing\EndedTermVoids;
 use App\Services\Billing\FirstTermInvoices;
-use App\Services\Billing\GivenBackTerms;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Billing\MembershipTermPaid;
+use App\Services\Billing\RefundedMembershipTermReader;
 use App\Services\Billing\RenewalCases;
 use App\Services\Billing\RenewalResumptions;
 use App\Services\Billing\RenewalsByInvoice;
@@ -60,7 +60,7 @@ use Illuminate\Support\ServiceProvider;
  * `App\Support\Billing`, so it needs no binding.
  *
  * It binds the billing day's service and the terms that are no longer paid because what paid them went
- * back, which standing asks ({@see TermsGivenBack}), and registers: the memberships as the source of `membershipTerm`;
+ * back, which standing asks ({@see RefundedMembershipTerms}), and registers: the memberships as the source of `membershipTerm`;
  * the handler of a membership's term paid in full, the one writer of its paid span; the follow-up of a
  * renewal's charge, which opens a case for each thing on a charge that failed; the two notices ahead of
  * a renewal; its settings; the holders of references to people, so a merge moves a person's billing days
@@ -77,7 +77,7 @@ final class BillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(BillingDays::class);
-        $this->app->singleton(TermsGivenBack::class, GivenBackTerms::class);
+        $this->app->singleton(RefundedMembershipTerms::class, RefundedMembershipTermReader::class);
         $this->app->singleton(BillingAccounts::class);
         $this->app->singleton(BillingNotices::class);
         $this->app->singleton(BillingRunRows::class);
@@ -89,7 +89,7 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->singleton(EndedTermVoids::class);
         $this->app->singleton(EndedTerms::class);
         $this->app->singleton(FirstTermInvoices::class);
-        $this->app->singleton(GivenBackTerms::class);
+        $this->app->singleton(RefundedMembershipTermReader::class);
         $this->app->singleton(MembershipDueItems::class);
         $this->app->singleton(MembershipTermPaid::class);
         $this->app->singleton(NoSavedMethodReason::class);

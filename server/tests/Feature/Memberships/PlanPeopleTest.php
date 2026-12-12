@@ -118,11 +118,11 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $own = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($payer)?->value;
 
         $this->add($membership, $this->person(5), $as)->assertStatus(422)->assertJsonPath('error.code', 'ageBandUnknown')->assertJsonPath('error.fields.ageBand', 'Choose one of the age groups.');
-        $this->add($membership, $this->person(18), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.email', 'An adult is invited by their email address.');
-        $this->add($membership, $this->person(0, $own), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.email', 'Give the person\'s own email address, not yours.');
-        $this->add($membership, [...$this->person(), 'nickname' => 'Robbie'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->add($membership, ['legalName' => '', 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->add($membership, ['legalName' => "Robin\nExample", 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
+        $this->add($membership, $this->person(18), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.email', 'An adult is invited by their email address.');
+        $this->add($membership, $this->person(0, $own), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.email', 'Give the person\'s own email address, not yours.');
+        $this->add($membership, [...$this->person(), 'nickname' => 'Robbie'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->add($membership, ['legalName' => '', 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->add($membership, ['legalName' => "Robin\nExample", 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
         $this->assertNull($this->membershipNow($membership)->household_id, 'Nothing refused is written.');
         $this->assertSame(0, $this->stored(MembershipInvitation::class)->where('membership_id', $membership->id)->count());
     }
@@ -241,7 +241,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $path = $this->peoplePath($membership).'/'.$adult->public_id.'/sendSetUpLink';
 
         foreach ([$as, $asAdmin] as $caller) {
-            $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $caller)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $caller)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields.email', 'Only a child added to the plan is given an email address here. An adult sets their own.');
         }
 
@@ -286,7 +286,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $email = $this->address();
         $this->callOperationFromRead('POST', $path, ['email' => $email], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'linkSent');
         $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($child)?->value);
-        $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields.email', 'An email address was given already. To use another, remove this person and add them again.');
         $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($child)->value, 'An address is given once.');
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200);

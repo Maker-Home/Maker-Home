@@ -12,7 +12,7 @@ use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\People\Person;
-use App\Services\InstructorPay\PersonPaymentAnswers;
+use App\Services\InstructorPay\PersonPaymentResources;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,13 +75,13 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         [, $as] = $this->treasurer();
         $before = $this->stored(PersonPayment::class)->count();
 
-        $this->assertFieldRefused($this->record($teacher, [], $as), 'malformed', 'earningIds');
-        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['method' => 'card']), 'malformed', 'method');
-        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['reference' => null]), 'malformed', 'reference');
-        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['method' => 'transfer', 'reference' => null]), 'malformed', 'reference');
+        $this->assertFieldRefused($this->record($teacher, [], $as), 'invalidArgument', 'earningIds');
+        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['method' => 'card']), 'invalidArgument', 'method');
+        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['reference' => null]), 'invalidArgument', 'reference');
+        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['method' => 'transfer', 'reference' => null]), 'invalidArgument', 'reference');
         $tomorrow = (new \DateTimeImmutable($this->today()))->modify('+1 day')->format('Y-m-d');
-        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['paidOn' => $tomorrow]), 'malformed', 'paidOn');
-        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['colour' => 'red']), 'malformed', 'colour');
+        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['paidOn' => $tomorrow]), 'invalidArgument', 'paidOn');
+        $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['colour' => 'red']), 'invalidArgument', 'colour');
         $unknown = $this->unknownId()->value;
         $this->assertFieldRefused($this->record($teacher, [$approved, $unknown], $as), 'unknownReference', 'earningIds.1');
         $this->assertFieldRefused($this->record($teacher, [$approved], $as, ['personId' => $this->unknownId()->value]), 'unknownReference', 'personId');
@@ -107,7 +107,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $other = $this->foreignLine($event, $line);
         [, $as] = $this->treasurer();
 
-        $this->assertFieldRefused($this->record($teacher, [$line, $other], $as), 'malformed', 'earningIds');
+        $this->assertFieldRefused($this->record($teacher, [$line, $other], $as), 'invalidArgument', 'earningIds');
         $this->assertSame(0, $this->stored(PersonPaymentLine::class)->whereIn('person_earning_id', [$line->id, $other->id])->count());
     }
 
@@ -240,7 +240,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         foreach ($lines as $line) {
             $payments[] = $this->stored(PersonPayment::class)->where('public_id', $this->record($teacher, [$line], $as)->assertStatus(201)->json('id'))->sole();
         }
-        $answers = $this->app->make(PersonPaymentAnswers::class);
+        $answers = $this->app->make(PersonPaymentResources::class);
         $answers->of([$payments[0]]);
 
         $this->assertSame($this->statementsOf(static fn (): array => $answers->of([$payments[0]])), $this->statementsOf(static fn (): array => $answers->of($payments)));

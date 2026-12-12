@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Contract;
 
 use App\Enums\Catalogue\Permission;
-use App\Support\Api\AnswerWriter;
+use App\Support\Api\ResponseWriter;
 
 /**
  * A field that only a caller who holds a permission is given (docs/design.md R581, R585,
@@ -13,7 +13,7 @@ use App\Support\Api\AnswerWriter;
  * public ?array $people`. Where it names several, a caller who holds any one of them is given it. Where
  * the resource names a record ({@see ShownForRecord}), the permission is asked of that record; where it
  * names none, the caller must hold the permission for every record. The answer writer
- * ({@see AnswerWriter}) leaves the field out for any other caller, never written null for them, and
+ * ({@see ResponseWriter}) leaves the field out for any other caller, never written null for them, and
  * writes it as any other field for one who holds it, null where it has no value. The contract carries
  * the permission as `x-shownWith`, always a list of those it names, and never lists the field as
  * required. A field that is always

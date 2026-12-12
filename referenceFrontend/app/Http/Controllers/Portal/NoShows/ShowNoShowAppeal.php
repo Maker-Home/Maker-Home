@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\NoShowAppealSubjects;
-use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -31,7 +31,7 @@ final readonly class ShowNoShowAppeal
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
-     * @param  PortalAnswers  $answers  The page when the registration cannot be read.
+     * @param  PortalResponses  $answers  The page when the registration cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page it comes back to and the form's address.
@@ -41,7 +41,7 @@ final readonly class ShowNoShowAppeal
         private CurrentPerson $access,
         private ApiClient $api,
         private NoShowAppealSubjects $subjects,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,

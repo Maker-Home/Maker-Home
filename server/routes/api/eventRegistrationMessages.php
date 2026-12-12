@@ -17,7 +17,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\EventRegistrationMessages\ListEventRegistrationMessages;
 use App\Http\Controllers\Api\EventRegistrationMessages\SendRegistrationMessage;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -26,6 +25,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/eventRegistrations/{eventRegistrationId}/messages', [ListEventRegistrationMessages::class, '__invoke'])->middleware([
@@ -48,6 +48,6 @@ Route::post('/eventRegistrations/{eventRegistrationId}/messages', [SendRegistrat
     KeepIdempotency::class,
     // A repeat sent without a key would write the message, and tell its recipients, twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

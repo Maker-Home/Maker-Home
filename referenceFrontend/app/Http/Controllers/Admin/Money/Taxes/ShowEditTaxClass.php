@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Response;
@@ -23,12 +23,12 @@ final readonly class ShowEditTaxClass
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  TaxForms  $forms  The table and the page.
-     * @param  AdminAnswers  $pages  The page for a class that is not in the table.
+     * @param  AdminResponses  $pages  The page for a class that is not in the table.
      */
     public function __construct(
         private CurrentPerson $access,
         private TaxForms $forms,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
     ) {}
 
     /**

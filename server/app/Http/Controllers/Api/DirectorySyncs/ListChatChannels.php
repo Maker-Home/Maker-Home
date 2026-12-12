@@ -29,7 +29,7 @@ final readonly class ListChatChannels
      *
      * @param  ListChatChannelsRequest  $request  The filter and the page.
      * @return Page<ChatChannel>|Refusal A refusal with code `unknownReference` for a plugin that is not a
-     *                                   chat plugin in use that keeps channels; `malformed` for a cursor
+     *                                   chat plugin in use that keeps channels; `invalidArgument` for a cursor
      *                                   this list did not give; `unavailable` when a chat service cannot
      *                                   be asked now.
      */

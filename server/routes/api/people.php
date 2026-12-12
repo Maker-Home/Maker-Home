@@ -40,7 +40,6 @@ use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SetPersonNote;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -49,6 +48,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 $admin = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
@@ -74,7 +74,7 @@ Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
-Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, SetResponseStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
 // Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and a code
 // refused is a failure of the check-in class (SEC-7). A person the caller may not see is answered not found (R129).
 Route::post('/people/identify', [IdentifyPerson::class, '__invoke'])->middleware([
@@ -163,7 +163,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
@@ -195,7 +195,7 @@ Route::post('/people/{personId}/sendEmailConfirmationLink', [SendEmailConfirmati
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A message an admin writes to a person from their page (ADM-2, MSG-8), an admin's act: no relationship gives
@@ -209,6 +209,6 @@ Route::post('/people/{personId}/adminMessages', [SendAdminMessage::class, '__inv
     KeepIdempotency::class,
     // A repeat sent without a key would write the message, and tell the person, twice.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

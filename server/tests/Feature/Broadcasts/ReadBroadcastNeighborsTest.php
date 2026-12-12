@@ -6,7 +6,7 @@ namespace Tests\Feature\Broadcasts;
 
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -58,7 +58,7 @@ final class ReadBroadcastNeighborsTest extends BroadcastsTestCase
         }
 
         [$limited, $asLimited] = $this->signedIn();
-        $this->grantPermissions($limited, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastSend], new HoldingLimit(HoldingLimitType::MailingList, $mine->public_id));
+        $this->grantPermissions($limited, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastSend], new GrantLimit(HoldingLimitType::MailingList, $mine->public_id));
         $refused = [
             'no credential' => [[], 401, $within],
             'a person without the permission' => [$this->signedIn()[1], 403, $within],
@@ -85,7 +85,7 @@ final class ReadBroadcastNeighborsTest extends BroadcastsTestCase
 
         $this->neighborsOf($this->unknownId()->value, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
-            $this->neighborsOf($broadcast, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->neighborsOf($broadcast, $as, "?{$field}={$value}")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
     }
 

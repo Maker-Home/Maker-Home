@@ -15,7 +15,7 @@ use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\ClassRequests\ClassRequestSettings;
 use App\Support\Courses\CourseForAudience;
@@ -210,7 +210,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->classOf($none, 3, publish: false, private: true);
         $this->classOf($none, start: CarbonImmutable::now()->subMinutes(30)->toDateTimeImmutable());
         $canceled = $this->classOf($none, 2);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The instructor is ill.'));
         [, $as] = $this->signedIn();
 
         $next = $this->itemOf($as, $two->id)['nextClass'];

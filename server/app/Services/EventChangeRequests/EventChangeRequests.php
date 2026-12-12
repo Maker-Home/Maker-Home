@@ -20,8 +20,8 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Events\ClassScheduling;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
@@ -47,7 +47,7 @@ use Psr\Log\LoggerInterface;
  * at a time. While nobody is signed up for the class, the instructor's move or cancel is made at once and
  * no admin decides it, unless it would remove or change a meeting that has started, or cancel a class with
  * one; each made at once counts toward the classes the person schedules in a day. Otherwise an admin approves it, and the move or the cancel is then made by the same code an admin's own
- * move or cancel runs ({@see EventBook}), with everyone registered told and refunds where owed, in the one
+ * move or cancel runs ({@see EventRepository}), with everyone registered told and refunds where owed, in the one
  * transaction that marks the request approved; or declines it with words of their own. The instructor is
  * told either way. Each act runs with the class locked first and then the request, the order a move or a
  * cancel of the class takes, so a request decided twice at once is decided once.
@@ -64,7 +64,7 @@ final readonly class EventChangeRequests
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  EventBook  $book  Checks a move, and makes the move or the cancel once approved.
+     * @param  EventRepository  $book  Checks a move, and makes the move or the cancel once approved.
      * @param  AreaRepository  $areas  The area a move names.
      * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
      * @param  Teaching  $teaching  Whether the person who asks teaches the class, asked again under its lock.
@@ -77,7 +77,7 @@ final readonly class EventChangeRequests
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventBook $book,
+        private EventRepository $book,
         private AreaRepository $areas,
         private ClassScheduling $scheduling,
         private Teaching $teaching,
@@ -108,7 +108,7 @@ final readonly class EventChangeRequests
      *                                                    step answers one, which the operation marks;
      *                                                    `changeRequestPending`, carrying the request
      *                                                    waiting, while somebody is signed up; `eventCanceled`;
-     *                                                    `eventEnded` for a class that is over; `malformed` for
+     *                                                    `eventEnded` for a class that is over; `invalidArgument` for
      *                                                    a move that changes nothing, meetings at fault or past
      *                                                    what an instructor schedules, and naming `reason` for
      *                                                    none given where one is needed; `unknownReference`
@@ -138,7 +138,7 @@ final readonly class EventChangeRequests
                     }
                 }
                 if ($locked->canceled_at !== null) {
-                    return EventBook::canceled();
+                    return EventRepository::canceled();
                 }
                 $meetings = $this->book->meetingsOf([$locked])[$locked->id] ?? [];
                 $spans = [];
@@ -159,7 +159,7 @@ final readonly class EventChangeRequests
                     }
                     [$changes, $spans] = $would;
                     if (! $changes) {
-                        return StandardRefusals::malformed(['meetings' => 'The class meets at these times and in these areas already.'], 'The move asked changes neither the meetings nor their areas.');
+                        return StandardRefusals::invalidArgument(['meetings' => 'The class meets at these times and in these areas already.'], 'The move asked changes neither the meetings nor their areas.');
                     }
                     if ($atOnce && $this->touchesStarted($meetings, $this->book->meetingAreasOf([$locked]), $asked, $spans)) {
                         $atOnce = false;
@@ -169,7 +169,7 @@ final readonly class EventChangeRequests
                         }
                     }
                 } elseif ($this->book->isOver($meetings)) {
-                    return EventBook::ended();
+                    return EventRepository::ended();
                 } elseif ($atOnce && $this->book->hasStarted($meetings)) {
                     $atOnce = false;
                     $waits = $this->refusalOfWaiting($locked, $ask, 'A meeting of this class has started, so an admin decides: say why, for the admin.');
@@ -177,7 +177,7 @@ final readonly class EventChangeRequests
                         return $waits;
                     }
                 } elseif ($atOnce && $ask->reason === null) {
-                    return StandardRefusals::malformed(['reason' => 'Say why the class is canceled: people read it on the calendar.'], 'A cancel gives a reason, as an admin\'s own does.');
+                    return StandardRefusals::invalidArgument(['reason' => 'Say why the class is canceled: people read it on the calendar.'], 'A cancel gives a reason, as an admin\'s own does.');
                 }
                 if ($atOnce) {
                     $over = $this->made->checkMade(RateLimitClass::ClassScheduling, $by->publicId());
@@ -330,7 +330,7 @@ final readonly class EventChangeRequests
      * @param  EventChangeRequest  $request  A request to move the class.
      * @param  Event  $event  The class.
      * @param  ?string  $reason  What the move tells everyone registered; null for the request's own.
-     * @return EventSchedule|Refusal A refusal with code `malformed` naming `meetings` for a class with no
+     * @return EventSchedule|Refusal A refusal with code `invalidArgument` naming `meetings` for a class with no
      *                               place yet whose meetings asked name no area.
      */
     public function scheduleOf(EventChangeRequest $request, Event $event, ?string $reason = null): EventSchedule|Refusal
@@ -382,7 +382,7 @@ final readonly class EventChangeRequests
     private function refusalOfWaiting(Event $event, EventChangeRequestAsk $ask, string $why): ?Refusal
     {
         if ($ask->reason === null) {
-            return StandardRefusals::malformed(['reason' => $why], 'A request that waits for an admin gives a reason.');
+            return StandardRefusals::invalidArgument(['reason' => $why], 'A request that waits for an admin gives a reason.');
         }
         $pending = EventChangeRequest::query()->where('event_id', $event->id)->where('state', EventChangeRequestState::Pending->value)->first();
 
@@ -461,7 +461,7 @@ final readonly class EventChangeRequests
      * @param  Event  $event  The class.
      * @param  list<MeetingInput>  $meetings  The meetings asked.
      * @param  ?string  $reason  Why; null for none given.
-     * @return EventSchedule|Refusal A refusal with code `malformed` naming `meetings` for a class with no
+     * @return EventSchedule|Refusal A refusal with code `invalidArgument` naming `meetings` for a class with no
      *                               place yet whose meetings asked name no area.
      */
     private function askedSchedule(Event $event, array $meetings, ?string $reason): EventSchedule|Refusal
@@ -471,9 +471,9 @@ final readonly class EventChangeRequests
                 return new EventSchedule($meetings, new EventPlaceInput(EventPlaceType::Area), $reason);
             }
         }
-        $stored = EventBook::storedPlace($event);
+        $stored = EventRepository::storedPlace($event);
         if ($stored === null) {
-            return StandardRefusals::malformed(['meetings' => 'Name the areas: the class has no place yet.'], 'A move of a class with no place names its areas.');
+            return StandardRefusals::invalidArgument(['meetings' => 'Name the areas: the class has no place yet.'], 'A move of a class with no place names its areas.');
         }
 
         return new EventSchedule($meetings, new EventPlaceInput($stored->type, onlineLink: $stored->onlineLink, words: $stored->words), $reason);

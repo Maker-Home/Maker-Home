@@ -26,7 +26,6 @@ use App\Http\Controllers\Api\Charges\ReadCharge;
 use App\Http\Controllers\Api\Charges\ReadChargeNeighbors;
 use App\Http\Controllers\Api\Charges\RemovePaymentMethod;
 use App\Http\Controllers\Api\Charges\SettleChargeByHand;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -35,6 +34,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller does not reach by the view of people or a relationship is refused, as an id that names nobody is (R129).
@@ -62,7 +62,7 @@ Route::post('/invoices/{invoiceId}/pay', [PayInvoiceWithSavedMethod::class, '__i
     KeepIdempotency::class,
     // A repeat sent without a key would charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::of('invoiceId'),
 ]);
 Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([

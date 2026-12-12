@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Admin\Sessions;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\AnswersWith;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -25,18 +25,18 @@ use Illuminate\Http\Response;
  * part. It takes no idempotency key, since the API keeps no answer of this call. It is offered on the
  * person's page alone, in More, and a refusal leads back there.
  */
-#[AnswersWith(PageReason::ShownOnce)]
+#[RespondsWith(PageReason::ShownOnce)]
 final readonly class SetTemporaryPassword
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the person's page with a refusal.
+     * @param  AdminResponses  $answers  Back to the person's page with a refusal.
      * @param  UrlGenerator  $urls  The person's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}

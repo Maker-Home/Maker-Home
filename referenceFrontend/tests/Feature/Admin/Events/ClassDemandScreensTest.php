@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Api\OperationPermission;
@@ -322,7 +322,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_a_refusal_of_the_courses_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/courses', 400, A::refusal('malformed', 'Check the filters.'));
+        $this->api->answer('GET', '/api/v1/courses', 400, A::refusal('invalidArgument', 'Check the filters.'));
 
         $page = $this->get('/admin/classDemand?needsTeacher=yes');
 
@@ -831,7 +831,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $offers = 'http://localhost/admin/classDemand/offers';
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
         $this->call('POST', $offers.'/'.self::COURSE_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $offers))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $offers);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $offers);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
         $html = (string) $this->get($offers, InPlace::read('offersList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="noOffers"', InPlace::part($html, 'offersList'));
@@ -840,7 +840,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $suggestions = 'http://localhost/admin/classDemand/suggestions';
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);
         $this->call('DELETE', 'http://localhost/admin/classDemand/requests/'.self::SUGGESTION, ['etag' => self::ROW_TAG, 'reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('classRequests', $suggestions))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $suggestions);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $suggestions);
 
         $applications = 'http://localhost/admin/classDemand/applications';
         $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 409, self::refused('applicationEnded', 'This application was already answered.'));
@@ -860,7 +860,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'declined']);
 
         $this->call('POST', 'http://localhost/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $narrowed))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/classDemand/offers?'.http_build_query(['courseId' => A::id('course'), 'cursor' => 'next']));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/classDemand/offers?'.http_build_query(['courseId' => A::id('course'), 'cursor' => 'next']));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline'));
     }
 

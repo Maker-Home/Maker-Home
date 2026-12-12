@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentFiles;
+use App\Services\Documents\DocumentRepository;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentVersionFileInPath;
@@ -28,11 +28,11 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentVersionFile
 {
     /**
-     * @param  DocumentBook  $book  Whether the caller may read the version.
+     * @param  DocumentRepository  $book  Whether the caller may read the version.
      * @param  DocumentFiles  $files  Gives the file.
      */
     public function __construct(
-        private DocumentBook $book,
+        private DocumentRepository $book,
         private DocumentFiles $files,
     ) {}
 

@@ -18,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * The writes of a payment problem take its tag (docs/design.md API-26, PAY-9), the clock stopped: holding it,
  * releasing the hold and closing it are each refused without the tag, and from a tag another admin's hold moved
  * past, with no hold, release or closing written and no audit entry, and taken from the current one, answering
- * the case with its new tag. A weak tag and `*` are refused as malformed, and a personal token and an integration
+ * the case with its new tag. A weak tag and `*` are refused as invalidArgument, and a personal token and an integration
  * key are held to it as a person is.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:

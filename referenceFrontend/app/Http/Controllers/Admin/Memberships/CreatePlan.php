@@ -9,10 +9,10 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HoursInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
  * back to the new plan's page with what was typed, a refused period beside the row it came from
  * ({@see HoursInput::byRow()}). Made, the browser goes to the plan's page.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreatePlan
 {
     /** The form's name on the new plan's page, and on the plan's page. */

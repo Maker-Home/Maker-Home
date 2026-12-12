@@ -12,8 +12,8 @@ final readonly class ReturnsMutable
     /**
      * Something.
      */
-    public function __invoke(): MutableAnswer
+    public function __invoke(): MutableResource
     {
-        return new MutableAnswer('name');
+        return new MutableResource('name');
     }
 }

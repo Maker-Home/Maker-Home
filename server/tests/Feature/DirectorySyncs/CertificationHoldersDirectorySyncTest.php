@@ -12,7 +12,7 @@ use App\Models\DirectorySyncs\DirectorySync;
 use App\Models\People\Person;
 use App\Services\Certifications\Certifications;
 use App\Services\DirectorySyncs\DirectorySyncs;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\DirectorySyncs\DirectorySyncWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Carbon\CarbonImmutable;
@@ -32,7 +32,7 @@ final class CertificationHoldersDirectorySyncTest extends DirectorySyncsTestCase
         $now = CarbonImmutable::now()->setTime(12, 0);
         $this->travelTo($now);
         $certification = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, 30, 5, 10, [RenewalMethod::Grant], null, null),
+            new CertificationDetails('Certification '.bin2hex(random_bytes(4)), '', null, 30, 5, 10, [RenewalMethod::Grant], null, null),
         )));
         $current = $this->people->person();
         $expired = $this->people->person();

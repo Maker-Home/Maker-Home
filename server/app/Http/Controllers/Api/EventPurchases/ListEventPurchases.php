@@ -28,7 +28,7 @@ final readonly class ListEventPurchases
      *
      * @param  ListEventPurchasesRequest  $request  The state and the page.
      * @param  Event  $eventId  The event the path named.
-     * @return PurchaseList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return PurchaseList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListEventPurchasesRequest $request, Event $eventId): PurchaseList|Refusal
     {

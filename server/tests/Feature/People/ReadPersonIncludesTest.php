@@ -81,7 +81,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include=messages', headers: $stranger)->assertStatus(403);
 
         foreach (['photos', 'possibleDuplicates', 'messages,possibleDuplicates', 'messages,messages', '', 'messages,', 'messages,,agreements', 'Messages'] as $bad) {
-            $this->read($person, $own, $bad)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
+            $this->read($person, $own, $bad)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['include']]]);
             $hidden = $this->read($person, $stranger, $bad)->assertStatus(403);
             $this->assertSame($missing->json(), $hidden->json(), "A stranger who sends include={$bad} is answered as for nobody.");
         }

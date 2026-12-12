@@ -185,7 +185,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['meetings.0.startsAt' => 'An event starts before it ends.']));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['meetings.0.startsAt' => 'An event starts before it ends.']));
         $sent = self::unchangedEdit($event);
         $sent['meetings'][0]['startsAt'] = $local->modify('+1 day')->format('Y-m-d\TH:i');
 
@@ -236,8 +236,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::startingAt(self::dayOfMonth(10));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['recurrence.count' => 'A repeat makes at most 366 events.']));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['recurrence.byDay' => 'The days include the event\'s own day.']));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.count' => 'A repeat makes at most 366 events.']));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.byDay' => 'The days include the event\'s own day.']));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'repeat' => 'custom', 'recurrence' => ['frequency' => 'daily', 'interval' => '1', 'count' => '400'], 'ends' => 'after'])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -401,7 +401,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [2, 0], 'allEvents' => [5, 2]]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['range' => 'You can\'t cancel more than 400 events at once.']));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'You can\'t cancel more than 400 events at once.']));
 
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'Closed.', 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();

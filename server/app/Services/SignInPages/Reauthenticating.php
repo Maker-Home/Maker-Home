@@ -191,7 +191,7 @@ final readonly class Reauthenticating
      * @param  string  $reauthenticationId  The reauthentication's id.
      * @param  string  $password  The password as typed.
      * @return ReauthenticationOutcome Given, back to the client; or, back at the form, `overLimit` while guesses at the
-     *                                 address are held, `malformed` naming `password` for a wrong one, and
+     *                                 address are held, `invalidArgument` naming `password` for a wrong one, and
      *                                 `passwordTooShort` for a right one shorter than the account now asks; or
      *                                 `secondFactorNeeded`, on to the step, for a person who has a second factor.
      *
@@ -242,7 +242,7 @@ final readonly class Reauthenticating
      * @param  string  $passwordInUse  The password in use as typed; empty where none was sent.
      * @return ReauthenticationOutcome Given, back to the client, also for a second press of a right answer within
      *                                 seconds; or, back at the step, the check's own refusal, or for the password in
-     *                                 use `malformed`, `overLimit` or `passwordTooShort` naming `passwordInUse`.
+     *                                 use `invalidArgument`, `overLimit` or `passwordTooShort` naming `passwordInUse`.
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
      */
@@ -509,7 +509,7 @@ final readonly class Reauthenticating
     private function passwordInUseRefused(Request $request, SignInSession $session, SecurityChange $change, #[\SensitiveParameter] string $passwordInUse): ?Refusal
     {
         if ($passwordInUse === '') {
-            return StandardRefusals::malformed([self::PASSWORD_IN_USE_FIELD => 'Type the password you use now, as well.'], 'This reauthentication also asks the password in use, in passwordInUse, of a person who has one.');
+            return StandardRefusals::invalidArgument([self::PASSWORD_IN_USE_FIELD => 'Type the password you use now, as well.'], 'This reauthentication also asks the password in use, in passwordInUse, of a person who has one.');
         }
         $checked = $this->security->check($request, $session, $change, $passwordInUse);
 
@@ -529,7 +529,7 @@ final readonly class Reauthenticating
         return match ($checked) {
             PasswordCheck::Held => $this->held($this->passwords->heldWords($request, $countedAs), $field),
             PasswordCheck::TooShort => new Refusal(RefusalCode::PasswordTooShort, PasswordChecks::TOO_SHORT, 'The password is right and shorter than the least length the account now asks (R99).', [$field => PasswordChecks::TOO_SHORT]),
-            PasswordCheck::Wrong, PasswordCheck::Right, PasswordCheck::Temporary => StandardRefusals::malformed([$field => self::WRONG_PASSWORD], 'The password is not the person\'s.'),
+            PasswordCheck::Wrong, PasswordCheck::Right, PasswordCheck::Temporary => StandardRefusals::invalidArgument([$field => self::WRONG_PASSWORD], 'The password is not the person\'s.'),
         };
     }
 

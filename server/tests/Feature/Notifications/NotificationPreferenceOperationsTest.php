@@ -128,7 +128,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->callOperation('PUT', $path, ['channels' => ['text']], $own)
             ->assertStatus(422)->assertJsonPath('error.code', 'consentNeeded');
         $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$mailed->key}", ['channels' => ['text']], $own)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['channels']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['channels']]]);
         $this->callOperation('PUT', $path, ['channels' => ['email', 'email']], $own)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channels']]]);
         $this->consent($person, $this->phone($person, '+1 555 010 4480'));
         $this->callOperation('PUT', $path, ['channels' => ['text']], $own)->assertStatus(200)->assertJsonPath('chosenChannels', ['text']);

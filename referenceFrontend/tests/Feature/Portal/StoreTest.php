@@ -7,7 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Http\Controllers\Portal\Store\ShowStore;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
 use App\Support\Admin\MembershipWords;
@@ -690,7 +690,7 @@ final class StoreTest extends CheckoutTestCase
         $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
 
         $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store');
         $this->scriptStore([S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null])], []);
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::RECURRING))->assertOk()->getContent();
 

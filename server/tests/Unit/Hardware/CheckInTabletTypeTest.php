@@ -11,7 +11,7 @@ use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Support\Api\TokenChoice;
-use App\Support\IntegrationKeys\KeyStanding;
+use App\Support\IntegrationKeys\KeyStatus;
 use App\Support\Permissions\KeyGrant;
 use PHPUnit\Framework\TestCase;
 
@@ -66,8 +66,8 @@ final class CheckInTabletTypeTest extends TestCase
     {
         $given = [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate, Permission::EventsEventRosterView];
 
-        $working = KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
-        $revoked = KeyStanding::of(IntegrationKeyState::Revoked, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
+        $working = KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
+        $revoked = KeyStatus::of(IntegrationKeyState::Revoked, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
 
         $this->assertSame($given, $working->held);
         $this->assertSame(HardwareType::CheckInTablet, $working->hardwareType);

@@ -29,7 +29,7 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $rules = $this->app->make(KeyGrantRules::class);
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
 
-        $this->assertSame('malformed', $this->code($rules->typeOf($as($maker), [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView])));
+        $this->assertSame('invalidArgument', $this->code($rules->typeOf($as($maker), [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView])));
         $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonIdentify, Permission::MembersPersonListView])));
         $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($maker), [Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeOf($as($maker), [Permission::SystemCallerAddressState]));

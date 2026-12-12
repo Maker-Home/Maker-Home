@@ -9,7 +9,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\CertificationDocument;
 use App\Models\Documents\Document;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
@@ -69,14 +69,14 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $kept = $this->procedure();
         $this->carriedByCourse($course, [$kept]);
         $retired = $this->procedure();
-        $this->app->make(DocumentBook::class)->retire($retired, ActedBy::system(), null);
+        $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null);
         $many = [];
         for ($made = 0; $made <= AttachedDocuments::MOST; $made++) {
             $many[] = $this->procedure()->public_id;
         }
 
-        $this->callOperationFromRead('PATCH', $path, ['documentIds' => $many], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $kept->public_id]], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => $many], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $kept->public_id]], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$this->unknownId()->value]], $admin)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['documentIds.0']]]);
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $retired->public_id]], $admin)->assertStatus(422)

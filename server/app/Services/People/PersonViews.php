@@ -19,10 +19,10 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\People\SuspensionRepository;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\StudentAuthorization;
-use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Referrals\PersonReferrals;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -44,13 +44,13 @@ use App\Support\Memberships\PersonStatus;
 use App\Support\People\AgeOnRecord;
 use App\Support\People\GivenPhoto;
 use App\Support\People\GuardianView;
-use App\Support\People\PersonRowFacts;
+use App\Support\People\PersonRowDetails;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
 use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
 use App\Support\Permissions\CourseFieldAccess;
-use App\Support\Referrals\PersonReferralFacts;
+use App\Support\Referrals\PersonReferralDetails;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -88,7 +88,7 @@ use Psr\Clock\ClockInterface;
  * The rest of what a row says (the ways to reach the person and whether each works, their guardians and
  * children, whether an import source is in charge of them, their sign-in, second factor, household and the
  * suspension that holds now, with who made it) is read for a whole page at once, each fact in a fixed
- * number of statements ({@see PersonRowFacts}), so a page costs the same however many people it holds.
+ * number of statements ({@see PersonRowDetails}), so a page costs the same however many people it holds.
  *
  * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  *
@@ -117,7 +117,7 @@ final readonly class PersonViews
      * @param  MembershipStatuses  $standings  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
-     * @param  VisibleClassesOfMany  $many  Which classes of each person's fields the caller sees, of a page at once.
+     * @param  BatchVisibility  $many  Which classes of each person's fields the caller sees, of a page at once.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
      * @param  RegistrationBlocks  $blocks  The blocks from registering that hold now.
      * @param  ClockInterface  $clock  The time now.
@@ -149,7 +149,7 @@ final readonly class PersonViews
         private MembershipStatuses $standings,
         private TextConsents $consents,
         private PersonWholeFields $wholeFields,
-        private VisibleClassesOfMany $many,
+        private BatchVisibility $many,
         private MembershipPlans $plans,
         private RegistrationBlocks $blocks,
         private ClockInterface $clock,
@@ -285,7 +285,7 @@ final readonly class PersonViews
      */
     private function under18(AgeOnRecord $age): ?bool
     {
-        return $age->isKnown() ? $this->minors->isUnder18On($age, $this->clock->now()) : null;
+        return $age->isKnown() ? $this->minors->isUnder18OnDate($age, $this->clock->now()) : null;
     }
 
     /**
@@ -315,7 +315,7 @@ final readonly class PersonViews
      * @param  list<Person>  $people  The people.
      * @param  list<Person>  $minors  Those of them under 18 now, as their page read it: the only ones who have guardians to name.
      * @param  Caller  $caller  Who is asking.
-     * @return array<int, PersonRowFacts> By the people's row keys.
+     * @return array<int, PersonRowDetails> By the people's row keys.
      */
     private function facts(array $people, array $minors, Caller $caller): array
     {
@@ -353,7 +353,7 @@ final readonly class PersonViews
             $email = $sentTo[$person->id] ?? null;
             $points = $email === null ? [] : [new ReachablePoint(Channel::Email, null, null, $email->value, $reasons[mb_strtolower($email->value)] ?? $email->not_working_reason, null)];
             $suspension = $suspensions[$person->id] ?? null;
-            $facts[$person->id] = new PersonRowFacts(
+            $facts[$person->id] = new PersonRowDetails(
                 $messageEmails[$person->id] ?? null,
                 $email,
                 $phones[$person->id] ?? null,
@@ -381,7 +381,7 @@ final readonly class PersonViews
      * @param  Person  $person  The person.
      * @param  PersonStatus  $standing  Where they stand now, with the membership it comes from.
      * @param  ?Plan  $plan  That membership's plan; null where none covers them.
-     * @param  PersonRowFacts  $facts  What the answer says of them beyond their standing, read with the page.
+     * @param  PersonRowDetails  $facts  What the answer says of them beyond their standing, read with the page.
      * @param  bool  $mayBeTexted  Whether they may be texted now.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
      * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
@@ -391,10 +391,10 @@ final readonly class PersonViews
      * @param  ?GivenPhoto  $photo  The picture they are shown by, the photo they gave or their Gravatar; null where they have none.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes the caller sees of them, read with a page; null where the answer writer asks.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class.
-     * @param  ?PersonReferralFacts  $referrals  What their record says of their referrals; null where it was not read.
+     * @param  ?PersonReferralDetails  $referrals  What their record says of their referrals; null where it was not read.
      * @param  list<string>  $withheldInClass  The fields of a class the caller sees that are left out for them all the same.
      */
-    private function built(Person $person, PersonStatus $standing, ?Plan $plan, PersonRowFacts $facts, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals, array $withheldInClass = []): PersonView
+    private function built(Person $person, PersonStatus $standing, ?Plan $plan, PersonRowDetails $facts, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralDetails $referrals, array $withheldInClass = []): PersonView
     {
         $email = $facts->messageEmail;
 

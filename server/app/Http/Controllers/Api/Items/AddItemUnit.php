@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Items;
 use App\Http\Requests\Items\AddItemUnitRequest;
 use App\Http\Resources\Items\ItemUnit;
 use App\Models\Items\Item;
-use App\Services\Items\ItemAnswers;
+use App\Services\Items\ItemResources;
 use App\Services\Items\ItemUnits;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -20,11 +20,11 @@ final readonly class AddItemUnit
 {
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  ItemAnswers  $answers  The answer.
+     * @param  ItemResources  $answers  The answer.
      */
     public function __construct(
         private ItemUnits $units,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
     ) {}
 
     /**

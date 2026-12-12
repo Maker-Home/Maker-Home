@@ -11,10 +11,10 @@ use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\EventChangeRequests\ClassSignUps;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLinks;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\People\PersonPhotos;
 use App\Support\Api\Page;
@@ -61,7 +61,7 @@ final readonly class InstructorSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventRepository  $book  Each class's meetings.
      * @param  EventInstructors  $instructors  Who teaches each.
      * @param  Courses  $courses  Each class's course.
      * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
@@ -72,7 +72,7 @@ final readonly class InstructorSamples implements SampleChapter
      */
     public function __construct(
         private EventLists $lists,
-        private EventBook $book,
+        private EventRepository $book,
         private EventInstructors $instructors,
         private Courses $courses,
         private CourseInstructors $courseInstructors,

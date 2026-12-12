@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\Http\Controllers\Admin\Money\MoneyForms;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -104,6 +104,6 @@ final readonly class CaseForms
      */
     private static function sentInPlace(Request $request): bool
     {
-        return $request->headers->has(AnswerModal::TARGET_HEADER) || $request->headers->has(AnswerModal::HEADER);
+        return $request->headers->has(RespondToModal::TARGET_HEADER) || $request->headers->has(RespondToModal::HEADER);
     }
 }

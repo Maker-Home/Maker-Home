@@ -41,7 +41,7 @@ final readonly class NoShowAppeals
      * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the registration's person.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
-     * @param  NoShowAppealStandings  $standings  When appeals of it close, and an appeal's status.
+     * @param  NoShowAppealStatusService  $standings  When appeals of it close, and an appeal's status.
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  HookAnnouncer  $hooks  Announces an appeal.
      * @param  Dispatcher  $jobs  Pushes the notice of a decline.
@@ -52,7 +52,7 @@ final readonly class NoShowAppeals
         private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private NoShowLadder $ladder,
-        private NoShowAppealStandings $standings,
+        private NoShowAppealStatusService $standings,
         private RegistrationBlockTerms $terms,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
@@ -136,7 +136,7 @@ final readonly class NoShowAppeals
     /**
      * Lock an appeal for a decision, inside the transaction: its registration's row first, then its person
      * held, then the appeal's row, the order an excuse of its no-show takes the same rows in. The check of a
-     * decline's `If-Match` takes them through here ({@see NoShowAppealRecordAnswer}).
+     * decline's `If-Match` takes them through here ({@see NoShowAppealRecordResource}).
      *
      * @param  NoShowAppeal  $appeal  The appeal.
      * @return array{0: Person, 1: Registration, 2: NoShowAppeal} Its person, its registration and the appeal, as stored now.
@@ -161,7 +161,7 @@ final readonly class NoShowAppeals
     {
         $noShow = $this->noShowOf($person, $registration);
 
-        return NoShowAppealStandings::statusOf($appeal, $registration, $noShow !== null && $noShow->counts, NoShowAppealStandings::endedEarly([$registration->id])[$registration->id] ?? null);
+        return NoShowAppealStatusService::statusOf($appeal, $registration, $noShow !== null && $noShow->counts, NoShowAppealStatusService::endedEarly([$registration->id])[$registration->id] ?? null);
     }
 
     /**

@@ -14,7 +14,7 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
-use App\Services\Memberships\ContinuousStanding;
+use App\Services\Memberships\ContinuousStatus;
 use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Testing\TestResponse;
@@ -36,7 +36,7 @@ final class VotingRollReportTest extends ReportsTestCase
         $inGrace = $this->member([[-300, -150], [-140, 20]]);
         $lapsed = $this->member([[-300, -30]]);
 
-        $since = $this->app->make(ContinuousStanding::class)->goodSince([$gap->id, $renewed->id, $inGrace->id, $lapsed->id], $this->fixture->day(0));
+        $since = $this->app->make(ContinuousStatus::class)->goodSince([$gap->id, $renewed->id, $inGrace->id, $lapsed->id], $this->fixture->day(0));
 
         $this->assertSame($this->fixture->day(-120), $since[$gap->id], 'A gap past grace breaks the run.');
         $this->assertSame($this->fixture->day(-300), $since[$renewed->id], 'A renewal paid late and recorded from the day after the last one leaves no gap.');
@@ -55,7 +55,7 @@ final class VotingRollReportTest extends ReportsTestCase
         $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->fixture->plan(4), household: $household));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-250), $this->fixture->day(20), MembershipWriter::Payment));
-        $standing = $this->app->make(ContinuousStanding::class);
+        $standing = $this->app->make(ContinuousStatus::class);
 
         $covered = $standing->coveredOn($this->fixture->day(0));
         $since = $standing->goodSince([$payer->id, $adult->id], $this->fixture->day(0));
@@ -73,7 +73,7 @@ final class VotingRollReportTest extends ReportsTestCase
         $admin = $this->people->person();
         $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($person, 'A sample reason.', ActedBy::person($admin)));
-        $standing = $this->app->make(ContinuousStanding::class);
+        $standing = $this->app->make(ContinuousStatus::class);
         $this->assertNull($standing->goodSince([$person->id], $this->fixture->day(0))[$person->id], 'Suspended today, not in good standing today.');
 
         $this->travel(2)->days();
@@ -99,7 +99,7 @@ final class VotingRollReportTest extends ReportsTestCase
         $this->assertSame([$short->display_name, true, true, $this->fixture->day(-100)], $this->cellsOf($twoMonths, $short), 'Two months is enough where the run asks two.');
         $this->assertArrayNotHasKey($lapsedSince->public_id, $sixMonths, 'A person no membership covers on the day is not on the roll.');
         $this->callOperation('POST', '/api/v1/reports/votingRoll/runs', ['on' => $on, 'parameters' => ['months' => '0']], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

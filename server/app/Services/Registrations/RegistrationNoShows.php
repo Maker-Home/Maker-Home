@@ -9,7 +9,7 @@ use App\Enums\Events\Attendance;
 use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\NoShows\NoShowAppealStandings;
+use App\Services\NoShows\NoShowAppealStatusService;
 use App\Support\NoShows\NoShow;
 use App\Support\Registrations\RegistrationAttendance;
 
@@ -24,11 +24,11 @@ final readonly class RegistrationNoShows
 {
     /**
      * @param  NoShows  $noShows  Where each no-show stands on the ladder.
-     * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
+     * @param  NoShowAppealStatusService  $appeals  Where each no-show stands for an appeal.
      */
     public function __construct(
         private NoShows $noShows,
-        private NoShowAppealStandings $appeals,
+        private NoShowAppealStatusService $appeals,
     ) {}
 
     /**

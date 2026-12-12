@@ -17,7 +17,7 @@ use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\CourseFixture;
@@ -263,7 +263,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
     private function limited(HoldingLimitType $type, string $recordId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView]);
-        $this->grantPermissions($person, self::viewing([Area::Certifications]), new HoldingLimit($type, $recordId));
+        $this->grantPermissions($person, self::viewing([Area::Certifications]), new GrantLimit($type, $recordId));
 
         return $headers;
     }

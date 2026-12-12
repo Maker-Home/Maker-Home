@@ -10,11 +10,11 @@ use App\Http\Requests\Roles\ChangeGivenRoleRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingRef;
+use App\Support\Permissions\GrantRef;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * change and its retirement take the role's, and a change of a role given to a person, which has no read of its
  * own, takes the person's. Each is refused without it and from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one; a change of a role answers it with its new tag. A
- * weak tag and `*` are refused as malformed, and a personal token and an integration key are held to it as a
+ * weak tag and `*` are refused as invalidArgument, and a personal token and an integration key are held to it as a
  * person is. Only a system admin writes a role, and a system admin reads every one, so no caller writes a role
  * they may not read. When a given role was last used is stamped as it is used, and leaves the person's tag.
  *
@@ -89,7 +89,7 @@ final class RoleTagsTest extends KeyActsTestCase
         $person = PublicId::fromText(basename($read));
         $this->assertInstanceOf(PublicId::class, $person);
 
-        $this->app->make(HoldingUses::class)->stamp($person, [HoldingRef::roleGrant($grant)]);
+        $this->app->make(GrantUses::class)->stamp($person, [GrantRef::roleGrant($grant)]);
         $this->assertNotNull($this->callOperation('GET', $read, headers: $as)->json('roles.0.lastUsedAt'), 'The use is shown.');
 
         $this->assertSame($before, $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->json('etag'));

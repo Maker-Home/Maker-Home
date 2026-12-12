@@ -7,10 +7,10 @@ namespace App\Http\Controllers\Admin\TaskLists;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * combobox, which asks this page by POST as a person types and reads its rows; with script off it is a GET
  * form, and each search is a page of its own.
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindTaskAssignee
 {
     /** The page's title. */
@@ -45,7 +45,7 @@ final readonly class FindTaskAssignee
      * @param  TaskForm  $forms  The task list the path names.
      * @param  TaskOfPage  $items  The task.
      * @param  ApiPool  $pool  The request's reads.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
@@ -53,7 +53,7 @@ final readonly class FindTaskAssignee
         private TaskForm $forms,
         private TaskOfPage $items,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -87,6 +87,6 @@ final readonly class FindTaskAssignee
             'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

@@ -51,7 +51,7 @@ final class BillingOperationsTest extends BillingTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/account', headers: $other)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     #[Group('slow')]
@@ -80,7 +80,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], ApiTestCase::withoutTags($mine[0]['payer']), 'A run\'s payer is named to every reader of runs.');
 
         $this->callOperation('GET', $query, headers: $member)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, -1), headers: $named)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 92), headers: $named)->assertStatus(400);
         $this->callOperation('GET', $query.'&payer=1', headers: $named)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&to='.MembershipTermDays::after($today, 10), headers: $named)->assertStatus(400);
@@ -195,7 +195,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->reauthentications->given = false;
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 

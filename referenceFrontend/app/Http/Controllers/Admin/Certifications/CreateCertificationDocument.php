@@ -9,11 +9,11 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Http\Controllers\Admin\Documents\DocumentInput;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -29,19 +29,19 @@ use Illuminate\Http\Response;
  * the new document's page is drawn again with what was typed, the text shown as members will see it, and
  * the same key. A refusal goes back to that page in the API's words, with what was typed put back.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateCertificationDocument
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page when the API refuses the certification's read, for Preview.
+     * @param  AdminResponses  $pages  The page when the API refuses the certification's read, for Preview.
      * @param  DocumentForm  $form  The form, drawn again for Preview.
      * @param  UrlGenerator  $urls  The document made and the form.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private DocumentForm $form,
         private UrlGenerator $urls,
         private FormOutcome $outcome,

@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\Broadcasts;
 
 use App\Http\Requests\Broadcasts\CreateBroadcastRequest;
 use App\Http\Resources\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastAnswers;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -25,14 +25,14 @@ use App\Support\Refusal;
 final readonly class CreateBroadcast
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The broadcasts.
-     * @param  BroadcastAnswers  $answers  The answer.
+     * @param  BroadcastRepository  $broadcasts  The broadcasts.
+     * @param  BroadcastResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who makes it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the broadcast keeps the key yet.
      */
     public function __construct(
-        private BroadcastBook $broadcasts,
-        private BroadcastAnswers $answers,
+        private BroadcastRepository $broadcasts,
+        private BroadcastResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

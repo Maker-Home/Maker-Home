@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Closures;
 
 use App\Http\Resources\Closures\Closure;
 use App\Models\Closures\Closure as ClosureRecord;
-use App\Services\Closures\ClosureAnswers;
+use App\Services\Closures\ClosureResources;
 use Illuminate\Http\Request;
 
 /**
@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 final readonly class ReadClosure
 {
     /**
-     * @param  ClosureAnswers  $answers  The answer.
+     * @param  ClosureResources  $answers  The answer.
      */
-    public function __construct(private ClosureAnswers $answers) {}
+    public function __construct(private ClosureResources $answers) {}
 
     /**
      * The closure.

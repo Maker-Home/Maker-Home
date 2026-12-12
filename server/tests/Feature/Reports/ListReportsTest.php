@@ -188,7 +188,7 @@ final class ListReportsTest extends ReportsTestCase
         $this->assertSame([$people, $invoices], array_column((array) $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?reportKey=noSuchReport', null, $owner)->assertStatus(200)->json('items'), 'A key of no report answers an empty page.');
         $this->callOperation('GET', '/api/v1/savedViews?reportKey=not-a-key', null, $owner)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reportKey']]]);
-        $this->callOperation('GET', '/api/v1/savedViews?colour=red', null, $owner)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/savedViews?colour=red', null, $owner)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     /**

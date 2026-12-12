@@ -10,7 +10,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RetirementItem;
 use App\ApiClient\RetirementPart;
 use App\Http\Controllers\Admin\Courses\CourseWords;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Places;
@@ -41,14 +41,14 @@ final readonly class ShowRetireArea
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Places  $places  The area, what deleting it moves and the areas to choose from.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $time  The organization's time zone, for a meeting's day.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private Places $places,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private OrganizationTime $time,
         private Factory $views,
     ) {}

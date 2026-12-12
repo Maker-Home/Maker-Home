@@ -40,12 +40,12 @@ final readonly class ItemUnitsInclude implements RecordInclude
 
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  ItemAnswers  $answers  The answer for each.
+     * @param  ItemResources  $answers  The answer for each.
      * @param  UnitStates  $states  Where each unit stands today.
      */
     public function __construct(
         private ItemUnits $units,
-        private ItemAnswers $answers,
+        private ItemResources $answers,
         private UnitStates $states,
     ) {}
 
@@ -56,7 +56,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
      * @param  PageRequest  $page  The page asked for.
      * @param  ItemUnitFilter  $filter  What the list is kept to.
      * @param  Caller  $caller  Who is calling, who is given a unit's holder only where they may read the holding.
-     * @return ItemUnitList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return ItemUnitList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Item $item, PageRequest $page, ItemUnitFilter $filter, Caller $caller): ItemUnitList|Refusal
     {

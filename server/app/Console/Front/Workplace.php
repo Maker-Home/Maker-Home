@@ -68,7 +68,7 @@ final readonly class Workplace
     public const array FRONTEND_EXTENSIONS = ['ctype', 'dom', 'mbstring', 'openssl', 'session', 'tokenizer', 'xml'];
 
     /**
-     * @param  HostFacts  $host  The machine the front runs on.
+     * @param  HostDetails  $host  The machine the front runs on.
      * @param  ProcessRunner  $processes  How programs are run.
      * @param  string  $root  The checkout's root on this machine.
      * @param  bool  $productionHost  Whether this host runs production's containers, under the production
@@ -77,7 +77,7 @@ final readonly class Workplace
      *                                   environment the host is.
      */
     public function __construct(
-        private HostFacts $host,
+        private HostDetails $host,
         private ProcessRunner $processes,
         public string $root,
         public bool $productionHost = false,

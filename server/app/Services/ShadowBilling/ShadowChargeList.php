@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ShadowBilling;
 
-use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money as MoneyAnswer;
 use App\Http\Resources\Reference;
@@ -33,12 +33,12 @@ final readonly class ShadowChargeList
 {
     /**
      * @param  ShadowComparison  $comparison  The comparison.
-     * @param  VisibleClassesOfMany  $visible  Whose money the caller may see, asked for every payer at once.
+     * @param  BatchVisibility  $visible  Whose money the caller may see, asked for every payer at once.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private ShadowComparison $comparison,
-        private VisibleClassesOfMany $visible,
+        private BatchVisibility $visible,
         private CursorPager $pager,
     ) {}
 
@@ -48,7 +48,7 @@ final readonly class ShadowChargeList
      * @param  ShadowChargeFilter  $filter  What the list is kept to.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return Page<ShadowCharge>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ShadowCharge>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(ShadowChargeFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {

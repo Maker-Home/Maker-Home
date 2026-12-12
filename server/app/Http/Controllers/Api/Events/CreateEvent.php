@@ -9,8 +9,8 @@ use App\Http\Requests\Events\CreateEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\EventListings\EventListingChoices;
-use App\Services\Events\EventBook;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Refusal;
@@ -30,14 +30,14 @@ use Illuminate\Database\ConnectionResolverInterface;
 final readonly class CreateEvent
 {
     /**
-     * @param  EventBook  $book  The events.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $book  The events.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction the event and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
-        private EventBook $book,
-        private EventReadAnswers $answers,
+        private EventRepository $book,
+        private EventReadResources $answers,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -49,7 +49,7 @@ final readonly class CreateEvent
      * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                               category, a course or an area not on record or retired;
      *                               `currencyRefused` naming the price; `ageBandUnknown` naming
-     *                               `ageLines`; `malformed` for no category, or a meeting with no end and
+     *                               `ageLines`; `invalidArgument` for no category, or a meeting with no end and
      *                               no length to take it from; `areaClash` naming the event that holds the
      *                               area and its time; `unknownReference` naming the choice of a place
      *                               that is no option of it; `unavailable` where the previous event's

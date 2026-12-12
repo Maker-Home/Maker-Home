@@ -34,7 +34,7 @@ final class SetHoursRequest extends ApiRequest
     /**
      * The hours as checked.
      *
-     * @return WeeklyHours|Refusal The hours, or a refusal with code `malformed` from {@see WeeklyHours::check()}.
+     * @return WeeklyHours|Refusal The hours, or a refusal with code `invalidArgument` from {@see WeeklyHours::check()}.
      */
     public function hours(): WeeklyHours|Refusal
     {

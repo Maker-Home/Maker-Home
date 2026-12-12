@@ -16,8 +16,8 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
-use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessResult;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgeLineInForce;
@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
 use Tests\Support\Access\ScriptedAccessRegistrations;
-use Tests\Support\Access\ScriptedStandings;
+use Tests\Support\Access\ScriptedStatuses;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
@@ -50,7 +50,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
     /** The moment of every question. */
     private \DateTimeImmutable $at;
 
-    private ScriptedStandings $standings;
+    private ScriptedStatuses $standings;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -71,7 +71,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
     {
         parent::setUp();
         $this->at = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStandings;
+        $this->standings = new ScriptedStatuses;
         $this->standings->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
@@ -281,15 +281,15 @@ final class AgreementAndAgeDecisionTest extends TestCase
     public function test_an_answer_keeps_what_the_words_need_with_its_reason_alone(): void
     {
         foreach ([
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, missingAgreements: [self::agreement('Shop rules')]),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgreementMissing], null),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, birthDateMissing: true),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, oldEnoughFrom: 16),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, birthDateMissing: true, oldEnoughFrom: 16),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, oldEnoughFrom: 0),
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, noGuardianOnRecord: true),
-            static fn (): AccessAnswer => new AccessAnswer(true, [], null, missingAgreements: [self::agreement('Shop rules')]),
-            static fn (): AccessAnswer => AccessAnswer::agreementsMissing([self::agreement('Shop rules')])->withAgreementsNotAsked(),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::NoMembership], null, missingAgreements: [self::agreement('Shop rules')]),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::AgreementMissing], null),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::NoMembership], null, birthDateMissing: true),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::NoMembership], null, oldEnoughFrom: 16),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::AgeLimit], null, birthDateMissing: true, oldEnoughFrom: 16),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::AgeLimit], null, oldEnoughFrom: 0),
+            static fn (): AccessResult => new AccessResult(false, [AccessReason::AgeLimit], null, noGuardianOnRecord: true),
+            static fn (): AccessResult => new AccessResult(true, [], null, missingAgreements: [self::agreement('Shop rules')]),
+            static fn (): AccessResult => AccessResult::agreementsMissing([self::agreement('Shop rules')])->withAgreementsNotAsked(),
         ] as $index => $made) {
             try {
                 $made();
@@ -298,15 +298,15 @@ final class AgreementAndAgeDecisionTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
-        $later = new AccessAnswer(false, [AccessReason::NoMembership, AccessReason::GuardianRequired], null, noGuardianOnRecord: true);
+        $later = new AccessResult(false, [AccessReason::NoMembership, AccessReason::GuardianRequired], null, noGuardianOnRecord: true);
         $this->assertSame(['No membership', 'Join to use this'], self::lines($later), 'Kept with a later reason, it words only that one.');
     }
 
     public function test_every_line_of_the_three_reasons_fits_a_readers_line(): void
     {
         foreach ([
-            AccessAnswer::agreementsMissing([self::agreement(str_repeat('A long title ', 20))]), AccessAnswer::ageLimit(true, null),
-            AccessAnswer::ageLimit(false, null), AccessAnswer::ageLimit(false, 999), AccessAnswer::guardianRequired(true), AccessAnswer::guardianRequired(false),
+            AccessResult::agreementsMissing([self::agreement(str_repeat('A long title ', 20))]), AccessResult::ageLimit(true, null),
+            AccessResult::ageLimit(false, null), AccessResult::ageLimit(false, 999), AccessResult::guardianRequired(true), AccessResult::guardianRequired(false),
         ] as $answer) {
             foreach (self::lines($answer) as $line) {
                 $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($line), $line);
@@ -322,7 +322,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
      * @param  ?AreaChain  $chain  The place's chain, as the asker read it.
      * @param  bool  $inService  Whether the place is in service.
      */
-    private function ask(Tool|Area|null $place, ?AreaChain $chain = null, bool $inService = true): AccessAnswer
+    private function ask(Tool|Area|null $place, ?AreaChain $chain = null, bool $inService = true): AccessResult
     {
         return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::Badge, 1, $place, $chain ?? self::chainOf($place)));
     }
@@ -333,7 +333,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
      * @param  Area  $place  Where.
      * @param  bool  $inService  Whether the place is in service.
      */
-    private function pass(Area $place, bool $inService): AccessAnswer
+    private function pass(Area $place, bool $inService): AccessResult
     {
         return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::ClassPass, 7, $place, self::chainOf($place)));
     }
@@ -378,10 +378,10 @@ final class AgreementAndAgeDecisionTest extends TestCase
     /**
      * The two lines of an answer, for a person of no name.
      *
-     * @param  AccessAnswer  $answer  The answer.
+     * @param  AccessResult  $answer  The answer.
      * @return list<string>
      */
-    private static function lines(AccessAnswer $answer): array
+    private static function lines(AccessResult $answer): array
     {
         $lines = AccessWords::of($answer, '');
 

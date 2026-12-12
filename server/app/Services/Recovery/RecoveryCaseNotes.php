@@ -73,7 +73,7 @@ final readonly class RecoveryCaseNotes
      *
      * @param  RecoveryCase  $case  The case.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCaseNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCase $case, PageRequest $page): Page|Refusal
     {

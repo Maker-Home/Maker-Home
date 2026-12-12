@@ -20,8 +20,8 @@ use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  * A refusal goes back to the link's page in plain words. Where the browser holds no token for the case, the
  * link's page says to open the link again.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class PayByLink
 {
     /** Where the checkout page leads once it is done: the public home, since the link's work is over. */

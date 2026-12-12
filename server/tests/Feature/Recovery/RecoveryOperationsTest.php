@@ -34,7 +34,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
             ->assertJsonPath('nextRetryOn', $this->ledgerRows->day(3));
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$this->unknownId()->value, headers: $own)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?full=1', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?full=1', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_a_case_and_a_person_s_cases_refuse_a_caller_who_may_not_name_the_payer_as_an_unknown_id_is(): void
@@ -87,8 +87,8 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $this->callOperationFromRead('POST', $path, ['reason' => 'Mine.'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $hidden = $this->callOperationFromRead('POST', $path, ['reason' => 'Hidden.'], $unnaming)->assertStatus(403);
         $this->assertSame($this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$this->unknownId()->value.'/close', ['reason' => 'Hidden.'], $unnaming)->assertStatus(403)->getContent(), $hidden->getContent(), 'A payer the caller may not name is refused as an unknown case is.');
-        $this->callOperationFromRead('POST', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->ledgerRows->pay($invoice);
 
         $this->callOperationFromRead('POST', $path, ['reason' => 'Too late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');

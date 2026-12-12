@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
-use App\Services\Events\Practice\PracticeReach;
+use App\Services\Events\Practice\PracticeAuthorization;
 use App\Services\People\PersonPathResolver;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
@@ -53,7 +53,7 @@ use Symfony\Component\HttpFoundation\Response;
  * is held: the operation runs, finds no record where it takes the field's ({@see InputRecords::one()}) and refuses
  * it there, as it refuses a record of it the caller may not use, so every refusal it gives first answers both alike;
  * an operation that answers success all the same is answered the held refusal and rolled back
- * ({@see AnswerUnknownInputIds}). A GET's
+ * ({@see RefuseUnknownInputIds}). A GET's
  * query is a list's filter, which only narrows the rows the caller reads, and is never looked for. The records found
  * are kept on the request ({@see InputRecords}), so the operation takes them from there.
  *
@@ -72,7 +72,7 @@ final readonly class ResolveInputIds
      * @param  RecordPermissions  $records  Judges a record a field declares judged as a record of the path.
      * @param  RefusedPermissions  $refusals  Counts the refusal of such a field as a security event.
      * @param  Authorizer  $permissions  Asks a permission a request declares asked before another person.
-     * @param  PracticeReach  $practiceReach  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $practiceReach  Whether the caller is given the practice class.
      * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice class.
      */
     public function __construct(
@@ -81,7 +81,7 @@ final readonly class ResolveInputIds
         private RecordPermissions $records,
         private RefusedPermissions $refusals,
         private Authorizer $permissions,
-        private PracticeReach $practiceReach,
+        private PracticeAuthorization $practiceReach,
         private OperationDeclarations $operations,
     ) {}
 
@@ -150,7 +150,7 @@ final readonly class ResolveInputIds
             if (! isset($judged[$pattern]) && ! $person) {
                 // An id of none of a field only found is refused by the operation where it takes the field's
                 // record, after every refusal it gives first, as it refuses a record it may not use; a success
-                // all the same is answered this ({@see AnswerUnknownInputIds}).
+                // all the same is answered this ({@see RefuseUnknownInputIds}).
                 $held ??= self::unknown($path);
 
                 continue;
@@ -171,7 +171,7 @@ final readonly class ResolveInputIds
     /**
      * A call on the practice class (docs/design.md EVT-48): one whose path holds a practice id, or whose input
      * does and whose path names no record but the caller's own person, for a caller given the practice class
-     * ({@see PracticeReach}). Its input's ids are not looked for: each must be a practice id or the caller's own
+     * ({@see PracticeAuthorization}). Its input's ids are not looked for: each must be a practice id or the caller's own
      * person, and any other is answered `unknownReference` on its field, as an id that names nothing, and counted.
      * The call is marked for the step that answers it. False for any other call, whose practice ids are looked for
      * as any id is, and found nowhere.

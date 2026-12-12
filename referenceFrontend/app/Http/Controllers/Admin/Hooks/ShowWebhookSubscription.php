@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hooks;
 use App\ApiClient\ApiPool;
 use App\ApiClient\WebhookSubscription;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -54,7 +54,7 @@ final readonly class ShowWebhookSubscription
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  CurrentPerson  $person  Whether the person may change the subscription.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
@@ -62,7 +62,7 @@ final readonly class ShowWebhookSubscription
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,

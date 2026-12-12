@@ -11,9 +11,9 @@ use App\Models\Events\Event;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -80,7 +80,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $canceled = $this->arrivedWaiting();
         [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $code = $this->press($canceled['checkInId'], $admin)->assertStatus(201);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
         $this->assertSame('ended', $this->statusOf($code), 'Canceled.');
     }
 

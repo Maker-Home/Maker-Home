@@ -25,10 +25,10 @@ use Psr\Clock\ClockInterface;
 #[MinimumFields(1)]
 #[Describes('Only the fields sent are changed. While the announcement\'s broadcast has not started, a new title, body or start is carried into the broadcast, which is sent at the start, or now where the start has come; what was sent by email, by text or to a shared place stays as it was sent. An announcement that has ended is refused with announcementEnded.')]
 #[Describes('What the announcement says in one line.', field: 'title')]
-#[Describes(AnnouncementText::MARKS.' Where it is still to be sent by text or to a shared place, the title and the body together must fit in a text, or it is refused with malformed.', field: 'body')]
+#[Describes(AnnouncementText::MARKS.' Where it is still to be sent by text or to a shared place, the title and the body together must fit in a text, or it is refused with invalidArgument.', field: 'body')]
 #[Describes('Who sees it on the website while it is current.', field: 'websiteVisibility')]
-#[Describes('When it is first shown and sent: taken only while it is scheduled and its broadcast has not started, and refused with malformed otherwise, or where it has passed or does not come before the end.', field: 'startsAt', checkedBeyondRules: true)]
-#[Describes('When it is no longer shown: a moment after its start and after now, or it is refused with malformed.', field: 'endsAt')]
+#[Describes('When it is first shown and sent: taken only while it is scheduled and its broadcast has not started, and refused with invalidArgument otherwise, or where it has passed or does not come before the end.', field: 'startsAt', checkedBeyondRules: true)]
+#[Describes('When it is no longer shown: a moment after its start and after now, or it is refused with invalidArgument.', field: 'endsAt')]
 final class ChangeAnnouncementRequest extends ApiRequest
 {
     use AnnouncementFields;

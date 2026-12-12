@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Imports;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Imports\ShowImportRun;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Testing\TestResponse;
@@ -582,7 +582,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?cursor=pageTwo';
 
         $this->call('POST', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'cursor' => 'pageTwo'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowImportRun::RECORDS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowImportRun::RECORDS);

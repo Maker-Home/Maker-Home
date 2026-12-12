@@ -14,13 +14,13 @@ use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportAnswer;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
 use App\Models\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackFiles;
-use App\Services\Feedback\FeedbackReportAnswers;
 use App\Services\Feedback\FeedbackReportPathResolver;
 use App\Services\Feedback\FeedbackReportReader;
 use App\Services\Feedback\FeedbackReportReferenceHolder;
+use App\Services\Feedback\FeedbackReportResources;
 use App\Services\Feedback\FeedbackReports;
 use App\Services\Feedback\FeedbackTaskList;
-use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Feedback\FeedbackSettings;
@@ -50,7 +50,7 @@ final class FeedbackServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(FeedbackReportAnswers::class);
+        $this->app->singleton(FeedbackReportResources::class);
         $this->app->singleton(FeedbackReportPathResolver::class);
         $this->app->singleton(FeedbackReportReader::class);
         $this->app->singleton(FeedbackReportReferenceHolder::class);
@@ -64,7 +64,7 @@ final class FeedbackServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('feedbackReportId', fn (): PathRecordResolver => $this->app->make(FeedbackReportPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportAnswer => $this->app->make(FeedbackReportAnswers::class)->of([$report])[0]));
+        $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportAnswer => $this->app->make(FeedbackReportResources::class)->of([$report])[0]));
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::screenshot());
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::video());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(FeedbackReportReferenceHolder::class));

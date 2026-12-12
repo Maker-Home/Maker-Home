@@ -9,8 +9,8 @@ use App\ApiClient\CreateRoleRequest;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * needs where the form drew them ({@see RoleNeeds}), which asks for a reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateRole
 {
     /** The form's name on its page. */

@@ -11,7 +11,7 @@ use App\Enums\ClassRequests\Weekday;
 use App\Http\Resources\Courses\CourseDemand;
 use App\Models\Courses\Course;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Certifications\CertificationStandings;
+use App\Services\Certifications\CertificationStatuses;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\Events\EventDays;
 use App\Services\TeachingOffers\TeachingOfferTables;
@@ -29,7 +29,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * A coming class is the one {@see ClassRequestReader::comingClasses()} gives a course's next class by.
  * The people who want a course are each person with an open request for it and, while no class of it is
  * coming and the setting `classDemandCountsExpiring` is on, each holder due for renewal or expired, as
- * {@see CertificationStandings} decides it today, in a certification not deleted that the course
+ * {@see CertificationStatuses} decides it today, in a certification not deleted that the course
  * refreshes; a person counts once. It needs a teacher while
  * they are at or over the threshold and no class is coming. Its last classes that have started are its
  * published classes, not canceled and not private, whose first meeting has started, the latest first, as
@@ -50,7 +50,7 @@ final readonly class ClassDemand
 
     /**
      * @param  ClassRequestReader  $classes  The coming classes.
-     * @param  CertificationStandings  $standings  The rule of a holding due for renewal or expired, as a condition of a query.
+     * @param  CertificationStatuses  $standings  The rule of a holding due for renewal or expired, as a condition of a query.
      * @param  CertificationHoldings  $holdings  The day today, as the certifications count it.
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The threshold, how many classes are looked at, and whether expiring holders count.
@@ -59,7 +59,7 @@ final readonly class ClassDemand
      */
     public function __construct(
         private ClassRequestReader $classes,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private CertificationHoldings $holdings,
         private EventDays $days,
         private SettingsReader $settings,

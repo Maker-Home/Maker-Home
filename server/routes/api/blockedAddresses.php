@@ -15,13 +15,13 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\BlockedAddresses\BlockAddress;
 use App\Http\Controllers\Api\BlockedAddresses\ListBlockedAddresses;
 use App\Http\Controllers\Api\BlockedAddresses\UnblockAddress;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware([
@@ -30,7 +30,7 @@ Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware(
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnAddress, RefusalCode::Unavailable),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->middleware([

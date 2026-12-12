@@ -160,7 +160,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 400, A::refusal('malformed', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
+        $this->api->answer('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
 
         $this->patch(self::page(), self::typed(['etag' => '"rSentWith"', 'words' => 'Typed words', 'endsOn' => '1999-01-01']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->assertOk()->getContent();
@@ -277,7 +277,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
         $this->api->fallback('GET', self::path().'/claims', 200, A::list([B::claim('claim')]));
-        $this->api->answer('PATCH', self::path(), 400, A::refusal('malformed', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
+        $this->api->answer('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
         $this->api->answer('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $page = 'http://localhost'.self::page();
 

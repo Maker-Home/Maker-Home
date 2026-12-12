@@ -8,8 +8,8 @@ use App\Http\Requests\Registrations\ListWaitlistEntriesRequest;
 use App\Http\Resources\Registrations\WaitlistEntryList;
 use App\Models\Events\Event;
 use App\Services\Registrations\RegistrationChecks;
-use App\Services\Registrations\WaitlistAnswers;
 use App\Services\Registrations\WaitlistReader;
+use App\Services\Registrations\WaitlistResources;
 use App\Support\Refusal;
 
 /**
@@ -20,12 +20,12 @@ final readonly class ListEventWaitlistEntries
 {
     /**
      * @param  WaitlistReader  $reader  The places.
-     * @param  WaitlistAnswers  $answers  The answer for each.
+     * @param  WaitlistResources  $answers  The answer for each.
      * @param  RegistrationChecks  $checks  Whether the event still takes registrations.
      */
     public function __construct(
         private WaitlistReader $reader,
-        private WaitlistAnswers $answers,
+        private WaitlistResources $answers,
         private RegistrationChecks $checks,
     ) {}
 
@@ -34,7 +34,7 @@ final readonly class ListEventWaitlistEntries
      *
      * @param  ListWaitlistEntriesRequest  $request  The state and the page.
      * @param  Event  $eventId  The event the path named.
-     * @return WaitlistEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return WaitlistEntryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListWaitlistEntriesRequest $request, Event $eventId): WaitlistEntryList|Refusal
     {

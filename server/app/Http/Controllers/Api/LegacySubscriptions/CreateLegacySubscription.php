@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\LegacySubscriptions;
 
 use App\Http\Requests\LegacySubscriptions\CreateLegacySubscriptionRequest;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription;
-use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
+use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,11 +23,11 @@ final readonly class CreateLegacySubscription
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Makes it.
-     * @param  LegacySubscriptionAnswers  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $answers  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionAnswers $answers,
+        private LegacySubscriptionResources $answers,
     ) {}
 
     /**

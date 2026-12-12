@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Limits;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,12 +23,12 @@ final readonly class ResumePublicCheckout
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $answers  Back to the public checkout page.
+     * @param  AdminResponses  $answers  Back to the public checkout page.
      * @param  UrlGenerator  $urls  The public checkout page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private UrlGenerator $urls,
     ) {}
 

@@ -32,7 +32,7 @@ use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Items\RecurringItemPathResolver;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItemReceiptSentence;
-use App\Services\Items\RecurringItemRecordAnswer;
+use App\Services\Items\RecurringItemRecordResource;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RecurringItemsReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
@@ -99,7 +99,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PathRecords::class)->register('recurringItemId', fn (): PathRecordResolver => $this->app->make(RecurringItemPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource(RecurringItemRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RecurringItemRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RecurringItemRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RecurringItemRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
 
         foreach (RecurringItemSettings::declarations() as $declaration) {

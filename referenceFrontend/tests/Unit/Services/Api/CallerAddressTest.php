@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Api;
 
 use App\Services\Api\CallerAddress;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\MalformedAddress;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,7 +59,7 @@ final class CallerAddressTest extends TestCase
 
             return;
         }
-        $this->assertInstanceOf(AddressFacts::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $facts);
         $this->assertSame(
             [$expect['connectionAddress'], $expect['statedAddress'], $expect['vouchedBy'], $expect['callerAddress']],
             [$facts->connectionAddress, $facts->statedAddress, $facts->vouchedBy->value, $facts->callerAddress()],
@@ -77,7 +77,7 @@ final class CallerAddressTest extends TestCase
 
         $facts = (new CallerAddress(''))->of($request);
 
-        $this->assertInstanceOf(AddressFacts::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $facts);
         $this->assertSame('198.51.100.7', $facts->callerAddress());
     }
 
@@ -88,7 +88,7 @@ final class CallerAddressTest extends TestCase
 
         $facts = (new CallerAddress(''))->of($request);
 
-        $this->assertInstanceOf(AddressFacts::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $facts);
         $this->assertSame('unknown', $facts->connectionAddress);
         $this->assertNull($facts->addressToState());
     }

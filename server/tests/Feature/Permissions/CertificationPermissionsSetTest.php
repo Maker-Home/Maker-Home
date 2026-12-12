@@ -21,14 +21,14 @@ use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationPermissions;
 use App\Services\Courses\Courses;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Events\AreaDetails;
-use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\LimitedGiving;
+use App\Support\Permissions\GrantLimit;
+use App\Support\Permissions\LimitedGrant;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
@@ -154,12 +154,12 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $certification = $this->carrying([]);
 
-        $this->set($certification, [Permission::MembersPersonMineView], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->set($certification, [Permission::MembersPersonMineView], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->callOperationFromRead('PUT', $this->pathOf($certification).'/permissions', ['permissions' => ['members.person.everything'], 'within' => 'everywhere'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->callOperationFromRead('PUT', $this->pathOf($certification).'/permissions', ['permissions' => [], 'within' => 'everywhere', 'carries' => true], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_nobody_raises_a_certification_they_hold_and_lowering_is_taken(): void
@@ -421,8 +421,8 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     private function limitsOf(Person $person, Permission $permission): array
     {
         return array_map(
-            static fn (LimitedGiving $giving): array => [$giving->limit->type, $giving->limit->recordId],
-            $this->app->make(RoleHoldings::class)->of($person->id)->limited[$permission->value] ?? [],
+            static fn (LimitedGrant $giving): array => [$giving->limit->type, $giving->limit->recordId],
+            $this->app->make(RoleGrantReader::class)->of($person->id)->limited[$permission->value] ?? [],
         );
     }
 
@@ -488,7 +488,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     {
         [$steward, $headers] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), self::everyPermissionOf([PermissionArea::Certifications])));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
 
         return $headers;
     }

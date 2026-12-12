@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Refusal;
 use App\Support\Search\SearchCollection;
-use App\Support\Search\SearchCopyOutcome;
+use App\Support\Search\SearchCopyResult;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Psr\Log\LoggerInterface;
@@ -102,9 +102,9 @@ final readonly class SearchCopy
      * Bring each group's copy back in step with its records.
      *
      * @param  ?SearchGroup  $group  One group; null for every group that has a source.
-     * @return list<SearchCopyOutcome>|Refusal|null Null when another run is at work, and nothing was done; a
-     *                                              refusal with code `unavailable` when search is not set up or
-     *                                              the engine cannot answer.
+     * @return list<SearchCopyResult>|Refusal|null Null when another run is at work, and nothing was done; a
+     *                                             refusal with code `unavailable` when search is not set up or
+     *                                             the engine cannot answer.
      */
     public function catchUp(?SearchGroup $group = null): array|Refusal|null
     {
@@ -115,7 +115,7 @@ final readonly class SearchCopy
      * Fit each group's collection and write every one of its documents again, and remove what has no record.
      *
      * @param  ?SearchGroup  $group  One group; null for every group that has a source.
-     * @return list<SearchCopyOutcome>|Refusal|null As {@see catchUp()} answers.
+     * @return list<SearchCopyResult>|Refusal|null As {@see catchUp()} answers.
      */
     public function rebuild(?SearchGroup $group = null): array|Refusal|null
     {
@@ -143,8 +143,8 @@ final readonly class SearchCopy
     /**
      * Compare each group's copy with its records, writing nothing. A collection not yet fitted holds nothing.
      *
-     * @return list<SearchCopyOutcome>|Refusal A refusal with code `unavailable` when search is not set up or
-     *                                         the engine cannot answer.
+     * @return list<SearchCopyResult>|Refusal A refusal with code `unavailable` when search is not set up or
+     *                                        the engine cannot answer.
      */
     public function compare(): array|Refusal
     {
@@ -176,8 +176,8 @@ final readonly class SearchCopy
     /**
      * A run under the claim, with the engine.
      *
-     * @param  \Closure(SearchEngine): (list<SearchCopyOutcome>|Refusal)  $work  The run.
-     * @return list<SearchCopyOutcome>|Refusal|null Null when the claim is held by another run.
+     * @param  \Closure(SearchEngine): (list<SearchCopyResult>|Refusal)  $work  The run.
+     * @return list<SearchCopyResult>|Refusal|null Null when the claim is held by another run.
      */
     private function claimed(\Closure $work): array|Refusal|null
     {
@@ -204,7 +204,7 @@ final readonly class SearchCopy
      * @param  ?SearchGroup  $group  One group; null for every group.
      * @param  bool  $write  Whether to fit, write and remove, or only compare.
      * @param  bool  $everything  Whether to write every document, the same or not.
-     * @return list<SearchCopyOutcome>|Refusal
+     * @return list<SearchCopyResult>|Refusal
      */
     private function run(SearchEngine $engine, ?SearchGroup $group, bool $write, bool $everything): array|Refusal
     {
@@ -231,7 +231,7 @@ final readonly class SearchCopy
      * @param  bool  $write  Whether to fit, write and remove.
      * @param  bool  $everything  Whether to write every document.
      */
-    private function runOne(SearchEngine $engine, SearchSource $source, bool $write, bool $everything): SearchCopyOutcome|Refusal
+    private function runOne(SearchEngine $engine, SearchSource $source, bool $write, bool $everything): SearchCopyResult|Refusal
     {
         $collection = $source->collection();
         $fit = null;
@@ -302,7 +302,7 @@ final readonly class SearchCopy
             $removed += $removedNow;
         }
 
-        return new SearchCopyOutcome($source->group(), $fit, count($ids), $heldCount, $missing, $different, $extra, $written, $removed, $failed);
+        return new SearchCopyResult($source->group(), $fit, count($ids), $heldCount, $missing, $different, $extra, $written, $removed, $failed);
     }
 
     /**

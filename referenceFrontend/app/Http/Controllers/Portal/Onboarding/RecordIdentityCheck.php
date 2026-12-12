@@ -57,7 +57,7 @@ final readonly class RecordIdentityCheck
         $backTo = $this->urls->route('portal.onboarding.identityChecks.create', ['personId' => $personId, ...OnboardingFrom::query($request)]);
         $type = IdentityDocumentType::tryFrom(FormInput::text($request, 'documentType'));
         if ($type === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Some of what you entered is not right.', ['documentType' => 'Choose the document type.']), self::FORM, $backTo);
         }
         $input = new PersonInput($request);
         $legalName = IdentityDocuments::isGovernmentId($type) && $input->changed('legalName') ? $input->text('legalName') : Omitted::Field;

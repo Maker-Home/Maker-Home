@@ -18,9 +18,9 @@ use App\Support\Notifications\NotificationTarget;
 final readonly class ClassReviewStillOpen implements NotificationReason
 {
     /**
-     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
      */
-    public function __construct(private ClassReviewStanding $standing) {}
+    public function __construct(private ClassReviewStatus $standing) {}
 
     /**
      * Whether the review the message names is still open.

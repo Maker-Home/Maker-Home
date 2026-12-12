@@ -210,7 +210,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'a line paid already' => [409, A::refusal('earningNotPayable', 'Some of these lines cannot be paid.', ['earningIds.1' => 'This line is paid already.']), ['pay', 'lathe'], 'left'],
             'nothing owed' => [409, A::refusal('nothingOwed', 'These lines total nothing, so there is nothing to pay.'), ['pay', 'weld', 'lathe'], null],
             'a line not found' => [422, A::refusal('unknownReference', 'Some of those lines were not found.', ['earningIds.0' => 'No such line.']), ['weld', 'lathe'], 'left'],
-            'a field at fault' => [400, A::refusal('malformed', 'Check the reference.', ['reference' => 'A check and a transfer carry their reference.']), ['pay', 'weld', 'lathe'], 'field'],
+            'a field at fault' => [400, A::refusal('invalidArgument', 'Check the reference.', ['reference' => 'A check and a transfer carry their reference.']), ['pay', 'weld', 'lathe'], 'field'],
         ];
     }
 

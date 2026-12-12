@@ -93,7 +93,7 @@ final readonly class GuardianshipService implements GuardianshipRepository
                 return new Refusal(RefusalCode::GuardianNotAdult, 'A guardian must be 18 or older, by a recorded date of birth.', 'The guardian has no recorded date of birth that makes them 18 or older.');
             }
             $age = $this->minors->getAgeOnRecord($person);
-            if (! $this->minors->isUnder18On($age, $this->clock->now()) && ! ($withoutAge && ! $age->isKnown())) {
+            if (! $this->minors->isUnder18OnDate($age, $this->clock->now()) && ! ($withoutAge && ! $age->isKnown())) {
                 return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18.', 'The person is not under 18 by their date of birth or the age saved on them.');
             }
             if ($this->tie($guardian, $person) === null) {
@@ -159,7 +159,7 @@ final readonly class GuardianshipService implements GuardianshipRepository
         }
         $ages = $this->minors->getAgesOnRecordByPerson($people);
         $now = $this->clock->now();
-        $minors = array_values(array_map(static fn (Person $person): int => $person->id, array_filter($people, fn (Person $person): bool => isset($ages[$person->id]) && $this->minors->isUnder18On($ages[$person->id], $now))));
+        $minors = array_values(array_map(static fn (Person $person): int => $person->id, array_filter($people, fn (Person $person): bool => isset($ages[$person->id]) && $this->minors->isUnder18OnDate($ages[$person->id], $now))));
         if ($minors === []) {
             return [];
         }
@@ -211,7 +211,7 @@ final readonly class GuardianshipService implements GuardianshipRepository
         $now = $this->clock->now();
         $of = [];
         foreach ($children as $child) {
-            if (! $this->minors->isUnder18On($ages[$child->id], $now)) {
+            if (! $this->minors->isUnder18OnDate($ages[$child->id], $now)) {
                 continue;
             }
             foreach ($guardiansOf[$child->id] as $guardianKey) {

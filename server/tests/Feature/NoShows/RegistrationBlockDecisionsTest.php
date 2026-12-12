@@ -59,8 +59,8 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
     {
         [, $block] = $this->waitingBlock();
         $path = '/api/v1/registrationBlocks/'.$block->public_id;
-        $this->callOperationFromRead('POST', $path.'/approve', ['days' => 365], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', $path.'/decline', ['reason' => ''], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path.'/approve', ['days' => 365], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', $path.'/decline', ['reason' => ''], $this->decider())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame('pending', $this->fresh($block)->state->value, 'A field it does not take, or a blank reason, is refused.');
         $this->approve($block, $this->decider())->assertStatus(200);
         $this->approve($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided')

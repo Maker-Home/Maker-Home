@@ -8,8 +8,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
-use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -143,7 +143,7 @@ final readonly class ListBillerSwitches
             'refreshing' => is_string($refreshing) ? $refreshing : null,
             'links' => $links,
             'automaticSwitch' => self::automaticSwitchOn($askedAutomatic),
-        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+        ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 
     /**

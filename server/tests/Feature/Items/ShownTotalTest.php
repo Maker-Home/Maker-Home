@@ -87,7 +87,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         [, $asOther] = $this->signedIn(person: $other);
         $cost = $this->cost($holding);
 
-        $this->renew($holding, $own, [])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->renew($holding, $own, [])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->assertPriceChanged(fn (): TestResponse => $this->renew($holding, $own, $this->total($cost - 1)), $member, $holding, $cost);
         $this->assertPriceChanged(fn (): TestResponse => $this->renew($holding, $own, $this->total($cost + 1)), $member, $holding, $cost);
         $this->assertPriceChanged(fn (): TestResponse => $this->renew($holding, $own, $this->total($cost, 'EUR')), $member, $holding, $cost);
@@ -148,8 +148,8 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $take = $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $token);
         $this->assertGreaterThan(0, $take['expectedTotal']['amount']);
 
-        $this->renew($holding, $token, [])->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
-        $this->callOperation('POST', $path, ['itemPriceId' => $take['itemPriceId']], $token)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->renew($holding, $token, [])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
+        $this->callOperation('POST', $path, ['itemPriceId' => $take['itemPriceId']], $token)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->assertPriceChanged(fn (): TestResponse => $this->renew($holding, $token, $this->total($cost - 1)), $member, $holding, $cost);
         $this->callOperation('POST', $path, [...$take, 'expectedTotal' => $this->total($take['expectedTotal']['amount'] + 1)['expectedTotal']], $token)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged');
 

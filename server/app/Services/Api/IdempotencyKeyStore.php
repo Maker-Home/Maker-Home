@@ -11,7 +11,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\AuthorizedPerson;
 use App\Support\Api\IdempotencyClaim;
-use App\Support\Api\StoredAnswer;
+use App\Support\Api\StoredResponse;
 use App\Support\PublicId;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -63,9 +63,9 @@ final readonly class IdempotencyKeyStore
      * The first answer to a claimed key, while it is kept.
      *
      * @param  IdempotencyClaim  $claim  The caller, operation and key.
-     * @return ?StoredAnswer Null when the key has no live answer, or one whose people named by a rule cannot be read.
+     * @return ?StoredResponse Null when the key has no live answer, or one whose people named by a rule cannot be read.
      */
-    public function find(IdempotencyClaim $claim): ?StoredAnswer
+    public function find(IdempotencyClaim $claim): ?StoredResponse
     {
         $row = $this->working->table(WorkingTable::IdempotencyKeys)
             ->where('caller', $claim->caller)
@@ -78,7 +78,7 @@ final readonly class IdempotencyKeyStore
             return null;
         }
 
-        return new StoredAnswer(
+        return new StoredResponse(
             (string) $row->request_fingerprint,
             (int) $row->status,
             $row->content_type === null ? null : (string) $row->content_type,

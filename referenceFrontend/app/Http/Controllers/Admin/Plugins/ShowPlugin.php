@@ -17,7 +17,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Imports\StartImportRun;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
@@ -101,7 +101,7 @@ final readonly class ShowPlugin
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of faults as the page shows it.
      * @param  CurrentPerson  $permissions  Which forms to offer.
@@ -114,7 +114,7 @@ final readonly class ShowPlugin
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private CurrentPerson $permissions,

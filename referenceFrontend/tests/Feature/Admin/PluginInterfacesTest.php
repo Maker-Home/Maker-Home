@@ -31,7 +31,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'id="everyPlugin"', '<code>selfTest</code>',
             'id="capabilities"', 'href="#interface-paymentInterface"', 'Payments', 'Takes payments.',
             'id="interface-paymentInterface"', 'PaymentInterface, version 1', 'Tests\Support\Integrations\FakePaymentPlugin', 'PAY-1',
-            '<code>chargePaymentMethod</code>', '<code>chargesPaymentMethods</code>', '<code>malformed, unavailable</code>',
+            '<code>chargePaymentMethod</code>', '<code>chargesPaymentMethods</code>', '<code>invalidArgument, unavailable</code>',
             '<code>reportsSettlements</code>', 'App\Contracts\Capabilities\SettlementReports',
             'id="besideCapability"', 'the manifest&#039;s webhook',
             'id="interface-webhookReceiver"', 'Version 3',
@@ -109,7 +109,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'items' => [
                 $interface('pluginInterface', 'PluginInterface', 'common', null, 'integrations', 'What every plugin is.', [$method('selfTest', '(): SelfTestOutcome|Refusal', 'Run the plugin\'s own test.', [], [], ['addressRefused'])]),
                 $interface('paymentInterface', 'PaymentInterface', 'capability', '1', 'payments', "Takes payments. Gives them back.\n\nA second paragraph.", [
-                    $method('chargePaymentMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a payment method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['malformed', 'unavailable'], 'chargesPaymentMethods'),
+                    $method('chargePaymentMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a payment method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['invalidArgument', 'unavailable'], 'chargesPaymentMethods'),
                 ], [
                     ['key' => 'chargesPaymentMethods', 'etag' => '"r00000000000000000000000000000a01"', 'summary' => 'It charges a saved method.', 'interface' => null],
                     ['key' => 'reportsSettlements', 'etag' => '"r00000000000000000000000000000a02"', 'summary' => 'It reports payouts.', 'interface' => 'App\\Contracts\\Capabilities\\SettlementReports'],

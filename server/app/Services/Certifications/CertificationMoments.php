@@ -12,8 +12,8 @@ use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Certifications\CertificationStanding;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Certifications\CertificationStatus;
+use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Collection;
  *   being the 14th; where renewal opens later than that, the two are one moment, announced once;
  * - it expired: `certification.expired`, from the day after its last day, while it can still be renewed.
  *
- * Where a holding stands is worked out by {@see CertificationStandings} from its last grant and the
+ * Where a holding stands is worked out by {@see CertificationStatuses} from its last grant and the
  * certification's figures, and the holdings due for renewal or expired today are found by that class's
  * own condition. A run announces the moment a holding is at on the day it runs, so a run after a missed
  * day still announces the moment that is current, and one passed over is not announced late. A revoked
@@ -64,7 +64,7 @@ final readonly class CertificationMoments
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
-     * @param  CertificationStandings  $standings  Which holdings are due or expired on a day.
+     * @param  CertificationStatuses  $standings  Which holdings are due or expired on a day.
      * @param  WorkingStore  $store  The claims.
      * @param  HookAnnouncer  $hooks  Announces each moment.
      * @param  MembershipDays  $days  The organization's today, and the day a grant was recorded.
@@ -72,7 +72,7 @@ final readonly class CertificationMoments
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CertificationHoldings $holdings,
-        private CertificationStandings $standings,
+        private CertificationStatuses $standings,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private MembershipDays $days,
@@ -118,20 +118,20 @@ final readonly class CertificationMoments
     /**
      * The moment a holding that stands so is at on a day, with the day that moment began; null for none.
      *
-     * @param  CertificationStanding  $standing  Where it stands that day.
+     * @param  CertificationStatus  $standing  Where it stands that day.
      * @param  string  $today  The day, `Y-m-d`.
      * @return ?array{moment: string, day: string}
      */
-    public static function momentOn(CertificationStanding $standing, string $today): ?array
+    public static function momentOn(CertificationStatus $standing, string $today): ?array
     {
         if ($standing->validUntil === null || $standing->renewableFrom === null) {
             return null;
         }
-        $endsSoon = max($standing->renewableFrom, MembershipFacts::addDays($standing->validUntil, 1 - self::ENDS_SOON_DAYS));
+        $endsSoon = max($standing->renewableFrom, MembershipDetails::addDays($standing->validUntil, 1 - self::ENDS_SOON_DAYS));
 
         return match ($standing->state) {
             CertificationState::DueForRenewal => $today >= $endsSoon ? ['moment' => self::ENDS_SOON, 'day' => $endsSoon] : ['moment' => self::RENEWAL_OPENS, 'day' => $standing->renewableFrom],
-            CertificationState::Expired => ['moment' => self::EXPIRED, 'day' => MembershipFacts::addDays($standing->validUntil, 1)],
+            CertificationState::Expired => ['moment' => self::EXPIRED, 'day' => MembershipDetails::addDays($standing->validUntil, 1)],
             default => null,
         };
     }
@@ -141,13 +141,13 @@ final readonly class CertificationMoments
      *
      * @param  CertificationHolding  $holding  The holding, its person and certification read.
      * @param  CertificationGrant  $grant  The grant that gave the period.
-     * @param  CertificationStanding  $standing  Where the holding stands today.
+     * @param  CertificationStatus  $standing  Where the holding stands today.
      * @param  string  $moment  The moment.
      * @return bool Whether it was announced now; false where it was before.
      *
      * @throws \LogicException When the standing has no last day, which a holding that is due or expired has.
      */
-    private function announceOnce(CertificationHolding $holding, CertificationGrant $grant, CertificationStanding $standing, string $moment): bool
+    private function announceOnce(CertificationHolding $holding, CertificationGrant $grant, CertificationStatus $standing, string $moment): bool
     {
         $validUntil = $standing->validUntil ?? throw new \LogicException('A holding due or expired has a last day.');
 

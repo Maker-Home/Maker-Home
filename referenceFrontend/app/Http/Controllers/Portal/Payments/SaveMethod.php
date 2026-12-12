@@ -17,8 +17,8 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +34,7 @@ use Illuminate\Http\Request;
  * portal form ({@see FormOutcome}), and the saved card stays until the new one is saved. The route says
  * which of the two the form is.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class SaveMethod
 {
     /** The route's default that marks the form that replaces the saved card. */

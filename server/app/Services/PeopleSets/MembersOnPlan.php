@@ -25,13 +25,13 @@ use Psr\Clock\ClockInterface;
 final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfStatus
 {
     /**
-     * @param  StandingPeopleReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $standing  Where people stand.
      * @param  HouseholdRepository  $households  Who is in a household a membership covers.
      * @param  ClockInterface  $clock  The time now, for the people on the plan now.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
-        private StandingPeopleReader $standing,
+        private PeopleStatusReader $standing,
         private HouseholdRepository $households,
         private ClockInterface $clock,
         private MembershipPlans $plans,

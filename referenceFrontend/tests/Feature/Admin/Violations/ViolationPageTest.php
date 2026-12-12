@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Violations;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Violations\ShowViolation;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -112,7 +112,7 @@ final class ViolationPageTest extends AdminTestCase
 
         $page = 'http://localhost/admin/violations/'.A::id('saw');
         $this->call('POST', '/admin/violations/'.A::id('saw').'/review', ['words' => ' Warned. ', 'etag' => V::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
 
         $sent = $this->api->callsTo('POST', self::API.A::id('saw').'/review');
         $this->assertSame([['words' => 'Warned.']], array_column($sent, 'body'));

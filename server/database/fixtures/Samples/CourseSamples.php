@@ -16,7 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
-use App\Support\Events\EventFacts;
+use App\Support\Events\EventDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money;
@@ -126,7 +126,7 @@ final readonly class CourseSamples implements SampleChapter
                 $levels,
                 $minutes * 60,
                 // A course whose levels have numbers limits its seats by them alone.
-                EventFacts::limitedByLevels($levels) ? null : $seats,
+                EventDetails::limitedByLevels($levels) ? null : $seats,
                 array_map(static fn (int $from, string $line): array => ['fromAge' => $from, 'line' => AgeLine::from($line)], array_keys($lines), $lines),
                 ...self::rulesOf($context, $key),
                 rosterType: self::ROSTER_TYPES[$key] ?? RosterTypes::STANDARD,

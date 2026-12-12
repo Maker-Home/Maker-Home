@@ -34,7 +34,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -52,7 +52,7 @@ use App\Support\Refusal;
  * at least one (none with one payment), so one paused and taken up again keeps its own. It is live while today is no later than its last payment's day plus
  * its interval (the company's, or else the record's here, or else {@see MONTHS_UNKNOWN}) plus the days a
  * payment may be late ({@see LegacySubscriptionSettings::LATE_DAYS}), the rule a late payment is judged by.
- * A record here is as {@see LegacySubscriptionAnswers} gives it, and active while it has not ended.
+ * A record here is as {@see LegacySubscriptionResources} gives it, and active while it has not ended.
  *
  * The lines count both sides and name nobody. A difference about a person is given only to a caller who
  * may see that person's name and money ({@see LegacySubscriptionListing::shows()}); one about a
@@ -87,7 +87,7 @@ final readonly class LegacySubscriptionComparison
 
     /**
      * @param  PluginRegistry  $registry  The payment plugins.
-     * @param  LegacySubscriptionAnswers  $answers  Each subscription on record, as the API gives it.
+     * @param  LegacySubscriptionResources  $answers  Each subscription on record, as the API gives it.
      * @param  LegacySubscriptionListing  $listing  Whose subscriptions the caller is given.
      * @param  Authorizer  $permissions  Whether the caller may see the payments that matched no member.
      * @param  MembershipDays  $days  Now, today, and the day of a moment.
@@ -96,7 +96,7 @@ final readonly class LegacySubscriptionComparison
      */
     public function __construct(
         private PluginRegistry $registry,
-        private LegacySubscriptionAnswers $answers,
+        private LegacySubscriptionResources $answers,
         private LegacySubscriptionListing $listing,
         private Authorizer $permissions,
         private MembershipDays $days,
@@ -339,7 +339,7 @@ final readonly class LegacySubscriptionComparison
     private function isLive(array $subscription, ?int $recordMonths): bool
     {
         $months = $subscription['interval'] ?? $recordMonths ?? self::MONTHS_UNKNOWN;
-        $lastDay = MembershipFacts::addDays(LegacySubscriptionsNotPaid::addMonths($subscription['lastDay'], $months), $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS));
+        $lastDay = MembershipDetails::addDays(LegacySubscriptionsNotPaid::addMonths($subscription['lastDay'], $months), $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS));
 
         return $this->days->today() <= $lastDay;
     }

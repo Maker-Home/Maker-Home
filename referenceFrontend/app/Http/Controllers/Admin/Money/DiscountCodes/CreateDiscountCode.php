@@ -14,9 +14,9 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * ({@see ShowCreateDiscountCode}), sent as a page: on to the code's page; a refusal, a code taken already
  * among them, goes back to the new code's page in the API's words, with what was typed.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateDiscountCode
 {
     /**

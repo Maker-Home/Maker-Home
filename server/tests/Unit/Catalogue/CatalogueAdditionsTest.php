@@ -28,7 +28,7 @@ use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\ContractFiles;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\AddressFingerprints;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
@@ -194,7 +194,7 @@ final class CatalogueAdditionsTest extends TestCase
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
             $this->assertContains(CountedBy::Target, $class->countedBy(), $class->value);
             $request = Request::create('/api/v1/anything');
-            (new AddressFacts('203.0.113.9'))->keepOn($request);
+            (new AddressDetails('203.0.113.9'))->keepOn($request);
             $caller->keepOn($request);
             (new RateLimitTarget('sampleTarget'))->keepOn($request);
 
@@ -221,7 +221,7 @@ final class CatalogueAdditionsTest extends TestCase
 
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
             $request = Request::create('/api/v1/anything');
-            (new AddressFacts('203.0.113.9'))->keepOn($request);
+            (new AddressDetails('203.0.113.9'))->keepOn($request);
             $caller->keepOn($request);
             RateLimitTarget::typedAddress(' Someone@Example.org ', $fingerprints)->keepOn($request);
 

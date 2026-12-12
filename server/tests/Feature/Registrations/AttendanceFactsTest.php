@@ -9,7 +9,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Services\Certifications\Certifications;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\IntegrationKeys\MadeKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -120,7 +120,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
      */
     private function granted(Course $course, string $word): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($word.' '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails($word.' '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
     }
 
     /**

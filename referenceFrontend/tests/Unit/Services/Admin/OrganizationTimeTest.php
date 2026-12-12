@@ -65,7 +65,7 @@ final class OrganizationTimeTest extends TestCase
         foreach (['next week', (new \DateTimeImmutable('now'))->format('Y-m-d'), (new \DateTimeImmutable('now'))->format('Y').'-02-30T10:00'] as $typed) {
             $refused = $time->fromField($typed, 'endsAt');
             $this->assertInstanceOf(ShownRefusal::class, $refused, $typed);
-            $this->assertSame('malformed', $refused->code);
+            $this->assertSame('invalidArgument', $refused->code);
             $this->assertSame(['endsAt'], array_keys($refused->fields));
         }
     }
@@ -167,7 +167,7 @@ final class OrganizationTimeTest extends TestCase
         $after = $time->fromField(substr($skipped, 0, 11).'03:00', 'endsAt');
 
         $this->assertInstanceOf(ShownRefusal::class, $refused);
-        $this->assertSame('malformed', $refused->code);
+        $this->assertSame('invalidArgument', $refused->code);
         $this->assertSame(['endsAt'], array_keys($refused->fields));
         $this->assertStringContainsString('clocks go forward', $refused->message);
         $this->assertInstanceOf(\DateTimeImmutable::class, $before);

@@ -16,7 +16,7 @@ use App\ApiClient\SharedPlace;
 use App\ApiClient\SharedPlaceInput;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\NotificationVersions;
@@ -55,13 +55,13 @@ final readonly class ChangeNotification
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  A refused read of the notification.
+     * @param  IntegrationScreenResponses  $answers  A refused read of the notification.
      * @param  UrlGenerator  $urls  The notification's page.
      * @param  FormOutcome  $outcome  Back to the page, or on to the dialog that confirms it is you.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}

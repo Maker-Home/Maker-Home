@@ -9,9 +9,9 @@ use App\ApiClient\PaymentsChargeState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Checkout\CheckoutWait;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
-use App\Support\Portal\StandingWords;
+use App\Services\Portal\PortalResponses;
+use App\Support\Portal\StatusWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -36,7 +36,7 @@ final readonly class ShowPlanChangeCharge
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
      * @param  PortalPerson  $person  Who is signed in, and their plan now.
-     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  PortalResponses  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class ShowPlanChangeCharge
         private ApiClient $api,
         private CheckoutWait $wait,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private Factory $views,
     ) {}
 
@@ -63,7 +63,7 @@ final readonly class ShowPlanChangeCharge
         $plan = null;
         if ($charge->state === PaymentsChargeState::Succeeded) {
             $memberships = $this->person->memberships();
-            $plan = is_array($memberships) ? StandingWords::told($memberships)?->plan->name : null;
+            $plan = is_array($memberships) ? StatusWords::told($memberships)?->plan->name : null;
         }
 
         return new Response($this->views->make('portal.membership.planCharge', [

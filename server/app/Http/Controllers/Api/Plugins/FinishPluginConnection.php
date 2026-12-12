@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Plugins;
 
 use App\Http\Requests\Plugins\FinishPluginConnectionRequest;
 use App\Http\Resources\Plugins\Plugin;
-use App\Http\Resources\Plugins\PluginAnswers;
+use App\Http\Resources\Plugins\PluginResources;
 use App\Services\Integrations\PluginConnections;
 use App\Support\Api\Caller;
 use App\Support\Integrations\InstalledPlugin;
@@ -22,11 +22,11 @@ final readonly class FinishPluginConnection
 {
     /**
      * @param  PluginConnections  $connections  Finishes the connection.
-     * @param  PluginAnswers  $answers  Makes the answer.
+     * @param  PluginResources  $answers  Makes the answer.
      */
     public function __construct(
         private PluginConnections $connections,
-        private PluginAnswers $answers,
+        private PluginResources $answers,
     ) {}
 
     /**

@@ -6,7 +6,7 @@ namespace Tests\Feature\JobQueue;
 
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
-use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueuedJobDetails;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Scheduling\JobsTestCase;
@@ -32,7 +32,7 @@ abstract class JobQueueApiTestCase extends JobsTestCase
     {
         $job = $boundless ? new BoundlessJob($name) : new WriteThingJob($name);
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch($job->onQueue($queue)));
-        $id = QueuedJobFacts::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $queue)->orderByDesc('id')->value('payload'), true))?->id;
+        $id = QueuedJobDetails::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $queue)->orderByDesc('id')->value('payload'), true))?->id;
         $this->assertIsString($id);
 
         return $id;

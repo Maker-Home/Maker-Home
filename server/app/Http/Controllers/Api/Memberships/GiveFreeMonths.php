@@ -8,7 +8,7 @@ use App\Http\Requests\Memberships\GiveFreeMonthsRequest;
 use App\Http\Resources\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
 use App\Services\IntegrationKeys\ActedByCaller;
-use App\Services\Memberships\FreeMonthGrantAnswers;
+use App\Services\Memberships\FreeMonthGrantResources;
 use App\Services\Memberships\FreeMonthService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -26,12 +26,12 @@ final readonly class GiveFreeMonths
 {
     /**
      * @param  FreeMonthService  $grants  Gives them.
-     * @param  FreeMonthGrantAnswers  $answers  The grant as the list gives it.
+     * @param  FreeMonthGrantResources  $answers  The grant as the list gives it.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private FreeMonthService $grants,
-        private FreeMonthGrantAnswers $answers,
+        private FreeMonthGrantResources $answers,
         private ActedByCaller $actors,
     ) {}
 

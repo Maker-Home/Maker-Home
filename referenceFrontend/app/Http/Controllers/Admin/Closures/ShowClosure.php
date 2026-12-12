@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ClosureState;
 use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\Closures\PeriodEvents;
 use App\Services\Admin\CurrentPerson;
@@ -43,7 +43,7 @@ final readonly class ShowClosure
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PeriodEvents  $periodEvents  The events of its period.
-     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AdminResponses  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -54,7 +54,7 @@ final readonly class ShowClosure
         private CurrentPerson $access,
         private ApiPool $pool,
         private PeriodEvents $periodEvents,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private RefusalsForPeople $refusals,
         private ClosurePermission $permission,
         private Stepping $stepping,

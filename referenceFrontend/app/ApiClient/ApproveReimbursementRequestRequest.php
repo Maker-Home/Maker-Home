@@ -13,8 +13,8 @@ final readonly class ApproveReimbursementRequestRequest
      * The fields, as the contract names them.
      *
      * @param  ApproveReimbursementRequestRequestAmount|Omitted  $amount  What is approved, any amount not below nothing, in the request's currency. Left out for the amount asked.
-     * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with malformed.
-     * @param  ReimbursementMethod|Omitted  $method  How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with malformed.
+     * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with invalidArgument.
+     * @param  ReimbursementMethod|Omitted  $method  How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with invalidArgument.
      * @param  ApproveReimbursementRequestRequestExpenseAccount|Omitted  $expenseAccount  The receipt's expense account in the books, as the accounting plugin's list of expense accounts gives it (PAY-76, PAY-15): its id there and its name. Left out where no accounting plugin is on, or to post it to the account the plugin names for a reimbursement whose approval named none.
      */
     public function __construct(

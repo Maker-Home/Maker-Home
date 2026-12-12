@@ -11,7 +11,7 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Contracts\ProvenAction;
-use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Admin\SystemScreenResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -49,14 +49,14 @@ final readonly class Grant implements ProvenAction
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenAnswers  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The person's page and the confirm's.
      */
     public function __construct(
         private ApiPool $pool,
         private ApiClient $api,
-        private SystemScreenAnswers $answers,
+        private SystemScreenResponses $answers,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -132,7 +132,7 @@ final readonly class Grant implements ProvenAction
         $sent = array_flip($ids);
         $ids = array_values(array_filter(array_column(ShowGrant::stillToGrant($person, $toGrant), 'id'), static fn (string $id): bool => isset($sent[$id])));
         if ($ids === []) {
-            return new ShownRefusal(RefusalCode::Malformed->value, ShowGrant::NOTHING_LEFT.($courseId === null ? ' They hold everything entering requires.' : ' They hold everything the course grants.'));
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, ShowGrant::NOTHING_LEFT.($courseId === null ? ' They hold everything entering requires.' : ' They hold everything the course grants.'));
         }
         $granted = [];
         foreach ($ids as $id) {

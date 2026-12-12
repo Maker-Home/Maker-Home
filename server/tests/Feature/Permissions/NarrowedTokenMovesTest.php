@@ -19,7 +19,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * longer by one narrowed to Members. Each token carries the admin work, and its person holds every permission
  * the eight ask, so the scope alone tells them apart: the token refused is answered `scopeExcludes`, and the
  * one let through goes on to the record, which here does not exist. That no other operation leaves or enters a
- * narrowed token's reach is {@see NarrowedTokenReachTest}'s, over every operation and every entry of the choice.
+ * narrowed token's reach is {@see NarrowedTokenAuthorizationTest}'s, over every operation and every entry of the choice.
  */
 final class NarrowedTokenMovesTest extends MembershipsTestCase
 {
@@ -36,7 +36,7 @@ final class NarrowedTokenMovesTest extends MembershipsTestCase
             $call($money)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
             $reached = $call($members);
             $this->assertNotSame(403, $reached->getStatusCode(), $operation.' passes the scope and the permission.');
-            $this->assertContains($reached->json('error.code'), ['notFound', 'malformed'], $operation.' goes on to its record or its body.');
+            $this->assertContains($reached->json('error.code'), ['notFound', 'invalidArgument'], $operation.' goes on to its record or its body.');
         }
     }
 

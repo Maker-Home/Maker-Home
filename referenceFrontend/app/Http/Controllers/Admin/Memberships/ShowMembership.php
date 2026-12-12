@@ -13,7 +13,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\Standing;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PlanPeopleSection;
@@ -84,7 +84,7 @@ final readonly class ShowMembership
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Factory  $views  Blade.
      * @param  PlanPeopleSection  $planPeople  The people on the plan, for an admin who may add them.
@@ -94,7 +94,7 @@ final readonly class ShowMembership
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private CurrentPerson $access,
         private Factory $views,
         private PlanPeopleSection $planPeople,

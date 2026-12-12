@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Payments;
 use App\Http\Requests\Payments\SetPaymentProviderReferenceRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
-use App\Services\PaymentReports\CompanyReferences;
-use App\Services\PaymentReports\PaymentAnswers;
+use App\Services\PaymentReports\PaymentResources;
+use App\Services\PaymentReports\ProviderReferences;
 use App\Support\Refusal;
 
 /**
@@ -24,12 +24,12 @@ use App\Support\Refusal;
 final readonly class SetPaymentProviderReference
 {
     /**
-     * @param  CompanyReferences  $references  Holds the id to the payment and keeps it.
-     * @param  PaymentAnswers  $answers  The payment as answered.
+     * @param  ProviderReferences  $references  Holds the id to the payment and keeps it.
+     * @param  PaymentResources  $answers  The payment as answered.
      */
     public function __construct(
-        private CompanyReferences $references,
-        private PaymentAnswers $answers,
+        private ProviderReferences $references,
+        private PaymentResources $answers,
     ) {}
 
     /**

@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignAgreementRequest;
 use App\Services\Admin\FormOutcome;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\AgreementTick;
@@ -41,7 +41,7 @@ final readonly class SignChildAgreement
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalAnswers  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $answers  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  On to the way back, or back to the form.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
      * @param  UrlGenerator  $urls  The page, and the child's page.
@@ -49,7 +49,7 @@ final readonly class SignChildAgreement
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
         private UrlGenerator $urls,

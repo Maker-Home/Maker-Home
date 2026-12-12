@@ -10,8 +10,8 @@ use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementAnswers;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Announcements\AnnouncementResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -30,14 +30,14 @@ use App\Support\Refusal;
 final readonly class ChangeAnnouncement
 {
     /**
-     * @param  AnnouncementBook  $announcements  The announcements.
-     * @param  AnnouncementAnswers  $answers  The answer.
+     * @param  AnnouncementRepository  $announcements  The announcements.
+     * @param  AnnouncementResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
-        private AnnouncementBook $announcements,
-        private AnnouncementAnswers $answers,
+        private AnnouncementRepository $announcements,
+        private AnnouncementResources $answers,
         private ActedByCaller $actors,
         private Authorizer $permissions,
     ) {}
@@ -47,7 +47,7 @@ final readonly class ChangeAnnouncement
      *
      * @param  ChangeAnnouncementRequest  $request  What changes.
      * @param  Announcement  $announcementId  The announcement the path names.
-     * @return AnnouncementAnswer|Refusal A refusal with code `announcementEnded` once it has ended; `malformed`
+     * @return AnnouncementAnswer|Refusal A refusal with code `announcementEnded` once it has ended; `invalidArgument`
      *                                    for a start that may not change, an end not after the start or not
      *                                    after now, or a title and body too long for a text the broadcast still
      *                                    carries; and, for a broadcast ordered again, `settingsNeeded` naming each

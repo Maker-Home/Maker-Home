@@ -14,7 +14,7 @@ use App\Support\Api\RecordTag;
  * `api/openapi.released.json` is the last released contract, written only by `mh api release`. The
  * reference frontend's client is generated from the contract into `referenceFrontend/app/ApiClient`. The
  * map of the records the reads answer, which the server's version tags read, is generated from the routes
- * into `server/bootstrap/recordAnswers.php` ({@see RecordTag}).
+ * into `server/bootstrap/recordResources.php` ({@see RecordTag}).
  *
  * Whether a contract has been released is recorded here, in {@see self::RELEASED}, and not read from
  * whether the released file is there: a deleted released file then fails the breaking-change test and
@@ -64,9 +64,9 @@ final readonly class ContractFiles
     /**
      * The generated map of the records the reads answer.
      */
-    public function recordAnswersPath(): string
+    public function recordResourcesPath(): string
     {
-        return $this->repositoryRoot.'/server/bootstrap/recordAnswers.php';
+        return $this->repositoryRoot.'/server/bootstrap/recordResources.php';
     }
 
     /**

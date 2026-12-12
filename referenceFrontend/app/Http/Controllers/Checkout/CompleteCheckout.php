@@ -15,8 +15,8 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
  * company's own fields. A checkout this browser's session did not start is not found. The same press twice
  * completes it once: the API answers a checkout completed already as it stands.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class CompleteCheckout
 {
     /** The form's field that carries what the fields gave, as JSON. */
@@ -136,7 +136,7 @@ final readonly class CompleteCheckout
     private static function nothingEntered(): Refusal
     {
         return new Refusal(new RefusalError(
-            RefusalCode::Malformed->value,
+            RefusalCode::InvalidArgument->value,
             'The payment fields sent nothing, so nothing was charged. Fill them in and press the button again. The fields need JavaScript enabled.',
             'The form carried no entry that is a JSON object.',
             [],

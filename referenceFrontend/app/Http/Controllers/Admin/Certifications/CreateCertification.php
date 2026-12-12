@@ -11,9 +11,9 @@ use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * refusal comes back to the new certification's page with what was typed. A press of "+ Add requirement" or a
  * row's Remove sent with script off saves nothing and draws the page again with one row more or less.
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateCertification
 {
     /** The form's name on the certification's page and on a new one's, as its refusal names it. */

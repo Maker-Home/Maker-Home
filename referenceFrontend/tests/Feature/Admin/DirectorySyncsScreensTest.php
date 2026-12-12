@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs;
 use App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
@@ -353,7 +353,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('helpers'), 204);
 
         $list = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ListDirectorySyncs::PART);
-        $this->call('DELETE', '/admin/directorySyncs/'.A::id('members'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'members'], [], [], InPlace::pressed(ListDirectorySyncs::PART, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', '/admin/directorySyncs/'.A::id('members'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'members'], [], [], InPlace::pressed(ListDirectorySyncs::PART, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ListDirectorySyncs::PART))->getContent();
         $plain = $this->from($page)->delete('/admin/directorySyncs/'.A::id('helpers'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'helpers']);
 

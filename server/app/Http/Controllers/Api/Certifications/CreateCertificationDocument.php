@@ -8,8 +8,8 @@ use App\Http\Requests\Certifications\CreateCertificationDocumentRequest;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Certifications\Certification;
 use App\Services\Documents\CertificationDocuments;
-use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
+use App\Services\Documents\DocumentResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -26,12 +26,12 @@ final readonly class CreateCertificationDocument
     /**
      * @param  CertificationDocuments  $documents  Makes it and adds it to the certification.
      * @param  DocumentAuthors  $authors  Who is making it.
-     * @param  DocumentAnswers  $answers  The answer.
+     * @param  DocumentResources  $answers  The answer.
      */
     public function __construct(
         private CertificationDocuments $documents,
         private DocumentAuthors $authors,
-        private DocumentAnswers $answers,
+        private DocumentResources $answers,
     ) {}
 
     /**

@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Settings\SetOrganizationLogo;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -103,7 +103,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $bytes = self::tinyPng();
 
         $this->call('POST', '/admin/organization/logo', [], [], [SetOrganizationLogo::FILE_FIELD => UploadedFile::fake()->createWithContent('logo.png', $bytes)], InPlace::pressed('organizationCard siteBrand', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
 
         $sent = $this->sent('PUT', '/api/v1/organization/logo');
         $this->assertCount(1, $sent);
@@ -137,7 +137,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/settings';
 
         $this->call('DELETE', '/admin/organization/logo', [], [], [], InPlace::pressed('organizationCard siteBrand', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/organization/logo'));
         $this->assertNull(session('admin.done'));

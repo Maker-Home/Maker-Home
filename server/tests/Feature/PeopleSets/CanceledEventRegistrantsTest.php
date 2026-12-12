@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Broadcasts\BroadcastAudience;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -83,6 +83,6 @@ final class CanceledEventRegistrantsTest extends RegistrationsTestCase
      */
     private function cancel(): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->event, 'The room is closed.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->event, 'The room is closed.'));
     }
 }

@@ -9,8 +9,8 @@ use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItemResources;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RenewalCharges;
 use App\Support\Api\Caller;
@@ -43,7 +43,7 @@ final readonly class RenewRecurringItem
     /**
      * @param  RecurringItems  $holdings  Renews it.
      * @param  RecurringItemReader  $reader  The holding read whole.
-     * @param  RecurringItemAnswers  $answers  The answer.
+     * @param  RecurringItemResources  $answers  The answer.
      * @param  RenewalCharges  $charges  Whether the caller may order its charge.
      * @param  ActedByCaller  $actors  Who renews it.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
@@ -51,7 +51,7 @@ final readonly class RenewRecurringItem
     public function __construct(
         private RecurringItems $holdings,
         private RecurringItemReader $reader,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
         private RenewalCharges $charges,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,

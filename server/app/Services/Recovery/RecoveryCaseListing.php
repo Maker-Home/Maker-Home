@@ -60,7 +60,7 @@ final readonly class RecoveryCaseListing
      *
      * @param  RecoveryCaseFilter  $filter  What the list is kept to.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecoveryCase>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(RecoveryCaseFilter $filter, PageRequest $page): Page|Refusal
     {
@@ -95,7 +95,7 @@ final readonly class RecoveryCaseListing
      * @param  Person  $payer  The payer.
      * @param  list<RecoveryCaseStanding>  $standings  Only cases that stand so now; every case where empty.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<RecoveryCase>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCase>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function ofPayer(Person $payer, array $standings, PageRequest $page): Page|Refusal
     {

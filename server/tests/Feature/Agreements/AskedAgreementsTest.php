@@ -23,7 +23,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -32,7 +32,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
@@ -153,7 +153,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addDays(5)->setTime(12, 0));
         $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
+            new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
         )));
         $grants = $this->app->make(CertificationRepository::class);
         foreach ($people as $person) {
@@ -252,7 +252,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             new PeopleSetChoice(PeopleSetKey::CourseRegistrants),
             new PeopleSetChoice(PeopleSetKey::CompletedCourse, $course->id),
         ];
-        $book = $this->app->make(DocumentBook::class);
+        $book = $this->app->make(DocumentRepository::class);
         foreach ($audiences as $audience) {
             $agreement = $this->app->make(DocumentFixture::class)->agreement();
             $this->assertInstanceOf(Document::class, $book->change($agreement, new DocumentChange(true, $audience), null));
@@ -284,7 +284,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
      */
     private function setAudience(Document $document, ?PeopleSetChoice $audience): void
     {
-        $this->assertInstanceOf(Document::class, $this->app->make(DocumentBook::class)->change($document, new DocumentChange(true, $audience), null));
+        $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($document, new DocumentChange(true, $audience), null));
     }
 
     /**
@@ -310,7 +310,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
      */
     private function certification(): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
     }
 
     /**

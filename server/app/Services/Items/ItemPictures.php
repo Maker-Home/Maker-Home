@@ -152,7 +152,7 @@ final readonly class ItemPictures
      *
      * @param  Item  $item  The item, its row taken for update.
      * @param  list<string>  $pictureIds  Its pictures' ids, in the order to show.
-     * @return Refusal|null A refusal with code `malformed` naming `pictureIds` where the list is not exactly
+     * @return Refusal|null A refusal with code `invalidArgument` naming `pictureIds` where the list is not exactly
      *                      the item's pictures, each once; nothing changed.
      */
     public function order(Item $item, array $pictureIds): ?Refusal
@@ -163,7 +163,7 @@ final readonly class ItemPictures
         sort($given);
         sort($held);
         if ($given !== $held) {
-            return StandardRefusals::malformed(['pictureIds' => 'Give each of the item\'s pictures once, in the order to show, and no other.']);
+            return StandardRefusals::invalidArgument(['pictureIds' => 'Give each of the item\'s pictures once, in the order to show, and no other.']);
         }
         foreach ($pictureIds as $position => $pictureId) {
             $picture = $pictures[$pictureId];

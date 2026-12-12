@@ -244,7 +244,7 @@ final class OrganizationTime implements PooledReader
      *
      * @param  string  $value  What the field sent.
      * @param  string  $field  The field, as the operation names it, which a refusal marks.
-     * @return \DateTimeImmutable|ShownRefusal|null The moment, in UTC; null for an empty field; `malformed`
+     * @return \DateTimeImmutable|ShownRefusal|null The moment, in UTC; null for an empty field; `invalidArgument`
      *                                              for one that is not a date and time, or a time the
      *                                              clocks skip that day; `unavailable`
      *                                              when the organization's zone could not be read, so
@@ -261,10 +261,10 @@ final class OrganizationTime implements PooledReader
         }
         $moment = self::read($value, $zone);
         if ($moment === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was changed: a time is not a date and time.', [$field => 'Give a date and a time, or leave it empty.']);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was changed: a time is not a date and time.', [$field => 'Give a date and a time, or leave it empty.']);
         }
         if ($moment === false) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was changed: a time you gave does not happen, because the clocks go forward then.', [$field => 'Give a time outside the hour the clocks skip.']);
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was changed: a time you gave does not happen, because the clocks go forward then.', [$field => 'Give a time outside the hour the clocks skip.']);
         }
 
         return $moment->setTimezone(new \DateTimeZone('UTC'));
@@ -319,7 +319,7 @@ final class OrganizationTime implements PooledReader
             }
         }
 
-        return $faults === [] ? $moments : new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was searched: a time is not one this page can read.', $faults);
+        return $faults === [] ? $moments : new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was searched: a time is not one this page can read.', $faults);
     }
 
     /**

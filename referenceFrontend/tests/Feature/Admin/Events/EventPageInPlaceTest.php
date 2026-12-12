@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -32,7 +32,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publish', 200, self::managed(['state' => 'published']));
 
         $this->call('POST', self::PAGE.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowEvent::PUBLISHED, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::PUBLISHED);
 
         $parts = InPlace::parts($html, ShowEvent::PUBLISHED);
@@ -95,7 +95,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
 
         $this->call('PATCH', self::PAGE, [...self::unchangedEdit(self::managed()), 'idempotencyKey' => str_repeat('b', 32), 'repeat' => 'daily', 'recurrence' => ['count' => '2'], 'ends' => 'after'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = $this->read(ShowEvent::SAVED);
 
         InPlace::parts($read, ShowEvent::SAVED);
@@ -114,7 +114,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         ], 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::REGISTRATIONS);
 
         $parts = InPlace::parts($html, ShowEvent::REGISTRATIONS);
@@ -134,7 +134,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held'), 200, self::hold('canceled'));
 
         $this->call('POST', self::PAGE.'/holds/'.A::id('held').'/cancellation', [], [], [], InPlace::pressed(ShowEvent::HOLDS, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::HOLDS);
 
         $parts = InPlace::parts($html, ShowEvent::HOLDS);
@@ -151,7 +151,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
 
         $this->call('DELETE', self::PAGE.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::INSTRUCTORS_AND_PAY, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::INSTRUCTORS_AND_PAY);
 
         $parts = InPlace::parts($html, ShowEvent::INSTRUCTORS_AND_PAY);
@@ -200,7 +200,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled'], ['cancellation' => $canceled]));
 
         $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'The instructor is ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = $this->read(ShowEvent::SAVED);
 
         $parts = InPlace::parts($html, ShowEvent::SAVED);

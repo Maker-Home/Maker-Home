@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddEventInstructor;
 use App\Http\Controllers\Admin\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -120,7 +120,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=casey', InPlace::fromModal($page))->assertOk();
         $this->call('POST', $page.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();
 
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal-close>Cancel</a>', false);
@@ -166,7 +166,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertRedirect($page.'/instructors/choose');
         $refused = (string) $this->get($page.'/instructors/choose')->assertOk()->getContent();
-        $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*This person is not an instructor of the course\..*addInstructorChoice#s', $refused);

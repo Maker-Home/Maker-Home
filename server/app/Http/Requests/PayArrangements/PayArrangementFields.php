@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
 final class PayArrangementFields
 {
     /** What the type says. */
-    public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with malformed naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
+    public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
 
     /** What the amount says. */
     public const string AMOUNT_WORDS = 'The amount, for flat, hourly and perAttendee alone: for the class or each meeting, for each hour, or for each person who showed up.';

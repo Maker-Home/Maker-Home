@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * A person's messages as an include of their read (docs/design.md API-25, R577, MSG-8, NTF-8): the first
  * page of the list of their messages, newest first, ten to a page, with no filter, which listPersonMessages
  * goes on from. Both build their page here, through the one query of the lists of messages
- * ({@see MessageQuery}) and the one maker of their answers ({@see MessageAnswers}), so a page and its cursor
+ * ({@see MessageQuery}) and the one maker of their answers ({@see MessageResources}), so a page and its cursor
  * are the same wherever they are read.
  */
 final readonly class PersonMessagesInclude implements RecordInclude
@@ -32,11 +32,11 @@ final readonly class PersonMessagesInclude implements RecordInclude
 
     /**
      * @param  MessageQuery  $query  The messages.
-     * @param  MessageAnswers  $answers  Their answers.
+     * @param  MessageResources  $answers  Their answers.
      */
     public function __construct(
         private MessageQuery $query,
-        private MessageAnswers $answers,
+        private MessageResources $answers,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
      * @param  MessageFilter  $filter  What to keep to, beside the person.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<MessageRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<MessageRecord>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, MessageFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -111,7 +111,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
 
     /**
      * One statement reads the page, the messages, one more than the size, and two more count the list's total;
-     * then the answers' own ({@see MessageAnswers::statements()}).
+     * then the answers' own ({@see MessageResources::statements()}).
      */
     #[\Override]
     public function statements(): int

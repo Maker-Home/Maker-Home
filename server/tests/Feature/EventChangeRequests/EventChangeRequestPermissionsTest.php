@@ -13,8 +13,8 @@ use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\EventChangeRequests\EventChangeRequests;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use App\Support\Refusal;
@@ -74,7 +74,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->travelBack();
 
         [$canceled, $canceledTeacher] = $this->taughtClass();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
         $this->answered($this->ask($canceled, $body, $this->signedIn(person: $canceledTeacher)[1]), 403, 'a canceled class')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
     }

@@ -25,7 +25,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
-use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Support\Carbon;
@@ -196,16 +196,16 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $today = $this->days->today();
         $last = null;
         for ($back = 20; $back < 80 && $last === null; $back++) {
-            $day = MembershipFacts::addDays($today, -$back);
-            if (MembershipFacts::addDays(LegacySubscriptionsNotPaid::addMonths($day, 1), $late) === $today
-                && MembershipFacts::addDays(LegacySubscriptionsNotPaid::addMonths(MembershipFacts::addDays($day, -1), 1), $late) !== $today) {
+            $day = MembershipDetails::addDays($today, -$back);
+            if (MembershipDetails::addDays(LegacySubscriptionsNotPaid::addMonths($day, 1), $late) === $today
+                && MembershipDetails::addDays(LegacySubscriptionsNotPaid::addMonths(MembershipDetails::addDays($day, -1), 1), $late) !== $today) {
                 $last = $day;
             }
         }
         $this->assertNotNull($last);
-        $before = MembershipFacts::addDays($last, -1);
+        $before = MembershipDetails::addDays($last, -1);
         foreach (['I-BOUNDARY0001' => $last, 'I-BOUNDARY0002' => $before] as $key => $day) {
-            $this->company->subscriptionPayments[] = $this->payment($key, MembershipFacts::addDays($day, -30), 2500);
+            $this->company->subscriptionPayments[] = $this->payment($key, MembershipDetails::addDays($day, -30), 2500);
             $this->company->subscriptionPayments[] = $this->payment($key, $day, 2500);
         }
         [, $admin] = $this->signedIn(self::ADMIN);
@@ -344,7 +344,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->paid('I-SHARED000001', 1, 2500, null);
         [, $admin] = $this->signedIn(self::ADMIN);
 
-        foreach (['refuse' => 'malformed', 'throw' => 'unavailable', 'slow' => 'unavailable'] as $how => $code) {
+        foreach (['refuse' => 'invalidArgument', 'throw' => 'unavailable', 'slow' => 'unavailable'] as $how => $code) {
             $this->script->misbehave($this->plugin->name(), 'listSubscriptionPayments', $how);
             $response = $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200);
 
@@ -390,7 +390,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $noHeld = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]));
 
         $this->callOperation('GET', self::PATH, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', self::PATH.'?pluginId='.$this->plugin->id->value, headers: $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', self::PATH.'?pluginId='.$this->plugin->id->value, headers: $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $seen = [];
         foreach (['admin' => $admin, 'noHeld' => $noHeld, 'blind' => $blind, 'token' => $token, 'key' => KeysAlone::headers($key)] as $who => $headers) {
             $response = $this->callOperation('GET', self::PATH, headers: $headers);

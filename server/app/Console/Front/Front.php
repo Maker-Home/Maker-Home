@@ -27,7 +27,7 @@ final readonly class Front
      * @param  Menu  $menu  The menu.
      * @param  UpdateCommand  $update  `mh update`.
      * @param  TestCommand  $test  `mh test`.
-     * @param  HostFacts  $host  Whether a person is at the terminal.
+     * @param  HostDetails  $host  Whether a person is at the terminal.
      * @param  Terminal  $terminal  Where the front writes.
      * @param  BrowserTestsAudit  $browserTestsAudit  The npm half of the check of the dependencies.
      */
@@ -37,7 +37,7 @@ final readonly class Front
         private Menu $menu,
         private UpdateCommand $update,
         private TestCommand $test,
-        private HostFacts $host,
+        private HostDetails $host,
         private Terminal $terminal,
         private BrowserTestsAudit $browserTestsAudit,
     ) {}

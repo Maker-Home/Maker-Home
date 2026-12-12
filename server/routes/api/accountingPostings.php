@@ -20,7 +20,6 @@ use App\Http\Controllers\Api\AccountingPostings\ListAccountingPostings;
 use App\Http\Controllers\Api\AccountingPostings\ReadAccountingPosting;
 use App\Http\Controllers\Api\AccountingPostings\RepostAccountingPosting;
 use App\Http\Controllers\Api\AccountingPostings\RetryAccountingPosting;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -28,6 +27,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/accountingPostings', [ListAccountingPostings::class, '__invoke'])->middleware([
@@ -73,7 +73,7 @@ Route::post('/people/{personId}/accountingPayees', [CreateAccountingPayee::class
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TakenByAnother),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/accountingBalances', [ListAccountingBalances::class, '__invoke'])->middleware([

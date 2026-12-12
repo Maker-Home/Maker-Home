@@ -68,7 +68,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         [$person, $as] = $this->signedIn();
         $suggestion = ['name' => 'Intro to soldering', 'description' => 'Through-hole parts.'];
 
-        $this->ask($person, ['courseId' => $course->id, 'extra' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->ask($person, ['courseId' => $course->id, 'extra' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->ask($person, ['courseId' => $course->id, 'suggestion' => $suggestion], $as)->assertStatus(400)->assertJsonPath('error.fields.courseId', 'Ask for a course or suggest a class, not both.');
         $this->ask($person, ['weekdays' => ['monday']], $as)->assertStatus(400)->assertJsonPath('error.fields.suggestion', 'Choose a course, or suggest a class.');
         $this->ask($person, ['courseId' => $course->id, 'weekdays' => ['monday', 'monday']], $as)->assertStatus(400);
@@ -191,7 +191,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['courseId' => $course->id], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['courseId' => $course->id], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRequested');
         $other = $this->course();
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $other->id], $asAdmin)->assertStatus(200)
@@ -208,7 +208,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $mine = (string) $this->ask($person, ['courseId' => $course->id], $as)->json('id');
         $suggested = (string) $this->ask($person, ['suggestion' => ['name' => 'Resin casting', 'description' => 'Molds and resin.']], $as)->json('id');
 
-        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine.'?reason=Mine', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine.'?reason=Mine', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $withdrawn = $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($withdrawn);
         $withdrawn->assertJsonPath('status', 'withdrawn');

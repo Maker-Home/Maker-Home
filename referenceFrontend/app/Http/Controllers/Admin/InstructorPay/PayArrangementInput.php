@@ -166,7 +166,7 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * Where a field cannot be sent: the refusal that stops the save before anything is sent, `malformed`
+     * Where a field cannot be sent: the refusal that stops the save before anything is sent, `invalidArgument`
      * on each field at fault. Null where the group can be sent, and where From the course is ticked, which
      * sends none of its fields.
      */
@@ -176,7 +176,7 @@ final readonly class PayArrangementInput
             return null;
         }
 
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, MoneyForms::NOT_SENT, 'The frontend could not send a field of the instructor pay: an amount or a percent it cannot read, or no type.', $this->faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, MoneyForms::NOT_SENT, 'The frontend could not send a field of the instructor pay: an amount or a percent it cannot read, or no type.', $this->faults, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**

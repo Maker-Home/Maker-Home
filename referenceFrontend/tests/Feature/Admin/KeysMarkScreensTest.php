@@ -180,7 +180,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     public function test_a_mark_with_no_client_comes_back_to_the_clients_field_in_the_apis_words(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The key could not be created as sent.', ['clientId' => 'A key that passes on sign-ins names the client it serves.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'The key could not be created as sent.', ['clientId' => 'A key that passes on sign-ins names the client it serves.']));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);

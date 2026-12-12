@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\InstructorPay\PayArrangementType;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\InstructorPay\PayArrangements;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Refusal;
@@ -58,7 +58,7 @@ final class ConcurrentPaySet
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
+        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
         $arrangements = $app->make(PayArrangements::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

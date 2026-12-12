@@ -6,7 +6,7 @@ namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
@@ -22,7 +22,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\ActedBy;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\PublicIdGenerator;
 use App\Support\RateLimits\RateLimitSettings;
@@ -155,7 +155,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $this->receivers[$record->public_id] = $receiver;
         $this->tokenFor(SinglePurposeLinkType::PayOverdue, $record);
         $session = $this->linkSession();
-        $subjects = $this->app->make(ScopeSubjects::class);
+        $subjects = $this->app->make(ScopeSubjectResolver::class);
 
         $this->assertSame($receiver->id, $session->person_id, 'The session is the receiver\'s.');
         $subject = $subjects->getSubject(new Caller(CredentialType::Link, $receiver->publicId(), $session->publicId(), [TokenScope::PayLink]));
@@ -477,7 +477,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
 
         foreach ([$first, $second] as $session) {
             $request = Request::create('/api/v1/anything');
-            (new AddressFacts('198.51.100.7'))->keepOn($request);
+            (new AddressDetails('198.51.100.7'))->keepOn($request);
             (new Caller(CredentialType::Link, null, $session->publicId(), [TokenScope::SubscriptionsLink]))->keepOn($request);
             $this->assertSame(
                 [[CountedBy::Token, $this->linkBy($secret)->public_id, $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::SignedInMember))]],

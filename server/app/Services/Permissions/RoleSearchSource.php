@@ -29,11 +29,11 @@ final readonly class RoleSearchSource implements SearchSource
 {
     /**
      * @param  Authorizer  $permissions  Whether the caller may view roles.
-     * @param  RoleHoldings  $holdings  The roles in use.
+     * @param  RoleGrantReader  $holdings  The roles in use.
      */
     public function __construct(
         private Authorizer $permissions,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
     ) {}
 
     /**

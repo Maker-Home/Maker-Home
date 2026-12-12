@@ -12,9 +12,9 @@ use App\Contracts\PathRecordResolver;
 final readonly class SamplePathResolver implements PathRecordResolver
 {
     /**
-     * @param  SampleBook  $book  The samples.
+     * @param  SampleRepository  $book  The samples.
      */
-    public function __construct(private SampleBook $book) {}
+    public function __construct(private SampleRepository $book) {}
 
     /**
      * The sample an id names.

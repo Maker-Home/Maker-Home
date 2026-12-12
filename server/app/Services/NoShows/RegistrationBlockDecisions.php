@@ -45,7 +45,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * The person held before the block's row is the order the settling of the person's ladder takes them in, so a
  * decision and an excuse of one of the person's no-shows, at once, are made one after the other. The check of a
- * decision's `If-Match` takes them through {@see lock()} ({@see RegistrationBlockRecordAnswer}).
+ * decision's `If-Match` takes them through {@see lock()} ({@see RegistrationBlockRecordResource}).
  */
 final readonly class RegistrationBlockDecisions
 {
@@ -202,7 +202,7 @@ final readonly class RegistrationBlockDecisions
     /**
      * Lock a block for a decision, inside the transaction: its person held first, then the block's row, the
      * order the settling of the person's ladder takes the same rows in. The check of a decision's `If-Match`
-     * takes them through here ({@see RegistrationBlockRecordAnswer}).
+     * takes them through here ({@see RegistrationBlockRecordResource}).
      *
      * @param  RegistrationBlock  $block  The block.
      * @return array{0: Person, 1: RegistrationBlock} Its person, and the block as stored now.

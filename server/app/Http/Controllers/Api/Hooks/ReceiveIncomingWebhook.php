@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Hooks;
 use App\Contracts\Capabilities\WebhookResponse;
 use App\Http\Requests\Hooks\ReceiveIncomingWebhookRequest;
 use App\Services\IncomingWebhooks\IncomingWebhookDoor;
-use App\Support\Api\AddressFacts;
-use App\Support\Api\OpaqueAnswer;
+use App\Support\Api\AddressDetails;
+use App\Support\Api\OpaqueResponse;
 use App\Support\Api\RefusalResponse;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -50,20 +50,20 @@ final readonly class ReceiveIncomingWebhook
      *
      * @param  ReceiveIncomingWebhookRequest  $request  The call.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
-     * @return OpaqueAnswer|RefusalResponse|Refusal|null Null when it is stored; the plugin's answer when
-     *                                                   it gave one for a proven call; a refusal with code `notFound` for a
-     *                                                   plugin with no address, `noCredential` for a call that is not
-     *                                                   proven, `unavailable` when it cannot be told now; the answer
-     *                                                   `overLimit`, with `Retry-After`, for an address past the
-     *                                                   class's failure number in the minute.
+     * @return OpaqueResponse|RefusalResponse|Refusal|null Null when it is stored; the plugin's answer when
+     *                                                     it gave one for a proven call; a refusal with code `notFound` for a
+     *                                                     plugin with no address, `noCredential` for a call that is not
+     *                                                     proven, `unavailable` when it cannot be told now; the answer
+     *                                                     `overLimit`, with `Retry-After`, for an address past the
+     *                                                     class's failure number in the minute.
      */
-    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueAnswer|RefusalResponse|Refusal|null
+    public function __invoke(ReceiveIncomingWebhookRequest $request, InstalledPlugin $pluginId): OpaqueResponse|RefusalResponse|Refusal|null
     {
-        $received = $this->door->receive($pluginId, $request->call($this->clock), AddressFacts::of($request)->callerAddress());
+        $received = $this->door->receive($pluginId, $request->call($this->clock), AddressDetails::of($request)->callerAddress());
 
         return match (true) {
             $received === true => null,
-            $received instanceof WebhookResponse => new OpaqueAnswer($received),
+            $received instanceof WebhookResponse => new OpaqueResponse($received),
             default => $received,
         };
     }

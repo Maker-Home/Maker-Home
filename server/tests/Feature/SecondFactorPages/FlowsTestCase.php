@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Reauthenticating;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\SignIn\CurrentAccessToken;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -54,7 +54,7 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
         $request = Request::create('/api/v1/frontendReauthentications', 'POST', server: ['REMOTE_ADDR' => $this->browserAddress]);
         $request->setLaravelSession($store);
         $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, self::FRONTEND_ORIGIN);
-        (new AddressFacts($this->browserAddress))->keepOn($request);
+        (new AddressDetails($this->browserAddress))->keepOn($request);
         $this->swap('request', $request);
         $done = $act($request);
         $store->save();

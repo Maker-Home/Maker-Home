@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Api\Broadcasts;
 use App\Http\Requests\Broadcasts\SendBroadcastRequest;
 use App\Http\Resources\Broadcasts\Broadcast;
 use App\Models\Broadcasts\Broadcast as BroadcastRecord;
-use App\Services\Announcements\AnnouncementBook;
-use App\Services\Broadcasts\BroadcastAnswers;
+use App\Services\Announcements\AnnouncementRepository;
+use App\Services\Broadcasts\BroadcastResources;
 use App\Services\Broadcasts\BroadcastSendOrders;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -31,17 +31,17 @@ final readonly class SendBroadcast
 {
     /**
      * @param  BroadcastSendOrders  $orders  Judges and orders the send.
-     * @param  BroadcastAnswers  $answers  The answer.
+     * @param  BroadcastResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who orders it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the broadcast keeps the key yet.
-     * @param  AnnouncementBook  $announcements  Whether the broadcast sends an announcement.
+     * @param  AnnouncementRepository  $announcements  Whether the broadcast sends an announcement.
      */
     public function __construct(
         private BroadcastSendOrders $orders,
-        private BroadcastAnswers $answers,
+        private BroadcastResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private AnnouncementBook $announcements,
+        private AnnouncementRepository $announcements,
     ) {}
 
     /**
@@ -52,7 +52,7 @@ final readonly class SendBroadcast
      * @return Broadcast|Refusal A refusal with code `broadcastOfAnnouncement` for a broadcast that sends an
      *                           announcement; `alreadySent` once its send started; `permissionMissing`
      *                           where the broadcast was changed, as the send was set, to go beyond what the caller
-     *                           may send to; `malformed` for a broadcast with no list or no channel, a channel
+     *                           may send to; `invalidArgument` for a broadcast with no list or no channel, a channel
      *                           without its version, a post with no place, or a time that has passed;
      *                           `inChargeElsewhere` for a list the import source is still in charge of;
      *                           `settingsNeeded` naming each setting of the system an email needs that is
@@ -62,7 +62,7 @@ final readonly class SendBroadcast
     public function __invoke(SendBroadcastRequest $request, BroadcastRecord $broadcastId): Broadcast|Refusal
     {
         if ($this->announcements->holds($broadcastId)) {
-            return AnnouncementBook::broadcastHeld();
+            return AnnouncementRepository::broadcastHeld();
         }
         $caller = Caller::of($request);
         $orderedBy = $this->actors->of($caller);

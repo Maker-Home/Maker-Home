@@ -14,7 +14,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Ledger\Ledger;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
@@ -51,7 +51,7 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
      * @param  Ledger  $ledger  Both people's ledger locks, taken before their rows.
-     * @param  RoleHoldings  $holdings  What each of the two records holds, for a merge of the caller's own.
+     * @param  RoleGrantReader  $holdings  What each of the two records holds, for a merge of the caller's own.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,7 +62,7 @@ final readonly class PersonMergeService implements PersonMerger
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private Ledger $ledger,
-        private RoleHoldings $holdings,
+        private RoleGrantReader $holdings,
     ) {}
 
     /**

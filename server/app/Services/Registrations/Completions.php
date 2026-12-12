@@ -14,8 +14,8 @@ use App\Models\People\Person;
 use App\Models\Registrations\EarnedCertification;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
@@ -112,7 +112,7 @@ final readonly class Completions
                 foreach ($certificationIds as $index => $id) {
                     $found = array_values(array_filter($granted, static fn (ClassCertification $certification): bool => $certification->id->value === $id));
                     if ($found === []) {
-                        return EventBook::unknown(self::FIELD.".{$index}", 'It is not a certification this class\'s course grants.');
+                        return EventRepository::unknown(self::FIELD.".{$index}", 'It is not a certification this class\'s course grants.');
                     }
                     $earned[] = $found[0]->key;
                 }

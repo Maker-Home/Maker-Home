@@ -96,7 +96,7 @@ final class DocumentInputTest extends TestCase
         $this->assertInstanceOf(ShownRefusal::class, $certification);
         $this->assertSame(['audience.recordId' => 'Choose a certification.'], $certification->fields);
         $this->assertInstanceOf(ShownRefusal::class, $none);
-        $this->assertSame('malformed', $none->code);
+        $this->assertSame('invalidArgument', $none->code);
     }
 
     public function test_a_new_text_is_sent_whole_as_a_version_and_a_new_audience_alone(): void

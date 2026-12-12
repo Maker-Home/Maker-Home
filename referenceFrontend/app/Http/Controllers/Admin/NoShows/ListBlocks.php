@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -35,7 +35,7 @@ final readonly class ListBlocks
      * @param  BlockList  $blocks  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  OrganizationTime  $time  The organization's time zone, which a day is shown in.
      * @param  Factory  $views  Blade.
      */
@@ -43,7 +43,7 @@ final readonly class ListBlocks
         private BlockList $blocks,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private OrganizationTime $time,
         private Factory $views,
     ) {}

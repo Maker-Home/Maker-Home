@@ -11,7 +11,7 @@ use App\Enums\Requirements\RequirementType;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Certifications\CertificationRequirements;
 use App\Services\Certifications\Certifications;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Requirements\Requirements;
 use App\Support\ActedBy;
 use App\Support\Refusal;
@@ -75,7 +75,7 @@ final class ConcurrentAgreementRequirement
         }
         $locks->releaseForSession($gate);
         $answer = $act === 'retire'
-            ? $app->make(DocumentBook::class)->retire($agreement, ActedBy::system(), null)
+            ? $app->make(DocumentRepository::class)->retire($agreement, ActedBy::system(), null)
             : $app->make(ConnectionResolverInterface::class)->connection()->transaction(static function () use ($app, $agreementId, $certificationId): Refusal|string {
                 $certification = $app->make(Certifications::class)->inUseForUpdate($certificationId) ?? throw new \RuntimeException('The certification is not there.');
                 $checked = $app->make(Requirements::class)->checked([['type' => RequirementType::Agreement, 'documentId' => $agreementId, 'accepts' => null]]);

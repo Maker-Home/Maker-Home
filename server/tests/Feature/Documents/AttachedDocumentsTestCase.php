@@ -19,14 +19,14 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
@@ -75,7 +75,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
      */
     protected function certificationIn(?Area $area, ?Course $course = null, string $stem = 'Certification'): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts(
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails(
             $stem.' '.$this->ids->next()->value,
             '',
             $area,
@@ -109,7 +109,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     protected function stewardOf(HoldingLimitType $type, string $recordId): array
     {
         $person = $this->withFactor();
-        $this->giveWithin($person, self::STEWARD, new HoldingLimit($type, $recordId));
+        $this->giveWithin($person, self::STEWARD, new GrantLimit($type, $recordId));
 
         return [$person, $this->callers->signedIn($person)['headers']];
     }
@@ -126,7 +126,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     {
         $person = $this->withFactor();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steward '.bin2hex(random_bytes(6)), self::STEWARD));
-        $refused = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $courseId));
+        $refused = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $courseId));
         $this->assertInstanceOf(Refusal::class, $refused, 'Managing certifications is not limited to a course.');
         $this->assertSame(RefusalCode::LimitNotAllowed, $refused->code);
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());
@@ -176,7 +176,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
      */
     protected function procedure(?PeopleSetChoice $audience = null, bool $inMenu = false, ?string $title = null): Document
     {
-        $made = $this->app->make(DocumentBook::class)->create(new DocumentWriting($title ?? 'Procedure '.$this->ids->next()->value, "Check the guard.\n"), $audience, $inMenu, ActedBy::system());
+        $made = $this->app->make(DocumentRepository::class)->create(new DocumentWriting($title ?? 'Procedure '.$this->ids->next()->value, "Check the guard.\n"), $audience, $inMenu, ActedBy::system());
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;

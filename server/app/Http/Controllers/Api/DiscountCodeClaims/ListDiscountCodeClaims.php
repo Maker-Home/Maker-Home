@@ -29,7 +29,7 @@ final readonly class ListDiscountCodeClaims
      *
      * @param  ListDiscountCodeClaimsRequest  $request  The filter and the page.
      * @param  DiscountCode  $discountCodeId  The code the path names.
-     * @return DiscountCodeClaimList|Refusal A refusal with code `malformed` for a cursor this list did not
+     * @return DiscountCodeClaimList|Refusal A refusal with code `invalidArgument` for a cursor this list did not
      *                                       give.
      */
     public function __invoke(ListDiscountCodeClaimsRequest $request, DiscountCode $discountCodeId): DiscountCodeClaimList|Refusal

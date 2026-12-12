@@ -32,7 +32,6 @@ use App\Http\Controllers\Api\MailingLists\ReadMailingListNeighbors;
 use App\Http\Controllers\Api\MailingLists\RequestListSubscription;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Middleware\AlsoAsks;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -42,6 +41,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use Illuminate\Http\Request;
@@ -81,7 +81,7 @@ Route::post('/mailingLists/{mailingListId}/subscribe', [RequestListSubscription:
     CheckScope::none(),
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 
@@ -141,7 +141,7 @@ Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware
     KeepIdempotency::class,
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view(CheckPermission::byPath()));

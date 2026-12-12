@@ -166,7 +166,7 @@ final class RecurrenceRuleTest extends TestCase
         $refusal = RecurrenceRule::days($recurrence);
 
         $this->assertInstanceOf(Refusal::class, $refusal);
-        $this->assertSame(RefusalCode::Malformed, $refusal->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $refusal->code);
         $this->assertArrayHasKey($field, $refusal->fields);
     }
 

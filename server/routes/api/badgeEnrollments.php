@@ -17,7 +17,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Badges\EnrollBadge;
 use App\Http\Controllers\Api\Badges\ListBadgeEnrollments;
 use App\Http\Controllers\Api\Badges\RevokeBadgeEnrollment;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -25,6 +24,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller does not reach by the view of people or a relationship is answered not found, as an id that names nobody (R129).
@@ -43,7 +43,7 @@ Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invok
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::BadgeEnrollmentLimitReached, RefusalCode::PublicKeyTaken),
     KeepIdempotency::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // Only a caller revoking another person's enrollment is asked a recent reauthentication.

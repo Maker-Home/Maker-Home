@@ -82,7 +82,7 @@ final class CourseCertificationsTest extends CoursesTestCase
             ->assertJsonStructure(['error' => ['fields' => ['grantedCertificationIds']]]);
         $this->assertNotSame('Not kept', $this->stored(Course::class)->where('public_id', $course)->value('name'), 'Nothing of the change is made.');
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$grants]], $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['requiredCertificationIds']]]);
+            ->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['requiredCertificationIds']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$deleted]], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['requiredCertificationIds']]]);
 
@@ -113,7 +113,7 @@ final class CourseCertificationsTest extends CoursesTestCase
         $required = $this->certification($admin);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$required]], $as)->assertStatus(200);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$required, ['courseId' => $course], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$required, ['courseId' => $course], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
             ->assertJsonPath('error.fields', ['courseId' => 'That course requires this certification, so it cannot also grant it.']);
         $this->assertNull($this->stored(Certification::class)->where('public_id', $required)->value('course_id'));
     }

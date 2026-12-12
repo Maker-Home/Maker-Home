@@ -6,7 +6,7 @@ namespace App\Support\Admin;
 
 /**
  * Why an answer of the dialog that confirms it is you was not given (docs/design.md SEC-59, SEC-21,
- * R91), each drawn as a page of its own (App\Services\Admin\ConfirmAnswers). Nothing was sent for any
+ * R91), each drawn as a page of its own (App\Services\Admin\ConfirmResponses). Nothing was sent for any
  * of them.
  */
 enum ConfirmOutcome: string

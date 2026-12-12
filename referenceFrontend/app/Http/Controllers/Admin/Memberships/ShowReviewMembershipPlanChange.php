@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PreviewMembershipPlanChangeRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
@@ -41,7 +41,7 @@ final readonly class ShowReviewMembershipPlanChange
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  CurrentPerson  $access  What the admin may do.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
@@ -51,7 +51,7 @@ final readonly class ShowReviewMembershipPlanChange
     public function __construct(
         private ApiPool $pool,
         private ApiClient $api,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private CurrentPerson $access,
         private IdempotencyKeys $keys,

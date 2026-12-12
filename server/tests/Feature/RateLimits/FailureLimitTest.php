@@ -39,11 +39,11 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\FailureSamples\AimedFailureSampleRequest;
-use Tests\Support\RateLimits\FailureSamples\AnswerAimed;
 use Tests\Support\RateLimits\FailureSamples\FailureSampleRequest;
 use Tests\Support\RateLimits\FailureSamples\FailureSamples;
 use Tests\Support\RateLimits\FailureSamples\FailureScript;
 use Tests\Support\RateLimits\FailureSamples\KeyBesideRefusedToken;
+use Tests\Support\RateLimits\FailureSamples\RespondAimed;
 use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
 
@@ -232,7 +232,7 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 2);
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 1000);
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
-            Route::post('/failureSamples/aimed', AnswerAimed::class)->middleware([
+            Route::post('/failureSamples/aimed', RespondAimed::class)->middleware([
                 CheckPermission::public(),
                 RateLimit::using(RateLimitClass::SignIn),
                 CountTarget::field('account'),
@@ -505,7 +505,7 @@ final class FailureLimitTest extends RateLimitsTestCase
     private static function refusalOf(RefusalType $type): Refusal
     {
         $code = match ($type) {
-            RefusalType::Malformed => RefusalCode::Malformed,
+            RefusalType::InvalidArgument => RefusalCode::InvalidArgument,
             RefusalType::TooLarge => RefusalCode::RequestTooLarge,
             RefusalType::NoCredential => RefusalCode::NoCredential,
             RefusalType::Forbidden => RefusalCode::PermissionMissing,

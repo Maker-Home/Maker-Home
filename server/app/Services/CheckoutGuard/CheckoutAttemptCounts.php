@@ -192,7 +192,7 @@ final readonly class CheckoutAttemptCounts
      * @param  CarbonImmutable  $since  The first minute counted.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal Each row with `source_type`, `source_key`, `starts`, `attempts`,
-     *                                 `declines`, `first_at` and `last_at`. A refusal with code `malformed`
+     *                                 `declines`, `first_at` and `last_at`. A refusal with code `invalidArgument`
      *                                 for a cursor this list did not give. While the table cannot be read,
      *                                 no rows.
      *

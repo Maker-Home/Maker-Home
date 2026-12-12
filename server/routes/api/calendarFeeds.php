@@ -19,12 +19,12 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\CalendarFeeds\MakeCalendarFeedAddress;
 use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Http\Controllers\Api\CalendarFeeds\ReadPersonCalendarFeed;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/calendarFeed', [ReadCalendarFeed::class, '__invoke'])->middleware([
@@ -46,6 +46,6 @@ Route::post('/people/{personId}/calendarFeed/resetAddress', [MakeCalendarFeedAdd
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -92,7 +92,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
             'amount' => '25.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 32),
             'itemLines' => [A::id('line') => '2500'],
-        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::TASK_LIST);
+        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::TASK_LIST);
 
         $sent = $this->api->callsTo('POST', $path)[0];
         $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $sent['body']);
@@ -136,7 +136,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', [
             'amount' => '25.00', 'reason' => 'The event was canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('n', 32),
             'itemLines' => [A::id('line') => '2500'], 'lines' => [A::id('live') => '15.00'],
-        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ORDER_FROM_TASK_LIST);
+        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ORDER_FROM_TASK_LIST);
 
         $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'reason' => 'The event was canceled.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $this->api->callsTo('POST', $path)[0]['body']);
     }
@@ -178,7 +178,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::ITEMS, 200, A::list([]));
 
         $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_TASK_LIST))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::TASK_LIST);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::TASK_LIST);
 
         $html = (string) $this->get(self::TASK_LIST)->assertOk()->getContent();
         $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowTaskList::ITEMS));
@@ -212,11 +212,11 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $payment = 'http://localhost/admin/payments/'.A::id('failed');
         $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['etag' => '"rTestTag"', 'amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('failed')));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('failed')));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
 
         $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, 'http://localhost/admin/refundOrders/'.A::id('order')))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
     }
 
     public function test_an_edited_address_naming_a_live_registration_s_line_keeps_only_the_item_s_line(): void

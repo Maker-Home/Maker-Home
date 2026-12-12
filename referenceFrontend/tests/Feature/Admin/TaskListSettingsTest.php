@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\TaskLists\ListTaskListSettings;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -221,7 +221,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $this->api->always('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
         $this->api->answer('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
-        $fromModal = [AnswerModal::HEADER => '1'];
+        $fromModal = [RespondToModal::HEADER => '1'];
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
         $form = (string) $this->get('/admin/taskLists/securityEvents/settings', $fromModal)->assertOk()->getContent();
@@ -233,7 +233,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/taskLists" data-mh-modal-close>Cancel</a>', $form);
         $confirm->assertOk()->assertSee('data-mh-modal-title="Leave Security events with no role?"', false);
         $this->assertSame(1, substr_count((string) $confirm->getContent(), 'data-mh-modal-body'), 'The question is drawn in the modal that asked it.');
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/taskLists');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::TASK_LIST), 'Only the confirmed form is sent.');
     }
 
@@ -249,12 +249,12 @@ final class TaskListSettingsTest extends AdminTestCase
         $sent = ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
 
         $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/taskLists'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/taskLists');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists');
         $list = (string) $this->get('/admin/taskLists', InPlace::read(ListTaskListSettings::LIST))->assertOk()->getContent();
         $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/taskLists/securityEvents?assigneeId=none'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents?assigneeId=none');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents?assigneeId=none');
         $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://elsewhere.example/admin/taskLists'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents/settings');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents/settings');
 
         $this->assertStringContainsString('data-testid="taskListSettings-securityEvents"', InPlace::part($list, ListTaskListSettings::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Settings saved</div>', $list);

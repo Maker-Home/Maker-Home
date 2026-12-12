@@ -8,7 +8,7 @@ use App\Http\Requests\Broadcasts\ReadBroadcastNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 
 /**
  * Read where a broadcast stands in the list of broadcasts (docs/design.md ADM-1, MSG-4): the broadcasts before
@@ -23,9 +23,9 @@ use App\Services\Broadcasts\BroadcastBook;
 final readonly class ReadBroadcastNeighbors
 {
     /**
-     * @param  BroadcastBook  $broadcasts  The list.
+     * @param  BroadcastRepository  $broadcasts  The list.
      */
-    public function __construct(private BroadcastBook $broadcasts) {}
+    public function __construct(private BroadcastRepository $broadcasts) {}
 
     /**
      * The broadcast's place.

@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Broadcasts;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Broadcasts\BroadcastWords;
 use App\Http\Controllers\Admin\Broadcasts\ShowBroadcast;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
@@ -306,7 +306,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'name' => 'Summer open house', 'channels' => ['email' => '1'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => ['body' => ''],
             'listsShown' => '1', 'lists' => [A::id('members')],
-        ], [], [], InPlace::pressed(ShowBroadcast::SAVE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        ], [], [], InPlace::pressed(ShowBroadcast::SAVE, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $done = session(AdminFeedback::DONE);
         $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::SAVE))->assertOk()->getContent(), ShowBroadcast::SAVE);
 
@@ -441,7 +441,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page = url(self::PAGE).'?'.self::kept();
 
         $this->call('POST', self::PAGE.'/previews?'.self::kept(), [], [], [], InPlace::pressed(ShowBroadcast::PREVIEW, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#broadcastPreviewSection');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'#broadcastPreviewSection');
         $parts = InPlace::parts((string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::PREVIEW))->assertOk()->getContent(), ShowBroadcast::PREVIEW);
 
         $this->assertSame([], $this->api->callsTo('POST', self::API.'/preview')[0]['body'] ?? [], 'The saved versions are previewed.');
@@ -464,7 +464,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $drawn = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
         $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $drawn, $keys));
         $this->call('POST', self::PAGE.'/tests?'.self::kept(), ['version' => 'long', 'idempotencyKey' => $keys[1][0]], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $sent = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::TEST))->assertOk()->getContent();
         // A second press of the same test, as a double click sends it: the same key, so the server sends once.
         $this->call('POST', self::PAGE.'/tests?'.self::kept(), ['version' => 'long', 'idempotencyKey' => $keys[1][0]], [], [], InPlace::pressed(ShowBroadcast::TEST, $page))->assertNoContent();
@@ -516,7 +516,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
         $this->api->answer('GET', self::API, 200, self::sending());
 
-        $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $now = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
         $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'], [], [], InPlace::fromModal($page))->assertNoContent();
         $later = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
@@ -611,7 +611,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $refusals = [
             [409, A::refusal('alreadySent', 'This broadcast has already been sent.')],
             [403, A::refusal('permissionMissing', 'You can\'t send to the list Members.', [], 'messages.broadcast.send')],
-            [400, A::refusal('malformed', 'The broadcast cannot be sent as it is.', ['sendAt' => 'This time has passed.', 'longVersion' => 'An email carries the long version: write it first.'])],
+            [400, A::refusal('invalidArgument', 'The broadcast cannot be sent as it is.', ['sendAt' => 'This time has passed.', 'longVersion' => 'An email carries the long version: write it first.'])],
             [422, A::refusal('inChargeElsewhere', 'The list Imported is still kept in the system the import brings it from.')],
             [422, A::refusal('settingsNeeded', 'An email to a mailing list needs settings that are not set yet. Set them first.', ['organization.postalAddress' => 'The postal address is empty.'])],
             [422, A::refusal('channelUnsupported', 'No plugin sends texts.')],
@@ -643,7 +643,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
         $this->api->answer('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
 
-        $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $draft = session(AdminFeedback::DONE);
         $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent();
         $stopped = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();

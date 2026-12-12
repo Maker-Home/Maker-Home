@@ -10,7 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\Documents\AttachedDocumentAnswers;
+use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
@@ -43,14 +43,14 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      * @param  PersonRepository  $people  Finds the holder.
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  AttachedDocumentAnswers  $documents  The documents a certification carries that the holder reads.
+     * @param  AttachedDocumentResources  $documents  The documents a certification carries that the holder reads.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private PersonRepository $people,
         private CertificationHoldings $holdings,
         private NoticeValues $values,
-        private AttachedDocumentAnswers $documents,
+        private AttachedDocumentResources $documents,
         private SettingsReader $settings,
     ) {}
 

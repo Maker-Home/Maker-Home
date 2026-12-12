@@ -10,7 +10,7 @@ use App\Enums\People\NotWorkingReason;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * One address on the do-not-send list (docs/design.md MSG-6): an email address, or a chat transport's id
  * for an account, that a transport reported as failing for good or whose owner complained, with the
  * message the report was about. At most one row for an address, ignoring case. Every later send obeys
- * it. Made only through {@see DoNotSendList}.
+ * it. Made only through {@see SuppressionListService}.
  *
  * @property int $id
  * @property string $public_id

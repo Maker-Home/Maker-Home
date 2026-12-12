@@ -64,7 +64,7 @@ final readonly class AddHardware
         $backTo = $this->urls->route('admin.hardware.new');
         $type = HardwareType::tryFrom(FormInput::text($request, 'type'));
         if ($type === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Nothing was added: choose what type of hardware it is.', ['type' => 'Choose what type of hardware it is.']), self::FORM, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal('invalidArgument', 'Nothing was added: choose what type of hardware it is.', ['type' => 'Choose what type of hardware it is.']), self::FORM, $backTo);
         }
         $location = LocationChoice::parse(FormInput::filled($request, 'location'));
         $added = $this->api->addHardware(new AddHardwareRequest(

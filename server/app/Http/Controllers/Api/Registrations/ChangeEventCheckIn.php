@@ -8,7 +8,7 @@ use App\Http\Requests\Registrations\ChangeEventCheckInRequest;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Models\Registrations\EventCheckIn;
 use App\Services\Registrations\CheckIns;
-use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -22,12 +22,12 @@ final readonly class ChangeEventCheckIn
 {
     /**
      * @param  CheckIns  $checkIns  Changes it.
-     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RegistrationResources  $answers  The answer.
      * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationAnswers $answers,
+        private RegistrationResources $answers,
         private RosterAuthorization $reach,
     ) {}
 
@@ -37,7 +37,7 @@ final readonly class ChangeEventCheckIn
      * @param  ChangeEventCheckInRequest  $request  The marks to change.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
      * @return CheckInAnswer|Refusal A refusal: `permissionMissing` for a person the caller is not given;
-     *                               `attendanceSubmitted`; `malformed` for more guests than the
+     *                               `attendanceSubmitted`; `invalidArgument` for more guests than the
      *                               registration brings.
      */
     public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInAnswer|Refusal

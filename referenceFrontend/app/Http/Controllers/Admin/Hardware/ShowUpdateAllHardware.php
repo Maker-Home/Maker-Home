@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareRelease;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Support\Admin\ReleaseVersions;
@@ -28,14 +28,14 @@ final readonly class ShowUpdateAllHardware
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  HardwareReads  $reads  The releases and the pieces.
-     * @param  AdminAnswers  $answers  The page when a read is refused.
+     * @param  AdminResponses  $answers  The page when a read is refused.
      * @param  ClockInterface  $clock  Now, for when each piece was last seen.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private HardwareReads $reads,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private ClockInterface $clock,
         private Factory $views,
     ) {}

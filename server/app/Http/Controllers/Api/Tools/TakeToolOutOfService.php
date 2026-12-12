@@ -9,7 +9,7 @@ use App\Http\Resources\Tools\Tool;
 use App\Models\Tools\Tool as ToolRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Places\PlaceAnswers;
+use App\Services\Places\PlaceResources;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -30,13 +30,13 @@ final readonly class TakeToolOutOfService
      * @param  Tools  $tools  The tools.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PlaceAnswers  $answers  The tool's answer.
+     * @param  PlaceResources  $answers  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PlaceAnswers $answers,
+        private PlaceResources $answers,
     ) {}
 
     /**

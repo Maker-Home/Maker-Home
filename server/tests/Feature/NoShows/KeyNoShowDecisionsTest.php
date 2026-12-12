@@ -7,7 +7,7 @@ namespace Tests\Feature\NoShows;
 use App\Enums\Catalogue\Permission;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\Registrations\Registration;
-use App\Services\NoShows\NoShowAppealStandings;
+use App\Services\NoShows\NoShowAppealStatusService;
 use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -42,7 +42,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $stored = $this->fresh($block);
         $this->assertSame([null, $made->key->id, null, $made->key->id], [$stored->decided_by_person_id, $stored->decided_by_integration_key_id, $stored->ended_by_person_id, $stored->ended_by_integration_key_id]);
         $this->assertActorIsTheKey($block->public_id, $made);
-        $this->assertArrayHasKey($missed[1]->id, NoShowAppealStandings::endedEarly([$missed[1]->id]), 'A key\'s early end is an early end.');
+        $this->assertArrayHasKey($missed[1]->id, NoShowAppealStatusService::endedEarly([$missed[1]->id]), 'A key\'s early end is an early end.');
         KeyColumnChecks::assertHeld($this, $this->app, 'registration_blocks', $stored->id, 'decided', $person->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'registration_blocks', $stored->id, 'ended', $person->id);
         [, $seeing] = $this->signedIn([...self::DECIDING, Permission::SystemIntegrationKeyView]);

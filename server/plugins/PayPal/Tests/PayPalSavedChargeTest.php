@@ -29,8 +29,8 @@ use PaypalServerSdkLib\Http\ApiResponse;
 use PaypalServerSdkLib\Http\HttpRequest;
 use PaypalServerSdkLib\Http\HttpResponse;
 use PHPUnit\Framework\TestCase;
-use Plugins\PayPal\PayPalAnswer;
 use Plugins\PayPal\PayPalApi;
+use Plugins\PayPal\PayPalResponse;
 use Plugins\PayPal\PayPalSettings;
 use Tests\Support\Integrations\StoppedClock;
 
@@ -248,7 +248,7 @@ final class PayPalSavedChargeTest extends TestCase
         $other = $plugin->chargePaymentMethod(new PaymentChargeRequest('charged-other-0001', 'key-charged-other-0001', $token, new Money(2000, 'USD'), 'Monthly dues'));
 
         $this->assertInstanceOf(Refusal::class, $other);
-        $this->assertSame(RefusalCode::Malformed, $other->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $other->code);
         $this->assertSame(1, $this->harness->paypal->timesTaken('charged-other-0001'));
     }
 
@@ -342,7 +342,7 @@ final class PayPalSavedChargeTest extends TestCase
 
         $answer = $api->getOrder($settings, 'AB12345CD678901EF');
 
-        $this->assertInstanceOf(PayPalAnswer::class, $answer);
+        $this->assertInstanceOf(PayPalResponse::class, $answer);
         $this->assertTrue($answer->notFound());
     }
 

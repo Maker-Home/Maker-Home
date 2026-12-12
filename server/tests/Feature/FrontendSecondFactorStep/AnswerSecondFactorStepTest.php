@@ -16,7 +16,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 /**
  * Answering the step after the first factor on a first-party frontend (docs/design.md SEC-2, SEC-20,
  * API-13, R97): a right code, recovery code or passkey of the frontend's address signs the browser in
- * with both factors under a new handle; a wrong one is `malformed` naming `answer` and stays counted,
+ * with both factors under a new handle; a wrong one is `invalidArgument` naming `answer` and stays counted,
  * since the operation keeps its own transactions; a link's step keeps the factor for the link and signs
  * nobody in; a step that can no longer be passed is `signInRanOut`.
  */
@@ -48,7 +48,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
 
         $answered = $this->answer($handle, 'authenticatorCode', $this->wrongCode($made['secret']));
 
-        $answered->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $answered->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $answered->json('error.fields')));
         $this->assertSame([], $this->sessionsOf($made['person']));
         $this->assertSame($handle, $this->handleOf($answered));
@@ -68,7 +68,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $passkey = $this->answer($handle, 'passkeyOrSecurityKey', '{"answer":"to no challenge of ours"}');
 
         foreach ([$code, $recovery, $passkey] as $refused) {
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['answer'], array_keys((array) $refused->json('error.fields')));
         }
         $this->assertSame('That code is not right, or was used already. Type the code your app shows now.', $code->json('error.fields.answer'));
@@ -129,7 +129,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $code = $made['recoveryCodes'][0];
 
         $this->answer($this->passwordGiven($made['person']), 'recoveryCode', $code)->assertStatus(200)->assertJsonPath('state', 'signedIn');
-        $this->answer($this->passwordGiven($made['person']), 'recoveryCode', $code)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->answer($this->passwordGiven($made['person']), 'recoveryCode', $code)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertCount(1, $this->sessionsOf($made['person']));
     }
@@ -162,9 +162,9 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $wrong = $this->answer($handle, 'passkeyOrSecurityKey', $stranger->answer($options));
         $taken = $this->answer($handle, 'passkeyOrSecurityKey', $key['device']->answer($options));
 
-        $wrong->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $wrong->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $wrong->json('error.fields')));
-        $taken->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $taken->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame([], $this->sessionsOf($person), 'The challenge was taken by the first answer.');
         $again = (array) $this->begin($handle)->json('passkeyOptions');
         $this->answer($handle, 'passkeyOrSecurityKey', $key['device']->answer($again))->assertStatus(200)->assertJsonPath('state', 'signedIn');
@@ -205,7 +205,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         foreach (['password' => self::PASSWORD, 'emailedLink' => 'anything'] as $way => $answer) {
             $answered = $this->answer($handle, $way, $answer);
 
-            $answered->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $answered->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['way'], array_keys((array) $answered->json('error.fields')), $way);
         }
         $this->assertSame([], $this->sessionsOf($made['person']));
@@ -219,7 +219,7 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
 
         $answered = $this->callOperation('POST', self::ANSWER, ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => $code, 'personId' => 'someone'], $this->frontend->headers($handle));
 
-        $answered->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $answered->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('personId', (array) $answered->json('error.fields'));
         $this->assertSame([], $this->sessionsOf($made['person']));
         $this->answer($handle, 'authenticatorCode', $code)->assertStatus(200)->assertJsonPath('state', 'signedIn');

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
-use App\Services\Memberships\FreeMonthGrantAnswers;
+use App\Services\Memberships\FreeMonthGrantResources;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -19,16 +19,16 @@ use App\Support\Refusal;
 final readonly class ListFreeMonthGrants
 {
     /**
-     * @param  FreeMonthGrantAnswers  $answers  The grants, paged.
+     * @param  FreeMonthGrantResources  $answers  The grants, paged.
      */
-    public function __construct(private FreeMonthGrantAnswers $answers) {}
+    public function __construct(private FreeMonthGrantResources $answers) {}
 
     /**
      * One page of the grants.
      *
      * @param  PagedListRequest  $request  The page.
      * @param  Membership  $membershipId  The membership the path named.
-     * @return Page<FreeMonthGrant>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<FreeMonthGrant>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request, Membership $membershipId): Page|Refusal
     {

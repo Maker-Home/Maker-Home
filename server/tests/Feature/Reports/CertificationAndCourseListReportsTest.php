@@ -24,12 +24,12 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\Certifications\CertificationFacts;
+use App\Support\Certifications\CertificationDetails;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
-use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\CourseFixture;
@@ -184,7 +184,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
             $this->assertNotNull($definition);
             $word = $this->word();
             $make = $key === 'certificationList'
-                ? fn (): mixed => DB::transaction(fn (): Certification => $certifications->create(new CertificationFacts("Row {$word} ".$this->ids->next()->value, '', null, 30, 0, 0, [RenewalMethod::Grant], null, null)))
+                ? fn (): mixed => DB::transaction(fn (): Certification => $certifications->create(new CertificationDetails("Row {$word} ".$this->ids->next()->value, '', null, 30, 0, 0, [RenewalMethod::Grant], null, null)))
                 : fn (): mixed => $this->course("Row {$word} ".$this->ids->next()->value, 0, 3600);
             $this->actors->actingAs(FakeActorContext::person(), $make);
             $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['search' => $word]);
@@ -275,7 +275,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $this->grantPermissions($person, self::viewing([Area::Certifications]), new HoldingLimit(HoldingLimitType::Area, $areaId));
+        $this->grantPermissions($person, self::viewing([Area::Certifications]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }

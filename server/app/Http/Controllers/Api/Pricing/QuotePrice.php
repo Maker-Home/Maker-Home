@@ -20,7 +20,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Registrations\RegistrationChecks;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Pricing\QuotableThings;
@@ -117,7 +117,7 @@ final readonly class QuotePrice
         $lines = $this->quotes->quote(new PriceRequest($items, $day, $personId, $code));
         if ($lines instanceof Refusal) {
             if ($lines->code === RefusalCode::CodeRefused && $guess) {
-                $this->failures->recordRefusedCredential(AddressFacts::of($request)->callerAddress());
+                $this->failures->recordRefusedCredential(AddressDetails::of($request)->callerAddress());
             }
 
             return $lines;

@@ -69,12 +69,12 @@ final class PayPalSearchRead
      * @param  int  $page  Which page, from 1.
      * @param  string  $fields  The groups of fields asked for, as PayPal's `fields` names them, joined by commas.
      * @param  int  $pageSize  How many records a page holds, 1 to {@see PayPalApi::SEARCH_PAGE_SIZE}.
-     * @return PayPalAnswer|Refusal The refusal where PayPal gave no new token after a 401.
+     * @return PayPalResponse|Refusal The refusal where PayPal gave no new token after a 401.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is past the size limit.
      */
-    public function search(\DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = PayPalApi::SEARCH_FIELDS, int $pageSize = PayPalApi::SEARCH_PAGE_SIZE): PayPalAnswer|Refusal
+    public function search(\DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = PayPalApi::SEARCH_FIELDS, int $pageSize = PayPalApi::SEARCH_PAGE_SIZE): PayPalResponse|Refusal
     {
         $answer = $this->api->searchTransactions($this->settings, $this->token, $from, $until, $page, $fields, $pageSize);
         if ($answer->status !== 401) {

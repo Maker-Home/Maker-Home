@@ -108,7 +108,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 400, A::refusal('malformed', 'Give an email address.', ['address' => 'This is not an email address.']));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 400, A::refusal('invalidArgument', 'Give an email address.', ['address' => 'This is not an email address.']));
 
         $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'not an address', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 
@@ -120,7 +120,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('malformed', 'That recovery code did not work.', ['answer' => 'That recovery code did not work.']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('invalidArgument', 'That recovery code did not work.', ['answer' => 'That recovery code did not work.']));
 
         $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 

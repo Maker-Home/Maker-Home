@@ -80,7 +80,7 @@ final readonly class SaveThresholds
             }
         }
         if ($faults !== []) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was saved. Each threshold is a whole number of points.', $faults), self::FORM, $form);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was saved. Each threshold is a whole number of points.', $faults), self::FORM, $form);
         }
         if ($typed === []) {
             return $this->outcome->done($request, $this->urls->route(ViolationTypeList::ROUTE), 'Nothing changed');

@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\StandardRefusals;
@@ -61,7 +61,7 @@ final readonly class CallerKeyBehindFrontend
      */
     public function identify(Request $request): Caller|Refusal
     {
-        $calledFrom = AddressFacts::of($request)->callerAddress();
+        $calledFrom = AddressDetails::of($request)->callerAddress();
         $userAgent = $request->headers->get('User-Agent');
         $frontend = $request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)
             ? $this->verifier->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), $calledFrom, $userAgent)

@@ -26,7 +26,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * clock stopped: changing one, retiring it, taking it out of service, returning it to service and setting
  * what it requires are each refused without the tag, and from a tag another admin's change moved past, with
  * nothing written and no audit entry, and taken from the current one, answering the place with its new tag. A
- * weak tag and `*` are refused as malformed.
+ * weak tag and `*` are refused as invalidArgument.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.

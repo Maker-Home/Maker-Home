@@ -11,7 +11,7 @@ use App\Services\FirstParty\BrowserSessions;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\SignIns;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\FirstParty\FirstPartyCall;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Foundation\Application;
@@ -121,7 +121,7 @@ final readonly class MarkedFrontends
         if ($handle !== null) {
             $request->headers->set(FirstPartyCall::HANDLE_HEADER, $handle);
         }
-        (new AddressFacts('127.0.0.1'))->keepOn($request);
+        (new AddressDetails('127.0.0.1'))->keepOn($request);
         $this->app->instance('request', $request);
         $answer = $this->app->make(BrowserSessions::class)->run($request, $frontend->key->publicId(), function (Request $request) use ($session): Response {
             if ($session !== null) {

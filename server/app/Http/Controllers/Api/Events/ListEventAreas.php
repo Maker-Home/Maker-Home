@@ -31,7 +31,7 @@ final readonly class ListEventAreas
      * One page of the areas.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return Page<Reference>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<Reference>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {

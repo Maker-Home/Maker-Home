@@ -6,7 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
-use App\Services\People\PersonReadAnswer;
+use App\Services\People\PersonReadResource;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use Database\Fixtures\CallerFixture;
@@ -53,7 +53,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
                 $locks[] = [(int) $query->bindings[0], $mode[1]];
             }
         });
-        $answer = $connection->transaction(fn (): ?object => $this->app->make(PersonReadAnswer::class)->lockAndGet(new ResolvedPath([PersonReadAnswer::PARAMETER => $person], [$person->public_id]), $caller));
+        $answer = $connection->transaction(fn (): ?object => $this->app->make(PersonReadResource::class)->lockAndGet(new ResolvedPath([PersonReadResource::PARAMETER => $person], [$person->public_id]), $caller));
         $this->assertNotNull($answer, 'The caller is given the person.');
 
         return $locks;

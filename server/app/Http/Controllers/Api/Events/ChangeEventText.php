@@ -8,8 +8,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Events\ChangeEventTextRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\Events\EventBook;
-use App\Services\Events\EventReadAnswers;
+use App\Services\Events\EventReadResources;
+use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -30,12 +30,12 @@ final readonly class ChangeEventText
     public const string ON_THE_COURSE = 'A class\'s description is its course\'s. Change it on the course.';
 
     /**
-     * @param  EventBook  $book  The events.
-     * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $book  The events.
+     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
-        private EventBook $book,
-        private EventReadAnswers $answers,
+        private EventRepository $book,
+        private EventReadResources $answers,
     ) {}
 
     /**

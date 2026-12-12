@@ -69,7 +69,7 @@ final readonly class SetUpHardwareKey
         $sendTo = HardwareWords::keySent($piece) ? trim(FormInput::text($request, 'sendTo')) : '';
         if (HardwareWords::keySent($piece) && $sendTo === '') {
             // A key that is never sent would cut the piece off, so none is made without an address.
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, self::NO_ADDRESS, ['sendTo' => self::NO_ADDRESS]), $form, $backTo);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, self::NO_ADDRESS, ['sendTo' => self::NO_ADDRESS]), $form, $backTo);
         }
         $made = $this->api->makeIntegrationKey($this->presets->setUp($piece, $sendTo === '' ? null : $sendTo));
         if ($made instanceof Refusal) {

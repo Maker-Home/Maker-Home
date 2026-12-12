@@ -96,7 +96,7 @@ final readonly class PluginAdministration
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  array<string, string|int|float|bool|array<array-key, mixed>|null>  $values  The values, by key; a pick or a map of picks as an object (INT-17).
-     * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `malformed` for a
+     * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `invalidArgument` for a
      *                                 key its manifest does not declare, a value of another type or shape, or
      *                                 its dev mode setting saved off on a development site, which
      *                                 forces it on,
@@ -125,7 +125,7 @@ final readonly class PluginAdministration
             }
         }
         if ($problems !== []) {
-            return StandardRefusals::malformed($problems);
+            return StandardRefusals::invalidArgument($problems);
         }
         foreach ($values as $key => $value) {
             if (is_string($value) && $plugin->manifest->setting($key)?->type === PluginSettingType::Address) {

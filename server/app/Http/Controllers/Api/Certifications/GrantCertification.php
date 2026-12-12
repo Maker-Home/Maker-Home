@@ -9,9 +9,9 @@ use App\Enums\Certifications\GrantMethod;
 use App\Http\Requests\Certifications\GrantCertificationRequest;
 use App\Http\Resources\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationReferences;
+use App\Services\Certifications\CertificationResources;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -37,14 +37,14 @@ final readonly class GrantCertification
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  CertificationReferences  $references  The certification the body names.
-     * @param  CertificationAnswers  $answers  The answer.
+     * @param  CertificationResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who grants it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the grant keeps the key yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationReferences $references,
-        private CertificationAnswers $answers,
+        private CertificationResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

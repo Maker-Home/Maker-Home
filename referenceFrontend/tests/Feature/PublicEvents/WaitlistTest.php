@@ -9,7 +9,7 @@ use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\WaitlistWords;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Tests\Feature\Portal\PortalTestCase;
@@ -180,7 +180,7 @@ final class WaitlistTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, $this->entry('waiting', 3));
 
         $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('waiting', 3)]);
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
 
@@ -197,7 +197,7 @@ final class WaitlistTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
 
         $this->call('DELETE', $this->path().'/waitlistEntries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), self::yours(false, 'eventFull', 'This event is full.'));
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
 
@@ -214,7 +214,7 @@ final class WaitlistTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r122b5548cd79eff0f9b33b088563d13f"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
         $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('f', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'], [], [], InPlace::pressed(ShowEvent::NONMEMBER_WAITLIST, url($this->path())))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), null);
         $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::NONMEMBER_WAITLIST))->assertOk()->getContent();
 

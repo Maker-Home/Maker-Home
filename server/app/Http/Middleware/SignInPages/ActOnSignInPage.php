@@ -10,7 +10,7 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
 use App\Services\SignInPages\SignIns;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Audit\Actor;
 use Closure;
 use Illuminate\Http\Request;
@@ -65,7 +65,7 @@ final readonly class ActOnSignInPage
             is_string($requestId) ? $requestId : null,
             personId: $session?->signedInPerson()->public_id,
             cause: self::CAUSE,
-            connectionAddress: AddressFacts::of($request)->connectionAddress,
+            connectionAddress: AddressDetails::of($request)->connectionAddress,
             signInSessionId: $session?->public_id,
         );
 

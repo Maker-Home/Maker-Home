@@ -10,7 +10,7 @@ use App\ApiClient\DocumentInclude;
 use App\ApiClient\DocumentVersionList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IncludeStatus;
@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * every document, and a person whose role manages agreements, since an agreement is a document that must be
  * signed and these screens are the one place it is written. The list and the reads answer anyone what
  * they may read, so a screen opens only through a role whose powers count now
- * ({@see AdminAnswers::unlessRoleGives()}); a person who manages agreements and reads no document as an
+ * ({@see AdminResponses::unlessRoleGives()}); a person who manages agreements and reads no document as an
  * admin is read what everyone is, the agreements among it.
  *
  * One document's page, its Edit, its files and its versions open as well to a person the document itself
@@ -40,14 +40,14 @@ final readonly class DocumentScreen
     private const PermissionKey READS_EVERY = PermissionKey::MessagesDocumentView;
 
     /**
-     * @param  AdminAnswers  $pages  The refused page.
+     * @param  AdminResponses  $pages  The refused page.
      * @param  CurrentPerson  $person  The permissions the person's roles give.
      * @param  ApiPool  $pool  The page's reads sent together.
      * @param  OrganizationTime  $organization  The organization the page's moments are drawn in, read with them.
      * @param  UrlGenerator  $urls  Where a document's page leads back to.
      */
     public function __construct(
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private CurrentPerson $person,
         private ApiPool $pool,
         private OrganizationTime $organization,

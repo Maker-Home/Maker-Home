@@ -159,7 +159,7 @@ final readonly class EventInput
         $agreements = $general ? $this->yesOrNo('agreementsAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
         if ($faults !== []) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $categories = $this->values('categoryIds');
         $course = $this->text('courseId');
@@ -230,7 +230,7 @@ final readonly class EventInput
             return $prices;
         }
         if ($faults !== []) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $categories = $this->values('categoryIds');
         sort($categories);
@@ -352,7 +352,7 @@ final readonly class EventInput
         }
         $range = $this->choice(self::RANGE, EventRange::class, $faults);
         if ($faults !== [] || $type === null) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $reason = $this->text('reason');
 
@@ -376,7 +376,7 @@ final readonly class EventInput
         $faults = [];
         $range = $this->choice(self::RANGE, EventRange::class, $faults);
 
-        return $faults !== [] ? self::malformed($faults) : ($range ?? Omitted::Field);
+        return $faults !== [] ? self::invalidArgument($faults) : ($range ?? Omitted::Field);
     }
 
     /**
@@ -434,7 +434,7 @@ final readonly class EventInput
             $faults[self::REPEAT] ??= self::NO_START;
         }
         if ($faults !== [] || ! $preset instanceof RepeatPreset || ! $frequency instanceof RecurrenceFrequency || $interval === null || $firstStart === null) {
-            return self::malformed($faults);
+            return self::invalidArgument($faults);
         }
         $start = RepeatStart::of($firstStart, $this->time->zone());
         $days = $custom ? $this->customDays($frequency, $monthly, $ticked, $start) : ['byDay' => $preset->byDay($start), 'byMonthDay' => $preset->byMonthDay($start)];
@@ -553,11 +553,11 @@ final readonly class EventInput
         if ($second === null) {
             return $first;
         }
-        if ($first->error->code !== RefusalCode::Malformed->value || $second->error->code !== RefusalCode::Malformed->value) {
-            return $first->error->code !== RefusalCode::Malformed->value ? $first : $second;
+        if ($first->error->code !== RefusalCode::InvalidArgument->value || $second->error->code !== RefusalCode::InvalidArgument->value) {
+            return $first->error->code !== RefusalCode::InvalidArgument->value ? $first : $second;
         }
 
-        return self::malformed([...$first->error->fields, ...$second->error->fields]);
+        return self::invalidArgument([...$first->error->fields, ...$second->error->fields]);
     }
 
     /**
@@ -651,7 +651,7 @@ final readonly class EventInput
         if ($start !== null && ($monthly === MonthlyRepeat::Weekday || $monthly === MonthlyRepeat::Last)) {
             $weekday = $monthly === MonthlyRepeat::Last ? $start->lastWeekday() : $start->numberedWeekday();
             if ($weekday === null) {
-                return self::malformed([self::MONTHLY => $monthly === MonthlyRepeat::Last
+                return self::invalidArgument([self::MONTHLY => $monthly === MonthlyRepeat::Last
                     ? 'This event is not on the last such weekday of its month. Choose another day of the month.'
                     : 'A fifth weekday repeats only as the last such weekday of the month.']);
             }
@@ -902,9 +902,9 @@ final readonly class EventInput
      *
      * @param  array<string, string>  $faults  The fields at fault.
      */
-    private static function malformed(array $faults): Refusal
+    private static function invalidArgument(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a choice, a number, an amount or a time it cannot read.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::NOT_SENT, 'The frontend could not send a field: a choice, a number, an amount or a time it cannot read.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**

@@ -416,7 +416,7 @@ final readonly class ToolSessions
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ToolSessionFilters  $filters  Which sessions are kept.
-     * @return Page<ToolSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<ToolSession>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(PageRequest $page, ToolSessionFilters $filters): Page|Refusal
     {

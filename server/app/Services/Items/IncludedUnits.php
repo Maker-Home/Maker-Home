@@ -21,7 +21,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleGrantReader;
 use App\Support\Items\IncludedCover;
 use App\Support\Items\IncludedWith;
 use App\Support\Items\RecurringItemView;
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Builder;
  * good, first; then the rows of the roles they hold, each by its id; then the rows of the certifications
  * they hold, each by its id. A person who is not in good standing that day is covered by no plan's row.
  * A role's row covers a person while they hold the role, everywhere or for one area, as the permissions
- * part reads a holding now ({@see RoleHoldings::current()}), of a role still in use; a term given under it
+ * part reads a holding now ({@see RoleGrantReader::current()}), of a role still in use; a term given under it
  * runs no later than the day before the holding ends, where it has an end, and a holding that ends before
  * the day is over covers nothing that day. A certification's row covers a person while their holding of
  * it counts that day, current or due for renewal, as the certifications part reads it
@@ -95,7 +95,7 @@ final readonly class IncludedUnits
      * @param  MembershipStatuses  $standings  The membership that covers a person on a day, and their standing.
      * @param  TermPlans  $plans  The plan a membership is on, on a day.
      * @param  IncludedUnitsTable  $table  Whether the included units are there yet.
-     * @param  RoleHoldings  $roles  The roles a person holds now.
+     * @param  RoleGrantReader  $roles  The roles a person holds now.
      * @param  GrantedCertifications  $certifications  The certifications a person holds that count on a day.
      * @param  MembershipDays  $days  The organization's day of a moment a role's holding ends at.
      */
@@ -103,7 +103,7 @@ final readonly class IncludedUnits
         private MembershipStatuses $standings,
         private TermPlans $plans,
         private IncludedUnitsTable $table,
-        private RoleHoldings $roles,
+        private RoleGrantReader $roles,
         private GrantedCertifications $certifications,
         private MembershipDays $days,
     ) {}

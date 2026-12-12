@@ -25,7 +25,7 @@ final readonly class ListSettings
      * One page of the settings.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return SettingList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return SettingList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): SettingList|Refusal
     {

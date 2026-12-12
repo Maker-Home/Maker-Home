@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Services\People\PersonListSight;
+use App\Services\People\PersonListVisibility;
 use App\Services\People\SuspensionService;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
@@ -41,14 +41,14 @@ final class PeopleTestSource implements SearchSource
     /**
      * @param  PersonRepository  $people  Finds a person who stands.
      * @param  Authorizer  $permissions  The permission function.
-     * @param  PersonListSight  $sight  Whether a caller searches email addresses.
+     * @param  PersonListVisibility  $sight  Whether a caller searches email addresses.
      * @param  SuspensionService  $suspensions  Whether a person is suspended.
      * @param  bool  $withPhone  Whether its collection declares a field for a phone number too, as a new version's fields would.
      */
     public function __construct(
         private readonly PersonRepository $people,
         private readonly Authorizer $permissions,
-        private readonly PersonListSight $sight,
+        private readonly PersonListVisibility $sight,
         private readonly SuspensionService $suspensions,
         public bool $withPhone = false,
     ) {}

@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
@@ -272,7 +272,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$area->id], [], 900, 900, false)));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$area->id], [], 900, 900, false)));
         $nonmember = $this->people->person();
         $this->signedAgreements->current($nonmember);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $nonmember, $this->people->person());

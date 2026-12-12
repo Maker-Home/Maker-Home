@@ -35,7 +35,7 @@ use App\Support\Refusal;
  * record); one on the other side of 18 from a saved age is refused `dateOfBirthConflict`, whatever they hold: another admin changes it (PRM-7, PRM-10). An integration key is
  * refused its maker's own with `ownRecord`, read where the maker was merged into another record: a key is not
  * the person. Refused too while the import source is in charge of the person's details (MIG-25). A caller who
- * is not shown the person's age is refused it as `malformed`: a write takes only the fields its caller is given
+ * is not shown the person's age is refused it as `invalidArgument`: a write takes only the fields its caller is given
  * (API-26).
  */
 final readonly class ChangePersonDateOfBirth
@@ -71,13 +71,13 @@ final readonly class ChangePersonDateOfBirth
      * @return Person|Refusal A refusal with code `ownRecord` for a removal or a change of the caller's own, or the record of the maker of the integration key that calls;
      *                        `inChargeElsewhere` while the import source keeps the details; `ageBandMismatch` or
      *                        `dateOfBirthConflict` for a day of the caller's own that their plan's age band or
-     *                        their saved age refuses; `malformed` for a caller not shown the person's age.
+     *                        their saved age refuses; `invalidArgument` for a caller not shown the person's age.
      */
     public function __invoke(ChangePersonDateOfBirthRequest $request, PersonRecord $personId): Person|Refusal
     {
         $caller = Caller::of($request);
         if (! in_array(VisibilityClass::Private, $this->permissions->visibleClasses($caller, $personId->publicId()), true)) {
-            return StandardRefusals::malformed(['dateOfBirth' => 'You are not shown this person\'s age, so you cannot set it.']);
+            return StandardRefusals::invalidArgument(['dateOfBirth' => 'You are not shown this person\'s age, so you cannot set it.']);
         }
         if ($caller->personId?->value === $personId->public_id) {
             return $this->giveOwn($personId, $request->dateOfBirth(), $caller);

@@ -321,7 +321,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items/'.$id, 200, $classed);
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PUT', '/api/v1/items/'.$id.'/taxClass', 200, $classed);
-        $this->api->answer('PATCH', '/api/v1/items/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
+        $this->api->answer('PATCH', '/api/v1/items/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
 
         $this->patch(self::page(), ['name' => 'A name far too long', 'taxClassKey' => 'supplies'] + $fields)->assertRedirect(self::page());
 

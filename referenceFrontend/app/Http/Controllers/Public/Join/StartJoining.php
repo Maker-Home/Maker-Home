@@ -15,9 +15,9 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SignedInSession;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +37,7 @@ use Illuminate\Http\Request;
  * with what was typed put back. A referral code typed or carried is sent with the rest, while the
  * organization offers referrals, and dropped while it does not ({@see JoinReferral}).
  */
-#[AnswersWith(PageReason::FlowStep)]
+#[RespondsWith(PageReason::FlowStep)]
 final readonly class StartJoining
 {
     /** The field of the email address typed a second time. */
@@ -74,7 +74,7 @@ final readonly class StartJoining
         $onRecord = $this->signedIn->isSignedIn();
         $backTo = $this->urls->route('join.plan', ['planId' => $planId], false);
         if (! $onRecord && self::comparable(FormInput::text($request, 'email')) !== self::comparable(FormInput::text($request, self::CONFIRM_EMAIL_FIELD))) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startMembershipPurchase', ShowPlan::FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startMembershipPurchase', ShowPlan::FORM, $backTo);
         }
         $replacing = $onRecord ? null : $this->purchases->latestOfPlan($planId);
         $input = new JoinInput($request, JoinReferral::fromForm($request, $this->organization));

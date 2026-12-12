@@ -8,7 +8,7 @@ use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry;
 use App\Models\Items\ItemWaitlistEntry as ItemWaitlistEntryRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\Items\ItemWaitlistAnswers;
+use App\Services\Items\ItemWaitlistResources;
 use App\Services\Items\ItemWaitlists;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -28,13 +28,13 @@ final readonly class LeaveItemWaitlist
 {
     /**
      * @param  ItemWaitlists  $waitlists  Leaves it.
-     * @param  ItemWaitlistAnswers  $answers  The answer.
+     * @param  ItemWaitlistResources  $answers  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the entry keeps the key yet.
      */
     public function __construct(
         private ItemWaitlists $waitlists,
-        private ItemWaitlistAnswers $answers,
+        private ItemWaitlistResources $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

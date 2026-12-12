@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -48,7 +48,7 @@ final readonly class ShowAccount
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused list of orders, as the page shows it.
-     * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The person's page, for Back, and the account's own address, for the rows.
      */
@@ -56,7 +56,7 @@ final readonly class ShowAccount
         private ApiPool $pool,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}

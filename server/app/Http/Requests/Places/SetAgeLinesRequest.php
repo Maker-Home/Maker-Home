@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * The input of setting a tool's or an area's age lines (docs/design.md AGE-4, PRM-13): the line for each
  * age band, sent whole.
  */
-#[Describes('The line for each age band, at most one for a band and twenty at most, sent whole: a band left out is given no line and reads alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown, and a band given two lines as malformed.', field: 'ageLines')]
+#[Describes('The line for each age band, at most one for a band and twenty at most, sent whole: a band left out is given no line and reads alone. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown, and a band given two lines as invalidArgument.', field: 'ageLines')]
 #[Describes('The age the band starts at, in whole years: the band\'s name.', field: 'ageLines.*.fromAge')]
 #[Describes('What a person of the band may do there.', field: 'ageLines.*.line')]
 #[Example(['ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]])]

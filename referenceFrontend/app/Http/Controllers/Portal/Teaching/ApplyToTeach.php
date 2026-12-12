@@ -158,6 +158,6 @@ final readonly class ApplyToTeach
      */
     private static function notSent(string $words, string $why, array $fields): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, $words, "The frontend did not send the form: {$why}.", $fields, null, null, null, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, $words, "The frontend did not send the form: {$why}.", $fields, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 }

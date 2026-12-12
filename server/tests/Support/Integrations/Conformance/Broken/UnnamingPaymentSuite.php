@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations\Conformance\Broken;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Unit\Integrations\FakePaymentPluginTest;
 
 /**
@@ -38,9 +38,9 @@ final class UnnamingPaymentSuite extends FakePaymentPluginTest
      * A company that signs nothing, broken as asked.
      */
     #[\Override]
-    protected function company(): FakePaymentCompany
+    protected function company(): FakePaymentGateway
     {
-        $company = new FakePaymentCompany;
+        $company = new FakePaymentGateway;
         $company->signsCalls = false;
         if ($this->unnamed) {
             $company->answersWrong['askBack'] = 'unnamed';

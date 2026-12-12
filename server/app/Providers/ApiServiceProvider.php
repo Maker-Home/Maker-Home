@@ -10,7 +10,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\Permissions\FieldsShownByRole;
-use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\TargetLimit;
@@ -24,16 +24,14 @@ use App\Http\Middleware\LimitRequestTime;
 use App\Jobs\Api\PurgeIdempotencyKeys;
 use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
-use App\Services\Api\IdempotentAnswerSecrets;
+use App\Services\Api\IdempotentResponseSecrets;
 use App\Services\Contract\ContractFiles;
 use App\Services\Permissions\MentionPhotos;
-use App\Support\Api\AnswerFieldCatalogue;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\ConnectionOnlyCallerAddress;
 use App\Support\Api\CursorPager;
-use App\Support\Api\ExceptionAnswers;
+use App\Support\Api\ExceptionResponses;
 use App\Support\Api\IfMatchCheck;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\MergedPager;
@@ -41,7 +39,7 @@ use App\Support\Api\NoFailureLimit;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\NoIntegrationKeys;
 use App\Support\Api\NoMadeLimit;
-use App\Support\Api\NoPathPersons;
+use App\Support\Api\NoPathPersonIds;
 use App\Support\Api\NoReauthentications;
 use App\Support\Api\NoRequestTimeLimit;
 use App\Support\Api\NoTargetLimit;
@@ -53,6 +51,8 @@ use App\Support\Api\RecordTag;
 use App\Support\Api\RefusingAuthorizer;
 use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RequestMemo;
+use App\Support\Api\ResourceFieldCatalogue;
+use App\Support\Api\ResponseWriter;
 use App\Support\Api\SectionPager;
 use App\Support\Api\SeenClasses;
 use App\Support\Api\StatementTally;
@@ -102,11 +102,11 @@ final class ApiServiceProvider extends ServiceProvider
         // Bound, so the answer writer is given it: the picture beside each person an answer mentions.
         $this->app->singleton(MentionPhotos::class);
         $this->app->singleton(RequestMemo::class);
-        $this->app->singleton(AnswerWriter::class);
+        $this->app->singleton(ResponseWriter::class);
         // Read from the compiled file in production, and from the code anywhere else.
-        $this->app->singleton(AnswerFieldCatalogue::class, static fn (Application $app): AnswerFieldCatalogue => AnswerFieldCatalogue::load($app->make(RuntimeEnvironment::class), AnswerFieldCatalogue::fileOf($app)));
-        $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordAnswersPath(), $app->make(OutgoingWebhooks::class)));
-        $this->app->singleton(ExceptionAnswers::class);
+        $this->app->singleton(ResourceFieldCatalogue::class, static fn (Application $app): ResourceFieldCatalogue => ResourceFieldCatalogue::load($app->make(RuntimeEnvironment::class), ResourceFieldCatalogue::fileOf($app)));
+        $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordResourcesPath(), $app->make(OutgoingWebhooks::class)));
+        $this->app->singleton(ExceptionResponses::class);
         $this->app->singleton(CursorPager::class);
         $this->app->singleton(IdempotencyKeyStore::class);
         $this->app->singleton(AnsweredReachesColumn::class);
@@ -117,7 +117,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(CallerIdentifier::class, KeyOnlyCallerIdentifier::class);
         $this->app->singletonIf(Authorizer::class, RefusingAuthorizer::class);
         $this->app->singletonIf(FieldsShownByRole::class, NoFieldsShownByRole::class);
-        $this->app->singletonIf(PathPersons::class, NoPathPersons::class);
+        $this->app->singletonIf(PathPersonIds::class, NoPathPersonIds::class);
         $this->app->singletonIf(CallerAddress::class, ConnectionOnlyCallerAddress::class);
         $this->app->singletonIf(ReauthenticationVerifier::class, NoReauthentications::class);
         $this->app->singletonIf(HookAnnouncer::class, RefusingHookAnnouncer::class);
@@ -126,7 +126,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(FailureLimit::class, NoFailureLimit::class);
         $this->app->singleton(ApiRouteFiles::class);
         $this->app->singleton(ConnectionOnlyCallerAddress::class);
-        $this->app->singleton(IdempotentAnswerSecrets::class);
+        $this->app->singleton(IdempotentResponseSecrets::class);
         $this->app->singleton(IfMatchCheck::class);
         $this->app->singleton(KeyOnlyCallerIdentifier::class);
         $this->app->singleton(MergedPager::class);
@@ -134,7 +134,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(NoFieldsShownByRole::class);
         $this->app->singleton(NoIntegrationKeys::class);
         $this->app->singleton(NoMadeLimit::class);
-        $this->app->singleton(NoPathPersons::class);
+        $this->app->singleton(NoPathPersonIds::class);
         $this->app->singleton(NoReauthentications::class);
         $this->app->singleton(NoRequestTimeLimit::class);
         $this->app->singleton(NoTargetLimit::class);
@@ -176,7 +176,7 @@ final class ApiServiceProvider extends ServiceProvider
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
-            $this->app->make(ReencryptableStores::class)->add('idempotentAnswers', fn (): IdempotentAnswerSecrets => $this->app->make(IdempotentAnswerSecrets::class));
+            $this->app->make(ReencryptableStores::class)->add('idempotentAnswers', fn (): IdempotentResponseSecrets => $this->app->make(IdempotentResponseSecrets::class));
         });
 
         $settings = $this->app->make(SettingDeclarations::class);

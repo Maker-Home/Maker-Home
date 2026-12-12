@@ -8,8 +8,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Services\Contract\TypeSchemas;
-use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\ResponseWriter;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
@@ -35,11 +35,11 @@ final class ShownWithTest extends TestCase
         $some = new SketchReview('A sketch', 'The reviewer\'s note.');
         $permissions = new ScriptedAuthorizer;
 
-        $this->assertSame(['title' => 'A sketch'], (new AnswerWriter($permissions))->fields($some, $caller));
+        $this->assertSame(['title' => 'A sketch'], (new ResponseWriter($permissions))->fields($some, $caller));
 
         $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
-        $this->assertSame(['title' => 'A sketch', 'review' => null], (new AnswerWriter($permissions))->fields($none, $caller), 'Null where it has no value, never left out.');
-        $this->assertSame(['title' => 'A sketch', 'review' => 'The reviewer\'s note.'], (new AnswerWriter($permissions))->fields($some, $caller));
+        $this->assertSame(['title' => 'A sketch', 'review' => null], (new ResponseWriter($permissions))->fields($none, $caller), 'Null where it has no value, never left out.');
+        $this->assertSame(['title' => 'A sketch', 'review' => 'The reviewer\'s note.'], (new ResponseWriter($permissions))->fields($some, $caller));
     }
 
     public function test_a_field_shown_with_several_permissions_is_given_to_a_holder_of_any_one_of_them(): void
@@ -54,10 +54,10 @@ final class ShownWithTest extends TestCase
         };
         $permissions = new ScriptedAuthorizer;
 
-        $this->assertSame([], (new AnswerWriter($permissions))->fields($answer, $caller));
+        $this->assertSame([], (new ResponseWriter($permissions))->fields($answer, $caller));
 
         $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsCourseEdit);
-        $this->assertSame(['review' => 'A sketch'], (new AnswerWriter($permissions))->fields($answer, $caller));
+        $this->assertSame(['review' => 'A sketch'], (new ResponseWriter($permissions))->fields($answer, $caller));
     }
 
     public function test_the_contract_names_the_permission_and_never_requires_the_field(): void

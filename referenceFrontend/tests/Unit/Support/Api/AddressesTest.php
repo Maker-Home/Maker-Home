@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Api;
 
 use App\Enums\AddressVoucher;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\IpAddress;
 use App\Support\Api\MalformedAddress;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +28,7 @@ final class AddressesTest extends TestCase
 
     public function test_the_callers_address_is_the_stated_one_when_there_is_one(): void
     {
-        $facts = new AddressFacts('unix:', '203.0.113.9', AddressVoucher::Front);
+        $facts = new AddressDetails('unix:', '203.0.113.9', AddressVoucher::Front);
 
         $this->assertSame('203.0.113.9', $facts->callerAddress());
         $this->assertSame('203.0.113.9', $facts->addressToState());
@@ -36,7 +36,7 @@ final class AddressesTest extends TestCase
 
     public function test_a_connection_with_nothing_stated_speaks_for_itself(): void
     {
-        $facts = new AddressFacts('198.51.100.7');
+        $facts = new AddressDetails('198.51.100.7');
 
         $this->assertNull($facts->statedAddress);
         $this->assertSame(AddressVoucher::None, $facts->vouchedBy);
@@ -45,13 +45,13 @@ final class AddressesTest extends TestCase
 
     public function test_a_unix_socket_is_never_stated_as_an_address(): void
     {
-        $this->assertSame('unix:', (new AddressFacts('unix:'))->callerAddress());
-        $this->assertNull((new AddressFacts('unix:'))->addressToState());
+        $this->assertSame('unix:', (new AddressDetails('unix:'))->callerAddress());
+        $this->assertNull((new AddressDetails('unix:'))->addressToState());
     }
 
     public function test_a_malformed_address_names_its_header_and_the_apis_code(): void
     {
         $this->assertSame('X-Front', (new MalformedAddress('X-Front'))->headerName);
-        $this->assertSame('malformed', MalformedAddress::CODE);
+        $this->assertSame('invalidArgument', MalformedAddress::CODE);
     }
 }

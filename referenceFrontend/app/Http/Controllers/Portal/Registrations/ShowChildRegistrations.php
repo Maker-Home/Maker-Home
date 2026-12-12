@@ -20,8 +20,8 @@ use App\Http\Controllers\Public\Events\Guests;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Events\EventToSign;
-use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -71,7 +71,7 @@ final readonly class ShowChildRegistrations
     /**
      * @param  RegistrationsReader  $reader  The child's registrations.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalAnswers  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $answers  The page when the child is not theirs.
      * @param  RefusalsForPeople  $refusals  A refusal of the list, as the page shows it.
      * @param  Session  $session  What the last press left.
      * @param  ClockInterface  $clock  Now, against each start and each last day to appeal.
@@ -85,7 +85,7 @@ final readonly class ShowChildRegistrations
     public function __construct(
         private RegistrationsReader $reader,
         private PortalPerson $person,
-        private PortalAnswers $answers,
+        private PortalResponses $answers,
         private RefusalsForPeople $refusals,
         private Session $session,
         private ClockInterface $clock,

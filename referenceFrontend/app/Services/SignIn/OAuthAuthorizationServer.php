@@ -10,7 +10,7 @@ use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RequestDeadline;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\Client\ConnectionException;
@@ -122,7 +122,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     {
         $headers = [HttpApiTransport::KEY_HEADER => $this->wiring->frontendKey()];
         $facts = $this->addresses->of($this->request);
-        $stated = $facts instanceof AddressFacts ? $facts->addressToState() : null;
+        $stated = $facts instanceof AddressDetails ? $facts->addressToState() : null;
         if ($stated !== null) {
             $headers[HttpApiTransport::ADDRESS_HEADER] = $stated;
         }

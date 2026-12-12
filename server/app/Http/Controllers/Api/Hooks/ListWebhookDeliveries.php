@@ -26,7 +26,7 @@ final readonly class ListWebhookDeliveries
      * One page of the deliveries asked for.
      *
      * @param  ListWebhookDeliveriesRequest  $request  The filters and the page.
-     * @return WebhookDeliveryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return WebhookDeliveryList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListWebhookDeliveriesRequest $request): WebhookDeliveryList|Refusal
     {

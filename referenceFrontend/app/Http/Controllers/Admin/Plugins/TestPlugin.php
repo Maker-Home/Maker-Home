@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Plugins;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PluginTestResult;
 use App\Services\Admin\FormOutcome;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -34,13 +34,13 @@ final readonly class TestPlugin
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  A refusal sent back to the page.
+     * @param  IntegrationScreenResponses  $answers  A refusal sent back to the page.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenAnswers $answers,
+        private IntegrationScreenResponses $answers,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}

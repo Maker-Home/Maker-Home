@@ -34,7 +34,7 @@ final readonly class PreviewNotification
      *
      * @param  PreviewNotificationRequest  $request  The version and the wording.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
-     * @return NotificationPreview|Refusal A refusal with code `malformed` for a version none of the
+     * @return NotificationPreview|Refusal A refusal with code `invalidArgument` for a version none of the
      *                                     notification's channels carries, wording of the version not
      *                                     previewed, wording that names a value the notification does
      *                                     not have, or a subject its version does not take;
@@ -46,12 +46,12 @@ final readonly class PreviewNotification
     {
         $version = $request->version();
         if (! $notificationKey->carries($version)) {
-            return StandardRefusals::malformed(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
+            return StandardRefusals::invalidArgument(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
         }
         $wording = null;
         foreach ($request->wordings() as $sent) {
             if ($sent->version !== $version) {
-                return StandardRefusals::malformed([NotificationWordings::fieldOf($sent->version) => 'Only wording of the version previewed is sent.']);
+                return StandardRefusals::invalidArgument([NotificationWordings::fieldOf($sent->version) => 'Only wording of the version previewed is sent.']);
             }
             $judged = NotificationWordings::judge($notificationKey, [$sent]);
             if ($judged instanceof Refusal) {

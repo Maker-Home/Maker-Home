@@ -11,7 +11,7 @@ use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
-use App\Support\Api\AddressFacts;
+use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\VerifiedIntegrationKey;
@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  * a frontend carries another key for a browser (HW-13), the caller is the carried key and the
  * frontend's key is kept beside it only to vouch: that key is asked, never the caller's. A key that may
  * state an address is kept as the frontend the request came through whether or not it stated one. A
- * believed address that is not an address is refused as malformed: what vouched for it is broken. Every
+ * believed address that is not an address is refused as invalidArgument: what vouched for it is broken. Every
  * address is in its canonical text. A request whose caller's address, or whose connection's, is in a
  * block that holds is refused as `addressBlocked`, and the refusal is counted. The test cases are
  * `api/callerAddressCases.json`, which the reference frontend's own function passes too.
@@ -67,27 +67,27 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * front's address.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @return AddressFacts|Refusal A refusal with code `malformed` when the front's header is not an
-     *                              address, or `addressBlocked` when the address is blocked.
+     * @return AddressDetails|Refusal A refusal with code `invalidArgument` when the front's header is not an
+     *                                address, or `addressBlocked` when the address is blocked.
      */
     #[\Override]
-    public function getConnectionAddress(Request $request): AddressFacts|Refusal
+    public function getConnectionAddress(Request $request): AddressDetails|Refusal
     {
         $connection = $this->connectionAddress($request);
         if ($request->server->get('MH_LISTENER') !== self::CONNECTOR_LISTENER) {
-            return $this->unlessBlocked(new AddressFacts($connection));
+            return $this->unlessBlocked(new AddressDetails($connection));
         }
         $header = $this->settings->text(RateLimitSettings::FRONT_ADDRESS_HEADER);
         $sent = $header === '' ? null : $request->headers->get($header);
         if ($sent === null || $sent === '') {
-            return $this->unlessBlocked(new AddressFacts($connection, throughConnector: true));
+            return $this->unlessBlocked(new AddressDetails($connection, throughConnector: true));
         }
         $stated = IpAddress::parse($sent);
         if ($stated === null) {
-            return StandardRefusals::malformed([$header => 'This is not a network address.'], "The front's address header does not hold a network address.");
+            return StandardRefusals::invalidArgument([$header => 'This is not a network address.'], "The front's address header does not hold a network address.");
         }
 
-        return $this->unlessBlocked(new AddressFacts($connection, $stated->text(), AddressVoucher::Front, throughConnector: true));
+        return $this->unlessBlocked(new AddressDetails($connection, $stated->text(), AddressVoucher::Front, throughConnector: true));
     }
 
     /**
@@ -95,13 +95,13 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * the caller's or, for a key carried for a browser, the frontend's that carries it.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @param  AddressFacts  $connection  What {@see getConnectionAddress()} gave.
+     * @param  AddressDetails  $connection  What {@see getConnectionAddress()} gave.
      * @param  Caller  $caller  Who is calling.
-     * @return AddressFacts|Refusal A refusal with code `malformed` when a key that may state an address
-     *                              states something else, or `addressBlocked` when the address is blocked.
+     * @return AddressDetails|Refusal A refusal with code `invalidArgument` when a key that may state an address
+     *                                states something else, or `addressBlocked` when the address is blocked.
      */
     #[\Override]
-    public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal
+    public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails|Refusal
     {
         $sent = $request->headers->get(self::STATED_ADDRESS_HEADER);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request)->id ?? $caller->integrationKeyId;
@@ -113,10 +113,10 @@ final readonly class TrustedCallerAddress implements CallerAddress
         }
         $stated = IpAddress::parse($sent);
         if ($stated === null) {
-            return StandardRefusals::malformed([self::STATED_ADDRESS_HEADER => 'This is not a network address.'], 'The stated address is not a network address.');
+            return StandardRefusals::invalidArgument([self::STATED_ADDRESS_HEADER => 'This is not a network address.'], 'The stated address is not a network address.');
         }
 
-        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $vouching, $connection->throughConnector, $vouching));
+        return $this->unlessBlocked(new AddressDetails($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $vouching, $connection->throughConnector, $vouching));
     }
 
     /**
@@ -136,9 +136,9 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * The facts, or the refusal of a blocked address, counted against the address the block holds: the
      * caller's, or the connection's when only that one is blocked.
      *
-     * @param  AddressFacts  $facts  The facts.
+     * @param  AddressDetails  $facts  The facts.
      */
-    private function unlessBlocked(AddressFacts $facts): AddressFacts|Refusal
+    private function unlessBlocked(AddressDetails $facts): AddressDetails|Refusal
     {
         $addresses = [];
         foreach (array_unique([$facts->callerAddress(), $facts->connectionAddress]) as $text) {

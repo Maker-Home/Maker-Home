@@ -85,7 +85,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
 
         $person = $this->people->withSignIn();
         $this->answered($this->pressFor($person, $as, ['documentId' => $this->unknownId()->value, 'delivery' => 'code']), 422, 'no such agreement')->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.documentId', 'No agreement has this id.');
-        $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
+        $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'invalidArgument');
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
         $this->answered($this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'k-'.$this->unknownId()->value]), 400, 'no agreement');
 

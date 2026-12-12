@@ -10,7 +10,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\TimeEntries\TimeEntries;
-use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Services\TimeEntries\TimeEntryResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -28,12 +28,12 @@ final readonly class StartClass
 {
     /**
      * @param  TimeEntries  $entries  Records the press.
-     * @param  TimeEntryAnswers  $answers  The answer.
+     * @param  TimeEntryResources  $answers  The answer.
      * @param  RecordPermissions  $records  Refuses another person's entry as one that does not exist.
      */
     public function __construct(
         private TimeEntries $entries,
-        private TimeEntryAnswers $answers,
+        private TimeEntryResources $answers,
         private RecordPermissions $records,
     ) {}
 

@@ -9,7 +9,7 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RecordAuthorization;
-use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -17,7 +17,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
-use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
@@ -29,7 +29,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Permissions\FixedScopeSubjects;
+use Tests\Support\Permissions\FixedScopeSubjectResolver;
 
 /**
  * Signing an agreement and reading where a person stands in each (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8,
@@ -136,8 +136,8 @@ final class SignAgreementTest extends AgreementsTestCase
     public function test_on_a_handed_over_screen_an_adult_signs_with_their_own_hand_and_a_person_under_18_signs_their_own_part(): void
     {
         $agreement = $this->agreement();
-        $subjects = new FixedScopeSubjects;
-        $this->swap(ScopeSubjects::class, $subjects);
+        $subjects = new FixedScopeSubjectResolver;
+        $this->swap(ScopeSubjectResolver::class, $subjects);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(RecordAuthorization::class);
@@ -262,7 +262,7 @@ final class SignAgreementTest extends AgreementsTestCase
             $agreement = $this->agreement(holdsMemberships: false);
             $person = $this->people->person();
             $version = $this->currentOf($agreement);
-            $documents = $this->app->make(DocumentBook::class);
+            $documents = $this->app->make(DocumentRepository::class);
             $done = $how === 'clear' ? $documents->clearSigning($agreement, null) : $documents->retire($agreement, ActedBy::system(), null);
             $this->assertInstanceOf(Document::class, $done);
 

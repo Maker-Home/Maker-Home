@@ -38,7 +38,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\BillingSwitch\BillerSwitchFilter;
-use App\Support\BillingSwitch\SwitchFacts;
+use App\Support\BillingSwitch\SwitchDetails;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -93,7 +93,7 @@ final readonly class BillerSwitchList
      * @param  BillerSwitchFilter  $filter  What it is kept to, and its order.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return Page<BillerSwitch>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<BillerSwitch>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(BillerSwitchFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -144,11 +144,11 @@ final readonly class BillerSwitchList
             }
             $kept[] = [$one, $holder];
         }
-        $here = array_values(array_filter(array_map(static fn (array $one): SwitchFacts => $one[0], $kept), static fn (SwitchFacts $one): bool => $one->membership->billed_by === MembershipBiller::Here));
+        $here = array_values(array_filter(array_map(static fn (array $one): SwitchDetails => $one[0], $kept), static fn (SwitchDetails $one): bool => $one->membership->billed_by === MembershipBiller::Here));
         $plans = $this->plans->plansNow(array_map(static fn (array $one): Membership => $one[0]->membership, $kept));
         $firstCharges = $this->firstCharges($here);
         $payments = $this->sourcePayments($here);
-        $firstTerms = $this->firstTerms(array_values(array_filter(array_map(static fn (array $one): SwitchFacts => $one[0], $kept), static fn (SwitchFacts $one): bool => $one->membership->billed_by !== MembershipBiller::Here)));
+        $firstTerms = $this->firstTerms(array_values(array_filter(array_map(static fn (array $one): SwitchDetails => $one[0], $kept), static fn (SwitchDetails $one): bool => $one->membership->billed_by !== MembershipBiller::Here)));
 
         return array_map(function (array $one) use ($plans, $firstCharges, $payments, $firstTerms): BillerSwitch {
             [$facts, $holder] = $one;
@@ -218,7 +218,7 @@ final readonly class BillerSwitchList
      * The first renewal invoice raised here for each membership billed here, on or after the day it was
      * switched, by the membership's row key.
      *
-     * @param  list<SwitchFacts>  $here  The memberships billed here.
+     * @param  list<SwitchDetails>  $here  The memberships billed here.
      * @return array<int, BillerSwitchFirstCharge>
      */
     private function firstCharges(array $here): array
@@ -259,7 +259,7 @@ final readonly class BillerSwitchList
      * term is billed short into step, and how it is paid. A membership whose import recorded no paid span
      * with a last day, which a switch refuses, is left out.
      *
-     * @param  list<SwitchFacts>  $elsewhere  The memberships the source bills.
+     * @param  list<SwitchDetails>  $elsewhere  The memberships the source bills.
      * @return array<int, BillerSwitchFirstTerm>
      */
     private function firstTerms(array $elsewhere): array
@@ -267,7 +267,7 @@ final readonly class BillerSwitchList
         if ($elsewhere === []) {
             return [];
         }
-        $memberships = array_map(static fn (SwitchFacts $one): Membership => $one->membership, $elsewhere);
+        $memberships = array_map(static fn (SwitchDetails $one): Membership => $one->membership, $elsewhere);
         $billingDays = $this->billingDays->takeOverDays($memberships);
         $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
         $today = $this->days->today();
@@ -300,12 +300,12 @@ final readonly class BillerSwitchList
      * invoice; by the payer's saved method where one can be charged now; and otherwise invoiced with
      * nothing to charge (PAY-8).
      *
-     * @param  SwitchFacts  $facts  What a switch of it is decided from.
+     * @param  SwitchDetails  $facts  What a switch of it is decided from.
      * @param  Standing  $standing  Its own standing now.
      * @param  string  $dueOn  The first day of its first term here, `Y-m-d`.
      * @param  string  $onDay  The day of the run that would bill it, `Y-m-d`.
      */
-    private static function paidByOf(SwitchFacts $facts, Standing $standing, string $dueOn, string $onDay): BillerSwitchPaidBy
+    private static function paidByOf(SwitchDetails $facts, Standing $standing, string $dueOn, string $onDay): BillerSwitchPaidBy
     {
         return match (true) {
             ! MembershipDueItems::renewsAfter($facts->membership, $facts->paidThrough) => BillerSwitchPaidBy::NotRenewed,
@@ -323,7 +323,7 @@ final readonly class BillerSwitchList
      * payment names its payer and never the membership it paid, so a payment is set on a row only where
      * the payer has no membership the source still bills, which it could have paid instead.
      *
-     * @param  list<SwitchFacts>  $here  The memberships billed here.
+     * @param  list<SwitchDetails>  $here  The memberships billed here.
      * @return array<int, list<BillerSwitchSourcePayment>>
      */
     private function sourcePayments(array $here): array
@@ -331,8 +331,8 @@ final readonly class BillerSwitchList
         if ($here === []) {
             return [];
         }
-        $since = min(array_map(static fn (SwitchFacts $one): string => $one->membership->biller_since, $here));
-        $payerKeys = array_values(array_unique(array_map(static fn (SwitchFacts $one): int => $one->payer->id, $here)));
+        $since = min(array_map(static fn (SwitchDetails $one): string => $one->membership->biller_since, $here));
+        $payerKeys = array_values(array_unique(array_map(static fn (SwitchDetails $one): int => $one->payer->id, $here)));
         $atSource = $this->payersBilledAtSource($payerKeys);
         $byPayer = [];
         foreach (Payment::query()->where('brought_by_import', true)->whereIn('payer_person_id', array_values(array_diff($payerKeys, $atSource)))

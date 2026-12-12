@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -156,7 +156,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.blockedAddress.view', 'system.securityEvent.view', 'system.blockedAddress.create', 'system.blockedAddress.delete']);
         $this->api->answer('POST', '/api/v1/blockedAddresses', 422, A::refusal('ownAddress', 'This range holds your own address.', ['range' => 'It holds your own address.']));
         $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '192.0.2.0/24', 'Testing'));
-        $modal = [AnswerModal::HEADER => '1'];
+        $modal = [RespondToModal::HEADER => '1'];
 
         $form = $this->get('/admin/limits/blocked/new', $modal)->assertOk();
         $refused = $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => ''], $modal);
@@ -168,7 +168,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $form->assertSee('data-mh-modal-title="Block an IP address"', false)->assertSee('>Block it</button>', false)->assertSee('href="http://localhost/admin/limits/blocked" data-mh-modal-close>Cancel</a>', false);
         $refused->assertStatus(303)->assertRedirect('http://localhost/admin/limits/blocked/new');
         $again->assertSee('data-mh-modal-refusal', false)->assertSee('This range holds your own address.')->assertSee('value="192.0.2.0/24"', false)->assertSee('value="Testing"', false);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/limits/blocked');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/limits/blocked');
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/blockedAddresses'));
     }
 
@@ -188,7 +188,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('block'), 204);
 
         $this->call('DELETE', '/admin/limits/blocked/'.A::id('block'), [], [], [], InPlace::pressed('blockedList', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
         $html = (string) $this->get($page, InPlace::read('blockedList'))->assertOk()->getContent();
 
@@ -203,7 +203,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '192.0.2.0/24', 'Testing'));
 
         $this->call('POST', '/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => ''], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '192.0.2.0/24', 'Testing')]));
         $html = (string) $this->get($page, InPlace::read('blockedList'))->assertOk()->getContent();
 

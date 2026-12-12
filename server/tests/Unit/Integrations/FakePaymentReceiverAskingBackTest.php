@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
-use Tests\Support\Integrations\FakePaymentCompany;
+use Tests\Support\Integrations\FakePaymentGateway;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\PluginScript;
@@ -26,13 +26,13 @@ use Tests\Support\Integrations\StoppedClock;
  */
 final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
 {
-    private FakePaymentCompany $company;
+    private FakePaymentGateway $company;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentCompany;
+        $this->company = new FakePaymentGateway;
         $this->company->signsCalls = false;
     }
 
@@ -247,7 +247,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     #[\Override]
     protected function senderHosts(): array
     {
-        return [FakePaymentCompany::HOST];
+        return [FakePaymentGateway::HOST];
     }
 
     /**

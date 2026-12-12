@@ -10,7 +10,7 @@ use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\SuppressionListService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +138,7 @@ final class TaskListReadCostTest extends TasksTestCase
     {
         $person = $this->people->person();
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
 
         return $person;
     }

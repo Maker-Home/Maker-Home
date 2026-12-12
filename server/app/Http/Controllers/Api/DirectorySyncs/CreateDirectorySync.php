@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\DirectorySyncs;
 
 use App\Http\Requests\DirectorySyncs\CreateDirectorySyncRequest;
 use App\Http\Resources\DirectorySyncs\DirectorySync;
-use App\Services\DirectorySyncs\DirectorySyncAnswers;
+use App\Services\DirectorySyncs\DirectorySyncResources;
 use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Support\Refusal;
 
@@ -22,11 +22,11 @@ final readonly class CreateDirectorySync
 {
     /**
      * @param  DirectorySyncs  $channels  The channels.
-     * @param  DirectorySyncAnswers  $answers  The answer.
+     * @param  DirectorySyncResources  $answers  The answer.
      */
     public function __construct(
         private DirectorySyncs $channels,
-        private DirectorySyncAnswers $answers,
+        private DirectorySyncResources $answers,
     ) {}
 
     /**

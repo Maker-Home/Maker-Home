@@ -8,7 +8,7 @@ use App\Enums\WorkingTable;
 use App\Jobs\Api\PurgeIdempotencyKeys;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\IdempotencyClaim;
-use App\Support\Api\StoredAnswer;
+use App\Support\Api\StoredResponse;
 use App\Support\PublicIdGenerator;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ final class PurgeIdempotencyKeysTest extends TestCase
 
         $this->assertSame(0, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $old->key)->count());
         $this->assertSame(1, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $new->key)->count());
-        $this->assertInstanceOf(StoredAnswer::class, $answer);
+        $this->assertInstanceOf(StoredResponse::class, $answer);
         $this->assertSame('{"secret":"shown once too"}', $answer->body);
     }
 

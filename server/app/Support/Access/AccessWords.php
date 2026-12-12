@@ -56,7 +56,7 @@ final readonly class AccessWords
     /**
      * The two lines of an answer.
      *
-     * @param  AccessAnswer  $answer  The decider's answer.
+     * @param  AccessResult  $answer  The decider's answer.
      * @param  string  $name  The display name of the person it is about; read only when it allows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      * @param  ?AccessNotice  $credentialNotice  What using the credential also tells, read only when it allows; null for nothing.
@@ -68,7 +68,7 @@ final readonly class AccessWords
      *                         with when the place opens, with no moment of the check, and for
      *                         a scan off, worded with its length by {@see sessionEnded()}.
      */
-    public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
+    public static function of(AccessResult $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $answer->allowed) {
             return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null, $answer->birthDateMissing, $answer->oldEnoughFrom, $answer->noGuardianOnRecord || $answer->noReaderToScan, $answer->registrationRefunded);

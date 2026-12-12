@@ -6,7 +6,7 @@ namespace Tests\Feature\MemberRegisterScreens;
 
 use App\Enums\Memberships\Standing;
 use App\Models\Events\Event;
-use App\Services\Memberships\StandingService;
+use App\Services\Memberships\MembershipStatusService;
 use App\Services\Payments\PaymentMethods;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MemberRegisterScreensFixture;
@@ -63,7 +63,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
 
         $member = $fixture->member(self::PASSWORD);
 
-        $standings = $this->app->make(StandingService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
         $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
         $this->assertFalse($member['card']);
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($member['person']));

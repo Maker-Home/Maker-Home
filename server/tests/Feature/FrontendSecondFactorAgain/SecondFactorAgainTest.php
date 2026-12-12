@@ -44,7 +44,7 @@ final class SecondFactorAgainTest extends AgainTestCase
         $this->give($browser, ['way' => 'recoveryCode', 'answer' => $code])->assertStatus(204);
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(200);
         $this->idleUntilPowersPause();
-        $this->give($browser, ['way' => 'recoveryCode', 'answer' => $code])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->give($browser, ['way' => 'recoveryCode', 'answer' => $code])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
     }
@@ -57,9 +57,9 @@ final class SecondFactorAgainTest extends AgainTestCase
         $wrong = $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->wrongCode($browser['secret'])]);
         $wrongRecovery = $this->give($browser, ['way' => 'recoveryCode', 'answer' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
 
-        $wrong->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $wrong->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $wrong->json('error.fields')));
-        $wrongRecovery->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $wrongRecovery->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $wrongRecovery->json('error.fields')));
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
     }
@@ -174,7 +174,7 @@ final class SecondFactorAgainTest extends AgainTestCase
 
         $first->assertStatus(204);
         foreach (['the challenge, answered once' => $again, 'a browser that began none' => $elsewhere] as $what => $refused) {
-            $refused->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame(['answer'], array_keys((array) $refused->json('error.fields')), $what);
         }
     }
@@ -197,10 +197,10 @@ final class SecondFactorAgainTest extends AgainTestCase
         $password = $this->give($browser, ['way' => 'password', 'answer' => 'a sample password long enough']);
         $long = $this->give($browser, ['way' => 'password', 'answer' => str_repeat('p', 1001)]);
 
-        $link->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $link->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['way'], array_keys((array) $link->json('error.fields')));
         $password->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $long->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $long->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(['answer'], array_keys((array) $long->json('error.fields')));
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
     }

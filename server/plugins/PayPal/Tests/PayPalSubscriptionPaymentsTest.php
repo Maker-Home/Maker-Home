@@ -143,7 +143,7 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         foreach (['1:1', '0:0', '00:1', 'x:1', '0', $payments[0], '0:1:1'] as $foreign) {
             $refused = $plugin->listSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($foreign)));
             $this->assertInstanceOf(Refusal::class, $refused, "{$foreign} is no cursor this read gave.");
-            $this->assertSame(RefusalCode::Malformed, $refused->code);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertCount($before, $paypal->searches(), 'A cursor it did not give asks PayPal nothing.');
         $this->assertSame(['2', '100'], [$paypal->searches()[1]['page'] ?? null, $paypal->searches()[1]['page_size'] ?? null], 'The page asked for is PayPal\'s page, of the size the page asks.');

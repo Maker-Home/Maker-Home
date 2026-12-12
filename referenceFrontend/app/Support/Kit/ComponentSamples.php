@@ -47,7 +47,7 @@ final readonly class ComponentSamples
      */
     public function refusal(): ShownRefusal
     {
-        return new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']);
+        return new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']);
     }
 
     /**

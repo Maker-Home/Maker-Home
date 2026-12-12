@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrderNeighbors;
 use App\Http\Controllers\Api\Refunds\RecordOutsideRefund;
 use App\Http\Controllers\Api\Refunds\SettleRefundByHand;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,6 +30,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
@@ -42,7 +42,7 @@ Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke
     KeepIdempotency::class,
     // A repeat sent without a key would order the refund twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
@@ -75,7 +75,7 @@ Route::post('/refundOrders/{refundOrderId}/confirm', [ConfirmRefundOrder::class,
     KeepIdempotency::class,
     // A repeat sent without a key would be asked of the payment company again (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
+    SetResponseStatus::using(202),
     RequireIfMatch::of('refundOrderId'),
 ]);
 Route::post('/refundOrders/{refundOrderId}/settle', [SettleRefundByHand::class, '__invoke'])->middleware([
@@ -98,6 +98,6 @@ Route::post('/payments/{paymentId}/refunds', [RecordOutsideRefund::class, '__inv
     KeepIdempotency::class,
     // A repeat sent without a key would record the money as gone back twice (PAY-16).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

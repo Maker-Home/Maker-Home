@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassReviews;
 use App\Http\Requests\ClassReviews\ChangeClassReviewRequest;
 use App\Http\Resources\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReview as ClassReviewRecord;
-use App\Services\ClassReviews\ClassReviewAnswers;
+use App\Services\ClassReviews\ClassReviewResources;
 use App\Services\ClassReviews\ClassReviews;
 
 /**
@@ -19,11 +19,11 @@ final readonly class ChangeClassReview
 {
     /**
      * @param  ClassReviews  $reviews  Withdraws the leave.
-     * @param  ClassReviewAnswers  $answers  The answer.
+     * @param  ClassReviewResources  $answers  The answer.
      */
     public function __construct(
         private ClassReviews $reviews,
-        private ClassReviewAnswers $answers,
+        private ClassReviewResources $answers,
     ) {}
 
     /**

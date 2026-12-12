@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonAccessReader;
 use App\Http\Controllers\Admin\People\ShowAssignAccessCard;
-use App\Http\Middleware\AnswerModal;
+use App\Http\Middleware\RespondToModal;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
@@ -113,7 +113,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::NEW_CARD, 'Blue fob')]));
 
         $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::ACCESS))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS.'#access');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ACCESS.'#access');
         $after = (string) $this->get(self::ACCESS, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
         $this->from(self::ACCESS)->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::ACCESS.'#access');
 
@@ -140,7 +140,7 @@ final class AccessCardAssigningTest extends AdminTestCase
 
         $this->api->answer('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Green fob'));
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/replacement', ['cardNumber' => self::NUMBER, 'name' => 'Green fob'], [], [], InPlace::fromModal(self::ACCESS))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS.'#access');
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ACCESS.'#access');
 
         $this->assertTrue($this->api->callsTo('POST', self::PERSON.'/accessCards')[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob', 'replacementFor' => self::CARD], 'The card it replaces is sent with the number.');
         $this->assertSame('', $this->doneSentence());
@@ -164,7 +164,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         return [
             'a card assigned already' => [409, 'accessCardTaken', 'This card is assigned already. Unassign it first, or use another card.', ['number' => 'This card is assigned already.'], false],
             'a child who never signed in' => [422, 'signInNotSetUp', 'This person has not set up their own way to sign in yet, so they are given no card.', [], false],
-            'a number of the wrong shape' => [400, 'malformed', 'Some of what you entered is not right.', ['number' => 'Use letters and digits alone.'], false],
+            'a number of the wrong shape' => [400, 'invalidArgument', 'Some of what you entered is not right.', ['number' => 'Use letters and digits alone.'], false],
             'a card to replace that is none of theirs' => [422, 'unknownReference', 'That card to replace was not found.', ['replacementFor' => 'No card of this person has this id.'], true],
         ];
     }

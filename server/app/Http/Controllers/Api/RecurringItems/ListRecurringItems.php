@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
 use App\Http\Resources\RecurringItems\RecurringItem;
-use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItemList;
+use App\Services\Items\RecurringItemResources;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -28,11 +28,11 @@ final readonly class ListRecurringItems
 {
     /**
      * @param  RecurringItemList  $list  The list as the caller is given it.
-     * @param  RecurringItemAnswers  $answers  The answer for each.
+     * @param  RecurringItemResources  $answers  The answer for each.
      */
     public function __construct(
         private RecurringItemList $list,
-        private RecurringItemAnswers $answers,
+        private RecurringItemResources $answers,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class ListRecurringItems
      *                                     does not see every holder's account, or `secondFactorNeeded`
      *                                     where only their roles would let them and those powers are not
      *                                     live; `unknownReference` naming `itemId` for an item not on file;
-     *                                     `malformed` for a cursor this list did not give.
+     *                                     `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListRecurringItemsRequest $request): Page|Refusal
     {

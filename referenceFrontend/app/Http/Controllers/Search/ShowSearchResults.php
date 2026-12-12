@@ -9,11 +9,11 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
 use App\Enums\SearchArea;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Search\GoToEntries;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\Search\ResultsGroup;
 use App\Support\Search\TypedWords;
@@ -37,7 +37,7 @@ use Illuminate\Http\Response;
  * drawn in the page in the server's words, so "not set up" and "not working" each say what is so, and
  * every other part of the page works ({@see statusOf()}).
  */
-#[AnswersWith(PageReason::OtherAddress)]
+#[RespondsWith(PageReason::OtherAddress)]
 final readonly class ShowSearchResults
 {
     /**
@@ -100,10 +100,10 @@ final readonly class ShowSearchResults
      */
     public static function statusOf(?ShownRefusal $refusal): int
     {
-        if ($refusal === null || in_array($refusal->knownCode(), [RefusalCode::Unavailable, RefusalCode::Malformed], true)) {
+        if ($refusal === null || in_array($refusal->knownCode(), [RefusalCode::Unavailable, RefusalCode::InvalidArgument], true)) {
             return 200;
         }
 
-        return AdminAnswers::statusOf($refusal);
+        return AdminResponses::statusOf($refusal);
     }
 }

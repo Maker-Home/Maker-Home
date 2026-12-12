@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\ProfileFields;
 
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -49,7 +49,7 @@ final readonly class ShowProfileField
 
     /**
      * @param  ProfileFieldOnList  $fields  Finds the field.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  CurrentPerson  $person  Whether the person may change fields.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of fields.
@@ -57,7 +57,7 @@ final readonly class ShowProfileField
      */
     public function __construct(
         private ProfileFieldOnList $fields,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,

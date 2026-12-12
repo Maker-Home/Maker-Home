@@ -36,7 +36,6 @@ use App\Http\Controllers\Api\InstructorPay\ReadPersonInstructorPay;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonPayment;
 use App\Http\Controllers\Api\InstructorPay\RecordPersonPayment;
 use App\Http\Controllers\Api\InstructorPay\VoidPersonPayment;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -45,6 +44,7 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
+use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
 // Every line, for a role that sees money; a person reads their own through the list of their own.
@@ -81,7 +81,7 @@ Route::post('/personEarnings/{personEarningId}/correct', [CorrectPersonEarning::
     // A repeat answers the correction the first call made, and makes no second one (API-4).
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::of('personEarningId'),
 ]);
 // What each instructor is owed and not paid yet, one item for each instructor and currency.
@@ -109,7 +109,7 @@ Route::post('/personPayments', [RecordPersonPayment::class, '__invoke'])->middle
     KeepIdempotency::class,
     // A repeat sent without a key would record the payment twice (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person reads their own payment; another's is answered as one that does not exist.
@@ -129,7 +129,7 @@ Route::post('/personPayments/{personPaymentId}/void', [VoidPersonPayment::class,
     KeepIdempotency::class,
     // A repeat answers the first void (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
+    SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/personPayments', [ListPersonPersonPayments::class, '__invoke'])->middleware([

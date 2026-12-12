@@ -18,8 +18,8 @@ use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RespondsWith;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * with none saved, as the operation allows: the `saveMethod` box. A signed-in member paying their own invoice is neither asked
  * a check nor paused.
  */
-#[AnswersWith(PageReason::Payment)]
+#[RespondsWith(PageReason::Payment)]
 final readonly class PayWithNewCard
 {
     /** The form's box that saves the card entered. */

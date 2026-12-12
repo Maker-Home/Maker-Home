@@ -114,7 +114,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $answer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
 
         $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Malformed, $answer->code);
+        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
         $this->assertSame(0, $this->timesTaken($request->referenceId));
     }
 

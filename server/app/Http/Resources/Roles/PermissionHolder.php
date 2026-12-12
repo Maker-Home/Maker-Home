@@ -10,7 +10,7 @@ use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\References;
-use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\PublicId;
 
 /**
@@ -35,10 +35,10 @@ final readonly class PermissionHolder implements PersonRecordResource
     /**
      * The answer for one holder.
      *
-     * @param  PermissionHolding  $holding  The person and the roles.
+     * @param  PermissionHolderGrants  $holding  The person and the roles.
      * @param  list<PermissionCertification>  $certifications  The answers for the certifications that give it to them.
      */
-    public static function of(PermissionHolding $holding, array $certifications): self
+    public static function of(PermissionHolderGrants $holding, array $certifications): self
     {
         return new self(Reference::of($holding->person), array_map(Reference::of(...), $holding->roles), $certifications, array_map(GivenRoleLimit::of(...), $holding->limitedTo));
     }

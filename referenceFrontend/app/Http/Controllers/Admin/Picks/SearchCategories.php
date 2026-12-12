@@ -8,7 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Support\Admin\AnswersWith;
+use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
  * of pills that adds one (a course's Categories, docs/design.md EVT-1): one page of listEventCategories,
  * the largest the API gives, searched by name here, since the list takes no words ({@see PickSearch}).
  */
-#[AnswersWith(PageReason::ScriptCall)]
+#[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchCategories
 {
     /** The most categories read: the largest page the API gives. */

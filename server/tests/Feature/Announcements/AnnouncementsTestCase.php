@@ -10,9 +10,9 @@ use App\Http\Requests\Announcements\ListAnnouncementsRequest;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Announcements\PersistentPlaceSync;
-use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\Announcements\PersistentPlaceRun;
 use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
@@ -50,8 +50,8 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
             // is not current again at the next test's moment.
             $this->travelBack();
             $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
-            $book = $this->app->make(AnnouncementBook::class);
-            $broadcasts = $this->app->make(BroadcastBook::class);
+            $book = $this->app->make(AnnouncementRepository::class);
+            $broadcasts = $this->app->make(BroadcastRepository::class);
             $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $broadcasts, $ids): bool {
                 foreach ((new Announcement)->newQuery()->whereIn('public_id', $ids)->get() as $announcement) {
                     // A send left ordered or under way would go to every member at another test's tick.

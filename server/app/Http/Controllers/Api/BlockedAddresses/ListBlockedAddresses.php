@@ -30,7 +30,7 @@ final readonly class ListBlockedAddresses
      * One page of the blocks.
      *
      * @param  PagedListRequest  $request  The page.
-     * @return BlockedAddressList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return BlockedAddressList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(PagedListRequest $request): BlockedAddressList|Refusal
     {

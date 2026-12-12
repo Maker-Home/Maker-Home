@@ -44,13 +44,13 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
         [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseEdit, Permission::EventsCourseView]);
         $level = ['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => 500, 'currency' => self::CURRENCY]];
         $refused = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample fee course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame('Set until when people may change their option first.', $refused->json('error.fields.keepsMaterialsFee'));
 
         $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample fee course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'pricingLevelChangeHoursBefore' => 48, 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('keepsMaterialsFee', true);
         $path = '/api/v1/courses/'.$made->json('id');
-        $this->callOperationFromRead('PATCH', $path, ['pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['pricingLevelChangeHoursBefore' => null, 'keepsMaterialsFee' => false], $manager)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', false);
     }
 

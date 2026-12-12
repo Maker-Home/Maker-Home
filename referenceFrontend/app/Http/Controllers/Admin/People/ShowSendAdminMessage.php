@@ -8,7 +8,7 @@ use App\ApiClient\AdminMessageSentAs;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Organization;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -37,7 +37,7 @@ final readonly class ShowSendAdminMessage
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  AdminResponses  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The organization's general sender and which choice starts ticked.
      * @param  Factory  $views  Blade.
@@ -45,7 +45,7 @@ final readonly class ShowSendAdminMessage
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminAnswers $pages,
+        private AdminResponses $pages,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private Factory $views,

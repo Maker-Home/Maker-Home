@@ -337,7 +337,7 @@ final readonly class PersonRecordService implements PersonRepository
      * @param  string  $legalName  The legal name.
      * @param  ?string  $reason  Why it changes; null for none.
      * @param  ?PublicId  $by  The person answerable for the correction: the person correcting it, or the maker of the integration key that does; null for none.
-     * @return Person|Refusal A refusal with code `ownRecord` or `malformed`.
+     * @return Person|Refusal A refusal with code `ownRecord` or `invalidArgument`.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -349,17 +349,17 @@ final readonly class PersonRecordService implements PersonRepository
             $person->refresh();
             $kept = $this->reasonColumn->isThere();
             if ($reason !== null && ! $kept) {
-                return StandardRefusals::malformed(['reason' => self::UPDATE_PENDING]);
+                return StandardRefusals::invalidArgument(['reason' => self::UPDATE_PENDING]);
             }
             if ($this->changesLockedName($person, $legalName)) {
                 if ($by?->equals($person->publicId()) === true) {
                     return new Refusal(RefusalCode::OwnRecord, 'You can\'t change your own legal name after your ID check. Another admin can.', 'An ID check accepted the caller\'s own legal name, and nobody changes their own once it has (MEM-13).');
                 }
                 if (! $kept) {
-                    return StandardRefusals::malformed(['legalName' => self::UPDATE_PENDING]);
+                    return StandardRefusals::invalidArgument(['legalName' => self::UPDATE_PENDING]);
                 }
                 if ($reason === null) {
-                    return StandardRefusals::malformed(['reason' => 'Say why the legal name changes.']);
+                    return StandardRefusals::invalidArgument(['reason' => 'Say why the legal name changes.']);
                 }
             }
 

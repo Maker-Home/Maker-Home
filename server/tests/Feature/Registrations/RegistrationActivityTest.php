@@ -17,7 +17,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Activity\ActivitySources;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\MergedBound;
@@ -102,7 +102,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $class = $this->aClass();
         $registration = $this->registered($class, $person);
         $this->travel(1)->minutes();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($class, 'The room flooded.'));
+        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The room flooded.'));
         // The registrations part cancels each registration of the event when the hook reaches it.
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
         $this->travelTo($this->meetings($class)[0]->ends_at->addDay());

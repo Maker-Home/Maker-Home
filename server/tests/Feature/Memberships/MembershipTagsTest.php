@@ -37,7 +37,7 @@ use Tests\Support\Memberships\ShownPlanChange;
  * clearing take the membership's, a change of a plan takes the plan's, and a change of a membership's plan
  * takes the membership's. Each is refused without it and from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one, answering the record with its new tag. A weak
- * tag and `*` are refused as malformed. Fields worked out from other records, the holder's name and the days
+ * tag and `*` are refused as invalidArgument. Fields worked out from other records, the holder's name and the days
  * paid, leave the tag.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:

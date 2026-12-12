@@ -38,7 +38,7 @@ final readonly class AccountInvoicesInclude implements RecordInclude
      *
      * @param  Person  $payer  The payer.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<LedgerInvoice>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<LedgerInvoice>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $payer, PageRequest $page): Page|Refusal
     {

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterSheet;
 use App\Support\Admin\IdempotencyKeys;
@@ -35,7 +35,7 @@ final readonly class ShowAttendancePerson
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
-     * @param  AdminAnswers  $answers  The page when the event cannot be read.
+     * @param  AdminResponses  $answers  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
@@ -43,7 +43,7 @@ final readonly class ShowAttendancePerson
     public function __construct(
         private ApiPool $pool,
         private RosterSheet $sheet,
-        private AdminAnswers $answers,
+        private AdminResponses $answers,
         private CurrentPerson $person,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,

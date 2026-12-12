@@ -59,7 +59,7 @@ final class ReadItemIncludesTest extends ItemWaitlistsTestCase
 
     public function test_a_name_the_item_does_not_declare_is_malformed(): void
     {
-        $this->read($this->waited(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
+        $this->read($this->waited(), [], 'messages')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['include']]]);
     }
 
     /**
