@@ -203,8 +203,8 @@ final readonly class ShowPerson
     /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
     public const string SIGN_INS = 'personSignIns';
 
-    /** Add or remove a guardian: the Guardians card, and the form, whose tag it moves. */
-    public const string GUARDIANS = 'personGuardians personDetails';
+    /** Add or remove a guardian: the Guardians card, the Summary's Guardians line, and the form, whose tag it moves. */
+    public const string GUARDIANS = 'personGuardians personSummary personDetails';
 
     /** Import now: the Import card, which shows the run it started. */
     public const string IMPORT = 'personImport';

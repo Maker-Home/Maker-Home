@@ -11,14 +11,15 @@
     the points of those that count and the threshold they reach, or None counting, a link to the Violations tab,
     where the read gave the tally to a caller who reads violations; ID check, "Not checked" or the day of the
     newest check, and Affiliations, how many hold now, each a link to the Overview tab, where the read gave
-    them; and Roles, how many the person holds now, a link to the Account tab, where the read gave them. A line
+    them; Roles, how many the person holds now, a link to the Account tab, where the read gave them; and Guardians,
+    how many, a link to the Overview tab, where the Guardians card is drawn. A line
     whose read the caller may not make is left out. At its foot, where the caller may open Billing, the
     button to their account. It is the part personSummary, which the presses that change what it sums up
     redraw: Suspend and Reinstate (ShowPerson::STANDING), a billing press (PayerBillingReader::BILLED), a
     paper signature's scan (ShowPerson::AGREEMENTS), an access card (PersonAccessReader::CARDS), a badge
     (PersonAccessReader::BADGE), a certification granted or revoked, and a violation withdrawn or reviewed
     (PersonViolationsReader::PARTS), a save of Check ID (ShowPerson::IDENTITY) and an affiliation recorded or
-    ended (ShowPerson::AFFILIATIONS).
+    ended (ShowPerson::AFFILIATIONS) and a guardian added or removed (ShowPerson::GUARDIANS).
 --}}
 @use('App\ApiClient\CertificationState')
 @use('App\Support\Admin\IncludeStatus')
@@ -111,6 +112,9 @@
         @endif
         @if ($person->roles !== null)
             <dt>Roles</dt><dd data-testid="summaryRoles"><a href="#{{ PersonSections::ACCOUNT }}">{{ $count(count($person->roles), 'role', 'roles') }}</a></dd>
+        @endif
+        @if ($person->guardians !== null && $person->guardianOf !== null)
+            <dt>Guardians</dt><dd data-testid="summaryGuardians"><a href="#{{ PersonSections::OVERVIEW }}">{{ $count(count($person->guardians), 'guardian', 'guardians') }}</a></dd>
         @endif
     </dl>
     @if ($money)

@@ -43,7 +43,7 @@
     press redraws in place.
     - Overview, open by default: the Getting started card while a membership, the agreements, a sign-in or the
       orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements, the ID
-      check card, the Affiliations card and the recurring items, one under another.
+      check card, the Affiliations card, the Guardians card and the recurring items, one under another.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
       (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary), and, for a
       person who may read the postings to the books, the card Books (admin.money.accounting.payeesCard).
@@ -62,7 +62,7 @@
     The At a glance column: first, standing above the tabs on a phone, the contact card
     (admin.people.glanceContact), the person's photo, email and phone, and the Summary
     (admin.people.summaryCard), each line that sums up a tab a link to it, with the button to their account;
-    then the Household and Guardians cards.
+    then the Household card. It holds no list.
 
     Each card is a partial of its own, which reads only what the page's reads gave, and each is a part of the
     page, drawn always, empty where it shows nothing. Every list pages as it did on its own: each pager keeps
@@ -208,6 +208,7 @@
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'shown' => $agreementsShown, 'zone' => $zone])
             @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
             @include('admin.affiliations.card', ['affiliations' => $affiliations, 'own' => $ownRecord, 'zone' => $zone])
+            @include('admin.people.guardiansCard')
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])
         </x-record-section>
 
@@ -302,7 +303,6 @@
                 @include('admin.people.summaryCard')
             </x-slot:lead>
             @include('admin.people.householdCard')
-            @include('admin.people.guardiansCard')
         </x-record-aside>
     </div>
 </x-layouts.admin>

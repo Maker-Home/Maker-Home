@@ -1,12 +1,12 @@
 {{--
-    The Guardians card of a person's page (ADM-2, AGE-8): each guardian on record for the person, with
+    The Guardians card of a person's page (ADM-2, AGE-8), on its Overview tab under the Affiliations card: each guardian on record for the person, with
     their email address and phone where the API answered them, and the people the person is a guardian of,
     drawn where the API answered both lists (of the profile class). Add guardian opens the search that
     finds one on the roll in a modal, for a caller who may add one (addGuardian), and
     each guardian's row has Remove, behind an "are you sure", for one who may manage guardians
     (removeGuardian). Each is drawn disabled for a caller without its permission. The card is the
     part personGuardians, drawn empty and hidden where there is no card, which Remove redraws in place
-    (ShowPerson::GUARDIANS), its refusal in the card, and a guardian added from the search redraws too.
+    with the Summary (ShowPerson::GUARDIANS), its refusal in the card, and a guardian added from the search redraws too.
 --}}
 @if ($person->guardians !== null && $person->guardianOf !== null)
     <section id="personGuardians" data-mh-part class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
