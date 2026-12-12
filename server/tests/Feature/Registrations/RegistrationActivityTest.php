@@ -72,7 +72,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $made = $this->history($person);
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration);
 
-        $lines = $source->lines($person, MergedBound::newest(), 20);
+        $lines = $source->listLines($person, MergedBound::newest(), 20);
 
         $this->assertSame([
             [RegistrationActivity::Completed, $made['twice']->public_id],
@@ -93,7 +93,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->assertEquals($classEnded->toDateTimeImmutable(), $lines[2]->at, 'A no-show is at the end of the class missed.');
         $canceled = $this->eventOf($made['canceled']);
         $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[5]->facts));
-        $this->assertSame([], $source->lines($this->member(null), MergedBound::newest(), 20));
+        $this->assertSame([], $source->listLines($this->member(null), MergedBound::newest(), 20));
     }
 
     public function test_a_registration_of_a_canceled_event_gives_its_registered_and_canceled_lines_and_no_no_show(): void
@@ -107,7 +107,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
         $this->travelTo($this->meetings($class)[0]->ends_at->addDay());
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->lines($person, MergedBound::newest(), 20);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($person, MergedBound::newest(), 20);
 
         $this->assertSame([[RegistrationActivity::Canceled, $registration->public_id], [RegistrationActivity::Registered, $registration->public_id]], array_map(static fn (ActivityLine $line): array => [$line->what, $line->recordId->value], $lines));
     }
@@ -124,7 +124,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $meeting = $this->meetings($class)[0];
         $this->attendAt($registration, $meeting);
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->lines($person, MergedBound::newest(), 20);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($person, MergedBound::newest(), 20);
 
         $this->assertSame([RegistrationActivity::Attended, RegistrationActivity::Registered], array_map(static fn (ActivityLine $line): \BackedEnum => $line->what, $lines), 'One line for each thing the person did, none for their guests.');
     }
@@ -138,8 +138,8 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $registration = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration);
 
-        $this->assertSame([$registration->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $source->lines($child, MergedBound::newest(), 20)));
-        $this->assertSame([], $source->lines($guardian, MergedBound::newest(), 20));
+        $this->assertSame([$registration->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $source->listLines($child, MergedBound::newest(), 20)));
+        $this->assertSame([], $source->listLines($guardian, MergedBound::newest(), 20));
     }
 
     #[Group('slow')]
@@ -196,7 +196,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
         $this->assertInstanceOf(Person::class, $answer, $answer instanceof Person ? '' : $answer->devMessage);
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->lines($kept, MergedBound::newest(), 20);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($kept, MergedBound::newest(), 20);
         $this->assertSame([$mergedsOwn->public_id, $keptsOwn->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->callOperation('GET', $this->activityOf($merged), headers: $this->ownReader($kept))->assertStatus(404);
     }

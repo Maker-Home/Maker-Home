@@ -22,7 +22,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\PublicId;
 use App\Support\Tasks\FirstTermFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The tasks of the list Members without access yet (docs/design.md QUE-3, MEM-24): each person whose membership's
@@ -56,10 +56,10 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
     /**
      * Every member whose first term started at the limit without the course.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(null);
     }
@@ -70,7 +70,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
      * @param  PublicId  $recordId  The person's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $person = Person::query()->where('public_id', $recordId->value)->first();
 
@@ -90,7 +90,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
      * The tasks, of every person or of one.
      *
      * @param  ?int  $personKey  The one person's row key; null for every person.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(?int $personKey): array
     {
@@ -127,7 +127,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
         }
         $completed = [];
         foreach ($holders as $courseKey => $personKeys) {
-            $completed[$courseKey] = $this->students->completedAmong($courseKey, array_values(array_unique($personKeys)));
+            $completed[$courseKey] = $this->students->listCompleted($courseKey, array_values(array_unique($personKeys)));
         }
         $items = [];
         foreach ($memberships as $membership) {
@@ -140,7 +140,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
                 continue;
             }
             $correction = $byMembership[$membership->id];
-            $items[$person->id] = new TaskFact(
+            $items[$person->id] = new TaskDetails(
                 TaskRecordType::Person,
                 $person->publicId(),
                 $person,

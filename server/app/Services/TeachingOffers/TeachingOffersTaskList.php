@@ -12,7 +12,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TeachingOfferFacts;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,10 +35,10 @@ final readonly class TeachingOffersTaskList implements TaskListReader
     /**
      * Every open offer.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->tables->areThere() ? $this->factsOf(array_values($this->open()->orderBy('id')->get()->all())) : [];
     }
@@ -58,7 +58,7 @@ final readonly class TeachingOffersTaskList implements TaskListReader
      * @param  PublicId  $recordId  The offer's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->tables->areThere() ? ($this->factsOf(array_values($this->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null) : null;
     }
@@ -78,7 +78,7 @@ final readonly class TeachingOffersTaskList implements TaskListReader
      * each read in one statement.
      *
      * @param  list<TeachingOffer>  $offers  The offers.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $offers): array
     {
@@ -101,7 +101,7 @@ final readonly class TeachingOffersTaskList implements TaskListReader
             $person = $people->get($offer->person_id);
             $class = $offer->event_id === null ? null : ($classes[$offer->event_id] ?? null);
             $facts = new TeachingOfferFacts((string) ($courses[$offer->course_id] ?? ''), $class[0] ?? null, $class[1] ?? null, $offer->event_id === null ? count($offer->startList()) : null);
-            $items[] = new TaskFact(TaskRecordType::TeachingOffer, $offer->publicId(), $person instanceof Person ? $person : null, $offer->created_at->toDateTimeImmutable(), teachingOffer: $facts);
+            $items[] = new TaskDetails(TaskRecordType::TeachingOffer, $offer->publicId(), $person instanceof Person ? $person : null, $offer->created_at->toDateTimeImmutable(), teachingOffer: $facts);
         }
 
         return $items;

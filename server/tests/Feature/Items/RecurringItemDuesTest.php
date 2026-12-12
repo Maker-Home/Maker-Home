@@ -59,8 +59,8 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $this->assertTrue($day->isOn($next), 'The paid days end the day before a billing day.');
 
         $dues = $this->app->make(RecurringItemDues::class);
-        $this->assertNotContains($member->public_id, $dues->payersDue($this->fixture->day(0), MembershipBiller::Here));
-        $this->assertContains($member->public_id, $dues->payersDue($next, MembershipBiller::Here));
+        $this->assertNotContains($member->public_id, $dues->listPayersDue($this->fixture->day(0), MembershipBiller::Here));
+        $this->assertContains($member->public_id, $dues->listPayersDue($next, MembershipBiller::Here));
         $items = $dues->itemsDue($member->public_id, $next, MembershipBiller::Here);
         $this->assertCount(1, $items);
         $this->assertSame([InvoiceLineType::ItemTerm, $taken->holding?->public_id, 3000, $next], [$items[0]->type, $items[0]->forId, $items[0]->amount->amount, $items[0]->term?->startsOn]);
@@ -82,8 +82,8 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $goodDue = (string) $this->app->make(RecurringItemReader::class)->view($goodHolding)->facts->nextDueOn();
 
         $this->assertSame($goodDue, $lapsedDue);
-        $this->assertContains($lapsed->public_id, $dues->payersDue($lapsedDue, MembershipBiller::Here));
-        $this->assertContains($good->public_id, $dues->payersDue($goodDue, MembershipBiller::Here));
+        $this->assertContains($lapsed->public_id, $dues->listPayersDue($lapsedDue, MembershipBiller::Here));
+        $this->assertContains($good->public_id, $dues->listPayersDue($goodDue, MembershipBiller::Here));
         $this->assertSame([$lapsedHolding->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $lapsedDue, MembershipBiller::Here)));
     }
 
@@ -95,8 +95,8 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $due = $this->fixture->day(6);
         $dues = $this->app->make(RecurringItemDues::class);
 
-        $this->assertNotContains($member->public_id, $dues->payersDue($due, MembershipBiller::Here));
-        $this->assertContains($member->public_id, $dues->payersDue($due, MembershipBiller::ImportSource), 'Shadow billing asks what the store would bill.');
+        $this->assertNotContains($member->public_id, $dues->listPayersDue($due, MembershipBiller::Here));
+        $this->assertContains($member->public_id, $dues->listPayersDue($due, MembershipBiller::ImportSource), 'Shadow billing asks what the store would bill.');
         $this->assertSame(0, $this->hooksOfHolding('recurringItem.started', $holding->public_id), 'A holding an import brings is announced to nobody.');
         DB::beginTransaction();
         try {
@@ -111,7 +111,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
 
         $this->writer()->switchToHere($holding);
 
-        $this->assertContains($member->public_id, $dues->payersDue($due, MembershipBiller::Here));
-        $this->assertNotContains($member->public_id, $dues->payersDue($due, MembershipBiller::ImportSource));
+        $this->assertContains($member->public_id, $dues->listPayersDue($due, MembershipBiller::Here));
+        $this->assertNotContains($member->public_id, $dues->listPayersDue($due, MembershipBiller::ImportSource));
     }
 }

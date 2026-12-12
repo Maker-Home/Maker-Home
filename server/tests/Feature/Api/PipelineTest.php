@@ -327,9 +327,9 @@ final class PipelineTest extends ApiTestCase
              * @param  ?ConnectionInterface  $connection  The connection.
              */
             #[\Override]
-            public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+            public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
             {
-                return $this->real->takeForTransaction($name, $waitSeconds, $connection);
+                return $this->real->acquireForTransaction($name, $waitSeconds, $connection);
             }
 
             /**
@@ -339,7 +339,7 @@ final class PipelineTest extends ApiTestCase
              * @param  float  $waitSeconds  How long to wait.
              */
             #[\Override]
-            public function takeForSession(string $name, float $waitSeconds): bool
+            public function acquireForSession(string $name, float $waitSeconds): bool
             {
                 return false;
             }
@@ -350,9 +350,9 @@ final class PipelineTest extends ApiTestCase
              * @param  string  $name  The lock's name.
              */
             #[\Override]
-            public function releaseSession(string $name): bool
+            public function releaseForSession(string $name): bool
             {
-                return $this->real->releaseSession($name);
+                return $this->real->releaseForSession($name);
             }
 
             /**

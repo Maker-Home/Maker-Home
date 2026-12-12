@@ -422,7 +422,7 @@ final readonly class MembershipPlanChanges
             throw new PlanChangeRefused($changed);
         }
         $line = $now ? $this->terms->line($stored, $day) : null;
-        if ($line !== null && $this->underWay->heldOf($line) > 0) {
+        if ($line !== null && $this->underWay->getHeld($line) > 0) {
             throw new PlanChangeRefused(new Refusal(
                 RefusalCode::RefundUnderWay,
                 'A refund of this membership\'s present term is still going through, so the plan is not changed now. Try again once it has.',

@@ -23,7 +23,7 @@ final class CountingSecretCheck implements KeySecretCheck
      * @param  string  $storedHash  The stored hash.
      */
     #[\Override]
-    public function matches(KeyText $presented, string $storedHash): bool
+    public function verify(KeyText $presented, string $storedHash): bool
     {
         $this->comparedLengths[] = strlen($storedHash);
 

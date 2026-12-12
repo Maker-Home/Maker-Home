@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Support\EventListings\EventListingView;
 use App\Support\PublicId;
 use App\Support\Tasks\EventListingFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The events role's task list of listings to post (docs/design.md EVT-38, QUE-2, QUE-3): each listing of an
@@ -27,10 +27,10 @@ final readonly class ListingsToPostTaskList implements TaskListReader
     /**
      * Every listing that waits, the oldest first.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return array_map(self::factOf(...), $this->book->waiting());
     }
@@ -50,7 +50,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
      * @param  PublicId  $recordId  The listing's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $listing = $this->book->find($recordId->value);
         $view = $listing === null ? null : $this->book->viewOf($listing);
@@ -65,12 +65,12 @@ final readonly class ListingsToPostTaskList implements TaskListReader
      *
      * @throws \LogicException When it waits with nothing due or no place, which waiting rules out.
      */
-    private static function factOf(EventListingView $view): TaskFact
+    private static function factOf(EventListingView $view): TaskDetails
     {
         $due = $view->due ?? throw new \LogicException('A listing that waits has something due.');
         $place = $view->place ?? throw new \LogicException('A listing that waits has a place.');
 
-        return new TaskFact(
+        return new TaskDetails(
             TaskRecordType::EventListing,
             $view->listing->publicId(),
             null,

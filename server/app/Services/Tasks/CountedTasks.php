@@ -8,7 +8,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Notifications\SharedPlace;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
@@ -44,9 +44,9 @@ final readonly class CountedTasks
      * grouped task's id, which a replacement of the master key changes, so no task is posted again for it.
      *
      * @param  TaskListKey  $taskList  The task list.
-     * @param  TaskFact  $fact  The task.
+     * @param  TaskDetails  $fact  The task.
      */
-    public static function itemOrigin(TaskListKey $taskList, TaskFact $fact): string
+    public static function itemOrigin(TaskListKey $taskList, TaskDetails $fact): string
     {
         return 'task.'.$taskList->value.'.'.$fact->type->value.'.'.$fact->reference().'.'.$fact->since->getTimestamp();
     }

@@ -19,8 +19,8 @@ use App\Support\Audit\Actor;
 use App\Support\PublicId;
 use App\Support\SettingDeclarations;
 use Illuminate\Http\Request;
-use Tests\Support\Seams\FakeSinglePurposeLinkRepository;
 use Tests\Support\StaticSettings;
+use Tests\Support\Stubs\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**

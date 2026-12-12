@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Backup;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\Backups\EncryptedBackupReader;
@@ -23,11 +23,11 @@ abstract class BackupCommand extends Command
      * Log that a run was started from the command line, with the host and the account at the terminal
      * (OPS-31); false, printed, where the command cannot say who ran it, and so does nothing.
      *
-     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  OperatorDetails  $operator  Where the command was run from.
      * @param  LoggerInterface  $log  The log.
      * @param  string  $what  What was started, such as `Backup run`.
      */
-    protected function ranBy(OperatorFacts $operator, LoggerInterface $log, string $what): bool
+    protected function ranBy(OperatorDetails $operator, LoggerInterface $log, string $what): bool
     {
         try {
             $log->info($what.' from the command line', ['host' => $operator->host(), 'account' => $operator->account()]);

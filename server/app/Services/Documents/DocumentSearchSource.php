@@ -19,12 +19,12 @@ use App\Support\Audit\ChangedRecord;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
@@ -108,7 +108,7 @@ final readonly class DocumentSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Document)->auditRecordType(), (new DocumentVersion)->auditRecordType(), (new CourseDocument)->auditRecordType()];
+        return [(new Document)->getAuditRecordType(), (new DocumentVersion)->getAuditRecordType(), (new CourseDocument)->getAuditRecordType()];
     }
 
     /**
@@ -118,12 +118,12 @@ final readonly class DocumentSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
-        if ($record->type === (new Document)->auditRecordType()) {
+        if ($record->type === (new Document)->getAuditRecordType()) {
             return [$record->publicId];
         }
-        if ($record->type === (new CourseDocument)->auditRecordType()) {
+        if ($record->type === (new CourseDocument)->getAuditRecordType()) {
             return array_values(array_map(strval(...), Document::query()->whereIn('id', CourseDocument::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
         }
 
@@ -138,7 +138,7 @@ final readonly class DocumentSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $query = Document::query()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
@@ -156,7 +156,7 @@ final readonly class DocumentSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         if ($ids === []) {
             return [];
@@ -204,11 +204,11 @@ final readonly class DocumentSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         $weights = [new SearchWeight('title', 2), new SearchWeight('body')];
         if ($this->seesAll($caller)) {
-            return new SearchAsk($this->collection(), $words, $weights, [], $limit, $offset);
+            return new SearchQuery($this->collection(), $words, $weights, [], $limit, $offset);
         }
         if ($caller->personId === null) {
             return null;
@@ -232,7 +232,7 @@ final readonly class DocumentSearchSource implements SearchSource
             }
         }
 
-        return new SearchAsk($this->collection(), $words, $weights, [
+        return new SearchQuery($this->collection(), $words, $weights, [
             SearchCondition::equals('retired', false),
             SearchCondition::oneOf('audience', $audiences),
         ], $limit, $offset);
@@ -247,7 +247,7 @@ final readonly class DocumentSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === []) {
             return [];

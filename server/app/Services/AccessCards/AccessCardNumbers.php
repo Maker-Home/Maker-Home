@@ -115,7 +115,7 @@ final readonly class AccessCardNumbers implements ReencryptableStore
      * @return iterable<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): iterable
+    public function listUnderOldKeys(): iterable
     {
         foreach (AccessCard::query()->orderBy('id')->lazyById() as $card) {
             if ($this->keyring->needsReencryption(self::encryptionPurpose(), $card->encrypted_number)) {
@@ -130,7 +130,7 @@ final readonly class AccessCardNumbers implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['access_cards.encrypted_number'];
     }
@@ -148,7 +148,7 @@ final readonly class AccessCardNumbers implements ReencryptableStore
      * Encrypt one number again, read under its row's lock; its digest stays as it is. The caller is inside
      * a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A number {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A number {@see listUnderOldKeys()} named.
      * @return bool False when it is under the current keys already.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

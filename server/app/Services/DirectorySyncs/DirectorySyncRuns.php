@@ -122,7 +122,7 @@ final readonly class DirectorySyncRuns
     public function sync(DirectorySync $channel): bool
     {
         $lock = self::LOCK_PREFIX.$channel->id;
-        if (! $this->locks->takeForSession($lock, 0.0)) {
+        if (! $this->locks->acquireForSession($lock, 0.0)) {
             $this->log->info('Another run is keeping this directory sync; this one leaves it', ['directorySyncId' => $channel->public_id]);
 
             return false;
@@ -134,7 +134,7 @@ final readonly class DirectorySyncRuns
 
             return true;
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

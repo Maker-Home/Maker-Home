@@ -257,7 +257,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
             DB::flushQueryLog();
             DB::enableQueryLog();
             try {
-                $lacking = $certifications->lackingRequirements($course->id, $keys);
+                $lacking = $certifications->listLackingRequirements($course->id, $keys);
                 $costs[] = count(DB::getQueryLog());
             } finally {
                 DB::disableQueryLog();

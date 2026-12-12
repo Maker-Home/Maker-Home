@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\InstructorPay;
 
-use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\Events\ClassEnding;
 use App\Models\Events\Event;
 
 /**
@@ -22,7 +22,7 @@ final readonly class FailingClassEnding implements ClassEnding
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function ending(Event $event, \DateTimeImmutable $at): void
+    public function recordEnding(Event $event, \DateTimeImmutable $at): void
     {
         throw new \RuntimeException('A part failed as the class ended.');
     }

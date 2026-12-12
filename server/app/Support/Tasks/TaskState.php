@@ -13,13 +13,13 @@ use App\Models\People\Person;
 final readonly class TaskState
 {
     /**
-     * @param  TaskFact  $fact  Why it is in the task list.
+     * @param  TaskDetails  $fact  Why it is in the task list.
      * @param  ?Person  $assignee  Who it is assigned to; null when nobody is, or the assignment no longer counts.
      * @param  ?\DateTimeImmutable  $assignedAt  Since when; null when it is not assigned.
      * @param  list<TaskNoteView>  $notes  Its notes, oldest first.
      */
     public function __construct(
-        public TaskFact $fact,
+        public TaskDetails $fact,
         public ?Person $assignee,
         public ?\DateTimeImmutable $assignedAt,
         public array $notes,

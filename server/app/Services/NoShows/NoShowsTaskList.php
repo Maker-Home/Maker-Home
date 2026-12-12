@@ -13,7 +13,7 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -41,10 +41,10 @@ final readonly class NoShowsTaskList implements TaskListReader
     /**
      * Every block waiting, then every appeal waiting.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->table->isThere() ? [...$this->factsOf(array_values($this->records->pending()->get()->all())), ...$this->appealsWaiting(null)] : [];
     }
@@ -64,7 +64,7 @@ final readonly class NoShowsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The block's or the appeal's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         if (! $this->table->isThere()) {
             return null;
@@ -79,7 +79,7 @@ final readonly class NoShowsTaskList implements TaskListReader
      * counts.
      *
      * @param  ?PublicId  $recordId  Only this appeal; null for every one.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function appealsWaiting(?PublicId $recordId): array
     {
@@ -120,7 +120,7 @@ final readonly class NoShowsTaskList implements TaskListReader
             if ($registration === null || NoShowAppealStandings::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealStatus::Pending) {
                 continue;
             }
-            $items[] = new TaskFact(TaskRecordType::NoShowAppeal, $appeal->publicId(), $person, $appeal->created_at->toDateTimeImmutable());
+            $items[] = new TaskDetails(TaskRecordType::NoShowAppeal, $appeal->publicId(), $person, $appeal->created_at->toDateTimeImmutable());
         }
 
         return $items;
@@ -130,7 +130,7 @@ final readonly class NoShowsTaskList implements TaskListReader
      * The items of some blocks, with their people read in one statement.
      *
      * @param  list<RegistrationBlock>  $blocks  The blocks.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $blocks): array
     {
@@ -141,7 +141,7 @@ final readonly class NoShowsTaskList implements TaskListReader
         $items = [];
         foreach ($blocks as $block) {
             $person = $people->get($block->person_id);
-            $items[] = new TaskFact(TaskRecordType::RegistrationBlock, $block->publicId(), $person instanceof Person ? $person : null, $block->created_at->toDateTimeImmutable());
+            $items[] = new TaskDetails(TaskRecordType::RegistrationBlock, $block->publicId(), $person instanceof Person ? $person : null, $block->created_at->toDateTimeImmutable());
         }
 
         return $items;

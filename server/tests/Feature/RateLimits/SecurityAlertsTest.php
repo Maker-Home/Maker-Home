@@ -21,7 +21,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\SettingChecks;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
@@ -101,7 +101,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $id = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value, $subject)?->value;
 
-        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->itemId()->value === $id));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->itemId()->value === $id));
 
         $this->assertCount(1, $items, 'Three windows of one source are one item.');
         $this->assertSame($start, $items[0]->since->getTimestamp());
@@ -125,7 +125,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $this->travel(-2)->hours();
 
-        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->securityEvent?->subject === $subject));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->securityEvent?->subject === $subject));
 
         $this->assertSame(3, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count(), 'Three windows.');
         $this->assertCount(1, $items, 'They are one item.');
@@ -195,7 +195,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->travel(1)->hours();
         $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId->value.' '.$this->ownAddress());
 
-        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->recordId->value === $keyId->value));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $keyId->value));
 
         $this->assertCount(2, $items, 'Each new address is an item of its own, posted as it comes.');
         $this->assertSame([TaskRecordType::IntegrationKey, TaskRecordType::IntegrationKey], [$items[0]->type, $items[1]->type]);
@@ -251,7 +251,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
      *
      * @param  string  $subject  The subject.
      */
-    private function itemOf(string $subject): ?TaskFact
+    private function itemOf(string $subject): ?TaskDetails
     {
         foreach ($this->items() as $fact) {
             if ($fact->securityEvent?->subject === $subject) {
@@ -265,10 +265,10 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     /**
      * The task list's tasks now.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function items(): array
     {
-        return $this->app->make(SecurityAlerts::class)->items();
+        return $this->app->make(SecurityAlerts::class)->list();
     }
 }

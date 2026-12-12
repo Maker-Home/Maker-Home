@@ -86,13 +86,13 @@ final readonly class AnswerPracticeClass
         if ($answer === null) {
             if ($call->pathParameter !== null) {
                 if (! $declared->isPublic()) {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
                 }
 
                 return new RefusalResponse($this->records->missing($declared, $caller, $call->pathParameter, []));
             }
             if ($call->inputField !== null) {
-                $this->refusals->refusedPermission($caller->logName());
+                $this->refusals->countPermissionRefusal($caller->logName());
 
                 return new RefusalResponse(ResolveInputIds::unknown($call->inputField));
             }

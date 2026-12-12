@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;

@@ -10,9 +10,9 @@ use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
+use App\Support\Events\WaitlistSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 

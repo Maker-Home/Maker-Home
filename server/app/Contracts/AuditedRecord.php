@@ -56,5 +56,5 @@ interface AuditedRecord
     /**
      * The type of record, as the trail names it: `person`, `membership`.
      */
-    public function auditRecordType(): string;
+    public function getAuditRecordType(): string;
 }

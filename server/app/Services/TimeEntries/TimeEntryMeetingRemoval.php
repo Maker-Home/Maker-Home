@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\EventGround\MeetingRemoval;
+use App\Contracts\Events\MeetingRemoval;
 use App\Models\TimeEntries\EventTimeEntry;
 
 /**
@@ -27,7 +27,7 @@ final readonly class TimeEntryMeetingRemoval implements MeetingRemoval
      * @param  int  $meetingKey  The meeting's row key.
      */
     #[\Override]
-    public function removing(int $meetingKey): void
+    public function deleteForMeeting(int $meetingKey): void
     {
         if (! $this->table->isThere()) {
             return;

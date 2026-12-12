@@ -982,7 +982,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     private function lock(BillingAccount $account): bool
     {
-        return $this->locks->takeForTransaction(self::lockName($account), $this->lockWaitSeconds);
+        return $this->locks->acquireForTransaction(self::lockName($account), $this->lockWaitSeconds);
     }
 
     /**

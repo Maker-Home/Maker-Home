@@ -133,7 +133,7 @@ final readonly class HeldPayments
      */
     public function locked(HeldPayment $held): ?HeldPayment
     {
-        if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($held->plugin_id, $held->subscription_reference), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($held->plugin_id, $held->subscription_reference), self::LOCK_WAIT_SECONDS)) {
             return null;
         }
 

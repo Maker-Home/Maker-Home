@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
@@ -126,7 +126,7 @@ final readonly class TeachingOffers
         if ($refused instanceof Refusal) {
             return $refused;
         }
-        if ($this->courseInstructors->instructorsAmong($course->id, [$person->id]) === []) {
+        if ($this->courseInstructors->listInstructors($course->id, [$person->id]) === []) {
             return self::notInstructor($course);
         }
         $needed = $event === null ? $this->needs->courseNeedsOne($course) : $this->needs->classNeedsOne($event);
@@ -347,7 +347,7 @@ final readonly class TeachingOffers
      */
     private function lockPerson(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s offers to teach did not finish in time.');
         }
     }

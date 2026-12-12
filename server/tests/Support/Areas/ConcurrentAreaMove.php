@@ -56,10 +56,10 @@ final class ConcurrentAreaMove
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $moved = $app->make(ConnectionInterface::class)->transaction(static function () use ($areas, $area, $parentId): object {
             $areas->lockTree();
             $parent = $areas->inUseForUpdate($parentId) ?? throw new \RuntimeException('The parent is not on file.');

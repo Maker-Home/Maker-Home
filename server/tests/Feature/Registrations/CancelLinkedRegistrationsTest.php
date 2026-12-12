@@ -10,7 +10,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationLinks;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;

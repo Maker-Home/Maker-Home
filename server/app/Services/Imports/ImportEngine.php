@@ -210,7 +210,7 @@ final readonly class ImportEngine
             return null;
         }
         $lock = ImportRuns::RUN_LOCK.$run->pluginId;
-        if (! $this->locks->takeForSession($lock, self::RUN_LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::RUN_LOCK_WAIT_SECONDS)) {
             $this->log->info('An import run was left: another worker works its source', ['importRunId' => $runId]);
 
             return null;
@@ -220,7 +220,7 @@ final readonly class ImportEngine
 
             return $running === null ? null : $this->actors->actingAs($this->actorFor($running), fn (): ImportRunRecord => $this->work($running, $began));
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -245,7 +245,7 @@ final readonly class ImportEngine
         }
         $began = $this->clock->now();
         $lock = ImportRuns::RUN_LOCK.$plugin->recordId;
-        if (! $this->locks->takeForSession($lock, 0.0)) {
+        if (! $this->locks->acquireForSession($lock, 0.0)) {
             return ImportRuns::inProgress($plugin);
         }
         try {
@@ -253,7 +253,7 @@ final readonly class ImportEngine
 
             return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run, $began));
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

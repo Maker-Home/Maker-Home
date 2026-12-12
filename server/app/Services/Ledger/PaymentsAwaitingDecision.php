@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The payments kept as credit awaiting a decision, in the treasurer's task list of payments with no member
@@ -27,10 +27,10 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
     /**
      * Every payment awaiting a decision.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->reader->paymentsAwaitingDecision()->get()->all()));
     }
@@ -50,7 +50,7 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
      * @param  PublicId  $recordId  The payment's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->reader->paymentsAwaitingDecision()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -59,14 +59,14 @@ final readonly class PaymentsAwaitingDecision implements TaskListReader
      * The items of some payments.
      *
      * @param  list<Payment>  $payments  The payments.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $payments): array
     {
         $payers = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->get()->keyBy('id');
         $items = [];
         foreach ($payments as $payment) {
-            $items[] = new TaskFact(TaskRecordType::Payment, $payment->publicId(), $payers->get($payment->payer_person_id), $payment->created_at);
+            $items[] = new TaskDetails(TaskRecordType::Payment, $payment->publicId(), $payers->get($payment->payer_person_id), $payment->created_at);
         }
 
         return $items;

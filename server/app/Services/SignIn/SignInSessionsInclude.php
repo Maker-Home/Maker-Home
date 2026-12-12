@@ -105,7 +105,7 @@ final readonly class SignInSessionsInclude implements RecordInclude
      * The private class, which its list names of the person its path names.
      */
     #[\Override]
-    public function namesClass(): VisibilityClass
+    public function getVisibilityClass(): VisibilityClass
     {
         return VisibilityClass::Private;
     }
@@ -123,7 +123,7 @@ final readonly class SignInSessionsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listSignInSessions';
     }
@@ -155,7 +155,7 @@ final readonly class SignInSessionsInclude implements RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): SignInSessionList|Refusal
+    public function resolve(object $record, Caller $caller): SignInSessionList|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The sign-in sessions are an include of a person.');

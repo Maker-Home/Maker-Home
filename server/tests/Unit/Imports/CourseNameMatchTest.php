@@ -7,7 +7,7 @@ namespace Tests\Unit\Imports;
 use App\Support\Imports\CourseNameMatch;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\EventGround\FakeCourseBook;
+use Tests\Support\Events\FakeCourseRepository;
 
 /**
  * The rule that finds the course an imported event's title names (docs/design.md MIG-6): only the whole
@@ -51,7 +51,7 @@ final class CourseNameMatchTest extends TestCase
     #[DataProvider('cases')]
     public function test_a_title_matches_the_courses_the_rule_finds(array $courses, string $title, array $whole, array $inParts): void
     {
-        $book = new FakeCourseBook;
+        $book = new FakeCourseRepository;
         foreach ($courses as $name) {
             $book->add($name);
         }
@@ -63,7 +63,7 @@ final class CourseNameMatchTest extends TestCase
 
     public function test_each_title_of_many_is_matched_by_its_key(): void
     {
-        $book = new FakeCourseBook;
+        $book = new FakeCourseRepository;
         $book->add('Intro to Brazing');
 
         $matches = (new CourseNameMatch($book))->ofEach(['ev-1' => 'intro to brazing', 'ev-2' => 'Intro to Brazing: Evening', 'ev-3' => null]);
@@ -74,7 +74,7 @@ final class CourseNameMatchTest extends TestCase
 
     public function test_a_retired_course_alone_of_that_name_matches_none(): void
     {
-        $book = new FakeCourseBook;
+        $book = new FakeCourseRepository;
         $book->add('Intro to Brazing', retired: true);
 
         $this->assertSame(['whole' => [], 'inParts' => []], (new CourseNameMatch($book))->of('Intro to Brazing'));
@@ -82,7 +82,7 @@ final class CourseNameMatchTest extends TestCase
 
     public function test_a_course_whose_name_normalizes_to_nothing_matches_nothing(): void
     {
-        $book = new FakeCourseBook;
+        $book = new FakeCourseRepository;
         $book->add(' - ');
         $book->add('!!!');
 

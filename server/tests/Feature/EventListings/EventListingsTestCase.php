@@ -21,7 +21,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\NotificationWordings;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
@@ -59,7 +59,7 @@ abstract class EventListingsTestCase extends EventsTestCase
 
     protected TransportOutbox $outbox;
 
-    protected EventCategoryFacts $category;
+    protected EventCategoryDetails $category;
 
     #[\Override]
     protected function setUp(): void

@@ -17,7 +17,7 @@ use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventPurchaseSeat;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\EventGround\AgeLineCheck;
+use App\Services\Events\AgeLineCheck;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;

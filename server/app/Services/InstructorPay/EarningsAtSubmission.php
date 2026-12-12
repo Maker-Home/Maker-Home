@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\Events\ClassEnding;
 use App\Models\Events\Event;
 
 /**
@@ -28,7 +28,7 @@ final readonly class EarningsAtSubmission implements ClassEnding
      * @param  \DateTimeImmutable  $at  The moment of the submission.
      */
     #[\Override]
-    public function ending(Event $event, \DateTimeImmutable $at): void
+    public function recordEnding(Event $event, \DateTimeImmutable $at): void
     {
         $this->earnings->atSubmission($event);
     }

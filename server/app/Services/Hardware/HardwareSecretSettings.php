@@ -148,7 +148,7 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
      * @return iterable<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): iterable
+    public function listUnderOldKeys(): iterable
     {
         foreach (Hardware::query()->whereNotNull('encrypted_settings')->orderBy('id')->lazyById() as $hardware) {
             if ($hardware->encrypted_settings !== null && $this->keyring->needsReencryption(self::encryptionPurpose(), $hardware->encrypted_settings)) {
@@ -163,7 +163,7 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['hardware.encrypted_settings'];
     }
@@ -181,7 +181,7 @@ final readonly class HardwareSecretSettings implements ReencryptableStore
      * Encrypt one piece's secrets again, read under its row's lock. The caller is inside a transaction, with
      * its actor set.
      *
-     * @param  StoredSecret  $secret  A piece {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A piece {@see listUnderOldKeys()} named.
      * @return bool False when they are under the current keys already.
      *
      * @throws UnreadableSecret When they do not decrypt with the keys this process holds.

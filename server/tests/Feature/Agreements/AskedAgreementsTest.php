@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
@@ -155,9 +155,9 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
             new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
         )));
-        $grants = $this->app->make(CertificationGrants::class);
+        $grants = $this->app->make(CertificationRepository::class);
         foreach ($people as $person) {
-            $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($removing->id) ?? $removing))));
+            $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($removing->id) ?? $removing))));
         }
         foreach (['lapsed', 'teaches'] as $who) {
             $holding = $this->stored(CertificationHolding::class)->where('person_id', $people[$who]->id)->where('certification_id', $removing->id)->sole();
@@ -298,8 +298,8 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $person = $this->people->person();
         $now = CarbonImmutable::now();
         $this->travelTo($now->subDays($daysAgo));
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue(DB::transaction(static fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue(DB::transaction(static fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification)));
         $this->travelTo($now);
 
         return $person;

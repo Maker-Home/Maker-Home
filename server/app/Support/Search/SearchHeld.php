@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Search\SearchEngine;
 
 /**
- * One document a search engine holds, as {@see SearchEngine::held()} lists it: its id and the digest
+ * One document a search engine holds, as {@see SearchEngine::list()} lists it: its id and the digest
  * of what was written ({@see SearchDocument::digest()}).
  */
 final readonly class SearchHeld

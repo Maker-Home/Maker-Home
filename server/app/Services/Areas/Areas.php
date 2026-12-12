@@ -86,7 +86,7 @@ final readonly class Areas
      */
     public function lockTree(): void
     {
-        if (! $this->locks->takeForTransaction(self::TREE_LOCK, self::TREE_LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::TREE_LOCK, self::TREE_LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another change of the areas took too long.');
         }
     }

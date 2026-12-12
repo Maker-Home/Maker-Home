@@ -255,7 +255,7 @@ final readonly class MembershipJoins
         if ($this->underAdultAge($visitor->dateOfBirth)) {
             return self::guardianNeeded();
         }
-        $over = $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($visitor->email, $this->fingerprints));
+        $over = $this->targets->countTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($visitor->email, $this->fingerprints));
         if ($over !== null) {
             return $over;
         }

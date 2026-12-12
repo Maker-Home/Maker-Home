@@ -170,7 +170,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * None: its list names no private class of the person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -194,7 +194,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listPersonAgreements';
     }
@@ -226,7 +226,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): PersonAgreementList|Refusal
+    public function resolve(object $record, Caller $caller): PersonAgreementList|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The agreements are an include of a person.');

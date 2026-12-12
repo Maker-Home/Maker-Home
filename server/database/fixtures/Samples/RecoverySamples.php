@@ -288,7 +288,7 @@ final readonly class RecoverySamples implements SampleChapter
         }
         // The case asks its payer's payment-methods lock, which comes before the ledger lock the invoice
         // takes in the ledger's one order, so it is taken first, as a renewal that opens a case takes it.
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of a sample payer\'s money took too long.');
         }
         $forId = PublicId::fromBits(substr(hash('sha256', $originKey, true), 0, 16))->value;

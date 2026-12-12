@@ -11,7 +11,7 @@ use App\Jobs\Tasks\PostNewTasks;
 use App\Services\Tasks\TaskListSettings;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListPosting;
 use Illuminate\Console\Scheduling\Event;
@@ -56,7 +56,7 @@ final class TaskListPostRefusedTest extends TasksTestCase
         // Items other tests of the run left are posted and refused too, a run's number at a time.
         $failed = $this->failedPosts($before);
         $this->assertNotSame([], $failed, 'The faults were posted, and refused.');
-        $items = array_map(static fn (TaskFact $fact): string => $fact->recordId->value, (array) $declaration->reader()->items());
+        $items = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, (array) $declaration->reader()->list());
         $this->assertSame([], array_values(array_intersect($failed, $items)), 'The line that says a post failed is no item to post.');
     }
 

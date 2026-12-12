@@ -30,7 +30,7 @@ final readonly class NoMadeLimit implements MadeLimit
      * @param  PublicId  $personId  The person.
      */
     #[\Override]
-    public function limitMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
+    public function checkMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
     {
         return null;
     }

@@ -101,7 +101,7 @@ final readonly class MethodCheckoutWorker
             throw new \LogicException('A checkout is carried out outside any transaction.');
         }
         $lock = self::lockOf($checkoutId);
-        if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             $this->log->info('A checkout is being worked elsewhere', ['checkoutId' => $checkoutId]);
 
             return;
@@ -109,7 +109,7 @@ final readonly class MethodCheckoutWorker
         try {
             $this->work($checkoutId);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

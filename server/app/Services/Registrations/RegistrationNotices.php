@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
@@ -198,7 +198,7 @@ final readonly class RegistrationNotices
      * @param  Notifier  $notifier  Sends them.
      * @param  RegistrationReader  $reader  The registration as it stands when the notice is sent.
      * @param  EventBook  $events  Its event's meetings.
-     * @param  AreaBook  $areas  Its event's area.
+     * @param  AreaRepository  $areas  Its event's area.
      * @param  EventDays  $days  The organization's time of a meeting.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Registrations  $registrations  The refund a cancel ordered.
@@ -218,7 +218,7 @@ final readonly class RegistrationNotices
         private Notifier $notifier,
         private RegistrationReader $reader,
         private EventBook $events,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private EventDays $days,
         private SettingsReader $settings,
         private Registrations $registrations,
@@ -715,7 +715,7 @@ final readonly class RegistrationNotices
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
 
         return match ($event->place_type) {
-            EventPlaceType::Area => $areaKey === null ? 'a place still to be set' : ($this->areas->byKeys([$areaKey])[$areaKey]->name ?? 'a place still to be set'),
+            EventPlaceType::Area => $areaKey === null ? 'a place still to be set' : ($this->areas->getByKeys([$areaKey])[$areaKey]->name ?? 'a place still to be set'),
             EventPlaceType::Online => $event->online_link === null ? 'online, by a link still to be sent' : 'online, at '.$event->online_link,
             EventPlaceType::Elsewhere => $event->place_words ?? 'a place still to be set',
             null => 'a place still to be set',

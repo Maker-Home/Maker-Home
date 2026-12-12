@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwareSetting;
-use App\Support\HardwareReleases\ReleaseFacts;
+use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
  * The facts one type of hardware states (docs/design.md HW-2, D38): one class for each type, in
@@ -56,18 +56,18 @@ interface HardwareTypeDefinition
     /**
      * Whether a piece may call over plain HTTP while the setting allows it, which makes it legacy hardware (SEC-68).
      */
-    public function plainHttp(): bool;
+    public function canUsePlainHttp(): bool;
 
     /**
      * Whether a piece holds a latch: a door it keeps locked, or a machine it keeps switched off, which the
      * unlock by hand opens (HW-16) and a setting that names a door asks (HW-17).
      */
-    public function holdsLatch(): bool;
+    public function hasLatch(): bool;
 
     /**
      * Whether a piece is pointed at one event, and its key holds what an instructor holds only there (HW-11).
      */
-    public function pointsAtAnEvent(): bool;
+    public function isPointedAtEvent(): bool;
 
     /**
      * The layouts a piece draws (HW-9); null for a type that states none, empty for one that draws none.
@@ -79,7 +79,7 @@ interface HardwareTypeDefinition
     /**
      * What a piece says of the releases it takes from the server (HW-15); null for a type that takes none.
      */
-    public function releases(): ?ReleaseFacts;
+    public function releases(): ?ReleaseDetails;
 
     /**
      * How a piece is given its key at set-up (HW-4).

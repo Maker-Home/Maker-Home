@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Badges;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use Carbon\CarbonImmutable;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * Signing everyone out revokes a phone enrolled while the server's clock was ahead of where it is now
@@ -17,7 +17,7 @@ final class SignEveryoneOutPhonesTest extends BadgesTestCase
 {
     public function test_a_phone_enrolled_ahead_of_the_clock_is_refused_at_the_reader_once_everyone_is_signed_out(): void
     {
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $reader = $this->reader();
         $person = $this->states->inGoodStanding();
         $now = CarbonImmutable::now('UTC');

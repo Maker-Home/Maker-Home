@@ -9,7 +9,7 @@ use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Support\HardwareReleases\ReleaseFacts;
+use App\Support\HardwareReleases\ReleaseDetails;
 use App\Support\HardwareReleases\ReleaseStatement;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -178,7 +178,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      * @return list<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         $old = [];
         foreach ($this->working->table(WorkingTable::HardwareReleaseKeys)->orderBy('hardware_type')->get(['hardware_type', 'encrypted_seed']) as $row) {
@@ -196,7 +196,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [WorkingTable::HardwareReleaseKeys->value.'.encrypted_seed'];
     }
@@ -214,7 +214,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      * Encrypt one type's seed again under the current keys, read under its row's lock. The seed, and so the
      * pair, stays as it was.
      *
-     * @param  StoredSecret  $secret  The seed, as {@see underOldKeys()} named it.
+     * @param  StoredSecret  $secret  The seed, as {@see listUnderOldKeys()} named it.
      * @return bool False when it is under the current keys already, or is gone.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.
@@ -293,7 +293,7 @@ final readonly class HardwareReleaseKeys implements ReencryptableStore
      *
      * @throws \LogicException When the type takes no releases, so has no key.
      */
-    private static function factsOf(HardwareType $type): ReleaseFacts
+    private static function factsOf(HardwareType $type): ReleaseDetails
     {
         return $type->releases() ?? throw new \LogicException("Hardware of the type {$type->value} takes no releases, so it has no release key.");
     }

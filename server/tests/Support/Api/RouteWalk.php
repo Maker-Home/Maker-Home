@@ -709,7 +709,7 @@ final readonly class RouteWalk
             $under = $ofPart ? substr($declared->path, 0, (int) strrpos($declared->path, '/')) : $declared->path;
             foreach ($reads ? $includes->of($id) : [] as $include) {
                 $name = (string) $include->name()->value;
-                $continuedBy = $include->continuedBy();
+                $continuedBy = $include->getListOperationId();
                 if ($continuedBy === null) {
                     continue;
                 }
@@ -726,7 +726,7 @@ final readonly class RouteWalk
                 if ($list->permissions() !== $include->permissions() || $list->reauthentication !== $include->reauthentication() || $scopes !== $listScopes) {
                     $findings[] = "{$id}: its include {$name} asks another permission, reauthentication or scopes than {$continuedBy}, which continues it";
                 }
-                $class = $include->namesClass();
+                $class = $include->getVisibilityClass();
                 $asked = [...$declared->pathPersonClasses, ...($class === null ? [] : [$class])];
                 if (($class !== null && ! in_array($class, $list->pathPersonClasses, true)) || array_diff(array_map(static fn (VisibilityClass $needed): string => $needed->value, $list->pathPersonClasses), array_map(static fn (VisibilityClass $needed): string => $needed->value, $asked)) !== []) {
                     $findings[] = "{$id}: its include {$name} names another private class of the person than {$continuedBy}, which continues it";

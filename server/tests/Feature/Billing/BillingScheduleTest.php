@@ -43,7 +43,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;

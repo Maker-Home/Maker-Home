@@ -49,8 +49,8 @@ final class EventLinksNotPublicTest extends InstructorClassActsTestCase
             'the public feed' => $this->app->make(CalendarFeedFiles::class)->publicFeed(null)->text(),
             'the registrant\'s feed' => $this->app->make(CalendarFeedFiles::class)->personFeed($registrant)->text(),
             'an outside listing' => json_encode($this->app->make(EventListingContent::class)->of(new ListingRun($event, [$event], false, false)), JSON_THROW_ON_ERROR),
-            'what search keeps' => json_encode($this->app->make(EventsSearchSource::class)->documents([$event->public_id]), JSON_THROW_ON_ERROR),
-            'the lines search answers' => json_encode($this->app->make(EventsSearchSource::class)->lines($this->callers->caller($registrant), [new SearchHit($event->public_id)]), JSON_THROW_ON_ERROR),
+            'what search keeps' => json_encode($this->app->make(EventsSearchSource::class)->getDocuments([$event->public_id]), JSON_THROW_ON_ERROR),
+            'the lines search answers' => json_encode($this->app->make(EventsSearchSource::class)->listLines($this->callers->caller($registrant), [new SearchHit($event->public_id)]), JSON_THROW_ON_ERROR),
             'the notices' => json_encode(array_map(static fn (array $sent): array => [$sent['key'], $sent['target']->parameters], $this->notifier->sent), JSON_THROW_ON_ERROR),
             'the hooks' => json_encode(DB::table('hook_outbox')->where('id', '>', $hooks)->get(), JSON_THROW_ON_ERROR),
         ];

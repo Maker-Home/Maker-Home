@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 use App\Http\Resources\InstructorPay\TaughtEvent;
 use App\Http\Resources\InstructorPay\TaughtMeeting;
 use App\Http\Resources\Memberships\Money;
@@ -98,7 +98,7 @@ final readonly class TaughtEventReader
         }
         $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
         $titles = $this->rules->of($events);
-        $timed = array_flip($this->timed->timedOf($events));
+        $timed = array_flip($this->timed->listTimed($events));
         $meetings = [];
         foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->orderBy('starts_at')->orderBy('id')->get()->all() as $meeting) {
             $meetings[$meeting->event_id][] = $meeting;

@@ -6,15 +6,15 @@ namespace Tests\Unit\Search;
 
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Search\SearchFieldType;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchWeight;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchWriteResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -63,14 +63,14 @@ final class SearchValuesTest extends TestCase
             'a field named id' => [static fn (): SearchCollection => new SearchCollection('areas', [SearchField::searchedText('id')])],
             'a document id that is not plain' => [static fn (): SearchDocument => new SearchDocument('a b', [])],
             'one of with no value' => [static fn (): SearchCondition => SearchCondition::oneOf('floor', [])],
-            'no words' => [static fn (): SearchAsk => new SearchAsk($collection(), '  ', [new SearchWeight('name')], [], 5)],
-            'too many words' => [static fn (): SearchAsk => new SearchAsk($collection(), str_repeat('a', SearchAsk::WORDS_MAX_LENGTH + 1), [new SearchWeight('name')], [], 5)],
-            'no field matched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [], [], 5)],
-            'a field matched that is not searched' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('retired')], [], 5)],
-            'a condition on a field that is no condition' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('name', 'x')], 5)],
-            'a condition of another type' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('retired', 'no')], 5)],
-            'a limit past the most' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [], SearchAsk::MOST_LIMIT + 1)],
-            'an offset past the deepest' => [static fn (): SearchAsk => new SearchAsk($collection(), 'area', [new SearchWeight('name')], [], 5, SearchAsk::MOST_OFFSET + 1)],
+            'no words' => [static fn (): SearchQuery => new SearchQuery($collection(), '  ', [new SearchWeight('name')], [], 5)],
+            'too many words' => [static fn (): SearchQuery => new SearchQuery($collection(), str_repeat('a', SearchQuery::WORDS_MAX_LENGTH + 1), [new SearchWeight('name')], [], 5)],
+            'no field matched' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [], [], 5)],
+            'a field matched that is not searched' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [new SearchWeight('retired')], [], 5)],
+            'a condition on a field that is no condition' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('name', 'x')], 5)],
+            'a condition of another type' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [new SearchWeight('name')], [SearchCondition::equals('retired', 'no')], 5)],
+            'a limit past the most' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [new SearchWeight('name')], [], SearchQuery::MOST_LIMIT + 1)],
+            'an offset past the deepest' => [static fn (): SearchQuery => new SearchQuery($collection(), 'area', [new SearchWeight('name')], [], 5, SearchQuery::MOST_OFFSET + 1)],
             'a weight of nothing' => [static fn (): SearchWeight => new SearchWeight('name', 0)],
         ];
     }
@@ -96,7 +96,7 @@ final class SearchValuesTest extends TestCase
         return [
             'a hit with no id' => [static fn (): SearchHit => new SearchHit('')],
             'a document found twice' => [static fn (): SearchFound => new SearchFound([new SearchHit('a'), new SearchHit('a')], false)],
-            'a refusal with no reason' => [static fn (): SearchWritten => new SearchWritten(['a' => ' '])],
+            'a refusal with no reason' => [static fn (): SearchWriteResult => new SearchWriteResult(['a' => ' '])],
         ];
     }
 

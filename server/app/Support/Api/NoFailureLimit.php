@@ -40,7 +40,7 @@ final readonly class NoFailureLimit implements FailureLimit
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function refusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    public function countRefusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse
     {
         return null;
     }
@@ -60,7 +60,7 @@ final readonly class NoFailureLimit implements FailureLimit
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    public function checkOverLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
     {
         return null;
     }
@@ -81,5 +81,5 @@ final readonly class NoFailureLimit implements FailureLimit
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function takeBack(RateLimitClass $class, string $callerAddress): void {}
+    public function decrementUnproven(RateLimitClass $class, string $callerAddress): void {}
 }

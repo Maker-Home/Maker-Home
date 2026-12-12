@@ -42,8 +42,8 @@ use App\Support\Purchases\KeptSignature;
 use App\Support\Purchases\NewPurchase;
 use App\Support\Purchases\PaidPurchase;
 use App\Support\Purchases\PurchaseAgreementState;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseDetails;
-use App\Support\Purchases\PurchaseFacts;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\Purchases\PurchaseSubject;
@@ -204,7 +204,7 @@ final readonly class Purchases
         $emailDigest = $new->email === null ? null : $this->emailDigest($new->email);
         $addressDigest = $this->addressDigest($new->callerAddress);
         foreach (array_filter(['purchases.email.'.$emailDigest => $emailDigest !== null, 'purchases.address.'.$addressDigest => true]) as $lock => $take) {
-            if (! $this->locks->takeForTransaction($lock, self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction($lock, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another purchase of the same buyer took too long.');
             }
         }
@@ -335,7 +335,7 @@ final readonly class Purchases
      *
      * @param  Purchase  $purchase  The purchase.
      */
-    public function facts(Purchase $purchase): PurchaseFacts
+    public function facts(Purchase $purchase): PurchaseContext
     {
         $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
         $made = array_map(static fn (PurchaseMade $row): PurchaseMadeItem => new PurchaseMadeItem($row->type, $row->made_reference), array_values(PurchaseMade::query()->where('purchase_id', $purchase->id)->orderBy('position')->get()->all()));
@@ -349,7 +349,7 @@ final readonly class Purchases
             }
         }
 
-        return new PurchaseFacts($purchase, $buyer, $this->details->of($purchase), $own, $made, $donation);
+        return new PurchaseContext($purchase, $buyer, $this->details->of($purchase), $own, $made, $donation);
     }
 
     /**
@@ -428,7 +428,7 @@ final readonly class Purchases
      * them, the new price stands. The lines are the purchase's own and its donation, in their order, by the
      * one price quote.
      *
-     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PurchaseContext  $facts  The purchase.
      * @param  bool  $lockCode  Whether the code's row is read under the lock a claim takes, in the caller's
      *                          transaction, so a use another order claims at that moment is counted.
      * @return array{lines: list<PricedLine>, codeId: ?int}|Refusal|null The lines priced again, with the row key
@@ -436,7 +436,7 @@ final readonly class Purchases
      *                                                                   or the refusal the price quote answers;
      *                                                                   null where every discount on them holds.
      */
-    public function withoutDeadCode(PurchaseFacts $facts, bool $lockCode): array|Refusal|null
+    public function withoutDeadCode(PurchaseContext $facts, bool $lockCode): array|Refusal|null
     {
         $purchase = $facts->purchase;
         $lines = $facts->allLines();
@@ -504,17 +504,17 @@ final readonly class Purchases
      * Each agreement a purchase asks, with whether it is signed: kept with the purchase for a person it
      * will put on record, or current on the record of a buyer on record.
      *
-     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PurchaseContext  $facts  The purchase.
      * @return list<PurchaseAgreementState>
      */
-    public function agreementStates(PurchaseFacts $facts): array
+    public function agreementStates(PurchaseContext $facts): array
     {
         if ($facts->purchase->completed_at !== null || $facts->purchase->unfulfilled_reason !== null) {
             return [];
         }
         $states = [];
         $now = $this->days->now();
-        foreach (array_slice($this->types->of($facts->purchase->type)->agreementsAsked($facts), 0, self::MOST_AGREEMENTS) as $asked) {
+        foreach (array_slice($this->types->of($facts->purchase->type)->listRequiredAgreements($facts), 0, self::MOST_AGREEMENTS) as $asked) {
             $agreement = $this->book->agreementOf($asked->version);
             $signed = $asked->attendee === 0 && $facts->buyer !== null
                 ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
@@ -557,7 +557,7 @@ final readonly class Purchases
             return StandardRefusals::malformed(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');
         }
         $asked = null;
-        foreach ($this->types->of($fresh->type)->agreementsAsked($facts) as $one) {
+        foreach ($this->types->of($fresh->type)->listRequiredAgreements($facts) as $one) {
             if ($one->attendee === $attendee && $this->book->agreementOf($one->version)->public_id === $documentId) {
                 $asked = $one;
             }
@@ -630,7 +630,7 @@ final readonly class Purchases
             return new Refusal(RefusalCode::AgreementNeeded, 'An agreement still needs to be read and signed before this is paid.', 'A required agreement the purchase asks is not signed: read its agreements.', $missing);
         }
 
-        return $this->types->of($purchase->type)->refusalNow($facts);
+        return $this->types->of($purchase->type)->checkAvailable($facts);
     }
 
     /**
@@ -669,7 +669,7 @@ final readonly class Purchases
             $address,
             $facts->details?->email,
             null,
-            $this->types->of($purchase->type)->eventIdOf($facts),
+            $this->types->of($purchase->type)->getEventId($facts),
             $buyerSignedIn ? $facts->buyer?->public_id : null,
         );
     }

@@ -47,7 +47,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\SeatsTaken;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;

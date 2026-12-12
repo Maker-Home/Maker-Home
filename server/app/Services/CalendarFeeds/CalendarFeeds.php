@@ -53,7 +53,7 @@ final readonly class CalendarFeeds
     public function make(Person $person): MadeCalendarFeed
     {
         return $this->connections->connection()->transaction(function () use ($person): MadeCalendarFeed {
-            if (! $this->locks->takeForTransaction('calendarFeeds.person.'.$person->id, self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction('calendarFeeds.person.'.$person->id, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another address of this person\'s calendar feed is still being made.');
             }
             CalendarFeed::query()->where('person_id', $person->id)->first()?->delete();

@@ -22,5 +22,5 @@ interface CreditHolds
      * @param  ?int  $exceptPurchaseKey  The row key of a purchase whose hold is not counted, as the one being
      *                                   placed spends it; null for none.
      */
-    public function heldOf(int $payerKey, ?int $exceptPurchaseKey = null): int;
+    public function getHeld(int $payerKey, ?int $exceptPurchaseKey = null): int;
 }

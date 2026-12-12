@@ -44,16 +44,16 @@ final class RefusedCredentialTest extends RateLimitsTestCase
         $limit = $this->app->make(FailureLimit::class);
         $prefix = $this->ownIpv6Prefix();
 
-        $this->assertNull($limit->refusedCredential(self::COUNTED_IN, $prefix.'::1'));
-        $this->assertNull($limit->refusedCredential(self::COUNTED_IN, $prefix.':ffff::2'));
-        $refused = $limit->refusedCredential(self::COUNTED_IN, $prefix.'::3');
+        $this->assertNull($limit->countRefusedCredential(self::COUNTED_IN, $prefix.'::1'));
+        $this->assertNull($limit->countRefusedCredential(self::COUNTED_IN, $prefix.':ffff::2'));
+        $refused = $limit->countRefusedCredential(self::COUNTED_IN, $prefix.'::3');
 
         $this->assertInstanceOf(RefusalResponse::class, $refused);
         $this->assertSame(RefusalCode::OverLimit, $refused->refusal->code);
         $this->assertSame('55', $refused->headers->get('Retry-After'), 'The wait is to the end of the minute.');
         $this->assertSame([3], $this->counts($prefix.'::/64'));
-        $this->assertNull($limit->refusedCredential(self::COUNTED_IN, $this->ownIpv6Prefix().'::1'));
-        $this->assertNull($limit->overLimit(RateLimitClass::PublicReading, $prefix.'::1'), 'Another class keeps a count of its own.');
+        $this->assertNull($limit->countRefusedCredential(self::COUNTED_IN, $this->ownIpv6Prefix().'::1'));
+        $this->assertNull($limit->checkOverLimit(RateLimitClass::PublicReading, $prefix.'::1'), 'Another class keeps a count of its own.');
     }
 
     /**
@@ -75,17 +75,17 @@ final class RefusedCredentialTest extends RateLimitsTestCase
 
         DB::beginTransaction();
         DB::beginTransaction();
-        $this->assertNull($limit->refusedCredential(self::COUNTED_IN, $address));
+        $this->assertNull($limit->countRefusedCredential(self::COUNTED_IN, $address));
         DB::rollBack();
         $this->assertSame([], $this->counts($address), 'Nothing is written while a transaction is open.');
-        $this->assertNull($limit->refusedCredential(self::COUNTED_IN, $address));
+        $this->assertNull($limit->countRefusedCredential(self::COUNTED_IN, $address));
         DB::rollBack();
-        DB::transaction(fn (): ?RefusalResponse => $limit->refusedCredential(self::COUNTED_IN, $address));
+        DB::transaction(fn (): ?RefusalResponse => $limit->countRefusedCredential(self::COUNTED_IN, $address));
 
         $this->assertSame([3], $this->counts($address));
-        $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit(self::COUNTED_IN, $address), 'Three counted, past the two the setting allows, so the address is over.');
+        $this->assertInstanceOf(RefusalResponse::class, $limit->checkOverLimit(self::COUNTED_IN, $address), 'Three counted, past the two the setting allows, so the address is over.');
         $this->assertSame([3], $this->counts($address), 'Asking whether it is over writes nothing.');
-        $this->assertNull($limit->overLimit(self::COUNTED_IN, $this->ownAddress()));
+        $this->assertNull($limit->checkOverLimit(self::COUNTED_IN, $this->ownAddress()));
     }
 
     #[DataProvider('stores')]
@@ -100,22 +100,22 @@ final class RefusedCredentialTest extends RateLimitsTestCase
             $limit->countUnproven(self::COUNTED_IN, $address);
         });
 
-        $refused = $limit->overLimit(self::COUNTED_IN, $address);
+        $refused = $limit->checkOverLimit(self::COUNTED_IN, $address);
         $this->assertInstanceOf(RefusalResponse::class, $refused, 'Two unproven calls reach the number.');
         $this->assertSame('55', $refused->headers->get('Retry-After'));
         $this->assertSame(0, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $address)->count(), 'An unproven call writes no security event.');
 
-        $limit->takeBack(self::COUNTED_IN, $address);
-        $this->assertNull($limit->overLimit(self::COUNTED_IN, $address), 'One taken back leaves the address below the number.');
-        $limit->takeBack(self::COUNTED_IN, $address);
-        $limit->takeBack(self::COUNTED_IN, $address);
+        $limit->decrementUnproven(self::COUNTED_IN, $address);
+        $this->assertNull($limit->checkOverLimit(self::COUNTED_IN, $address), 'One taken back leaves the address below the number.');
+        $limit->decrementUnproven(self::COUNTED_IN, $address);
+        $limit->decrementUnproven(self::COUNTED_IN, $address);
         $limit->countUnproven(self::COUNTED_IN, $address);
-        $this->assertNull($limit->overLimit(self::COUNTED_IN, $address), 'A take back past nothing left the count at nothing.');
+        $this->assertNull($limit->checkOverLimit(self::COUNTED_IN, $address), 'A take back past nothing left the count at nothing.');
         $limit->countUnproven(self::COUNTED_IN, $address);
-        $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit(self::COUNTED_IN, $address));
+        $this->assertInstanceOf(RefusalResponse::class, $limit->checkOverLimit(self::COUNTED_IN, $address));
 
         $this->travel(1)->minutes();
-        $this->assertNull($limit->overLimit(self::COUNTED_IN, $address), 'The count ends with its minute.');
+        $this->assertNull($limit->checkOverLimit(self::COUNTED_IN, $address), 'The count ends with its minute.');
     }
 
     public function test_the_classs_own_number_is_ten_by_default_and_no_number_of_bad_credentials_is_declared(): void

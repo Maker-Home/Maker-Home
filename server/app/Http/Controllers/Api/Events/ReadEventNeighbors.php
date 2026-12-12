@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Events;
 
-use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\Events\RegistrationDetails;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Events\ReadEventNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
@@ -31,7 +31,7 @@ final readonly class ReadEventNeighbors
      * @param  EventRules  $rules  Each neighbor's title, a class's its course's name.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, as the list asks them.
      * @param  PersonRepository  $people  The person signed in.
-     * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
+     * @param  RegistrationDetails  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
@@ -39,7 +39,7 @@ final readonly class ReadEventNeighbors
         private EventRules $rules,
         private EventAudiences $audiences,
         private PersonRepository $people,
-        private RegistrationFacts $registrations,
+        private RegistrationDetails $registrations,
         private DayRanges $ranges,
     ) {}
 
@@ -55,7 +55,7 @@ final readonly class ReadEventNeighbors
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
         $filter = $request->filter($this->ranges);
-        $own = $filter->mine && $person !== null ? $this->registrations->heldEventKeys($person) : [];
+        $own = $filter->mine && $person !== null ? $this->registrations->listRegisteredEventKeys($person) : [];
         $neighbors = $this->lists->calendarNeighbors($filter, $eventId, $this->audiences->viewerOf($caller)->isMember(), $own, $this->audiences->readsEveryEvent($caller));
         $rules = $this->rules->of(array_values(array_filter([$neighbors->previous, $neighbors->next], static fn (mixed $event): bool => $event instanceof Event)));
 

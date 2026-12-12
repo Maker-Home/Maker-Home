@@ -100,10 +100,10 @@ final class ConcurrentHardwareAct
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         if ($act === self::MAKE_KEY) {
             $preset = $piece->typeOf()->preset();
             $maker = (new Person)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The maker is not on file.');

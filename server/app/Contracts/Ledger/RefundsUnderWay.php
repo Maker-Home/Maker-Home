@@ -22,7 +22,7 @@ interface RefundsUnderWay
      *
      * @param  InvoiceLine  $line  The line.
      */
-    public function heldOf(InvoiceLine $line): int;
+    public function getHeld(InvoiceLine $line): int;
 
     /**
      * What refunds of one payment, confirmed and not yet settled, hold of a line, in minor units.
@@ -30,7 +30,7 @@ interface RefundsUnderWay
      * @param  Payment  $payment  The payment.
      * @param  InvoiceLine  $line  The line.
      */
-    public function heldOfPaymentLine(Payment $payment, InvoiceLine $line): int;
+    public function getHeldForPayment(Payment $payment, InvoiceLine $line): int;
 
     /**
      * What refunds confirmed and not yet settled hold of the credit a payment left, in minor units: of
@@ -38,7 +38,7 @@ interface RefundsUnderWay
      *
      * @param  Payment  $payment  The payment.
      */
-    public function creditHeldOf(Payment $payment): int;
+    public function getCreditHeld(Payment $payment): int;
 
     /**
      * What refunds confirmed and not yet settled hold of each of some credits they name, as a move down made
@@ -48,7 +48,7 @@ interface RefundsUnderWay
      * @param  list<int>  $creditKeys  The credits' row keys.
      * @return array<int, int> In minor units, by the credit's row key; a credit nothing holds is left out.
      */
-    public function creditsHeld(array $creditKeys): array;
+    public function getCreditHeldByCredit(array $creditKeys): array;
 
     /**
      * Whether a refund that nobody ordered, of the credit a payment left, is under way or has gone back: the
@@ -57,5 +57,5 @@ interface RefundsUnderWay
      *
      * @param  Payment  $payment  The payment.
      */
-    public function creditRefundedBySystem(Payment $payment): bool;
+    public function isCreditRefundedBySystem(Payment $payment): bool;
 }

@@ -682,7 +682,7 @@ final readonly class PaymentMethods
      */
     private function lockKey(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::personLock($personKey), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::personLock($personKey), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this person\'s payment methods took too long.');
         }
     }

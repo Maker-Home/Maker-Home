@@ -16,7 +16,7 @@ use App\Support\Hardware\Types\CheckInTablet;
 use App\Support\Hardware\Types\LegacyReader;
 use App\Support\Hardware\Types\Reader;
 use App\Support\Hardware\Types\WallDisplay;
-use App\Support\HardwareReleases\ReleaseFacts;
+use App\Support\HardwareReleases\ReleaseDetails;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
@@ -152,7 +152,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function plainHttp(): bool
     {
-        return $this->definition()->plainHttp();
+        return $this->definition()->canUsePlainHttp();
     }
 
     /**
@@ -164,7 +164,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function pointsAtAnEvent(): bool
     {
-        return $this->definition()->pointsAtAnEvent();
+        return $this->definition()->isPointedAtEvent();
     }
 
     /**
@@ -239,7 +239,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * their statements and the label of its public key's block; null for a type that takes none. Each type
      * that takes releases has a signing key of its own, so replacing one strands no other type.
      */
-    public function releases(): ?ReleaseFacts
+    public function releases(): ?ReleaseDetails
     {
         return $this->definition()->releases();
     }
@@ -250,7 +250,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function holdsLatch(): bool
     {
-        return $this->definition()->holdsLatch();
+        return $this->definition()->hasLatch();
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class HiddenEventRefusedTest extends EventsTestCase
 {
-    private EventCategoryFacts $category;
+    private EventCategoryDetails $category;
 
     #[\Override]
     protected function setUp(): void

@@ -136,7 +136,7 @@ final readonly class LegacyHardware
     private function lock(): void
     {
         $wait = (float) max(1, $this->reader->integer(LimitRequestTime::SETTING));
-        if (! $this->locks->takeForTransaction(HardwareSettings::LEGACY_LOCK, $wait, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(HardwareSettings::LEGACY_LOCK, $wait, $this->connections->connection())) {
             throw new \RuntimeException('Another change to plain HTTP for legacy hardware did not finish in time.');
         }
     }

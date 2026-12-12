@@ -64,10 +64,10 @@ final class ConcurrentClassRequest
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $ask = $courseId === null ? new ClassRequestAsk(null, 'Suggested at once '.bin2hex(random_bytes(3)), 'What it teaches.', [], []) : new ClassRequestAsk($courseId, null, null, [], []);
         $answer = $requests->request($person, $ask, null);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'made');

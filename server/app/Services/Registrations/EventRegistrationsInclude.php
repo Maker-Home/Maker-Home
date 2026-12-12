@@ -104,7 +104,7 @@ final readonly class EventRegistrationsInclude implements RecordInclude
      * None: the list names no private class of a person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -124,7 +124,7 @@ final readonly class EventRegistrationsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listEventRegistrations';
     }
@@ -156,7 +156,7 @@ final readonly class EventRegistrationsInclude implements RecordInclude
      * @throws \LogicException When the record is not an event.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): RegistrantList|Refusal
+    public function resolve(object $record, Caller $caller): RegistrantList|Refusal
     {
         if (! $record instanceof Event) {
             throw new \LogicException('The registrations are an include of an event.');

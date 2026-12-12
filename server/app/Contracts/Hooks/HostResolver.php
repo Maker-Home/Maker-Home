@@ -16,5 +16,5 @@ interface HostResolver
      * @param  string  $host  A host name, never an address.
      * @return list<string> None when it does not resolve.
      */
-    public function addresses(string $host): array;
+    public function resolveAddresses(string $host): array;
 }

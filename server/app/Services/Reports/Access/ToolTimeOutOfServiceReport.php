@@ -249,8 +249,8 @@ final readonly class ToolTimeOutOfServiceReport implements WholeReport
             $parents[(int) $area->id] = $area->parent_id === null ? null : (int) $area->parent_id;
             $areaIds[(int) $area->id] = $area->public_id;
         }
-        $toolMarks = self::marks($this->audit->changesWithLastBefore((new Tool)->auditRecordType(), self::MARK_FIELD, $start, $end), $start, $end);
-        $areaMarks = self::marks($this->audit->changesWithLastBefore((new Area)->auditRecordType(), self::MARK_FIELD, $start, $end), $start, $end);
+        $toolMarks = self::marks($this->audit->changesWithLastBefore((new Tool)->getAuditRecordType(), self::MARK_FIELD, $start, $end), $start, $end);
+        $areaMarks = self::marks($this->audit->changesWithLastBefore((new Area)->getAuditRecordType(), self::MARK_FIELD, $start, $end), $start, $end);
         $rows = [];
         foreach ($tools as $tool) {
             /** @var object{public_id: string, name: string, area_id: int|string|null, area_name: ?string} $tool */

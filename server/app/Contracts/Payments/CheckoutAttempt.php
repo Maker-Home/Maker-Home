@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
  * reach the number for one source. A caller who is somebody, a person signed in, a personal token or an
  * integration key calling for itself, is never asked a challenge, and is counted as any attempt is
  * ({@see Caller::isSomebody()}). The method's fingerprint is not known when a checkout starts, so it
- * comes with the outcome ({@see CheckoutGuard::noteOutcome()}).
+ * comes with the outcome ({@see CheckoutGuard::recordResult()}).
  */
 final readonly class CheckoutAttempt
 {
@@ -52,7 +52,7 @@ final readonly class CheckoutAttempt
      *
      * @param  bool  $callerIsSomebody  Whether the caller now is somebody.
      */
-    public function byCaller(bool $callerIsSomebody): self
+    public function withCaller(bool $callerIsSomebody): self
     {
         return new self($this->address, $this->email, $this->linkId, $this->eventId, $this->payerPersonId, $callerIsSomebody);
     }

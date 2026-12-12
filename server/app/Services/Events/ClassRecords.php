@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Models\Events\Event;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,12 +47,12 @@ final readonly class ClassRecords
      * Record every class of a course that is over or canceled and has no record yet, from the course as it
      * stands, in the open transaction: before the course changes.
      *
-     * @param  CourseFacts  $course  The course, as it stands before the change.
+     * @param  CourseDetails  $course  The course, as it stands before the change.
      * @return int How many classes were recorded.
      *
      * @throws \LogicException When no transaction is open.
      */
-    public function recordOverOf(CourseFacts $course): int
+    public function recordOverOf(CourseDetails $course): int
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded inside a transaction.');
@@ -69,15 +69,15 @@ final readonly class ClassRecords
      * Record one batch of the classes that are over or canceled and have no record yet, each from its
      * course as it stands, in a transaction of its own.
      *
-     * @param  CourseBook  $courses  The classes' courses.
+     * @param  CourseRepository  $courses  The classes' courses.
      * @return int How many classes were recorded; zero when none was left, or none of those found was over
      *             once its lock was taken.
      */
-    public function recordSomeOver(CourseBook $courses): int
+    public function recordSomeOver(CourseRepository $courses): int
     {
         return $this->connections->connection()->transaction(function () use ($courses): int {
             $classes = $this->unrecordedOver()->orderBy('id')->limit(self::BATCH)->lockForUpdate()->get()->all();
-            $facts = $courses->byKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
+            $facts = $courses->getByKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
             $recorded = 0;
             foreach ($classes as $class) {
                 $recorded += $this->record($class, $facts[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.')) ? 1 : 0;
@@ -94,12 +94,12 @@ final readonly class ClassRecords
      * been added while a caller waited on the lock, after it had found the class over.
      *
      * @param  Event  $class  The class, locked.
-     * @param  CourseFacts  $course  Its course, as it stands.
+     * @param  CourseDetails  $course  Its course, as it stands.
      * @return bool Whether it was recorded now.
      *
      * @throws \LogicException When the event is no class of that course, or no transaction is open.
      */
-    public function record(Event $class, CourseFacts $course): bool
+    public function record(Event $class, CourseDetails $course): bool
     {
         if ($class->course_id !== $course->key || $this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded from its own course, inside a transaction.');

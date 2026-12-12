@@ -34,7 +34,7 @@ interface NamedLock
      *
      * @throws \LogicException When no transaction is open, since the lock would end at once.
      */
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool;
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool;
 
     /**
      * Take a lock for this connection, until it is released or the connection closes.
@@ -43,7 +43,7 @@ interface NamedLock
      * @param  float  $waitSeconds  How long to wait for a holder to let go.
      * @return bool Whether it was taken.
      */
-    public function takeForSession(string $name, float $waitSeconds): bool;
+    public function acquireForSession(string $name, float $waitSeconds): bool;
 
     /**
      * Release one hold of a session lock this connection took.
@@ -51,7 +51,7 @@ interface NamedLock
      * @param  string  $name  The lock's name.
      * @return bool Whether this connection held it.
      */
-    public function releaseSession(string $name): bool;
+    public function releaseForSession(string $name): bool;
 
     /**
      * Whether any connection holds the lock now. A read, for reporting that guarded work is in flight;

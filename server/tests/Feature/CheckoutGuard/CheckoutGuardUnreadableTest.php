@@ -49,8 +49,8 @@ final class CheckoutGuardUnreadableTest extends CheckoutGuardTestCase
         $condition = $this->app->make(CheckoutConditions::class)->now();
         $this->assertSame(CheckoutGuardState::Paused, $condition->state);
         $this->assertNull($condition->pause);
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null)));
-        $this->assertSame(RefusalCode::Unavailable, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress(), payerPersonId: $this->ids->next()->value), null)));
+        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null)));
+        $this->assertSame(RefusalCode::Unavailable, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($this->ownAddress(), payerPersonId: $this->ids->next()->value), null)));
         $this->callOperation('GET', '/api/v1/checkoutState')->assertStatus(200)->assertJsonPath('state', 'paused');
     }
 

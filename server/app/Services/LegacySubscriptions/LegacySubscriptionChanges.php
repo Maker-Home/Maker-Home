@@ -88,7 +88,7 @@ final readonly class LegacySubscriptionChanges
             return $membership;
         }
         if ($new->providerReference !== null) {
-            if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($plugin->recordId, $new->providerReference), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($plugin->recordId, $new->providerReference), self::LOCK_WAIT_SECONDS)) {
                 return self::busy();
             }
             if (LegacySubscription::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $new->providerReference)->exists()) {
@@ -174,7 +174,7 @@ final readonly class LegacySubscriptionChanges
      */
     public function locked(LegacySubscription $subscription): LegacySubscription|Refusal
     {
-        if ($subscription->company_reference !== null && ! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($subscription->plugin_id, $subscription->company_reference), self::LOCK_WAIT_SECONDS)) {
+        if ($subscription->company_reference !== null && ! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($subscription->plugin_id, $subscription->company_reference), self::LOCK_WAIT_SECONDS)) {
             return self::busy();
         }
 

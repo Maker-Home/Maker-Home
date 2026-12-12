@@ -61,7 +61,7 @@ final readonly class IdentifyCaller
     {
         $caller = $this->identifier->identify($request);
         if ($caller instanceof Refusal) {
-            return $this->failures->refusedCredential($this->classOf($request), $this->refusedAt($request)) ?? new RefusalResponse($caller);
+            return $this->failures->countRefusedCredential($this->classOf($request), $this->refusedAt($request)) ?? new RefusalResponse($caller);
         }
         $caller->keepOn($request);
         $this->context->add(LogContextKey::Actor->value, $caller->logName());

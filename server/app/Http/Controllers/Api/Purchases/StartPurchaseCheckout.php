@@ -76,7 +76,7 @@ final readonly class StartPurchaseCheckout
             return $plugin;
         }
         $attempt = $this->purchases->attemptOf($purchaseId, $this->callers->addressOf($request), $this->callers->isBuyerSignedIn($request, $purchaseId))
-            ->byCaller($this->callers->isSomebody($request));
+            ->withCaller($this->callers->isSomebody($request));
         $started = $this->checkouts->begin(
             $purchaseId,
             $plugin,

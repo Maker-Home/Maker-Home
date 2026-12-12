@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentSearchSource;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchResult;
@@ -71,8 +71,8 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
             $caller = $this->callers->caller($person);
 
             return $this->statementsOf(function () use ($search, $caller, &$documents): void {
-                $this->assertNotNull($search->ask($caller, 'handout', 50, 0));
-                $search->lines($caller, array_map(static fn (Document $document): SearchHit => new SearchHit($document->public_id), $documents));
+                $this->assertNotNull($search->getQuery($caller, 'handout', 50, 0));
+                $search->listLines($caller, array_map(static fn (Document $document): SearchHit => new SearchHit($document->public_id), $documents));
             });
         };
         // Some of each count are read and some not, so each page asks both ways.
@@ -88,7 +88,7 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
         $thirty = [$lines($reader), $lines($outsider)];
 
         $this->assertSame($three, $thirty);
-        $read = array_map(static fn (SearchResult $line): string => $line->id, $search->lines($this->callers->caller($reader), array_map(static fn (Document $document): SearchHit => new SearchHit($document->public_id), $documents)));
+        $read = array_map(static fn (SearchResult $line): string => $line->id, $search->listLines($this->callers->caller($reader), array_map(static fn (Document $document): SearchHit => new SearchHit($document->public_id), $documents)));
         $this->assertCount(10, $read, 'The reader reads those of the course they are registered for.');
     }
 
@@ -124,9 +124,9 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
     /**
      * A member registered by an admin, at no charge, for a class of a course.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function registeredFor(CourseFacts $course): Person
+    private function registeredFor(CourseDetails $course): Person
     {
         $member = $this->member(null);
         $this->registrations->byAdmin($this->events->membersClass($this->ground->area(), $this->category, $course, $this->at(10)), $member, $this->people->withSignIn());
@@ -153,10 +153,10 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
     /**
      * Set a course's documents whole, past the operations.
      *
-     * @param  CourseFacts  $facts  The course.
+     * @param  CourseDetails  $facts  The course.
      * @param  list<Document>  $documents  Its documents, in order.
      */
-    private function carriedBy(CourseFacts $facts, array $documents): void
+    private function carriedBy(CourseDetails $facts, array $documents): void
     {
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);
@@ -168,10 +168,10 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
      *
      * @param  Course  $course  The course.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         $facts = $this->app->make(Courses::class)->find($course->public_id);
-        $this->assertInstanceOf(CourseFacts::class, $facts);
+        $this->assertInstanceOf(CourseDetails::class, $facts);
 
         return $facts;
     }

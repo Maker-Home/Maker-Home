@@ -274,13 +274,13 @@ final readonly class ContractGenerator
             $includable = [];
             foreach ($includes as $include) {
                 $entry = [
-                    'type' => $include->continuedBy() === null ? 'object' : 'list',
+                    'type' => $include->getListOperationId() === null ? 'object' : 'list',
                     'permission' => ($include->permissions()[0] ?? null)->value ?? 'public',
                     'reauthentication' => $include->reauthentication()->value,
                     'scopes' => array_map(static fn (\BackedEnum $scope): string => (string) $scope->value, $include->scopes()),
                     'statements' => $include->statements(),
                 ];
-                $continuedBy = $include->continuedBy();
+                $continuedBy = $include->getListOperationId();
                 if ($continuedBy !== null) {
                     $entry['size'] = $include->size();
                     $entry['continuedBy'] = $continuedBy;

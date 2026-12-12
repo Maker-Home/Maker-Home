@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Areas;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
 use App\Models\Certifications\Certification;
@@ -16,10 +16,10 @@ use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\Tools\Tool;
 use App\Services\Access\AgeLineTables;
-use App\Services\EventGround\AgeLineCheck;
+use App\Services\Events\AgeLineCheck;
 use App\Services\Permissions\RoleService;
 use App\Support\Areas\AreaRetirement;
-use App\Support\EventGround\AgeLines;
+use App\Support\Events\AgeLines;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;

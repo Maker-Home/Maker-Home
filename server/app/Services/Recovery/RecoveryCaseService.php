@@ -89,7 +89,7 @@ final readonly class RecoveryCaseService implements RecoveryCaseRepository
         if ($payer === null || $payer->merged_into_person_id !== null) {
             return new Refusal(RefusalCode::NotFound, 'That person was not found.', 'The payer named is not on file.');
         }
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s money took too long.');
         }
         $charge = null;

@@ -77,7 +77,7 @@ final readonly class AddMembershipPerson
         }
         $email = $request->email();
         if ($email !== null) {
-            $over = $this->targets->limitTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            $over = $this->targets->countTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($email, $this->fingerprints));
             if ($over !== null) {
                 return $over->refusal;
             }

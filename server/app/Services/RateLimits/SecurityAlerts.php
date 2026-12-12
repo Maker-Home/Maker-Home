@@ -19,7 +19,7 @@ use App\Support\Tasks\FaultFingerprints;
 use App\Support\Tasks\FaultOccurrence;
 use App\Support\Tasks\FoldedFault;
 use App\Support\Tasks\SecurityEventFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
@@ -61,10 +61,10 @@ final readonly class SecurityAlerts implements TaskListReader
     /**
      * Every item in the task list now.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->read($this->kept());
     }
@@ -75,7 +75,7 @@ final readonly class SecurityAlerts implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -85,9 +85,9 @@ final readonly class SecurityAlerts implements TaskListReader
      * @param  PublicId  $recordId  The item's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
-        foreach ($this->items() as $fact) {
+        foreach ($this->list() as $fact) {
             if ($fact->itemId()->value === $recordId->value) {
                 return $fact;
             }
@@ -150,7 +150,7 @@ final readonly class SecurityAlerts implements TaskListReader
      * or every one.
      *
      * @param  ?CarbonImmutable  $kept  The earliest an item's newest count may be; null for every item read back.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function read(?CarbonImmutable $kept): array
     {
@@ -196,16 +196,16 @@ final readonly class SecurityAlerts implements TaskListReader
      * @param  FoldedFault  $folded  The fold.
      * @param  SecurityEventFacts  $facts  The type, class and subject of its counts.
      */
-    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventFacts $facts): ?TaskFact
+    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventFacts $facts): ?TaskDetails
     {
         $title = $facts->type->words();
         if ($type === TaskRecordType::IntegrationKey) {
             $keyId = PublicId::fromText(explode(' ', $facts->subject, 2)[0]);
 
-            return $keyId instanceof PublicId ? new TaskFact($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
+            return $keyId instanceof PublicId ? new TaskDetails($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
         }
 
-        return new TaskFact($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventFacts(
+        return new TaskDetails($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventFacts(
             $facts->type,
             $facts->rateLimitClass,
             $facts->countedBy,

@@ -78,10 +78,10 @@ final class ConcurrentSignatureRequestEmail
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $emails->send($checkIn, ActedBy::person($by), null);
         fwrite(STDOUT, match (true) {
             $answer instanceof Refusal => $answer->code->value,

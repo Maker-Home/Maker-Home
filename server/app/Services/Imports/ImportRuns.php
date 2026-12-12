@@ -163,7 +163,7 @@ final readonly class ImportRuns
         }
 
         return $this->connections->connection()->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey, $type): ImportRunRecord|Refusal {
-            if (! $this->locks->takeForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
                 return self::inProgress($plugin);
             }
             $this->failStale($pluginId);
@@ -246,7 +246,7 @@ final readonly class ImportRuns
         $stale = fn (Builder $runs): Builder => $runs->where('plugin_id', $pluginId)->where(static fn (Builder $either): Builder => $either
             ->where('state', ImportRunState::Running->value)
             ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', ImportRunState::Waiting->value)->where('created_at', '<', $waitedSince)));
-        if (! $stale($this->rows())->exists() || ! $this->locks->takeForSession(self::RUN_LOCK.$pluginId, 0.0)) {
+        if (! $stale($this->rows())->exists() || ! $this->locks->acquireForSession(self::RUN_LOCK.$pluginId, 0.0)) {
             return;
         }
         try {
@@ -260,7 +260,7 @@ final readonly class ImportRuns
                 ]));
             }
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK.$pluginId);
+            $this->locks->releaseForSession(self::RUN_LOCK.$pluginId);
         }
     }
 
@@ -279,10 +279,10 @@ final readonly class ImportRuns
             ImportRunState::Waiting => $run->createdAt < $this->waitedSince() ? self::NEVER_WORKED : null,
             default => null,
         };
-        if ($why === null || ! $this->locks->takeForSession(self::RUN_LOCK.$run->pluginId, 0.0)) {
+        if ($why === null || ! $this->locks->acquireForSession(self::RUN_LOCK.$run->pluginId, 0.0)) {
             return $run;
         }
-        $this->locks->releaseSession(self::RUN_LOCK.$run->pluginId);
+        $this->locks->releaseForSession(self::RUN_LOCK.$run->pluginId);
 
         return new ImportRunRecord(
             $run->id,

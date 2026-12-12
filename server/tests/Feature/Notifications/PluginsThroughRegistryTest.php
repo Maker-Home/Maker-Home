@@ -126,7 +126,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         config(['database.connections.otherRun' => config('database.connections.'.config('database.default'))]);
         $otherRun = DB::connection('otherRun');
         $otherRun->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(MessageDelivery::LOCK.$message->public_id, 0, $otherRun));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(MessageDelivery::LOCK.$message->public_id, 0, $otherRun));
 
         $this->notifyExpectingWait($entry, $person, $origin);
         $this->assertSame([], $listener->requests(), 'A run that finds the message being handed over hands over nothing.');

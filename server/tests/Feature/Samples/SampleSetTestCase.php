@@ -16,7 +16,7 @@ use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
@@ -122,14 +122,14 @@ abstract class SampleSetTestCase extends ApiTestCase
      * The items of one task list now.
      *
      * @param  TaskListKey  $key  The task list.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     protected function items(TaskListKey $key): array
     {
         $declaration = $this->app->make(TaskListDeclarations::class)->find($key);
         $this->assertNotNull($declaration, $key->value);
 
-        return $declaration->reader()->items();
+        return $declaration->reader()->list();
     }
 
     /**

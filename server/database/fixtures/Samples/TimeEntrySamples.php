@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\Events\EventMeeting;
@@ -97,7 +97,7 @@ final readonly class TimeEntrySamples implements SampleChapter
         $since = $context->now->modify('-'.self::DAYS_BACK.' days');
         $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
         $classes = (new Event)->newQuery()->whereIn('id', $taught)->whereNull('canceled_at')->whereNotNull('attendance_submitted_at')->orderBy('id')->get()->all();
-        $timed = $this->timed->timedOf(array_values($classes));
+        $timed = $this->timed->listTimed(array_values($classes));
         $found = null;
         foreach ($classes as $class) {
             if (! in_array($class->id, $timed, true)) {

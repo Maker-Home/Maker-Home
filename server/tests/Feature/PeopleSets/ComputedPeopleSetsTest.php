@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PeopleSets;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
@@ -24,7 +24,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -245,11 +245,11 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
     /**
      * A class of a course some members register for and complete, with its attendance submitted.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  int  $count  How many complete it.
      * @param  Person  $admin  The admin who marks and submits.
      */
-    private function classCompletedBy(CourseFacts $course, int $count, Person $admin): void
+    private function classCompletedBy(CourseDetails $course, int $count, Person $admin): void
     {
         $this->travelBack();
         $class = $this->events->membersClass($this->ground->area(), $this->category, $course, $this->at(3));
@@ -284,9 +284,9 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
     /**
      * The record of a course.
      *
-     * @param  CourseFacts  $facts  The course.
+     * @param  CourseDetails  $facts  The course.
      */
-    private function courseRecord(CourseFacts $facts): Course
+    private function courseRecord(CourseDetails $facts): Course
     {
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);
@@ -312,8 +312,8 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
      */
     private function grant(Person $person, Certification $certification): void
     {
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification)));
     }
 
     /**

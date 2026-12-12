@@ -19,8 +19,8 @@ use App\Services\Events\EventRules;
 use App\Services\People\PersonPhotos;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\CalendarFilter;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\EventLinkInput;
 use App\Support\Refusal;
 
@@ -248,7 +248,7 @@ final readonly class InstructorSamples implements SampleChapter
      */
     private function onCourseList(Event $class, array $people): void
     {
-        $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
+        $facts = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
         $course = $facts === null ? null : $this->courses->record($facts->id);
         if ($course === null) {
             return;
@@ -290,7 +290,7 @@ final readonly class InstructorSamples implements SampleChapter
      */
     public static function ownOf(SampleContext $context, array $events, EventRules $rules): array
     {
-        $categories = array_map(static fn (EventCategoryFacts $category): int => $category->key, array_values($context->categories));
+        $categories = array_map(static fn (EventCategoryDetails $category): int => $category->key, array_values($context->categories));
         $sets = $rules->of($events);
 
         return array_values(array_filter($events, static fn (Event $event): bool => array_intersect($sets[$event->id]->categoryKeys ?? [], $categories) !== []));

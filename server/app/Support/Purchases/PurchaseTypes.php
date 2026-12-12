@@ -7,19 +7,19 @@ namespace App\Support\Purchases;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
-use App\Support\Seams\WaitingSeams;
+use App\Support\Stubs\WaitingStubs;
 
 /**
  * The parts that answer each type of purchase (docs/design.md PAY-2): the part that sells a type adds its
  * class here, from its own service provider's `boot()`, under the type's value. The ground asks it before
  * a checkout is begun, before a charge is ordered, when the charge succeeds and when a purchase with
- * nothing to pay is completed. A type nobody added is named by {@see WaitingSeams}, and a purchase of it
+ * nothing to pay is completed. A type nobody added is named by {@see WaitingStubs}, and a purchase of it
  * cannot be made, since only its part makes one.
  */
 final class PurchaseTypes
 {
     /**
-     * The refusal codes a type's part may answer from {@see PurchaseType::refusalNow()}, which the ground's
+     * The refusal codes a type's part may answer from {@see PurchaseType::checkAvailable()}, which the ground's
      * operations that ask it declare. A part that answers another adds its line here.
      *
      * @var list<RefusalCode>

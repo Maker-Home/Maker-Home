@@ -80,7 +80,7 @@ final readonly class JoinEventWaitlist
             return StandardRefusals::malformed(['email' => 'An email address is needed, for the messages about your place.'], 'A caller nobody signed in sends the address.');
         }
         if ($email !== null) {
-            $over = $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            $over = $this->targets->countTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
             if ($over !== null) {
                 return $over->refusal;
             }

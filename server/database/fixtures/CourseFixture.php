@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;

@@ -107,11 +107,11 @@ final class RecordIncludes
         if ($include->reauthentication() === Reauthentication::Each) {
             throw new \LogicException("The include {$name->value} of {$read} asks a reauthentication for each call, which the layer claims before the read runs; an include asks none or a recent one.");
         }
-        if (($include->continuedBy() === null) === ($include->resource() === null)) {
+        if (($include->getListOperationId() === null) === ($include->resource() === null)) {
             throw new \LogicException("The include {$name->value} of {$read} is a list, with the operation that continues it, or an object, with its resource class, and not both or neither.");
         }
         $size = $include->size();
-        if ($include->continuedBy() !== null && ($size === null || $size < 1 || $size > PageRequest::MAXIMUM_LIMIT)) {
+        if ($include->getListOperationId() !== null && ($size === null || $size < 1 || $size > PageRequest::MAXIMUM_LIMIT)) {
             throw new \LogicException("The include {$name->value} of {$read} is a list, and declares a size from 1 to ".PageRequest::MAXIMUM_LIMIT.'.');
         }
         if ($include->resource() !== null && $size !== null) {

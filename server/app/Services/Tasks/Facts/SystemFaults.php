@@ -25,7 +25,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\FaultFingerprints;
 use App\Support\Tasks\FaultOccurrence;
 use App\Support\Tasks\FoldedFault;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskSettingNames;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -126,10 +126,10 @@ final readonly class SystemFaults implements TaskListReader
     /**
      * Every task in the task list now.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->read();
     }
@@ -150,7 +150,7 @@ final readonly class SystemFaults implements TaskListReader
      * @param  PublicId  $recordId  The task's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         foreach ($this->read() as $fact) {
             if ($fact->itemId()->value === $recordId->value) {
@@ -164,7 +164,7 @@ final readonly class SystemFaults implements TaskListReader
     /**
      * Every task, each the group of the occurrences of one fingerprint, and the titles of the newest.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function read(): array
     {
@@ -211,14 +211,14 @@ final readonly class SystemFaults implements TaskListReader
      * @param  bool  $staleBackup  Whether it is the backup watch's report that the backup is stale.
      * @param  ?string  $logFingerprint  For logged errors, the fingerprint the stored log keeps with their lines.
      */
-    private function factOf(TaskRecordType $type, FoldedFault $folded, ?string $title, ?PublicId $pluginId = null, bool $staleBackup = false, ?string $logFingerprint = null): TaskFact
+    private function factOf(TaskRecordType $type, FoldedFault $folded, ?string $title, ?PublicId $pluginId = null, bool $staleBackup = false, ?string $logFingerprint = null): TaskDetails
     {
         $recordId = PublicId::fromText($folded->newestId);
         if (! $recordId instanceof PublicId) {
             throw new \LogicException('An occurrence of a system fault carries no public id.');
         }
 
-        return new TaskFact($type, $recordId, null, $folded->since, pluginId: $pluginId, staleBackup: $staleBackup, title: $title ?? self::UNTITLED, group: $folded->group, logFingerprint: $logFingerprint);
+        return new TaskDetails($type, $recordId, null, $folded->since, pluginId: $pluginId, staleBackup: $staleBackup, title: $title ?? self::UNTITLED, group: $folded->group, logFingerprint: $logFingerprint);
     }
 
     /**

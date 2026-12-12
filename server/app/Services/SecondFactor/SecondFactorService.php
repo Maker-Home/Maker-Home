@@ -755,7 +755,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     private function lock(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction('secondFactor.person.'.$personKey, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('secondFactor.person.'.$personKey, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another change of this person\'s second factors is still being made.');
         }
     }

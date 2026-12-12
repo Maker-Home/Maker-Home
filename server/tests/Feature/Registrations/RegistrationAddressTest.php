@@ -11,7 +11,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SignInSessionRepository;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Agreements\AgreementSignature;

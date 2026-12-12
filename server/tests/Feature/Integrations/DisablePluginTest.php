@@ -112,7 +112,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         $other = DB::connection('otherChange');
         $other->beginTransaction();
         try {
-            $this->assertTrue($this->app->make(PostgresNamedLock::class)->takeForTransaction('plugins.state', 0.0, $other));
+            $this->assertTrue($this->app->make(PostgresNamedLock::class)->acquireForTransaction('plugins.state', 0.0, $other));
             $waited = $this->changeState($plugin->name(), PluginState::Off);
         } finally {
             $other->rollBack();

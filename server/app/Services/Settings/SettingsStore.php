@@ -412,7 +412,7 @@ final readonly class SettingsStore
     private function lock(string $name): void
     {
         $wait = (float) max(1, $this->settings->integer(LimitRequestTime::SETTING));
-        if (! $this->locks->takeForTransaction('setting.'.$name, $wait, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction('setting.'.$name, $wait, $this->connections->connection())) {
             throw new \RuntimeException("Another change to the setting {$name} did not finish in time.");
         }
     }
@@ -433,7 +433,7 @@ final readonly class SettingsStore
             return;
         }
         $wait = (float) max(1, $this->settings->integer(LimitRequestTime::SETTING));
-        if (! $this->locks->takeForTransaction($lock, $wait, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction($lock, $wait, $this->connections->connection())) {
             throw new \RuntimeException("Another change that the setting {$name} is checked against did not finish in time.");
         }
     }

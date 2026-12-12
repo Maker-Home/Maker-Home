@@ -16,9 +16,9 @@ use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 

@@ -13,7 +13,7 @@ use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Events\EventRules;
 use App\Support\PublicId;
 use App\Support\Tasks\ReimbursementRequestFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The treasurer's task list Reimbursements (docs/design.md PAY-76, QUE-2, QUE-3): each reimbursement request that
@@ -37,13 +37,13 @@ final readonly class ReimbursementsTaskList implements TaskListReader
     /**
      * Every request that waits or is owed, the oldest first.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $facts = $this->factsOf([...array_values($this->reader->waiting()->get()->all()), ...array_values($this->reader->owed()->get()->all())]);
-        usort($facts, static fn (TaskFact $one, TaskFact $other): int => $one->since <=> $other->since);
+        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
         return $facts;
     }
@@ -63,7 +63,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The request's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $request = $this->reader->waiting()->where('public_id', $recordId->value)->first() ?? $this->reader->owed()->where('public_id', $recordId->value)->first();
 
@@ -75,7 +75,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
      * and one owed since it was approved, with the amount approved.
      *
      * @param  list<ReimbursementRequest>  $requests  The requests, each waiting or owed.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $requests): array
     {
@@ -99,7 +99,7 @@ final readonly class ReimbursementsTaskList implements TaskListReader
                 continue;
             }
             $approved = $request->approvedMoney();
-            $facts[] = new TaskFact(
+            $facts[] = new TaskDetails(
                 TaskRecordType::ReimbursementRequest,
                 $request->publicId(),
                 $person,

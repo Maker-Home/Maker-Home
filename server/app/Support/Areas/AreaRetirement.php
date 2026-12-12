@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Areas;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;

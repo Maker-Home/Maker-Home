@@ -958,7 +958,7 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
-    public function test_a_contract_method_that_begins_with_a_preposition_or_a_participle_is_found_outside_the_folders_still_to_be_renamed(): void
+    public function test_a_contract_method_that_begins_with_a_preposition_or_a_participle_is_found(): void
     {
         $sample = <<<'PHP'
             <?php
@@ -978,7 +978,6 @@ final class StandardsCheckerTest extends TestCase
             PHP;
 
         $this->assertSame(['ofEach', 'held'], array_map(static fn (Finding $finding): string => $finding->function, array_values(array_filter($this->findings('server/app/Contracts/Sample/Sample.php', $sample), static fn (Finding $finding): bool => $finding->rule === 'contractMethodName'))));
-        $this->assertSame([], $this->rules('server/app/Contracts/Access/Sample.php', $sample), 'A folder still to be renamed is not read.');
         $this->assertSame([], $this->rules('server/app/Services/Sample.php', str_replace('interface Sample', 'interface Elsewhere', $sample)), 'Only the contracts are read.');
     }
 

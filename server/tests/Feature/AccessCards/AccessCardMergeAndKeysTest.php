@@ -73,9 +73,9 @@ final class AccessCardMergeAndKeysTest extends AccessCardsTestCase
             $names = array_map(static fn (object $registered): string => $registered->name(), $this->app->make(ReencryptableStores::class)->all());
             $this->assertContains('Access card numbers', $names);
             $this->assertContains('Access card digest key', $names);
-            $this->assertCount(1, $key->underOldKeys());
-            $this->assertTrue(DB::transaction(static fn (): bool => $key->reencrypt($key->underOldKeys()[0])));
-            $named = array_values(array_filter(iterator_to_array($numbers->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === $card->public_id));
+            $this->assertCount(1, $key->listUnderOldKeys());
+            $this->assertTrue(DB::transaction(static fn (): bool => $key->reencrypt($key->listUnderOldKeys()[0])));
+            $named = array_values(array_filter(iterator_to_array($numbers->listUnderOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === $card->public_id));
             $this->assertCount(1, $named);
             $this->assertTrue(DB::transaction(static fn (): bool => $numbers->reencrypt($named[0])));
             $this->assertFalse(DB::transaction(static fn (): bool => $numbers->reencrypt($named[0])), 'Done once.');

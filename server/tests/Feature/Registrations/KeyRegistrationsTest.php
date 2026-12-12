@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;

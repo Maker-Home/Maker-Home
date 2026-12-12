@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -162,8 +162,8 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
      */
     protected function grantNow(Person $person, Certification $certification): void
     {
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification)));
     }
 
     /**

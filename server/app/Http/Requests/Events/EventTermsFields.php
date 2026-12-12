@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
-use App\Support\EventGround\StatedTerms;
+use App\Support\Events\StatedTerms;
 
 /**
  * An event's terms for registering and canceling (docs/design.md EVT-3, EVT-7), as an event sends them for

@@ -56,7 +56,7 @@ final class StoredFileRecordsTest extends FilesTestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $keys = $this->app->make(StoredFileKeys::class);
 
-        $named = array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($keys->underOldKeys(), false));
+        $named = array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($keys->listUnderOldKeys(), false));
         $again = DB::transaction(static fn (): bool => $keys->reencrypt(new StoredSecret($file->public_id, '{enc:7.1}')));
         $twice = DB::transaction(static fn (): bool => $keys->reencrypt(new StoredSecret($file->public_id, '{enc:7.1}')));
         $this->useKeyring(new Keyring($current, [], $random));
@@ -77,7 +77,7 @@ final class StoredFileRecordsTest extends FilesTestCase
 
         $this->assertCount(1, $stores);
         $this->assertTrue($stores[0]->canReencrypt());
-        $this->assertSame(['stored_files.encrypted_key'], $stores[0]->reaches());
+        $this->assertSame(['stored_files.encrypted_key'], $stores[0]->listColumns());
     }
 
     /**

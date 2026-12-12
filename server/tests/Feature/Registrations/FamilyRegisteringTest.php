@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Http\Middleware\ResolveInputIds;

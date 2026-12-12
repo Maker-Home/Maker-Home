@@ -142,7 +142,7 @@ return new class extends Migration
              * The kind the trail names a pause by.
              */
             #[Override]
-            public function auditRecordType(): string
+            public function getAuditRecordType(): string
             {
                 return 'membershipPause';
             }

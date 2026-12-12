@@ -170,7 +170,7 @@ final readonly class Sequences
      */
     public function sendDue(int $most): ?int
     {
-        if (! $this->locks->takeForSession(self::LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::LOCK, 0)) {
             return null;
         }
         try {
@@ -207,7 +207,7 @@ final readonly class Sequences
 
             return $done;
         } finally {
-            $this->locks->releaseSession(self::LOCK);
+            $this->locks->releaseForSession(self::LOCK);
         }
     }
 

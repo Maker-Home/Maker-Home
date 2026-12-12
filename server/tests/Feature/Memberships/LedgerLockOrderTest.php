@@ -84,7 +84,7 @@ final class LedgerLockOrderTest extends BillingTestCase
         $faults = $this->watch->faultsOf(static function () use ($payer, $locks): void {
             DB::transaction(static function () use ($payer, $locks): void {
                 DB::table('people')->where('id', $payer->id)->sharedLock()->first();
-                $locks->takeForTransaction(Ledger::payerLock($payer->id), 1.0);
+                $locks->acquireForTransaction(Ledger::payerLock($payer->id), 1.0);
             });
         });
 

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\EventGround\RosterCounts;
-use App\Enums\EventGround\Attendance;
+use App\Contracts\Events\RosterCounts;
+use App\Enums\Events\Attendance;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\RosterCount;
+use App\Support\Events\RosterCount;
 use App\Support\Registrations\RegistrationAttendance;
 
 /**
@@ -105,7 +105,7 @@ final readonly class AttendanceReader implements RosterCounts
      * @return array<int, RosterCount> By the events' row keys, every event given among them.
      */
     #[\Override]
-    public function countsOf(array $events): array
+    public function getCountsByEvent(array $events): array
     {
         if ($events === []) {
             return [];

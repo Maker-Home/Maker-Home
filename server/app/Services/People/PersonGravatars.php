@@ -188,7 +188,7 @@ final readonly class PersonGravatars
      */
     public function lookUpDue(): ?int
     {
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run of the Gravatar lookups is at work, so this one asks nobody');
 
             return null;
@@ -201,7 +201,7 @@ final readonly class PersonGravatars
 
             return $this->enabled() ? $this->askDue() : 0;
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

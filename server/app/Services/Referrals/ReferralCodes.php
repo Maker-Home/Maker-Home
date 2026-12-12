@@ -68,7 +68,7 @@ final readonly class ReferralCodes
         }
 
         return $this->connections->connection()->transaction(function () use ($person): ReferralCode {
-            if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$person->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->locks->acquireForTransaction(self::PERSON_LOCK.$person->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another ask for the person\'s referral code did not finish in time.');
             }
             $held = $this->of($person);

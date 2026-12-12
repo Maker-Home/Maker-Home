@@ -13,9 +13,9 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\PageRequest;
 use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchGroupPage;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchResultPage;
 use App\Support\Search\SearchSources;
@@ -53,7 +53,7 @@ final readonly class SearchAnswers
     public const int LOOKAHEAD = 3;
 
     /** The deepest place in the engine's order a search reaches: no line is given past it. */
-    public const int DEEPEST = SearchAsk::MOST_OFFSET;
+    public const int DEEPEST = SearchQuery::MOST_OFFSET;
 
     /** How many documents each further window asks for where the search across groups reads on past documents the check dropped. */
     public const int READ_ON = 50;
@@ -94,7 +94,7 @@ final readonly class SearchAnswers
             if (($groups !== null && ! in_array($source->group(), $groups, true)) || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
                 continue;
             }
-            $ask = $source->ask($caller, $words, $resultLimit + self::LOOKAHEAD, 0);
+            $ask = $source->getQuery($caller, $words, $resultLimit + self::LOOKAHEAD, 0);
             if ($ask !== null) {
                 $asked[] = [$source, $ask];
             }
@@ -102,7 +102,7 @@ final readonly class SearchAnswers
         if ($asked === []) {
             return [];
         }
-        $found = $engine->find(array_map(static fn (array $one): SearchAsk => $one[1], $asked));
+        $found = $engine->search(array_map(static fn (array $one): SearchQuery => $one[1], $asked));
         if ($found instanceof Refusal) {
             return $this->notWorking();
         }
@@ -188,13 +188,13 @@ final readonly class SearchAnswers
     {
         $hits = [];
         $beyond = false;
-        $mostAsks = intdiv(self::DEEPEST + SearchAsk::MOST_LIMIT - 1, SearchAsk::MOST_LIMIT);
+        $mostAsks = intdiv(self::DEEPEST + SearchQuery::MOST_LIMIT - 1, SearchQuery::MOST_LIMIT);
         for ($offset = 0, $asks = 0; $offset < self::DEEPEST && $asks < $mostAsks; $asks++) {
-            $ask = $source->ask($caller, $words, min(SearchAsk::MOST_LIMIT, self::DEEPEST - $offset), $offset);
+            $ask = $source->getQuery($caller, $words, min(SearchQuery::MOST_LIMIT, self::DEEPEST - $offset), $offset);
             if ($ask === null) {
                 return [[], false];
             }
-            $found = $this->engine->find([$ask]);
+            $found = $this->engine->search([$ask]);
             $one = $found instanceof Refusal ? $found : $found[0];
             if ($one instanceof Refusal) {
                 return $this->notWorking();
@@ -213,7 +213,7 @@ final readonly class SearchAnswers
         }
         $places = array_flip(array_map(strval(...), array_keys($hits)));
         $checked = [];
-        foreach ($source->lines($caller, array_values($hits)) as $line) {
+        foreach ($source->listLines($caller, array_values($hits)) as $line) {
             $place = $places[$line->id] ?? null;
             if ($place !== null && ! isset($checked[$line->id])) {
                 $checked[$line->id] = [$line, $place];
@@ -286,8 +286,8 @@ final readonly class SearchAnswers
             if (count($given) > $limit || ! $found->more || $found->hits === [] || $next >= self::DEEPEST) {
                 break;
             }
-            $ask = $source->ask($caller, $words, min(self::READ_ON, self::DEEPEST - $next), $next);
-            $more = $ask === null ? null : $this->engine->find([$ask]);
+            $ask = $source->getQuery($caller, $words, min(self::READ_ON, self::DEEPEST - $next), $next);
+            $more = $ask === null ? null : $this->engine->search([$ask]);
             $one = is_array($more) ? $more[0] : null;
             if (! $one instanceof SearchFound) {
                 break;
@@ -323,7 +323,7 @@ final readonly class SearchAnswers
         }
         $places = array_flip($found->ids());
         $checked = [];
-        foreach ($source->lines($caller, $found->hits) as $line) {
+        foreach ($source->listLines($caller, $found->hits) as $line) {
             $place = $places[$line->id] ?? null;
             if ($place !== null) {
                 $checked[] = [$line, $start + $place];

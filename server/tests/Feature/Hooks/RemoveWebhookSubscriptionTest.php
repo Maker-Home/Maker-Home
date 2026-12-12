@@ -48,7 +48,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $entry = DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertStringContainsString('"field": "encryptedSigningSecret", "auditClass": "secret"}', (string) $entry->changes, 'The trail says the secret changed, and not what it was.');
-        $named = array_map(static fn (StoredSecret $secret): string => $secret->id, $this->app->make(WebhookSigningSecrets::class)->underOldKeys());
+        $named = array_map(static fn (StoredSecret $secret): string => $secret->id, $this->app->make(WebhookSigningSecrets::class)->listUnderOldKeys());
         $this->assertNotContains($id, $named, 'Nothing is left to encrypt again.');
     }
 

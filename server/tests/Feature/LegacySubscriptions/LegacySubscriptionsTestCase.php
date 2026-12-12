@@ -19,7 +19,7 @@ use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\People\SignInAddressService;
 use App\Support\Memberships\Money;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
@@ -138,12 +138,12 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
      *
      * @param  string  $recordId  The record's public id.
      */
-    protected function unmatchedItem(string $recordId): ?TaskFact
+    protected function unmatchedItem(string $recordId): ?TaskDetails
     {
         $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
         $this->assertNotNull($taskList);
 
-        foreach ($taskList->reader()->items() as $item) {
+        foreach ($taskList->reader()->list() as $item) {
             if ($item->recordId->value === $recordId) {
                 return $item;
             }

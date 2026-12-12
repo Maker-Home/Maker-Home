@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Events;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Reference;
 use App\Support\Api\Page;
@@ -21,10 +21,10 @@ use App\Support\Refusal;
 final readonly class ListEventAreas
 {
     /**
-     * @param  AreaBook  $areas  The areas, as the events part reads them.
+     * @param  AreaRepository  $areas  The areas, as the events part reads them.
      */
     public function __construct(
-        private AreaBook $areas,
+        private AreaRepository $areas,
     ) {}
 
     /**
@@ -35,6 +35,6 @@ final readonly class ListEventAreas
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
-        return $this->areas->offered($request->page());
+        return $this->areas->listOffered($request->page());
     }
 }

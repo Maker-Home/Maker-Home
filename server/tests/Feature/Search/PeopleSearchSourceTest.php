@@ -146,7 +146,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->drain();
 
         $this->assertNull($this->held(SearchGroup::People, $merged->public_id), 'The merge removed the document.');
-        $this->assertSame([], $this->source(SearchGroup::People)->documents([$merged->public_id]), 'A rebuild writes none.');
+        $this->assertSame([], $this->source(SearchGroup::People)->getDocuments([$merged->public_id]), 'A rebuild writes none.');
         $this->planted(SearchGroup::People, $merged->public_id, ['name' => "Juniper {$word} Merged"]);
         $this->assertSame([$kept->public_id], $this->foundIn("juniper {$word}", $admin, SearchGroup::People));
         $this->assertHeldAsRebuilt(SearchGroup::People, $kept->public_id);

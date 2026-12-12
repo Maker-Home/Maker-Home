@@ -38,7 +38,7 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
      * @return iterable<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): iterable
+    public function listUnderOldKeys(): iterable
     {
         foreach (PaymentMethod::query()->orderBy('id')->lazyById() as $method) {
             if ($this->keyring->needsReencryption(PaymentMethods::tokenPurpose(), $method->token)) {
@@ -59,7 +59,7 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['payment_methods.token', 'method_removals.encrypted_token'];
     }
@@ -77,7 +77,7 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
      * Encrypt one token again, read under its row's lock. The caller is inside a transaction, with its
      * actor set.
      *
-     * @param  StoredSecret  $secret  A token {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A token {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

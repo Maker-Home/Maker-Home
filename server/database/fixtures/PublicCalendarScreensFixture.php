@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -13,7 +13,7 @@ use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -44,7 +44,7 @@ final readonly class PublicCalendarScreensFixture
      * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses.
-     * @param  CourseBook  $courseBook  A course's facts, as the events part reads them.
+     * @param  CourseRepository  $courseBook  A course's facts, as the events part reads them.
      * @param  EventFixture  $events  The events.
      * @param  EventBook  $book  Cancels the canceled night.
      * @param  PortalGroundScreensFixture  $portal  A member who signs in.
@@ -54,7 +54,7 @@ final readonly class PublicCalendarScreensFixture
         private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
-        private CourseBook $courseBook,
+        private CourseRepository $courseBook,
         private EventFixture $events,
         private EventBook $book,
         private PortalGroundScreensFixture $portal,
@@ -126,7 +126,7 @@ final readonly class PublicCalendarScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         return $this->courseBook->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

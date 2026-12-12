@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\TimeEntries\EventTimeEntry;
@@ -30,9 +30,9 @@ final readonly class TimeEntrySeconds implements ClassTimes
      * @return array<int, int> By the people's row keys, every one given among them.
      */
     #[\Override]
-    public function secondsTaught(Event $event, array $personKeys): array
+    public function getSecondsTaught(Event $event, array $personKeys): array
     {
-        return $this->secondsTaughtOf([$event->id => $personKeys])[$event->id];
+        return $this->getSecondsTaughtByClass([$event->id => $personKeys])[$event->id];
     }
 
     /**
@@ -42,7 +42,7 @@ final readonly class TimeEntrySeconds implements ClassTimes
      * @return array<int, array<int, int>> By the classes' row keys, then by the people's, every one given.
      */
     #[\Override]
-    public function secondsTaughtOf(array $personKeys): array
+    public function getSecondsTaughtByClass(array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
@@ -77,7 +77,7 @@ final readonly class TimeEntrySeconds implements ClassTimes
      * @return array<int, list<int>> By the meetings' row keys, the people given with a time not recorded.
      */
     #[\Override]
-    public function notRecordedOf(array $personKeys): array
+    public function listNotRecordedByMeeting(array $personKeys): array
     {
         $meetings = $personKeys === [] ? [] : array_values(EventMeeting::query()->whereKey(array_keys($personKeys))->orderBy('id')->get()->all());
         $entries = $this->entriesOf($meetings, array_values(array_unique(array_merge([], ...array_values($personKeys)))));

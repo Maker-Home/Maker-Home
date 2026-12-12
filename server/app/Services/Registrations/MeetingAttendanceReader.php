@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\EventGround\MeetingAttendance;
+use App\Contracts\Events\MeetingAttendance;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 
@@ -21,7 +21,7 @@ final readonly class MeetingAttendanceReader implements MeetingAttendance
      * @return list<int>
      */
     #[\Override]
-    public function holdingAttendance(array $meetingKeys): array
+    public function listWithAttendance(array $meetingKeys): array
     {
         if ($meetingKeys === []) {
             return [];

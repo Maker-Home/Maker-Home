@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\Events\ClassEnding;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
@@ -39,7 +39,7 @@ final readonly class PayAtSubmission implements ClassEnding
      * @param  \DateTimeImmutable  $at  The moment of the submission.
      */
     #[\Override]
-    public function ending(Event $event, \DateTimeImmutable $at): void
+    public function recordEnding(Event $event, \DateTimeImmutable $at): void
     {
         if (! $this->tables->keptAreThere() || SubmittedPayArrangement::query()->where('event_id', $event->id)->exists()) {
             return;

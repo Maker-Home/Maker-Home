@@ -6,12 +6,12 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\ClassRequests\ClassRequestEnd;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -46,7 +46,7 @@ use App\Services\Imports\ImportLinks;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
@@ -852,46 +852,46 @@ final class ImportEventsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start->addDay(), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
         // The class's course is read after the run has read the event and before it writes: the admin saves another instructor there.
-        $book = $this->app->make(CourseBook::class);
+        $book = $this->app->make(CourseRepository::class);
         $instructors = $this->app->make(EventInstructors::class);
         $saved = false;
-        $this->swap(CourseBook::class, new readonly class($book, static function () use (&$saved, $instructors, $class, $other): void {
+        $this->swap(CourseRepository::class, new readonly class($book, static function () use (&$saved, $instructors, $class, $other): void {
             if (! $saved) {
                 $saved = true;
                 Assert::assertTrue($instructors->set($class, [$other]));
             }
-        }, $course->id) implements CourseBook {
+        }, $course->id) implements CourseRepository {
 
             /**
-             * @param  CourseBook  $book  The courses.
+             * @param  CourseRepository  $book  The courses.
              * @param  \Closure(): void  $between  What an admin saves when the class's course is read by its key.
              * @param  int  $courseKey  The class's course.
              */
-            public function __construct(private CourseBook $book, private \Closure $between, private int $courseKey) {}
+            public function __construct(private CourseRepository $book, private \Closure $between, private int $courseKey) {}
 
             /** The course of a public id, as the courses answer it. */
             #[\Override]
-            public function find(string $courseId): ?CourseFacts
+            public function find(string $courseId): ?CourseDetails
             {
                 return $this->book->find($courseId);
             }
 
             /** The courses of some row keys, the admin's change saved first where the class's course alone is asked. */
             #[\Override]
-            public function byKeys(array $keys): array
+            public function getByKeys(array $keys): array
             {
                 if ($keys === [$this->courseKey]) {
                     ($this->between)();
                 }
 
-                return $this->book->byKeys($keys);
+                return $this->book->getByKeys($keys);
             }
 
             /** The names of the courses in use, as the courses answer them. */
             #[\Override]
-            public function namesInUse(): array
+            public function listNamesInUse(): array
             {
-                return $this->book->namesInUse();
+                return $this->book->listNamesInUse();
             }
         });
 

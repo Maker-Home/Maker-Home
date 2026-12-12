@@ -129,7 +129,7 @@ final readonly class EventWalkInCodes
         return $this->connections->connection()->transaction(function () use ($event, $by): MadeEventWalkInCode|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             // Asked again under the lock, so a person taken off the event meanwhile makes nothing.
-            if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
+            if (! $this->teaching->isEventInstructor($by->id, $locked->id)) {
                 return StandardRefusals::recordRefused(Permission::EventsEventWalkInCodeMineCreate);
             }
             $refusal = self::refusalOf($locked);
@@ -378,7 +378,7 @@ final readonly class EventWalkInCodes
             if (isset($suspended[$makerKey])) {
                 continue;
             }
-            foreach ($this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
+            foreach ($this->teaching->listTaught($makerKey, $eventKeys) as $eventKey) {
                 $lettingIn[$eventKey.':'.$makerKey] = true;
             }
         }

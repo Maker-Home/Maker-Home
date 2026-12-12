@@ -19,9 +19,9 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Seams\FakePriceQuotes;
-use Tests\Support\Seams\FakeRecoveryCaseRepository;
 use Tests\Support\StaticSettings;
+use Tests\Support\Stubs\FakePriceQuotes;
+use Tests\Support\Stubs\FakeRecoveryCaseRepository;
 
 /**
  * One billing run of a payer's account for a day, in a process of its own, for the test that two runs at
@@ -75,10 +75,10 @@ final class ConcurrentBillingRun
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $app->make(BillingSchedule::class)->run($payer, $day);
         fwrite(STDOUT, $answer instanceof BillingRun ? $answer->invoice->public_id.' '.($answer->charge->public_id ?? '-') : $answer->code->value);
     }

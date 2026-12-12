@@ -194,7 +194,7 @@ final class LedgerLockOrderWatchTest extends LedgerTestCase
      */
     private function ledgerLock(Person $payer): bool
     {
-        return $this->app->make(NamedLock::class)->takeForTransaction(Ledger::payerLock($payer->id), 1.0);
+        return $this->app->make(NamedLock::class)->acquireForTransaction(Ledger::payerLock($payer->id), 1.0);
     }
 
     /**

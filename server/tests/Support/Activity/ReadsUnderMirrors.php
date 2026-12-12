@@ -25,7 +25,7 @@ trait ReadsUnderMirrors
      */
     protected function assertReadsUnderMirrors(ActivitySource $source, Person $person): void
     {
-        $whole = $source->lines($person, MergedBound::newest(), 50);
+        $whole = $source->listLines($person, MergedBound::newest(), 50);
         $this->assertGreaterThanOrEqual(2, count($whole), 'The person has lines to read back.');
         $oldestFirst = array_reverse($whole);
         foreach ($whole as $point) {
@@ -37,8 +37,8 @@ trait ReadsUnderMirrors
             ];
             foreach ($mirrors as $name => [$bound, $newer]) {
                 $expected = self::described(array_values(array_filter($oldestFirst, $newer)));
-                $this->assertSame($expected, self::described($source->lines($person, $bound, 50)), $name.' from '.$key.': the newer lines, oldest first.');
-                $this->assertSame(array_slice($expected, 0, 1), self::described($source->lines($person, $bound, 1)), $name.' from '.$key.': the limit keeps the oldest.');
+                $this->assertSame($expected, self::described($source->listLines($person, $bound, 50)), $name.' from '.$key.': the newer lines, oldest first.');
+                $this->assertSame(array_slice($expected, 0, 1), self::described($source->listLines($person, $bound, 1)), $name.' from '.$key.': the limit keeps the oldest.');
             }
         }
     }

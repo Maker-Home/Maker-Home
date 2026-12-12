@@ -6,8 +6,8 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
-use App\Enums\EventGround\Attendance;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\Attendance;
+use App\Enums\Events\RegistrationState;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Support\Contract\Derived;

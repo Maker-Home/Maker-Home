@@ -9,7 +9,7 @@ use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Tasks\TaskRecordType;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Tests\Support\Tasks\ListedFacts;
@@ -102,7 +102,7 @@ final class TaskListDeclarationsTest extends TestCase
         });
 
         $this->assertSame(0, $made);
-        $this->assertSame([], $declaration->reader()->items());
+        $this->assertSame([], $declaration->reader()->list());
         $this->assertSame(1, $made);
     }
 
@@ -112,8 +112,8 @@ final class TaskListDeclarationsTest extends TestCase
         $addedId = PublicId::fromText(str_repeat('b', 22));
         $this->assertInstanceOf(PublicId::class, $ownId);
         $this->assertInstanceOf(PublicId::class, $addedId);
-        $own = new TaskFact(TaskRecordType::Payment, $ownId, null, new \DateTimeImmutable('@1800000000'));
-        $added = new TaskFact(TaskRecordType::HeldPayment, $addedId, null, new \DateTimeImmutable('@1800000000'));
+        $own = new TaskDetails(TaskRecordType::Payment, $ownId, null, new \DateTimeImmutable('@1800000000'));
+        $added = new TaskDetails(TaskRecordType::HeldPayment, $addedId, null, new \DateTimeImmutable('@1800000000'));
         $before = new TaskListDeclarations;
         $before->addReader(TaskListKey::PaymentsWithNoMember, static fn (): TaskListReader => new ListedFacts([$added]));
         $before->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Sample list', [], static fn (): TaskListReader => new ListedFacts([$own])));
@@ -124,7 +124,7 @@ final class TaskListDeclarationsTest extends TestCase
         foreach ([$before, $after] as $declarations) {
             $reader = $declarations->find(TaskListKey::PaymentsWithNoMember)?->reader();
             $this->assertNotNull($reader);
-            $this->assertSame([$own, $added], $reader->items());
+            $this->assertSame([$own, $added], $reader->list());
             $this->assertSame(2, $reader->count());
             $this->assertSame($added, $reader->find($added->recordId));
             $this->assertSame($own, $reader->find($own->recordId));
@@ -153,7 +153,7 @@ final class TaskListDeclarationsTest extends TestCase
              * @return ?array<string, string>
              */
             #[\Override]
-            public function values(string $day): ?array
+            public function getValues(string $day): ?array
             {
                 return null;
             }

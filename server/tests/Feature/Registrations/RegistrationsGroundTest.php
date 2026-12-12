@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\Events\RegistrationDetails;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Registrations\Registration;
-use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationDetailsReader;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Api\Caller;
 use App\Support\Pricing\QuotableThings;
@@ -54,7 +54,7 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
 
     public function test_the_calendar_is_told_what_each_event_is_to_a_person(): void
     {
-        $this->assertInstanceOf(RegistrationFactsReader::class, $this->app->make(RegistrationFacts::class));
+        $this->assertInstanceOf(RegistrationDetailsReader::class, $this->app->make(RegistrationDetails::class));
         $member = $this->member();
         $registered = $this->membersClass(price: 0);
         $open = $this->membersClass();
@@ -62,7 +62,7 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $this->registrations->registered($registered, $member);
         $this->registrations->registered($full, $this->member());
 
-        $facts = $this->app->make(RegistrationFacts::class)->forPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
+        $facts = $this->app->make(RegistrationDetails::class)->listForPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
 
         $this->assertSame(RegistrationState::Confirmed, $facts[$registered->id]->registration?->state);
         $this->assertFalse($facts[$registered->id]->mayRegister);

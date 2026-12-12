@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
@@ -19,7 +19,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * A course's list of instructors (docs/design.md CERT-11, EVT-11): the people who hold the certification
  * the course names for its teachers, current or due for renewal, worked out each time from their holdings
  * and kept in no list of its own (P6). Adding a person grants it by hand, and taking one off revokes it,
- * each through the certifications part's own grant and revocation ({@see CertificationGrants}), which asks
+ * each through the certifications part's own grant and revocation ({@see CertificationRepository}), which asks
  * of the caller what granting and revoking ask.
  *
  * The certification is made with the first instructor added, named "Instructor: " and the course's name,
@@ -45,12 +45,12 @@ final readonly class CourseInstructors
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
-     * @param  CertificationGrants  $grants  Defines, grants and revokes the certification, and says who holds it.
+     * @param  CertificationRepository  $grants  Defines, grants and revokes the certification, and says who holds it.
      * @param  CourseActiveInstructors  $active  Who on the list is active for the course.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private CertificationGrants $grants,
+        private CertificationRepository $grants,
         private CourseActiveInstructors $active,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class CourseInstructors
             return $page->cursor === null ? Page::empty($page) : StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
         }
 
-        return $this->grants->holdersPage($course->instructor_certification_id, $page, $shown);
+        return $this->grants->listHoldersPage($course->instructor_certification_id, $page, $shown);
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class CourseInstructors
                 $certifications[] = $course->instructor_certification_id;
             }
         }
-        $holders = $this->grants->holdersOfEach($certifications);
+        $holders = $this->grants->listHoldersByCertification($certifications);
         $everyone = [];
         foreach ($holders as $people) {
             foreach ($people as $person) {
@@ -130,21 +130,21 @@ final readonly class CourseInstructors
             if ($locked->retired_at !== null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'courseId names a retired course, which takes no new instructor.', ['courseId' => 'No course in use has that id.']);
             }
-            $certification = $locked->instructor_certification_id === null ? null : $this->grants->inUseForUpdate($locked->instructor_certification_id);
+            $certification = $locked->instructor_certification_id === null ? null : $this->grants->findForUpdate($locked->instructor_certification_id);
             if ($locked->instructor_certification_id !== null && $certification === null) {
                 return StandardRefusals::notFound();
             }
             if ($certification === null) {
-                $may = $caller === null ? true : $this->grants->mayDefineAndGrant($caller);
+                $may = $caller === null ? true : $this->grants->checkCreateAndGrant($caller);
                 if ($may instanceof Refusal) {
                     return $may;
                 }
-                $certification = $this->grants->define(mb_substr(self::NAME_START.$locked->name, 0, self::NAME_MAX));
+                $certification = $this->grants->create(mb_substr(self::NAME_START.$locked->name, 0, self::NAME_MAX));
                 $locked->instructor_certification_id = $certification->id;
                 $locked->save();
             }
             $course->instructor_certification_id = $certification->id;
-            if ($this->grants->holdersAmong($certification->id, [$person->id]) !== []) {
+            if ($this->grants->listHolders($certification->id, [$person->id]) !== []) {
                 return true;
             }
             $granted = $this->grants->grant($caller, $person, $certification);
@@ -171,7 +171,7 @@ final readonly class CourseInstructors
     public function remove(Caller $caller, Course $course, Person $person): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($caller, $course, $person): true|Refusal {
-            $certification = $course->instructor_certification_id === null ? null : ($this->grants->byKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
+            $certification = $course->instructor_certification_id === null ? null : ($this->grants->getByKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
             if ($certification === null) {
                 return StandardRefusals::notFound();
             }
@@ -202,7 +202,7 @@ final readonly class CourseInstructors
     {
         return $this->connections->connection()->transaction(function () use ($course, $person, $active): bool|Refusal {
             $locked = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
-            if ($locked->instructor_certification_id === null || $this->grants->holdersAmong($locked->instructor_certification_id, [$person->id]) === []) {
+            if ($locked->instructor_certification_id === null || $this->grants->listHolders($locked->instructor_certification_id, [$person->id]) === []) {
                 return StandardRefusals::notFound();
             }
             $now = $this->active->activeAmong($locked->id, [$person->id]) !== [];
@@ -228,7 +228,7 @@ final readonly class CourseInstructors
      */
     public function lists(Course $course, Person $person): bool
     {
-        return $course->instructor_certification_id !== null && $this->grants->holdersAmong($course->instructor_certification_id, [$person->id]) !== [];
+        return $course->instructor_certification_id !== null && $this->grants->listHolders($course->instructor_certification_id, [$person->id]) !== [];
     }
 
     /**

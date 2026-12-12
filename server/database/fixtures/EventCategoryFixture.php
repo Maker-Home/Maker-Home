@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Services\EventCategories\EventCategories;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 
 /**
  * Categories of event for tests and samples (docs/codingStandards.md, Tests), made through the
@@ -31,7 +31,7 @@ final readonly class EventCategoryFixture
      *
      * @param  string  $stem  The start of its name, before the random tail.
      */
-    public function category(string $stem = 'Sample category'): EventCategoryFacts
+    public function category(string $stem = 'Sample category'): EventCategoryDetails
     {
         return EventCategories::facts($this->categories->create($stem.' '.bin2hex($this->random->bytes(4))));
     }
@@ -41,7 +41,7 @@ final readonly class EventCategoryFixture
      *
      * @param  string  $stem  The start of its name, before the random tail.
      */
-    public function retiredCategory(string $stem = 'Sample category'): EventCategoryFacts
+    public function retiredCategory(string $stem = 'Sample category'): EventCategoryDetails
     {
         return $this->retire($this->category($stem));
     }
@@ -49,11 +49,11 @@ final readonly class EventCategoryFixture
     /**
      * Retire a category this fixture made.
      *
-     * @param  EventCategoryFacts  $category  The category.
+     * @param  EventCategoryDetails  $category  The category.
      *
      * @throws \LogicException When the category is not on record.
      */
-    public function retire(EventCategoryFacts $category): EventCategoryFacts
+    public function retire(EventCategoryDetails $category): EventCategoryDetails
     {
         $record = $this->categories->record($category->id) ?? throw new \LogicException('The sample category is not on record.');
 

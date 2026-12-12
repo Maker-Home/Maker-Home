@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\PluginOwnAbility;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 
 /**
  * A plugin's access rule (docs/design.md INT-10, INT-12): a check it adds to the access decision without

@@ -119,7 +119,7 @@ final readonly class ResolvePathRecords
                         return $answer;
                     }
                     if ($declared === null || ! $declared->isPublic()) {
-                        $this->refusals->refusedPermission($caller->logName());
+                        $this->refusals->countPermissionRefusal($caller->logName());
                     }
 
                     return new RefusalResponse($declared === null ? StandardRefusals::notFound() : $this->records->missing($declared, $caller, $name, $records));

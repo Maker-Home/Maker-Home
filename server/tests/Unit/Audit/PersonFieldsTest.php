@@ -172,7 +172,7 @@ final class PersonFieldsTest extends TestCase
         $records = $this->app->make(PersonFieldRecords::class);
         $unregistered = [];
         foreach (AuditedModelCensus::applicationModels() as $model) {
-            if ($model::auditPersonFields() !== null && $records->forType((new $model)->auditRecordType()) === null) {
+            if ($model::auditPersonFields() !== null && $records->forType((new $model)->getAuditRecordType()) === null) {
                 $unregistered[] = $model;
             }
         }

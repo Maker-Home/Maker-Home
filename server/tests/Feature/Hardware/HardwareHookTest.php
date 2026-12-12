@@ -16,7 +16,7 @@ use App\Services\Hooks\WebhookDeliveries;
 use App\Services\Hooks\WebhookSender;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Hooks\HookSecretOfKey;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\IntegrationKeys\KeyText;
 use Database\Fixtures\PersonFixture;
@@ -195,7 +195,7 @@ final class HardwareHookTest extends HardwareTestCase
         $this->assertSame('failed', DB::table('hook_deliveries')->where('public_id', $noAddress)->value('state'));
 
         $this->report($reader['key'], 8437)->assertStatus(204);
-        $this->building->answer(new OutboundAnswer(null, 'noAnswer'), new OutboundAnswer(500, null));
+        $this->building->answer(new OutboundResponse(null, 'noAnswer'), new OutboundResponse(500, null));
         $twice = $this->deliveryTo($piece);
         $next = $sender->attempt($twice, 1);
         $this->assertNotNull($next);

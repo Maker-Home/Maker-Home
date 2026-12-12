@@ -34,7 +34,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
-use App\Support\Seams\DueItemSources;
+use App\Support\Stubs\DueItemSources;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
@@ -124,7 +124,7 @@ final readonly class BillingSchedule
     {
         $payers = [];
         foreach ($this->sources->all() as $source) {
-            foreach ($source->payersDue($onDay, $biller) as $payer) {
+            foreach ($source->listPayersDue($onDay, $biller) as $payer) {
                 $payers[$payer] = true;
             }
         }
@@ -157,7 +157,7 @@ final readonly class BillingSchedule
     {
         $items = [];
         foreach ($this->sources->all() as $source) {
-            foreach ($source->itemsDueOf($daysByPayer, $biller) as $payerPersonId => $days) {
+            foreach ($source->listItemsDueByPayer($daysByPayer, $biller) as $payerPersonId => $days) {
                 foreach ($days as $onDay => $due) {
                     $items[$payerPersonId][$onDay] = [...$items[$payerPersonId][$onDay] ?? [], ...$due];
                 }
@@ -191,7 +191,7 @@ final readonly class BillingSchedule
     {
         $things = [];
         foreach ($this->sources->all() as $source) {
-            foreach ($source->billedThingsOf($payerPersonIds, $onDay) as $payerPersonId => $theirs) {
+            foreach ($source->listBilledThingsByPayer($payerPersonIds, $onDay) as $payerPersonId => $theirs) {
                 $things[$payerPersonId] = [...$things[$payerPersonId] ?? [], ...$theirs];
             }
         }
@@ -237,9 +237,9 @@ final readonly class BillingSchedule
      */
     private function billing(Person $payer, string $onDay, ?ActedBy $orderedBy): BillingRun|Refusal
     {
-        if (! $this->locks->takeForTransaction(self::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)
-            || ! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)
-            || ! $this->locks->takeForTransaction(Ledger::payerLock($payer->id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)
+            || ! $this->locks->acquireForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)
+            || ! $this->locks->acquireForTransaction(Ledger::payerLock($payer->id), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'This account is being billed already. Try again shortly.', 'Another run or charge of the payer\'s account held it past the wait.');
         }
         // The saved method is read under the payment-methods lock, and its plugin's row then, before any row,

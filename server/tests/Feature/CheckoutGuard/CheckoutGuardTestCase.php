@@ -175,7 +175,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     protected function decline(int $count, \Closure $attempt, ?\Closure $fingerprint = null): void
     {
         for ($i = 0; $i < $count; $i++) {
-            $this->guard()->noteOutcome($this->ids->next()->value, $attempt($i), $fingerprint === null ? null : $fingerprint($i), false);
+            $this->guard()->recordResult($this->ids->next()->value, $attempt($i), $fingerprint === null ? null : $fingerprint($i), false);
         }
     }
 

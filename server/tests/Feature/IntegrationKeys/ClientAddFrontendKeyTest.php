@@ -6,7 +6,7 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
@@ -22,7 +22,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\IntegrationKeys\WorkBeforeLock;
 use Tests\Support\MemoryLogger;
 
@@ -49,7 +49,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
     }
 
     public function test_the_frontends_key_is_made_for_the_admin_printed_once_and_works_as_a_frontends_key(): void

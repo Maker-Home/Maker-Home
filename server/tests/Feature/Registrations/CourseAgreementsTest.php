@@ -267,7 +267,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $facts = $this->app->make(AreaFixture::class)->area();
         $door = (new Area)->newQuery()->where('public_id', $facts->id)->firstOrFail();
         $this->app->make(SignedAgreementFixture::class)->requireOn($door, $this->placeAgreement);
-        $this->assertSame([], $this->app->make(AccessAgreements::class)->notCurrentIn($person, $door->chain(), $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks what its area lists alone.');
+        $this->assertSame([], $this->app->make(AccessAgreements::class)->listNotCurrent($person, $door->chain(), $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks what its area lists alone.');
     }
 
     public function test_a_retired_document_and_one_that_need_not_be_signed_are_asked_by_nobody(): void

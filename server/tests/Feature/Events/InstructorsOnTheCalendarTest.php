@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -144,10 +144,10 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
      * A published class open to everyone, some days from now, that nobody teaches: its instructor is
      * taken off once it is published.
      *
-     * @param  ?EventCategoryFacts  $category  Its category; a new one when null.
+     * @param  ?EventCategoryDetails  $category  Its category; a new one when null.
      * @param  int  $days  How many days from now it starts.
      */
-    private function aClass(?EventCategoryFacts $category, int $days): Event
+    private function aClass(?EventCategoryDetails $category, int $days): Event
     {
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
 

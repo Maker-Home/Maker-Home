@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRepository;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Checkouts\Checkout;

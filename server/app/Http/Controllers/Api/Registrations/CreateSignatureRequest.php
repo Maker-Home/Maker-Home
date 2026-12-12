@@ -113,7 +113,7 @@ final readonly class CreateSignatureRequest
         }
         if ($email !== null) {
             // The class of the check-in counts no target; the count of a typed address is one, whatever class names it.
-            $over = $this->targets->limitTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            $over = $this->targets->countTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($email, $this->fingerprints));
             if ($over !== null) {
                 return $over;
             }

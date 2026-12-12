@@ -50,7 +50,7 @@ final readonly class ItemDonationOffers implements DonationOffers
      *                         has one; `currencyRefused` for an amount in another currency.
      */
     #[\Override]
-    public function offer(string $itemPriceId, ?Money $amount, ?string $payerPersonId): DueItem|Refusal
+    public function getDueItem(string $itemPriceId, ?Money $amount, ?string $payerPersonId): DueItem|Refusal
     {
         $found = $this->given($itemPriceId);
         if ($found === null || $found[0]->term !== ItemPriceTerm::Once) {

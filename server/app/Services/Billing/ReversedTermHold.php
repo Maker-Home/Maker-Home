@@ -62,7 +62,7 @@ final readonly class ReversedTermHold implements RenewalHold
      * @return array<int, string> The reason, in words for an admin, by the position of what was asked; one this hold does not apply to is left out.
      */
     #[\Override]
-    public function reasons(array $asked): array
+    public function getReasons(array $asked): array
     {
         $memberships = [];
         foreach ($asked as $one) {

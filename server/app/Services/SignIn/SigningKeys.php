@@ -203,7 +203,7 @@ final readonly class SigningKeys implements ReencryptableStore
      * @throws \RuntimeException When the file cannot be read.
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         if (! $this->needsResealing()) {
             return [];
@@ -219,7 +219,7 @@ final readonly class SigningKeys implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [];
     }
@@ -236,7 +236,7 @@ final readonly class SigningKeys implements ReencryptableStore
     /**
      * Seal the pair again under the current master key, read fresh from its file.
      *
-     * @param  StoredSecret  $secret  The pair, as {@see underOldKeys()} named it.
+     * @param  StoredSecret  $secret  The pair, as {@see listUnderOldKeys()} named it.
      * @return bool Whether it was sealed again; false when it is under the current key already or gone.
      *
      * @throws \RuntimeException When it cannot be read, opened or written.

@@ -94,7 +94,7 @@ final readonly class KeepIdempotency
             $key,
             self::fingerprint($request),
         );
-        if (! $this->locks->takeForSession($claim->lockName(), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($claim->lockName(), self::LOCK_WAIT_SECONDS)) {
             return new RefusalResponse(StandardRefusals::idempotencyKeyInFlight());
         }
         try {
@@ -109,7 +109,7 @@ final readonly class KeepIdempotency
 
             return $next($request);
         } finally {
-            $this->locks->releaseSession($claim->lockName());
+            $this->locks->releaseForSession($claim->lockName());
         }
     }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
-use App\Contracts\Includes\GivenToSome;
+use App\Contracts\Includes\GrantedToSome;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * caller who may not read the document, so it declares no permission and gives itself only to a caller who reads
  * them ({@see DocumentBook::readsVersions()}).
  */
-final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclude
+final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInclude
 {
     /** How many versions the include holds, as the document's page shows a page of them. */
     public const int SIZE = 50;
@@ -99,7 +99,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
      * None: the list names no private class of a person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -118,7 +118,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listDocumentVersions';
     }
@@ -162,7 +162,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
      * @throws \LogicException When the record is not a document.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): DocumentVersionList|Refusal
+    public function resolve(object $record, Caller $caller): DocumentVersionList|Refusal
     {
         if (! $record instanceof Document) {
             throw new \LogicException('The versions are an include of a document.');

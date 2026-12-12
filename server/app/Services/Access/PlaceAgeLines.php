@@ -6,16 +6,16 @@ namespace App\Services\Access;
 
 use App\Contracts\Access\AccessAgeLines;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolAgeLine;
-use App\Services\EventGround\AgeLineCheck;
+use App\Services\Events\AgeLineCheck;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
-use App\Support\EventGround\AgeLines;
+use App\Support\Events\AgeLines;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -159,7 +159,7 @@ final readonly class PlaceAgeLines implements AccessAgeLines
      * @return list<AgeLineInForce>
      */
     #[\Override]
-    public function inForceAt(Tool|Area $place, ?AreaChain $chain = null): array
+    public function listLines(Tool|Area $place, ?AreaChain $chain = null): array
     {
         $chain ??= match (true) {
             $place instanceof Area => $place->chain(),

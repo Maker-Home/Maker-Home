@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Support\Contract\Derived;
 use App\Support\Contract\References;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFactsShown;
+use App\Support\Tasks\TaskDetailsShown;
 use App\Support\Tasks\TaskNoteView;
 use App\Support\Tasks\TaskState;
 
@@ -101,9 +101,9 @@ final readonly class Task
      * @param  TaskListKey  $taskListKey  Its task list.
      * @param  TaskState  $state  The task.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person it is assigned to, who wrote a note or who resolved it.
-     * @param  TaskFactsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
+     * @param  TaskDetailsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
      */
-    public static function of(TaskListKey $taskListKey, TaskState $state, \Closure $mentionGiven, TaskFactsShown $factsShown): self
+    public static function of(TaskListKey $taskListKey, TaskState $state, \Closure $mentionGiven, TaskDetailsShown $factsShown): self
     {
         $fact = $state->fact;
         $person = $fact->person === null ? null : Reference::of($fact->person);

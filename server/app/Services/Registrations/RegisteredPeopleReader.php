@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\EventGround\RegisteredPeople;
+use App\Contracts\Events\RegisteredPeople;
 use App\Models\Registrations\Registration;
 
 /**
@@ -21,7 +21,7 @@ final readonly class RegisteredPeopleReader implements RegisteredPeople
      * @return array<string, int> By the sets' names, every set given among them.
      */
     #[\Override]
-    public function countOf(array $sets): array
+    public function countBySet(array $sets): array
     {
         $eventKeys = array_values(array_unique(array_merge([], ...array_values($sets))));
         $byEvent = [];

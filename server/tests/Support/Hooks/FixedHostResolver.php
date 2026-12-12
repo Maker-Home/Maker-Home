@@ -34,7 +34,7 @@ final class FixedHostResolver implements HostResolver
      * @return list<string>
      */
     #[\Override]
-    public function addresses(string $host): array
+    public function resolveAddresses(string $host): array
     {
         return $this->addresses[$host] ?? [];
     }

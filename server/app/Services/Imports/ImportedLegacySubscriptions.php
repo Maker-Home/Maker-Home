@@ -124,7 +124,7 @@ final readonly class ImportedLegacySubscriptions
         $reference = (string) $imported->subscriptionReference;
         try {
             $outcome = $this->connections->connection()->transaction(function () use ($pluginKey, $person, $reference, $payerEmail): ImportOutcome|string {
-                if (! $this->locks->takeForTransaction(LegacySubscriptions::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
+                if (! $this->locks->acquireForTransaction(LegacySubscriptions::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
                     return 'Its legacy subscription is not recorded: a payment for the same person was being matched past the wait. The next run records it.';
                 }
                 $found = $this->subscriptions->byReference($pluginKey, $reference);

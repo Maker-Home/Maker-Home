@@ -13,7 +13,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Enums\Integrations\WebhookVerificationStatus;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -553,10 +553,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * An answer at the certificate's address that is not a certificate, one too large to be one, or no
      * answer at all, is a certificate that cannot be had now: the notice waits, and nothing throws.
      *
-     * @param  OutboundAnswer  $answer  What the address answers.
+     * @param  OutboundResponse  $answer  What the address answers.
      */
     #[DataProvider('answersThatAreNoCertificate')]
-    public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundAnswer $answer): void
+    public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundResponse $answer): void
     {
         $this->harness->outbound->serveAnswer(SigningKey::ADDRESS, $answer);
 
@@ -569,17 +569,17 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     /**
      * Answers that are not a certificate.
      *
-     * @return array<string, array{OutboundAnswer}>
+     * @return array<string, array{OutboundResponse}>
      */
     public static function answersThatAreNoCertificate(): array
     {
         $pem = "-----BEGIN CERTIFICATE-----\n".str_repeat(base64_encode(random_bytes(48))."\n", 10)."-----END CERTIFICATE-----\n";
 
         return [
-            'text that is not a certificate' => [new OutboundAnswer(200, null, 'This is not a certificate.')],
-            'a block shaped like one that does not read' => [new OutboundAnswer(200, null, $pem)],
-            'an answer too large' => [new OutboundAnswer(200, null, str_repeat('A', SigningCertificates::MAXIMUM_BYTES + 1))],
-            'no answer' => [new OutboundAnswer(null, 'noAnswer')],
+            'text that is not a certificate' => [new OutboundResponse(200, null, 'This is not a certificate.')],
+            'a block shaped like one that does not read' => [new OutboundResponse(200, null, $pem)],
+            'an answer too large' => [new OutboundResponse(200, null, str_repeat('A', SigningCertificates::MAXIMUM_BYTES + 1))],
+            'no answer' => [new OutboundResponse(null, 'noAnswer')],
         ];
     }
 

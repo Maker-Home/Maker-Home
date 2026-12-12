@@ -18,7 +18,7 @@ use App\Support\ActedBy;
 use App\Support\Areas\AreaRetirement;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Courses\CourseChange;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingArea;

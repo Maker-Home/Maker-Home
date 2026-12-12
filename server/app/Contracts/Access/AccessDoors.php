@@ -23,7 +23,7 @@ interface AccessDoors
      * @param  Area  $area  The area the reader is located at.
      * @param  \DateTimeImmutable  $at  The moment asked about.
      */
-    public function isOutsideDoor(Area $area, \DateTimeImmutable $at): bool;
+    public function isExteriorDoor(Area $area, \DateTimeImmutable $at): bool;
 
     /**
      * The nearest of some areas, the first first, at which a reader that can ask is located at a moment,
@@ -33,5 +33,5 @@ interface AccessDoors
      * @param  \DateTimeImmutable  $at  The moment asked about.
      * @return ?Area Null where none has one.
      */
-    public function nearestWithReader(array $areas, \DateTimeImmutable $at): ?Area;
+    public function findNearestWithReader(array $areas, \DateTimeImmutable $at): ?Area;
 }

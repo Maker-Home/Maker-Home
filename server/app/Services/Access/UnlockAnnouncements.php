@@ -38,7 +38,7 @@ final readonly class UnlockAnnouncements implements UnlockChanges
      * @param  list<int>  $toolKeys  The tools, by row key.
      */
     #[\Override]
-    public function placesChanged(array $areaKeys, array $toolKeys): void
+    public function handleChange(array $areaKeys, array $toolKeys): void
     {
         $areaKeys = array_values(array_unique($areaKeys));
         $toolKeys = array_values(array_unique($toolKeys));

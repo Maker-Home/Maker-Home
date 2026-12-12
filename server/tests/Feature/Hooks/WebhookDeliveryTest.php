@@ -18,7 +18,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\Hooks\WebhookSender;
 use App\Services\JobQueue\QueuePayloads;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\People\EmergencyContact;
 use App\Support\People\UpdateDetailsRequest;
@@ -136,7 +136,7 @@ final class WebhookDeliveryTest extends HooksTestCase
     public function test_a_failed_delivery_is_tried_with_growing_delays_then_failed_and_a_replay_sends_the_same_body_again(): void
     {
         [$subscriptionId, $secret] = $this->subscribe($this->adminId, $this->admin, [HookName::RoleEnded]);
-        $failures = [new OutboundAnswer(500), new OutboundAnswer(null, 'noAnswer'), new OutboundAnswer(302), new OutboundAnswer(404), new OutboundAnswer(503)];
+        $failures = [new OutboundResponse(500), new OutboundResponse(null, 'noAnswer'), new OutboundResponse(302), new OutboundResponse(404), new OutboundResponse(503)];
         $this->calls->answer($this->listener, ...$failures);
 
         $this->announce(HookName::RoleEnded, ['personId' => $this->ids->next()->value]);
@@ -305,7 +305,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($delivered);
         $row = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($row);
-        $this->calls->answer($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundAnswer(503)));
+        $this->calls->answer($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundResponse(503)));
         $this->permissions->reach($this->adminId, $row->public_id);
 
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);

@@ -27,8 +27,8 @@ interface TaskListSummary
     /**
      * The values of the post of a day; null when there is nothing to say, and then nothing is posted.
      *
-     * @param  string  $day  The day of the post, `Y-m-d` in the organization's time zone.
+     * @param  string  $date  The day of the post, `Y-m-d` in the organization's time zone.
      * @return ?array<string, string> Each value by the name its notice's wording gives it, `link` aside.
      */
-    public function values(string $day): ?array;
+    public function getValues(string $date): ?array;
 }

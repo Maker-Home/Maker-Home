@@ -129,7 +129,7 @@ final readonly class RecordPermissions
         $refusal = $this->judged($declared, $caller, $parameter, $record);
         // A record for a set of people hides nothing: the refusal names its set (R168).
         if ($refusal !== null && $refusal->code !== RefusalCode::AudienceExcludes) {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         }
 
         return $refusal;

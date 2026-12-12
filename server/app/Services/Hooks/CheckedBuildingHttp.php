@@ -7,8 +7,8 @@ namespace App\Services\Hooks;
 use App\Contracts\Hooks\BuildingHttp;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\IpAddress;
 use App\Support\Refusal;
@@ -99,10 +99,10 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
      * @param  string  $body  The body, which may carry a key.
      * @param  array<string, string>  $headers  The headers.
      * @param  int  $seconds  How long the whole call may take.
-     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundAnswer|Refusal
+    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundResponse|Refusal
     {
         return $this->call('POST', $address, $body, $headers, $seconds);
     }
@@ -112,10 +112,10 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
      *
      * @param  string  $address  The address.
      * @param  int  $seconds  How long the whole call may take.
-     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function get(string $address, int $seconds): OutboundAnswer|Refusal
+    public function get(string $address, int $seconds): OutboundResponse|Refusal
     {
         return $this->call('GET', $address, '', [], $seconds);
     }
@@ -129,7 +129,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
      * @param  array<string, string>  $headers  The headers.
      * @param  int  $seconds  How long the whole call may take.
      */
-    private function call(string $method, string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundAnswer|Refusal
+    private function call(string $method, string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundResponse|Refusal
     {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
@@ -137,7 +137,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
         }
         $maxBytes = $this->settings->integer(OutboundHttpSettings::MAX_BYTES);
         if (strlen($body) > $maxBytes) {
-            return new OutboundAnswer(null, 'bodyTooLarge');
+            return new OutboundResponse(null, 'bodyTooLarge');
         }
         $tooLarge = new \ArrayObject;
         $guard = static function (int|float $expected, int|float $received) use ($maxBytes, $tooLarge): void {
@@ -162,10 +162,10 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
             ])->withHeaders($headers);
             $response = $method === 'GET' ? $request->get($address) : $request->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
         } catch (HttpClientException|GuzzleException) {
-            return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
+            return new OutboundResponse(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
 
-        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status(), null);
+        return count($tooLarge) > 0 ? new OutboundResponse($response->status(), 'tooLarge') : new OutboundResponse($response->status(), null);
     }
 
     /**

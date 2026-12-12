@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Hooks;
 
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 
 /**
@@ -38,18 +38,18 @@ interface BuildingHttp
      * @param  array<string, string>  $headers  The headers, by name.
      * @param  int  $seconds  How long the whole call may take: three for a hook, more for a piece that checks
      *                        what it was sent before it answers.
-     * @return OutboundAnswer|Refusal How the address answered, or that it gave no answer in time; a refusal
-     *                                with code `addressRefused` for an address it may not call.
+     * @return OutboundResponse|Refusal How the address answered, or that it gave no answer in time; a refusal
+     *                                  with code `addressRefused` for an address it may not call.
      */
-    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = 3): OutboundAnswer|Refusal;
+    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = 3): OutboundResponse|Refusal;
 
     /**
      * Ask an address by GET, with no body.
      *
      * @param  string  $address  The address.
      * @param  int  $seconds  How long the whole call may take.
-     * @return OutboundAnswer|Refusal How the address answered, or that it gave no answer in time; a refusal
-     *                                with code `addressRefused` for an address it may not call.
+     * @return OutboundResponse|Refusal How the address answered, or that it gave no answer in time; a refusal
+     *                                  with code `addressRefused` for an address it may not call.
      */
-    public function get(string $address, int $seconds): OutboundAnswer|Refusal;
+    public function get(string $address, int $seconds): OutboundResponse|Refusal;
 }

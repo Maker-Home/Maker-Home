@@ -57,7 +57,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $decision = $this->app->make(AccessDecision::class);
         $ask = static fn (Area $place, \DateTimeImmutable $at): AccessQuestion => new AccessQuestion($person, $at, true, null, AccessCredentialType::ClassPass, $pass->id, $place);
         $loaded = $meeting->starts_at->toDateTimeImmutable()->modify('-30 minutes');
-        $this->assertTrue($this->app->make(AccessDoors::class)->isOutsideDoor($bench, $loaded), 'The site has no reader, so the bench area\'s door is an outside door.');
+        $this->assertTrue($this->app->make(AccessDoors::class)->isExteriorDoor($bench, $loaded), 'The site has no reader, so the bench area\'s door is an outside door.');
 
         $this->assertTrue($decision->decide($ask($bench, $loaded))->allowed, 'Let in at the bench as soon as the samples are loaded.');
         $this->assertTrue($decision->decide($ask($bench, $meeting->ends_at->toDateTimeImmutable()))->allowed);

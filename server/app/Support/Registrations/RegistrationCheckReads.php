@@ -10,7 +10,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationDetailsReader;
 use App\Support\Events\EventRuleSet;
 use App\Support\People\AgeOnRecord;
 
@@ -18,7 +18,7 @@ use App\Support\People\AgeOnRecord;
  * What the checks of registering read about some events and some people, each fact read the first time a
  * check asks it, for every event of the set at once, and kept only as long as this object: one call of
  * the checks for one event, or one page of the calendar that asks them of each of its events for one
- * person ({@see RegistrationFactsReader::forPerson()}). So a page of events costs the
+ * person ({@see RegistrationDetailsReader::listForPerson()}). So a page of events costs the
  * checks as many statements as one event does, and a check for one event reads what it read before. It is
  * never kept beyond the call that made it, and nothing in it is stored.
  */

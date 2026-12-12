@@ -270,7 +270,7 @@ final readonly class NotificationWordings
      */
     public function lockToChange(NotificationEntry $entry): bool
     {
-        return $this->locks->takeForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->connections->connection());
+        return $this->locks->acquireForTransaction(self::LOCK_PREFIX.$entry->key, self::LOCK_WAIT_SECONDS, $this->connections->connection());
     }
 
     /**

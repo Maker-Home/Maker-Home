@@ -15,7 +15,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hooks\CheckedBuildingHttp;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -74,13 +74,13 @@ final class HardwareKeySendTest extends HardwareTestCase
 
         $keyId = (string) $made->json('integrationKey.id');
         $answers = [
-            [new OutboundAnswer(403), 'pastFirstHour', 'The reader is past its first hour. Switch it off and on, then send again.'],
-            [new OutboundAnswer(422), 'keyNotChecked', 'The reader could not check the key with this server. Check the server\'s address for legacy hardware.'],
-            [new OutboundAnswer(null, 'noAnswer'), 'noAnswer', 'No reader answered at that address. Check the address and that it is switched on.'],
-            [new OutboundAnswer(500), 'refused', 'The reader did not take the key. Switch it off and on, then send again.'],
+            [new OutboundResponse(403), 'pastFirstHour', 'The reader is past its first hour. Switch it off and on, then send again.'],
+            [new OutboundResponse(422), 'keyNotChecked', 'The reader could not check the key with this server. Check the server\'s address for legacy hardware.'],
+            [new OutboundResponse(null, 'noAnswer'), 'noAnswer', 'No reader answered at that address. Check the address and that it is switched on.'],
+            [new OutboundResponse(500), 'refused', 'The reader did not take the key. Switch it off and on, then send again.'],
         ];
         foreach ($answers as [$answer, $reason, $message]) {
-            $this->building->answer(new OutboundAnswer(204), $answer);
+            $this->building->answer(new OutboundResponse(204), $answer);
             $replaced = $this->replace($admin['headers'], $keyId, ['sendTo' => self::PIECE])->assertStatus(201)->assertJsonPath('send', ['taken' => false, 'reason' => $reason, 'message' => $message]);
             $key = (string) $replaced->json('key');
             $this->current($key)->assertStatus(200);
@@ -156,9 +156,9 @@ final class HardwareKeySendTest extends HardwareTestCase
         PlainHttpSetting::set(true);
         $keys = (new IntegrationKey)->newQuery()->count();
         $answers = [
-            [new OutboundAnswer(403), 403, 'The reader is past its first hour. Restart it, or switch it off and on, then send again.'],
-            [new OutboundAnswer(null, 'noAnswer'), null, 'No reader answered at that address. Check the address and that it is switched on.'],
-            [new OutboundAnswer(200), null, 'No reader answered at that address. Check the address and that it is switched on.'],
+            [new OutboundResponse(403), 403, 'The reader is past its first hour. Restart it, or switch it off and on, then send again.'],
+            [new OutboundResponse(null, 'noAnswer'), null, 'No reader answered at that address. Check the address and that it is switched on.'],
+            [new OutboundResponse(200), null, 'No reader answered at that address. Check the address and that it is switched on.'],
         ];
         foreach ($answers as [$answer, $status, $message]) {
             $this->building->answer($answer);
@@ -172,7 +172,7 @@ final class HardwareKeySendTest extends HardwareTestCase
 
         // Replacing a key asks the piece first too.
         $keyId = (string) $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(201)->json('integrationKey.id');
-        $this->building->answer(new OutboundAnswer(403));
+        $this->building->answer(new OutboundResponse(403));
         $this->replace($admin['headers'], $keyId, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'The reader is past its first hour. Restart it, or switch it off and on, then send again.');
         $this->assertSame($keys + 1, (new IntegrationKey)->newQuery()->count(), 'The refused replace made no key.');
         $this->assertSame(1, (new IntegrationKey)->newQuery()->where('public_id', $keyId)->whereNull('revoked_at')->count(), 'And left the working key as it was.');
@@ -209,7 +209,7 @@ final class HardwareKeySendTest extends HardwareTestCase
         $databases = $this->app->make(DatabaseManager::class);
         $default = $databases->getDefaultConnection();
         config(['database.connections.piece' => config('database.connections.'.$default)]);
-        $this->building->listener = function (string $address, string $body) use ($databases, $default): OutboundAnswer {
+        $this->building->listener = function (string $address, string $body) use ($databases, $default): OutboundResponse {
             $sent = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
             $key = is_array($sent) && is_string($sent['key'] ?? null) ? $sent['key'] : '';
             $databases->setDefaultConnection('piece');
@@ -219,7 +219,7 @@ final class HardwareKeySendTest extends HardwareTestCase
                 $databases->setDefaultConnection($default);
             }
 
-            return new OutboundAnswer($live ? 204 : 422);
+            return new OutboundResponse($live ? 204 : 422);
         };
     }
 

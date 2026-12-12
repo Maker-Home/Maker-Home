@@ -86,7 +86,7 @@ final readonly class ReadMailingListNeighbors
             return $this->refused($caller);
         }
         $this->after->run(function () use ($caller): void {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         });
 
         return StandardRefusals::notFound();
@@ -104,7 +104,7 @@ final readonly class ReadMailingListNeighbors
         }
         $answer = $this->permissions->checkOperation($caller, Permission::MessagesMailingListView);
         $this->after->run(function () use ($caller): void {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         });
 
         return $answer instanceof Refusal ? $answer : StandardRefusals::permissionMissing(Permission::MessagesMailingListView);

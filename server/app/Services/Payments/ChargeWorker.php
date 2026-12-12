@@ -201,7 +201,7 @@ final readonly class ChargeWorker
             throw new \LogicException('A charge is carried out outside any transaction.');
         }
         $lock = self::lockOf($chargeId);
-        if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             $this->log->info('A charge is being worked elsewhere', ['chargeId' => $chargeId]);
 
             return;
@@ -223,7 +223,7 @@ final readonly class ChargeWorker
                 PaymentsChargeState::Succeeded, PaymentsChargeState::Failed, PaymentsChargeState::Dropped => null,
             };
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -247,7 +247,7 @@ final readonly class ChargeWorker
      */
     public function lockToSettle(Charge $charge): bool
     {
-        return $this->locks->takeForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS);
+        return $this->locks->acquireForTransaction(self::lockOf($charge->public_id), self::LOCK_WAIT_SECONDS);
     }
 
     /**
@@ -406,7 +406,7 @@ final readonly class ChargeWorker
         }
 
         return $this->connections->connection()->transaction(function () use ($chargeId): bool {
-            if (! $this->locks->takeForTransaction(self::lockOf($chargeId), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(self::lockOf($chargeId), self::LOCK_WAIT_SECONDS)) {
                 return false;
             }
             $charge = Charge::query()->where('public_id', $chargeId)->lockForUpdate()->first();
@@ -1090,7 +1090,7 @@ final readonly class ChargeWorker
         $payers = array_values(array_unique($payers));
         sort($payers);
         foreach ($payers as $key) {
-            if (! $this->locks->takeForTransaction(PaymentMethods::personLock($key), self::PAYER_LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($key), self::PAYER_LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this payer\'s payment methods took too long.');
             }
         }

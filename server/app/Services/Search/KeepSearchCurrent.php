@@ -44,7 +44,7 @@ final readonly class KeepSearchCurrent implements ChangedRecordsListener
      * @param  non-empty-list<ChangedRecord>  $records  The records changed.
      */
     #[\Override]
-    public function changing(array $records): void
+    public function handleChanges(array $records): void
     {
         if ($this->migrations->isOpen()) {
             return;
@@ -52,7 +52,7 @@ final readonly class KeepSearchCurrent implements ChangedRecordsListener
         $fed = [];
         foreach ($records as $record) {
             foreach ($this->sources->watching($record->type) as $source) {
-                foreach ($source->fedBy($record) as $id) {
+                foreach ($source->listFedBy($record) as $id) {
                     $fed[$source->group()->value][$id] = true;
                 }
             }

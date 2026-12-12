@@ -67,7 +67,7 @@ final readonly class FirstTermInvoices
      */
     public function raise(Membership $membership, Plan $plan, Person $payer, string $firstDay): Invoice|Refusal
     {
-        $waits = $plan->first_term_course_id !== null && ! ($this->students->completedAmong($plan->first_term_course_id, [$membership->person_id])[$membership->person_id] ?? false);
+        $waits = $plan->first_term_course_id !== null && ! ($this->students->listCompleted($plan->first_term_course_id, [$membership->person_id])[$membership->person_id] ?? false);
         $term = $this->terms->firstTerm($plan, $firstDay, $waits);
         $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, $this->terms->words($plan, $term), $plan->price(), $term);
         $priced = $this->quotes->quote(new PriceRequest([$item], $firstDay, $payer->public_id));

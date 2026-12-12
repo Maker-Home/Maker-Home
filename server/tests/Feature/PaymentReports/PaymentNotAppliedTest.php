@@ -36,7 +36,7 @@ use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
@@ -177,7 +177,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertNull($reader->find($whole->publicId()), 'A refund under way holds all of it, so it waits for that refund.');
         $this->assertNotNull($reader->find($part->publicId()), 'One holding part leaves the rest to the treasurer.');
         $this->assertSame($count, $reader->count());
-        $this->assertSame(1, count(array_filter($reader->items(), static fn (TaskFact $item): bool => $item->recordId->value === $part->public_id)), 'Listed once.');
+        $this->assertSame(1, count(array_filter($reader->list(), static fn (TaskDetails $item): bool => $item->recordId->value === $part->public_id)), 'Listed once.');
     }
 
     public function test_the_outcome_is_read_when_the_message_is_sent_and_only_a_refund_ordered_by_nobody_is_being_refunded(): void

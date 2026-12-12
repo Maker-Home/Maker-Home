@@ -19,7 +19,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Access\RegistrationAccess;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\MeetingSpan;
 use App\Support\Ledger\LineFigures;
 use App\Support\PublicId;
@@ -54,7 +54,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * @return ?RegistrationAccess Null where no pass has that key.
      */
     #[\Override]
-    public function ofClassPass(int $classPassKey): ?RegistrationAccess
+    public function findByClassPass(int $classPassKey): ?RegistrationAccess
     {
         $registration = Registration::query()
             ->whereIn('id', static fn (QueryBuilder $passes): QueryBuilder => $passes->select('event_registration_id')->from((new ClassPass)->getTable())->where('id', $classPassKey))
@@ -72,7 +72,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * @return list<RegistrationAccess> The oldest registration first.
      */
     #[\Override]
-    public function confirmedAround(Person $person, \DateTimeImmutable $at): array
+    public function listConfirmed(Person $person, \DateTimeImmutable $at): array
     {
         $utc = $at->setTimezone(new \DateTimeZone('UTC'));
         $latestStart = $utc->modify('+'.EventAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
@@ -97,7 +97,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * @return list<int>
      */
     #[\Override]
-    public function classPassKeysOfEvent(int $eventKey): array
+    public function listClassPassKeys(int $eventKey): array
     {
         return array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), ClassPass::query()
             ->whereIn('event_registration_id', static fn (QueryBuilder $registrations): QueryBuilder => $registrations->select('id')->from((new Registration)->getTable())->where('event_id', $eventKey))
@@ -111,7 +111,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * @return array<int, PublicId> By the pass's row key; a key of no pass is left out.
      */
     #[\Override]
-    public function registrationIdsOf(array $classPassKeys): array
+    public function getRegistrationIdsByClassPass(array $classPassKeys): array
     {
         if ($classPassKeys === []) {
             return [];

@@ -33,7 +33,7 @@ final class ScriptedAccessPlans implements AccessPlans
      * @return list<PlanGrant>
      */
     #[\Override]
-    public function grantsAt(PersonStatus $standing, \DateTimeImmutable $at): array
+    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array
     {
         $this->askedAt[] = $at;
         if ($this->grants !== null) {

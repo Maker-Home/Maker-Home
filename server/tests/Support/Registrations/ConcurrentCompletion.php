@@ -68,10 +68,10 @@ final class ConcurrentCompletion
         $session = DB::selectOne('SELECT pg_backend_pid() AS pid');
         fwrite(STDOUT, 'ready '.(is_object($session) && is_int($session->pid ?? null) ? $session->pid : 0)."\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $completions->set($registration, null, ActedBy::person($by), false);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'marked');
     }

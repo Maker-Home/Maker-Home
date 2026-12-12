@@ -24,7 +24,7 @@ interface CourseStudents
      * @param  int  $instructorKey  The instructor's row key.
      * @param  ?int  $courseKey  The course; null for every course.
      */
-    public function studentsOf(int $instructorKey, ?int $courseKey = null): StudentSet;
+    public function getStudents(int $instructorKey, ?int $courseKey = null): StudentSet;
 
     /**
      * Which of some people are students of an instructor, through one course or through any, in a fixed
@@ -35,7 +35,7 @@ interface CourseStudents
      * @param  ?int  $courseKey  The course; null for every course.
      * @return list<int> The row keys of those who are, each once.
      */
-    public function studentsAmong(int $instructorKey, array $personKeys, ?int $courseKey = null): array;
+    public function listStudents(int $instructorKey, array $personKeys, ?int $courseKey = null): array;
 
     /**
      * The people registered for a class of a course, for a query of people to keep to: every registration
@@ -44,7 +44,7 @@ interface CourseStudents
      * @param  int  $courseKey  The course.
      * @return QueryBuilder The people's row keys (`event_registrations.person_id`).
      */
-    public function registeredFor(int $courseKey): QueryBuilder;
+    public function queryRegistered(int $courseKey): QueryBuilder;
 
     /**
      * The people who have completed a course, for a query of people to keep to: those who hold, counting
@@ -54,15 +54,15 @@ interface CourseStudents
      * @param  int  $courseKey  The course.
      * @return QueryBuilder The people's row keys (`people.id`).
      */
-    public function completed(int $courseKey): QueryBuilder;
+    public function queryCompleted(int $courseKey): QueryBuilder;
 
     /**
-     * Which of some people have completed a course, as {@see self::completed()} says, in at most two
+     * Which of some people have completed a course, as {@see self::queryCompleted()} says, in at most two
      * statements for them all.
      *
      * @param  int  $courseKey  The course.
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, bool> By the person's row key.
      */
-    public function completedAmong(int $courseKey, array $personKeys): array;
+    public function listCompleted(int $courseKey, array $personKeys): array;
 }

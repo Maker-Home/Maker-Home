@@ -6,7 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Courses\CourseStudents;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
@@ -202,7 +202,7 @@ final readonly class OnboardingReads
     {
         $holder = $caller->personId === null ? null : $this->people->find($caller->personId->value);
 
-        return $holder !== null && in_array($courseKey, $this->instructors->listedOn($holder->id), true)
-            && $this->students->studentsAmong($holder->id, [$person->id], $courseKey) !== [];
+        return $holder !== null && in_array($courseKey, $this->instructors->listCourses($holder->id), true)
+            && $this->students->listStudents($holder->id, [$person->id], $courseKey) !== [];
     }
 }

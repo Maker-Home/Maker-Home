@@ -39,7 +39,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Client\Factory;
@@ -446,13 +446,13 @@ final readonly class PluginRegistry
         }
         // A test may renew the plugin's tokens, so it runs under the lock every renewal holds (INT-17).
         $lock = PluginConnections::lockName($plugin->recordId);
-        if (! $this->locks->takeForSession($lock, 30.0)) {
+        if (! $this->locks->acquireForSession($lock, 30.0)) {
             return new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is busy renewing its connection. Try again shortly.", 'Another call held the plugin\'s connection lock past the wait.');
         }
         try {
             return $test();
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

@@ -188,12 +188,12 @@ final class BuildingRosterTest extends CertificationsTestCase
         $this->record($two, $room, $now->subMinutes(3), allowed: false);
         $presence = $this->app->make(AccessPresence::class);
 
-        $found = array_values(array_filter($presence->presentAt($building, self::SECONDS, $now->toDateTimeImmutable()), static fn (Presence $presence): bool => in_array($presence->person->id, [$one->id, $two->id], true)));
+        $found = array_values(array_filter($presence->listEveryonePresent($building, self::SECONDS, $now->toDateTimeImmutable()), static fn (Presence $presence): bool => in_array($presence->person->id, [$one->id, $two->id], true)));
 
         $this->assertSame([$one->id], array_map(static fn (Presence $presence): int => $presence->person->id, $found), 'Once, and never for a refused scan.');
         $this->assertEquals($now->subMinutes(2), CarbonImmutable::instance($found[0]->lastCheckAt));
         $this->assertSame($one->display_name, $found[0]->person->display_name);
-        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->presentAmong([$one, $two], $building, self::SECONDS, $now->toDateTimeImmutable())), 'The other way of reading it agrees.');
+        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->listPresent([$one, $two], $building, self::SECONDS, $now->toDateTimeImmutable())), 'The other way of reading it agrees.');
     }
 
     public function test_the_setting_runs_from_a_quarter_of_an_hour_to_a_day_and_starts_at_four_hours(): void

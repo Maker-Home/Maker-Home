@@ -10,8 +10,8 @@ use App\Models\Events\Event;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\UnlockCandidate;
 use App\Support\Api\Caller;
-use App\Support\EventGround\EventAccess;
-use App\Support\EventGround\HeldParts;
+use App\Support\Events\EventAccess;
+use App\Support\Events\HeldParts;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\JoinClause;
 
@@ -56,7 +56,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
      */
     #[\Override]
-    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
+    public function listCandidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
     {
         $utc = $at->setTimezone(new \DateTimeZone('UTC'));
         $candidates = [];
@@ -79,7 +79,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
      */
     #[\Override]
-    public function candidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    public function listCandidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         $utc = new \DateTimeZone('UTC');
 
@@ -153,7 +153,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @return array<int, Reference> By the event's row key; one the caller may not read, or not on file, is left out.
      */
     #[\Override]
-    public function summariesFor(array $eventKeys, Caller $caller): array
+    public function listSummaries(array $eventKeys, Caller $caller): array
     {
         $eventKeys = array_values(array_unique($eventKeys));
         if ($eventKeys === []) {

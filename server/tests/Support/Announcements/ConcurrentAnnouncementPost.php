@@ -88,10 +88,10 @@ final class ConcurrentAnnouncementPost
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($given['gate'], 60.0)) {
+        if (! $locks->acquireForSession($given['gate'], 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($given['gate']);
+        $locks->releaseForSession($given['gate']);
         if ($sendDue) {
             $app->call([new SendDueBroadcasts, 'handle']);
             fwrite(STDOUT, '0 {}');

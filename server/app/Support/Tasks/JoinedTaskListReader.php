@@ -22,14 +22,14 @@ final readonly class JoinedTaskListReader implements TaskListReader
     /**
      * Every task of every reader.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $items = [];
         foreach ($this->readers as $reader) {
-            array_push($items, ...$reader->items());
+            array_push($items, ...$reader->list());
         }
 
         return $items;
@@ -50,7 +50,7 @@ final readonly class JoinedTaskListReader implements TaskListReader
      * @param  PublicId  $recordId  The record's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         foreach ($this->readers as $reader) {
             $fact = $reader->find($recordId);

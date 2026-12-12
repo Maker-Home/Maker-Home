@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Ledger\LedgerPaymentMethod;

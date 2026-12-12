@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
-use App\Support\EventGround\EventAccess;
-use App\Support\EventGround\EventAccessInput;
+use App\Support\Events\EventAccess;
+use App\Support\Events\EventAccessInput;
 use Illuminate\Validation\Validator;
 
 /**

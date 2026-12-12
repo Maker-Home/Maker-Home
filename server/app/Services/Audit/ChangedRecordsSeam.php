@@ -76,7 +76,7 @@ final readonly class ChangedRecordsSeam
             $connection->beginTransaction();
             try {
                 $listener = $this->listeners->listener($place);
-                $listener->changing($changed);
+                $listener->handleChanges($changed);
                 if ($connection->transactionLevel() !== $level + 1) {
                     throw new \LogicException('The listener left its savepoint at level '.$connection->transactionLevel().'.');
                 }

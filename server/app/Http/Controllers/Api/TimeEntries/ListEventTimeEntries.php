@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TimeEntries;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Events\Event;

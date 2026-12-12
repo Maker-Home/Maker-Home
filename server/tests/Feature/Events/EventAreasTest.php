@@ -13,7 +13,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
@@ -131,7 +131,7 @@ final class EventAreasTest extends EventsTestCase
         $this->assertCount(count($items), array_unique(array_column($items, 'id')), 'No area twice.');
         $where = array_flip(array_column($items, 'id'));
         $bays = [$made[0], $made[1]];
-        usort($bays, static fn (AreaFacts $a, AreaFacts $b): int => strcmp($a->name, $b->name));
+        usort($bays, static fn (AreaDetails $a, AreaDetails $b): int => strcmp($a->name, $b->name));
         $this->assertLessThan($where[$bays[0]->id], $where[$made[2]->id], 'By name.');
         $this->assertLessThan($where[$bays[1]->id], $where[$bays[0]->id], 'By name.');
 

@@ -40,7 +40,7 @@ final class RecordingPaidLineHandler implements PaidLineHandler
      * @throws \RuntimeException When the test says it throws, always or for some more times.
      */
     #[\Override]
-    public function paid(PaidLine $paid): void
+    public function handlePaid(PaidLine $paid): void
     {
         if ($this->throwsTimes > 0) {
             $this->throwsTimes--;

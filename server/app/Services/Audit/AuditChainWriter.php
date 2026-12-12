@@ -176,7 +176,7 @@ final readonly class AuditChainWriter
      */
     private function takeChainLock(AuditedConnection $connection): void
     {
-        if (! $this->locks->takeForTransaction(self::CHAIN_LOCK, self::CHAIN_LOCK_WAIT_SECONDS, $connection)) {
+        if (! $this->locks->acquireForTransaction(self::CHAIN_LOCK, self::CHAIN_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The audit chain\'s lock was not free within '.self::CHAIN_LOCK_WAIT_SECONDS.' seconds; the change was rolled back.');
         }
     }

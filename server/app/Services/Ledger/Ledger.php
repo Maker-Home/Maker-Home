@@ -722,7 +722,7 @@ final readonly class Ledger
                 if ($awaiting === []) {
                     return null;
                 }
-                if ($this->underWay->creditHeldOf($payment) > 0) {
+                if ($this->underWay->getCreditHeld($payment) > 0) {
                     return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this payment is on its way at the payment company, so its credit is not released now. Decide once the refund is settled.', 'A refund confirmed and not yet settled holds part of the credit awaiting a decision.');
                 }
                 $release = $this->create(new CreditRelease, ['credit_id' => $awaiting[0]['credit']->id, 'reason' => $reason, ...$this->keyColumns->columns($by, 'credit_releases', 'released')]);
@@ -756,7 +756,7 @@ final readonly class Ledger
             if ($left <= 0) {
                 return;
             }
-            $lines = array_values(array_filter($this->payable->payableAmong($this->charging($invoice)), fn (InvoiceLine $line): bool => ! $this->charges->paysAnyOf([$line])));
+            $lines = array_values(array_filter($this->payable->listPayable($this->charging($invoice)), fn (InvoiceLine $line): bool => ! $this->charges->hasChargeForAny([$line])));
             if ($lines === []) {
                 continue;
             }
@@ -885,7 +885,7 @@ final readonly class Ledger
                 }
                 if ($from instanceof Payment) {
                     $to = $from->payer_person_id;
-                    $left = $this->leftToRefund($from, $line) - $this->underWay->heldOfPaymentLine($from, $line);
+                    $left = $this->leftToRefund($from, $line) - $this->underWay->getHeldForPayment($from, $line);
                 } else {
                     // Credit spent is counted by whose credit it was, as a void gives it back.
                     $to = $from->payer_person_id;
@@ -962,7 +962,7 @@ final readonly class Ledger
                 if ($refusal !== null) {
                     return $refusal;
                 }
-                if ($type === LedgerAdjustmentType::Void && $this->underWay->heldOf($line) > 0) {
+                if ($type === LedgerAdjustmentType::Void && $this->underWay->getHeld($line) > 0) {
                     return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this line is on its way at the payment company, so it is not voided now. Void it once the refund is settled.', 'A refund confirmed and not yet settled holds part of the line; a void now could give the same money back twice.');
                 }
                 $row = $this->create(new InvoiceAdjustment, [
@@ -1031,7 +1031,7 @@ final readonly class Ledger
                 }
                 $openKeys = array_map(static fn (InvoiceLine $line): int => $line->id, $open);
                 $paidFromOutside = PaymentAllocation::query()->whereIn('invoice_line_id', $openKeys)->whereNotNull('payment_id')->exists();
-                if ($paidFromOutside || $this->charges->paysAnyOf($open)) {
+                if ($paidFromOutside || $this->charges->hasChargeForAny($open)) {
                     return new Refusal(RefusalCode::PaymentUnderWay, 'A payment of this invoice is recorded or on its way, so it is not voided whole.', 'A payment or a charge not yet settled pays a line of it; a void whole gives back only credit spent, so it takes only an invoice its own lines and credit alone have paid.');
                 }
                 if (Credit::query()->whereIn('from_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $lines))->exists()) {
@@ -1531,7 +1531,7 @@ final readonly class Ledger
         }
         $figures = $this->reader->figures(array_keys($givenBack));
         foreach ($givenBack as $key => ['line' => $line, 'amount' => $amount]) {
-            if ($this->underWay->heldOf($line) > 0) {
+            if ($this->underWay->getHeld($line) > 0) {
                 return new Refusal(RefusalCode::RefundUnderWay, 'A refund of the line this gives back part of is on its way at the payment company, so it is not raised now. Try again once the refund is settled.', 'A refund confirmed and not yet settled holds part of the line; giving back part of it now could give the same money back twice.');
             }
             $standing = max(0, $figures[$key]->standing());
@@ -1883,7 +1883,7 @@ final readonly class Ledger
         foreach ($payment->lines as $line) {
             $invoice = $invoices[$line->invoice_id] ?? Invoice::query()->whereKey($line->invoice_id)->first();
             if ($invoice === null || $line->amount <= 0
-                || ! (in_array($payment->payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $this->charges->orderedFor($payment->reference, $payment->payer->id, $line))) {
+                || ! (in_array($payment->payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $this->charges->isOrderedFor($payment->reference, $payment->payer->id, $line))) {
                 throw new \LogicException('A payment pays only lines of its payer\'s invoices that charge something.');
             }
             if ($silent && ! $invoice->brought_by_import) {
@@ -1975,7 +1975,7 @@ final readonly class Ledger
                 continue;
             }
             try {
-                $handler->paid(new PaidLine($line, $invoice, $payment));
+                $handler->handlePaid(new PaidLine($line, $invoice, $payment));
             } catch (\Throwable $thrown) {
                 throw new PaidLineHandlerFailed($line, "The handler of a {$line->type->value} line paid in full threw: {$thrown->getMessage()}", $thrown);
             }
@@ -2253,7 +2253,7 @@ final readonly class Ledger
      */
     public function lockToCharge(int $payerKey): void
     {
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another order of this payer\'s charges is taking too long.');
         }
     }
@@ -2325,7 +2325,7 @@ final readonly class Ledger
                 return new Refusal(RefusalCode::UnknownReference, 'That line is not one this payment paid.', 'A refund gives back only of the lines its payment paid.', ["lines.{$place}.lineId" => 'Not a line this payment paid.']);
             }
             $standing = $this->reader->figures([$line->id])[$line->id]->standing();
-            $room = max(0, min($this->leftToRefund($payment, $line) - $this->underWay->heldOfPaymentLine($payment, $line), $standing - $this->underWay->heldOf($line)));
+            $room = max(0, min($this->leftToRefund($payment, $line) - $this->underWay->getHeldForPayment($payment, $line), $standing - $this->underWay->getHeld($line)));
             if ($named['amount'] > $room) {
                 return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', 'What may go back of a line is what the payment paid of it, less what refunds, voids and refunds under way gave back or hold.', ["lines.{$place}.amount" => 'At most '.$room.'.']);
             }
@@ -2492,7 +2492,7 @@ final readonly class Ledger
      */
     private function takeLedgerLock(int $payerKey): void
     {
-        if (! $this->locks->takeForTransaction(self::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s ledger rows is taking too long.');
         }
     }

@@ -83,7 +83,7 @@ final readonly class PersistentPlaceSync
      */
     public function run(): ?PersistentPlaceRun
     {
-        if (! $this->locks->takeForSession(self::LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::LOCK, 0)) {
             return null;
         }
         try {
@@ -118,7 +118,7 @@ final readonly class PersistentPlaceSync
 
             return new PersistentPlaceRun($counts['opened'], $counts['written'], $counts['leftChanged'], $counts['failed'], $counts['closed']);
         } finally {
-            $this->locks->releaseSession(self::LOCK);
+            $this->locks->releaseForSession(self::LOCK);
         }
     }
 

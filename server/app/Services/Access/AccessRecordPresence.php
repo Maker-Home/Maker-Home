@@ -44,9 +44,9 @@ final readonly class AccessRecordPresence implements AccessPresence
      * @throws \InvalidArgumentException For a negative number of seconds.
      */
     #[\Override]
-    public function presentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    public function listPresent(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
     {
-        $present = $this->lastPresentAmong($people, $place, $seconds, $at);
+        $present = $this->listLastPresent($people, $place, $seconds, $at);
 
         return array_values(array_filter($people, static fn (Person $person): bool => isset($present[$person->id])));
     }
@@ -64,7 +64,7 @@ final readonly class AccessRecordPresence implements AccessPresence
      * @throws \InvalidArgumentException For a negative number of seconds.
      */
     #[\Override]
-    public function lastPresentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    public function listLastPresent(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
     {
         self::checked($seconds);
         if ($people === []) {
@@ -93,7 +93,7 @@ final readonly class AccessRecordPresence implements AccessPresence
      * @throws \InvalidArgumentException For a negative number of seconds.
      */
     #[\Override]
-    public function presentAt(Area $area, int $seconds, \DateTimeImmutable $at): array
+    public function listEveryonePresent(Area $area, int $seconds, \DateTimeImmutable $at): array
     {
         self::checked($seconds);
         [$with, $select, $bindings] = $this->presence($area, $seconds, $at, null);

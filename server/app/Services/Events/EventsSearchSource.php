@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\Authorizer;
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -22,12 +22,12 @@ use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Events\CalendarViewer;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -77,9 +77,9 @@ final readonly class EventsSearchSource implements SearchSource
      * @param  EventBook  $book  The meetings, and whether an event is over.
      * @param  EventRules  $rules  What each event is, a class's from its course.
      * @param  EventDays  $days  Now, and a moment on the organization's clock.
-     * @param  CourseBook  $courses  The courses' names.
-     * @param  AreaBook  $areas  The areas' names.
-     * @param  EventCategoryBook  $categories  The categories' names.
+     * @param  CourseRepository  $courses  The courses' names.
+     * @param  AreaRepository  $areas  The areas' names.
+     * @param  EventCategoryRepository  $categories  The categories' names.
      * @param  ConnectionResolverInterface  $connections  The links of courses to categories. Its default connection is asked at each call.
      */
     public function __construct(
@@ -89,9 +89,9 @@ final readonly class EventsSearchSource implements SearchSource
         private EventBook $book,
         private EventRules $rules,
         private EventDays $days,
-        private CourseBook $courses,
-        private AreaBook $areas,
-        private EventCategoryBook $categories,
+        private CourseRepository $courses,
+        private AreaRepository $areas,
+        private EventCategoryRepository $categories,
         private ConnectionResolverInterface $connections,
     ) {}
 
@@ -142,9 +142,9 @@ final readonly class EventsSearchSource implements SearchSource
     public function watches(): array
     {
         return [
-            (new Event)->auditRecordType(),
-            (new EventMeeting)->auditRecordType(),
-            (new EventCategoryLink)->auditRecordType(),
+            (new Event)->getAuditRecordType(),
+            (new EventMeeting)->getAuditRecordType(),
+            (new EventCategoryLink)->getAuditRecordType(),
             self::COURSE_TYPE,
             self::COURSE_CATEGORY_LINK_TYPE,
             self::AREA_TYPE,
@@ -162,17 +162,17 @@ final readonly class EventsSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         $events = Event::query();
         switch ($record->type) {
-            case (new Event)->auditRecordType():
+            case (new Event)->getAuditRecordType():
                 return [$record->publicId];
-            case (new EventMeeting)->auditRecordType():
+            case (new EventMeeting)->getAuditRecordType():
                 $events->whereIn('id', EventMeeting::query()->select('event_id')->where('public_id', $record->publicId));
 
                 break;
-            case (new EventCategoryLink)->auditRecordType():
+            case (new EventCategoryLink)->getAuditRecordType():
                 $events->whereIn('id', EventCategoryLink::query()->select('event_id')->where('public_id', $record->publicId));
 
                 break;
@@ -225,7 +225,7 @@ final readonly class EventsSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $query = Event::query()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
@@ -242,7 +242,7 @@ final readonly class EventsSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         $events = $this->events($ids);
         if ($events === []) {
@@ -273,9 +273,9 @@ final readonly class EventsSearchSource implements SearchSource
                 $categoryKeys[$key] = true;
             }
         }
-        $areas = $this->areas->byKeys(array_keys($areaKeys));
-        $courses = $this->courses->byKeys(array_keys($courseKeys));
-        $categories = $this->categories->byKeys(array_keys($categoryKeys));
+        $areas = $this->areas->getByKeys(array_keys($areaKeys));
+        $courses = $this->courses->getByKeys(array_keys($courseKeys));
+        $categories = $this->categories->getByKeys(array_keys($categoryKeys));
         $documents = [];
         foreach ($events as $event) {
             $set = $rules[$event->id];
@@ -324,17 +324,17 @@ final readonly class EventsSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if ($this->seesAll($caller)) {
-            return new SearchAsk($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight('about')], [], $limit, $offset);
+            return new SearchQuery($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight('about')], [], $limit, $offset);
         }
         if ($caller->personId === null) {
             return null;
         }
         $about = $this->audiences->viewerOf($caller)->isMember() ? 'about' : 'aboutForAnyone';
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight($about)], [
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight($about)], [
             SearchCondition::equals('published', true),
             SearchCondition::equals('private', false),
             SearchCondition::above('endsAt', $this->days->now()->getTimestamp()),
@@ -350,7 +350,7 @@ final readonly class EventsSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === []) {
             return [];

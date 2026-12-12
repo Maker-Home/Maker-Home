@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;

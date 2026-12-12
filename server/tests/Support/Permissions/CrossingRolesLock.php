@@ -42,7 +42,7 @@ final class CrossingRolesLock implements NamedLock
      * @param  ?ConnectionInterface  $connection  The connection.
      */
     #[\Override]
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
     {
         if ($name === RoleService::LOCK && $this->crossing !== null) {
             $crossing = $this->crossing;
@@ -50,7 +50,7 @@ final class CrossingRolesLock implements NamedLock
             $crossing();
         }
 
-        return $this->locks->takeForTransaction($name, min($waitSeconds, $this->longestWait), $connection);
+        return $this->locks->acquireForTransaction($name, min($waitSeconds, $this->longestWait), $connection);
     }
 
     /**
@@ -60,9 +60,9 @@ final class CrossingRolesLock implements NamedLock
      * @param  float  $waitSeconds  How long to wait.
      */
     #[\Override]
-    public function takeForSession(string $name, float $waitSeconds): bool
+    public function acquireForSession(string $name, float $waitSeconds): bool
     {
-        return $this->locks->takeForSession($name, min($waitSeconds, $this->longestWait));
+        return $this->locks->acquireForSession($name, min($waitSeconds, $this->longestWait));
     }
 
     /**
@@ -71,9 +71,9 @@ final class CrossingRolesLock implements NamedLock
      * @param  string  $name  The lock's name.
      */
     #[\Override]
-    public function releaseSession(string $name): bool
+    public function releaseForSession(string $name): bool
     {
-        return $this->locks->releaseSession($name);
+        return $this->locks->releaseForSession($name);
     }
 
     /**

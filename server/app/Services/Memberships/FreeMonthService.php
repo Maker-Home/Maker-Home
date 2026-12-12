@@ -174,7 +174,7 @@ final readonly class FreeMonthService implements FreeMonths
         $membership = Membership::query()->whereKey($grant->membership_id)->firstOrFail();
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
         $payerKey = $household === null ? $membership->payer_person_id : $household->payer_person_id;
-        if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'This account is being billed right now. Try again shortly.', 'A run of the billing schedule held the payer\'s lock past the wait.');
         }
 

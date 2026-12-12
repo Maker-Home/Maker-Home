@@ -195,7 +195,7 @@ final readonly class LedgerNotices
         $lines = InvoiceLine::query()->whereIn('id', PaymentAllocation::query()->where('payment_id', $payment->id)->select('invoice_line_id'))->orderBy('id')->get();
         $said = [];
         foreach ($lines as $line) {
-            $sentence = $this->sentences->of($line->type)?->forLine($line, $payer) ?? '';
+            $sentence = $this->sentences->of($line->type)?->getSentence($line, $payer) ?? '';
             if ($sentence !== '') {
                 $said[$sentence] = true;
             }
@@ -249,7 +249,7 @@ final readonly class LedgerNotices
             return null;
         }
         $refund = LedgerAmounts::words(new Money($credit->amount, $credit->currency));
-        $refunding = $this->underWay->creditRefundedBySystem($payment);
+        $refunding = $this->underWay->isCreditRefundedBySystem($payment);
 
         return [$payer, [
             'amount' => LedgerAmounts::words(new Money($payment->amount, $payment->currency)),

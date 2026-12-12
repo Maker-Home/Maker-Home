@@ -91,7 +91,7 @@ final class PluginStoreSecretsTest extends IntegrationsTestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $secrets = $this->app->make(PluginSecrets::class);
 
-        $counted = in_array($id, array_map(static fn (StoredSecret $secret): string => $secret->id, $secrets->underOldKeys()), true);
+        $counted = in_array($id, array_map(static fn (StoredSecret $secret): string => $secret->id, $secrets->listUnderOldKeys()), true);
         $again = $this->acting(static fn (): bool => $secrets->reencrypt(new StoredSecret($id, '')));
 
         $this->assertTrue($counted);

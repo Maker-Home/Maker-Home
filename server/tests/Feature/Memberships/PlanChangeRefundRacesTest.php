@@ -474,7 +474,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
      */
     private function heldOfLine(InvoiceLine $line): int
     {
-        return $this->app->make(RefundHolds::class)->heldOf($line);
+        return $this->app->make(RefundHolds::class)->getHeld($line);
     }
 
     /**

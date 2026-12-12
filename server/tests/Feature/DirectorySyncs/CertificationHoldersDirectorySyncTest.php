@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DirectorySyncs;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
@@ -64,7 +64,7 @@ final class CertificationHoldersDirectorySyncTest extends DirectorySyncsTestCase
      */
     private function grant(Person $person, Certification $certification): void
     {
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification))));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification))));
     }
 }

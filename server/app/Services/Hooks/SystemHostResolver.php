@@ -19,7 +19,7 @@ final readonly class SystemHostResolver implements HostResolver
      * @return list<string>
      */
     #[\Override]
-    public function addresses(string $host): array
+    public function resolveAddresses(string $host): array
     {
         $addresses = gethostbynamel($host);
         $found = $addresses === false ? [] : $addresses;

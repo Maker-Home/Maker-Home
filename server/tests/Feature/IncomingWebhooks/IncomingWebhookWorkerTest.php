@@ -88,7 +88,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         config(['database.connections.otherWorker' => config('database.connections.'.config('database.default'))]);
         $otherWorker = DB::connection('otherWorker');
         $otherWorker->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, $this->recordKey('busy')), 0, $otherWorker));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, $this->recordKey('busy')), 0, $otherWorker));
         $worker = $this->app->make(IncomingWebhookWorker::class);
         [$busyKey, $quietKey] = [$this->recordKey('busy'), $this->recordKey('quiet')];
 

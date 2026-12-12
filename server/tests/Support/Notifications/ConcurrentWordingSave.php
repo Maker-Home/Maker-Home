@@ -62,10 +62,10 @@ final class ConcurrentWordingSave
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoFirstWordingSaves');
         try {
             $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): true|Refusal => $database->transaction(static fn (): true|Refusal => $wordings->change($entry, [Wording::short($body)], null)));

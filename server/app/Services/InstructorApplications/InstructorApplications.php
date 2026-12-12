@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorApplications;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
@@ -98,9 +98,9 @@ final readonly class InstructorApplications
                 $course = $this->courses->record($courseId);
                 $refusal = $this->applyRefusal(
                     $notMember,
-                    $notMember !== null && $this->courseInstructors->teachesAny($person->id),
+                    $notMember !== null && $this->courseInstructors->hasSchedulableCourse($person->id),
                     $course,
-                    $course !== null && $this->courseInstructors->instructorsAmong($course->id, [$person->id]) !== [],
+                    $course !== null && $this->courseInstructors->listInstructors($course->id, [$person->id]) !== [],
                     $course !== null && $this->reader->openFor($person->id, $course->id) !== null,
                 );
                 if ($refusal !== null || $course === null) {
@@ -143,7 +143,7 @@ final readonly class InstructorApplications
      *
      * @param  ?Refusal  $notMember  Null for a person who is a member now; for anyone else, the refusal
      *                               with code `audienceExcludes` that names the members.
-     * @param  bool  $teachesAny  Whether the person is on the list of instructors of a course in use ({@see CourseInstructorList::teachesAny()}).
+     * @param  bool  $teachesAny  Whether the person is on the list of instructors of a course in use ({@see CourseInstructorList::hasSchedulableCourse()}).
      * @param  ?Course  $course  The course; null for none on record.
      * @param  bool  $listed  Whether the person is on the course's list of instructors.
      * @param  bool  $applied  Whether the person has an open application for the course.
@@ -339,7 +339,7 @@ final readonly class InstructorApplications
      */
     private function lockPerson(int $personKey): void
     {
-        if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s instructor applications did not finish in time.');
         }
     }

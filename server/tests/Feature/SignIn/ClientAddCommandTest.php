@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Models\SignIn\Client;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * The command `mh client add` (docs/design.md API-14, OPS-31, D185): a system admin registers a client
@@ -24,7 +24,7 @@ final class ClientAddCommandTest extends SignInTestCase
         parent::setUp();
         // The command line's actor names the host and the account, which a run in the server's container
         // is told only by mh: the test states them, so it passes wherever it runs.
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
     }
 
     public function test_a_client_is_registered_for_a_system_admin_and_its_id_and_secret_are_printed_once(): void

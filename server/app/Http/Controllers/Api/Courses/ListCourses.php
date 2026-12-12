@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Courses;
 
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Courses\ListCoursesRequest;
 use App\Http\Resources\Courses\CourseList;
@@ -45,14 +45,14 @@ final readonly class ListCourses
      * @param  CourseAnswers  $answers  The answer for each.
      * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
-     * @param  EventCategoryBook  $categories  The category a list is filtered by.
+     * @param  EventCategoryRepository  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
         private CourseAnswers $answers,
         private CourseListSight $sight,
         private PersonRepository $people,
-        private EventCategoryBook $categories,
+        private EventCategoryRepository $categories,
     ) {}
 
     /**

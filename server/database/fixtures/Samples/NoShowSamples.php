@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\RegistrationState;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;

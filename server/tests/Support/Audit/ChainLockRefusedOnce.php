@@ -30,7 +30,7 @@ final class ChainLockRefusedOnce implements NamedLock
      * @param  ?ConnectionInterface  $connection  The connection whose transaction holds it.
      */
     #[\Override]
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
     {
         if (! $this->refused) {
             $this->refused = true;
@@ -38,7 +38,7 @@ final class ChainLockRefusedOnce implements NamedLock
             return false;
         }
 
-        return $this->real->takeForTransaction($name, $waitSeconds, $connection);
+        return $this->real->acquireForTransaction($name, $waitSeconds, $connection);
     }
 
     /**
@@ -48,9 +48,9 @@ final class ChainLockRefusedOnce implements NamedLock
      * @param  float  $waitSeconds  How long to wait.
      */
     #[\Override]
-    public function takeForSession(string $name, float $waitSeconds): bool
+    public function acquireForSession(string $name, float $waitSeconds): bool
     {
-        return $this->real->takeForSession($name, $waitSeconds);
+        return $this->real->acquireForSession($name, $waitSeconds);
     }
 
     /**
@@ -59,9 +59,9 @@ final class ChainLockRefusedOnce implements NamedLock
      * @param  string  $name  The lock's name.
      */
     #[\Override]
-    public function releaseSession(string $name): bool
+    public function releaseForSession(string $name): bool
     {
-        return $this->real->releaseSession($name);
+        return $this->real->releaseForSession($name);
     }
 
     /**

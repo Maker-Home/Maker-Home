@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Models\Violations\Violation;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\ViolationReviewFacts;
 use App\Support\Violations\ViolationTally;
 
@@ -37,10 +37,10 @@ final readonly class ViolationsTaskList implements TaskListReader
     /**
      * Every task now.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->facts(null);
     }
@@ -60,7 +60,7 @@ final readonly class ViolationsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The violation's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->facts($recordId)[0] ?? null;
     }
@@ -70,7 +70,7 @@ final readonly class ViolationsTaskList implements TaskListReader
      * counting violations with their types, and the suspensions and ended memberships that may answer them.
      *
      * @param  ?PublicId  $only  Only the task about this violation; null for every one.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function facts(?PublicId $only): array
     {
@@ -119,7 +119,7 @@ final readonly class ViolationsTaskList implements TaskListReader
             }
             $type = $types[$violation->violation_type_id] ?? null;
             $review = $type === null ? null : new ViolationReviewFacts($points[$personKey], $threshold, $type->publicId(), $type->name, $violation->occurred_at->toDateTimeImmutable());
-            $facts[] = new TaskFact(TaskRecordType::Violation, $violation->publicId(), $person, $violation->recorded_at->toDateTimeImmutable(), violationReview: $review);
+            $facts[] = new TaskDetails(TaskRecordType::Violation, $violation->publicId(), $person, $violation->recorded_at->toDateTimeImmutable(), violationReview: $review);
         }
 
         return $facts;

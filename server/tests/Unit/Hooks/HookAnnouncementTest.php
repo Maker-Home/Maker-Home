@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Hooks;
 
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,11 +32,11 @@ final class HookAnnouncementTest extends TestCase
 
     public function test_an_answer_succeeds_only_whole_and_in_the_200s(): void
     {
-        $this->assertTrue((new OutboundAnswer(200))->succeeded());
-        $this->assertTrue((new OutboundAnswer(299))->succeeded());
-        $this->assertFalse((new OutboundAnswer(302))->succeeded());
-        $this->assertFalse((new OutboundAnswer(500))->succeeded());
-        $this->assertFalse((new OutboundAnswer(200, 'tooLarge'))->succeeded());
-        $this->assertFalse((new OutboundAnswer(null, 'noAnswer'))->succeeded());
+        $this->assertTrue((new OutboundResponse(200))->succeeded());
+        $this->assertTrue((new OutboundResponse(299))->succeeded());
+        $this->assertFalse((new OutboundResponse(302))->succeeded());
+        $this->assertFalse((new OutboundResponse(500))->succeeded());
+        $this->assertFalse((new OutboundResponse(200, 'tooLarge'))->succeeded());
+        $this->assertFalse((new OutboundResponse(null, 'noAnswer'))->succeeded());
     }
 }

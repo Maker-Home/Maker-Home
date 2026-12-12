@@ -52,7 +52,7 @@ final readonly class CourseEditableFieldChecks
         if ($items !== [] && ! $this->fields->isThere()) {
             return new Refusal(RefusalCode::Unavailable, 'You can\'t choose the fields instructors can edit until the update finishes.', 'The migration that adds course_editable_fields is pending.');
         }
-        $current = $course === null ? [] : array_map(static fn (EditableFieldItem $item): string => $item->identity(), $this->fields->listsOf([$course->id])[$course->id] ?? []);
+        $current = $course === null ? [] : array_map(static fn (EditableFieldItem $item): string => $item->identity(), $this->fields->getListsByCourse([$course->id])[$course->id] ?? []);
         $checked = [];
         foreach ($items as $index => $item) {
             $fieldKey = null;

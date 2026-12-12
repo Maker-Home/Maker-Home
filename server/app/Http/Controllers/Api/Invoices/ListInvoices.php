@@ -62,7 +62,7 @@ final readonly class ListInvoices
         $everyone = $this->sight->forEveryone($caller);
         if ($everyone !== true) {
             $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
+                $this->refusals->countPermissionRefusal($caller->logName());
             });
 
             return $everyone;

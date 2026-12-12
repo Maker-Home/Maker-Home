@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 use App\Enums\Integrations\HttpMethod;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
 
 /**
@@ -43,9 +43,9 @@ interface OwnServiceHttp
      * @param  array<string, string>  $headers  The headers, by name.
      * @param  ?string  $body  The body, exactly as it is to be sent; null for none.
      * @param  int  $timeoutSeconds  The seconds the call may take, connecting included, from 1.
-     * @return OwnServiceAnswer|Refusal How the service answered, or that it gave no whole answer; a refusal
-     *                                  with code `addressRefused` for an address it may not call, or for
-     *                                  an answer that is a redirect, which is not followed.
+     * @return OwnServiceResponse|Refusal How the service answered, or that it gave no whole answer; a refusal
+     *                                    with code `addressRefused` for an address it may not call, or for
+     *                                    an answer that is a redirect, which is not followed.
      */
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceAnswer|Refusal;
+    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal;
 }

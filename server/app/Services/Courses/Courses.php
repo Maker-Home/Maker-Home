@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Courses\CourseSort;
@@ -21,7 +21,7 @@ use App\Models\Courses\CourseCategoryLink;
 use App\Models\Events\Event;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\ClassRequestReader;
-use App\Services\EventGround\AgeLineCheck;
+use App\Services\Events\AgeLineCheck;
 use App\Services\Events\ClassRecords;
 use App\Services\Events\PricingLevels;
 use App\Support\Api\CursorPager;
@@ -31,14 +31,14 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\RequestMemo;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\AgeLines;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventAccess;
-use App\Support\EventGround\EventCategoryFacts;
-use App\Support\EventGround\StatedTerms;
-use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\AgeLines;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventAccess;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
+use App\Support\Events\StatedTerms;
+use App\Support\Events\WhoCanCome;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -62,7 +62,7 @@ use Psr\Clock\ClockInterface;
  * replace the course's whole, and a band left out has no row and reads alone, but for a new course, where
  * a band left out starts from its default line ({@see AgeLineCheck::startingFrom()}). A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
- * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
+ * retired one is still answered by {@see find()} and {@see getByKeys()}, since a class made from it names it.
  * Nothing here writes an event but the record of a class that is over, before a change. A course's pricing levels, length and seats are every class's of it,
  * read from here at each moment (EVT-1, P6), so a change holds for every class of it at once; what a person
  * has paid, and a purchase already open, keep their own amounts (P7). A price a published class still to
@@ -74,7 +74,7 @@ use Psr\Clock\ClockInterface;
  * and one kept that is no longer declared stays as it is until a change sends another. Its roster scope
  * says whom its instructors see ({@see RosterScope}); who may set which is {@see CourseCertifications}'s.
  */
-final readonly class Courses implements CourseBook
+final readonly class Courses implements CourseRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
@@ -82,7 +82,7 @@ final readonly class Courses implements CourseBook
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
      * @param  ClockInterface  $clock  The moment a course is retired.
-     * @param  EventCategoryBook  $categories  The categories a course names.
+     * @param  EventCategoryRepository  $categories  The categories a course names.
      * @param  ClassRecords  $records  Records what each class of a course that is over ran at, before a change.
      * @param  ClassRequestReader  $classes  The coming classes, which a list is filtered by.
      * @param  ClassDemand  $demand  Whether a course needs a teacher or is meeting demand, which a list is filtered by.
@@ -101,7 +101,7 @@ final readonly class Courses implements CourseBook
         private SettingsReader $settings,
         private AgeLineCheck $ageLines,
         private ClockInterface $clock,
-        private EventCategoryBook $categories,
+        private EventCategoryRepository $categories,
         private ClassRecords $records,
         private ClassRequestReader $classes,
         private ClassDemand $demand,
@@ -604,9 +604,9 @@ final readonly class Courses implements CourseBook
      */
     public function categoryIdsOf(Course $course): array
     {
-        $categories = $this->categories->byKeys($this->categoryKeysOf([$course])[$course->id]);
+        $categories = $this->categories->getByKeys($this->categoryKeysOf([$course])[$course->id]);
 
-        return array_values(array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories));
+        return array_values(array_map(static fn (EventCategoryDetails $category): string => $category->id, $categories));
     }
 
     /**
@@ -615,7 +615,7 @@ final readonly class Courses implements CourseBook
      * @param  string  $courseId  The public id.
      */
     #[\Override]
-    public function find(string $courseId): ?CourseFacts
+    public function find(string $courseId): ?CourseDetails
     {
         $course = $this->record($courseId);
 
@@ -626,10 +626,10 @@ final readonly class Courses implements CourseBook
      * The courses of the row keys given, retired ones included, by key.
      *
      * @param  list<int>  $keys  The row keys.
-     * @return array<int, CourseFacts>
+     * @return array<int, CourseDetails>
      */
     #[\Override]
-    public function byKeys(array $keys): array
+    public function getByKeys(array $keys): array
     {
         if ($keys === []) {
             return [];
@@ -646,7 +646,7 @@ final readonly class Courses implements CourseBook
      * @return array<string, string>
      */
     #[\Override]
-    public function namesInUse(): array
+    public function listNamesInUse(): array
     {
         $names = [];
         foreach (Course::query()->whereNull('retired_at')->orderBy('id')->get(['public_id', 'name']) as $course) {
@@ -670,7 +670,7 @@ final readonly class Courses implements CourseBook
      * What each course holds, as another part reads it.
      *
      * @param  list<Course>  $courses  The courses.
-     * @return array<int, CourseFacts> By row key.
+     * @return array<int, CourseDetails> By row key.
      */
     private function facts(array $courses): array
     {
@@ -680,7 +680,7 @@ final readonly class Courses implements CourseBook
         $levels = $this->levels->ofCourses(array_map(static fn (Course $course): int => $course->id, $courses));
         $facts = [];
         foreach ($courses as $course) {
-            $facts[$course->id] = new CourseFacts(
+            $facts[$course->id] = new CourseDetails(
                 $course->id,
                 $course->public_id,
                 $course->name,

@@ -36,7 +36,7 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
      * @return list<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         return array_map(
             static fn (WebhookSubscription $subscription): StoredSecret => new StoredSecret($subscription->public_id, StoredSecret::keysOf((string) $subscription->encrypted_signing_secret)),
@@ -50,7 +50,7 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['webhook_subscriptions.encrypted_signing_secret'];
     }
@@ -67,7 +67,7 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
     /**
      * Encrypt one secret again. The caller is inside a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A secret {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A secret {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

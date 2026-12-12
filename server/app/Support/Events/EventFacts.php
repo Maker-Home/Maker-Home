@@ -7,7 +7,6 @@ namespace App\Support\Events;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\WaitlistMode;
-use App\Support\EventGround\WhoCanCome;
 use App\Support\Memberships\Money;
 
 /**

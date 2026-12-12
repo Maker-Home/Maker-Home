@@ -70,7 +70,7 @@ final readonly class ChangeActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -96,7 +96,7 @@ final readonly class ChangeActivitySource implements ActivitySource
         $ids = [$person->public_id, ...$this->people->getMergedIds($person->public_id)];
 
         return $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
-            ->where('record_type', $person->auditRecordType())
+            ->where('record_type', $person->getAuditRecordType())
             ->whereIn('record_public_id', $ids)
             ->where('type', AuditEntryType::Change->value)
             ->whereIn('action', [AuditAction::Created->value, AuditAction::Updated->value]);
@@ -113,7 +113,7 @@ final readonly class ChangeActivitySource implements ActivitySource
      * @throws \JsonException When an entry's changes are not JSON.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $query = $this->entries($person);
         $bound->keep($query, 'created_at', 'public_id');

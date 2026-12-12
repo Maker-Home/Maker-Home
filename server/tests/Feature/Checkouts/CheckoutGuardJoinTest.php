@@ -38,7 +38,7 @@ final class CheckoutGuardJoinTest extends CheckoutsTestCase
 
         $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->start($this->ledgerRows->invoice($other, [700]), $plugin, $otherAs)->assertStatus(201);
-        $this->assertTrue($this->app->make(CheckoutGuard::class)->mayStart(new CheckoutAttempt(CheckoutFixture::ADDRESS), null), 'The address the payer\'s declines came from is not held by them.');
+        $this->assertTrue($this->app->make(CheckoutGuard::class)->checkStart(new CheckoutAttempt(CheckoutFixture::ADDRESS), null), 'The address the payer\'s declines came from is not held by them.');
     }
 
     public function test_a_decline_noted_twice_for_one_charge_is_counted_once(): void

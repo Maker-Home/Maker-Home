@@ -17,7 +17,7 @@ use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\System\AlertHandler;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Facades\DB;
@@ -247,6 +247,6 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
 
-        return array_map(static fn (TaskFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
+        return array_map(static fn (TaskDetails $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->list());
     }
 }

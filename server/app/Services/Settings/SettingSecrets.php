@@ -36,7 +36,7 @@ final readonly class SettingSecrets implements ReencryptableStore
      * @return list<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         return array_map(
             static fn (Setting $setting): StoredSecret => new StoredSecret($setting->name, StoredSecret::keysOf((string) $setting->encrypted_value)),
@@ -50,7 +50,7 @@ final readonly class SettingSecrets implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['settings.encrypted_value'];
     }
@@ -67,7 +67,7 @@ final readonly class SettingSecrets implements ReencryptableStore
     /**
      * Encrypt one secret setting again.
      *
-     * @param  StoredSecret  $secret  A setting {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A setting {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When another writer holds it past the wait, or it does not decrypt.
      */

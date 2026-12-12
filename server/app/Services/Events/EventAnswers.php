@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\EventGround\RosterCounts;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
+use App\Contracts\Events\RegistrationDetails;
+use App\Contracts\Events\RosterCounts;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\VisibleClassesOfMany;
@@ -51,28 +51,23 @@ use App\Services\Courses\CourseCertifications;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
-use App\Services\EventGround\AgeLineCheck;
-use App\Services\EventGround\EventAccessPlaces;
-use App\Services\EventGround\EventAgreements;
-use App\Services\EventGround\EventTermsReader;
-use App\Services\EventGround\WaitlistModes;
 use App\Services\EventListings\EventListingAnswers;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Items\ListedItems;
 use App\Services\Registrations\EventPurchases;
 use App\Support\Api\Caller;
-use App\Support\EventGround\AreaFacts;
-use App\Support\EventGround\EventAccess;
-use App\Support\EventGround\RegistrationFact;
-use App\Support\EventGround\RegistrationOther;
-use App\Support\EventGround\RosterCount;
 use App\Support\Events\AgeWords;
+use App\Support\Events\AreaDetails;
 use App\Support\Events\CalendarViewer;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\GuestRule;
 use App\Support\Events\ManagedEventFacts;
 use App\Support\Events\MeetingArea as SupportMeetingArea;
 use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\RegistrationFact;
+use App\Support\Events\RegistrationOther;
+use App\Support\Events\RosterCount;
 use App\Support\Events\RosterTypes;
 use App\Support\Files\PictureAddresses;
 use App\Support\PublicId;
@@ -94,12 +89,12 @@ final readonly class EventAnswers
      * @param  EventSeats  $seats  How the seats stand.
      * @param  AgeLineCheck  $ageLines  A line for every band.
      * @param  EventDays  $days  The day a meeting starts on, and whether an event is over.
-     * @param  AreaBook  $areas  The areas' names and addresses.
-     * @param  EventCategoryBook  $categories  The categories' names.
-     * @param  CourseBook  $courses  The courses' names.
+     * @param  AreaRepository  $areas  The areas' names and addresses.
+     * @param  EventCategoryRepository  $categories  The categories' names.
+     * @param  CourseRepository  $courses  The courses' names.
      * @param  ConnectionResolverInterface  $connections  Reads the last meeting of each run. Its default connection is asked at each call.
      * @param  EventTermsReader  $terms  Each event's terms.
-     * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
+     * @param  RegistrationDetails  $registrations  What each event is to the caller, as the registrations part answers it.
      * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
      * @param  EventAccessPlaces  $places  What each event's registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each class's course requires before registering.
@@ -127,12 +122,12 @@ final readonly class EventAnswers
         private EventSeats $seats,
         private AgeLineCheck $ageLines,
         private EventDays $days,
-        private AreaBook $areas,
-        private EventCategoryBook $categories,
-        private CourseBook $courses,
+        private AreaRepository $areas,
+        private EventCategoryRepository $categories,
+        private CourseRepository $courses,
         private ConnectionResolverInterface $connections,
         private EventTermsReader $terms,
-        private RegistrationFacts $registrations,
+        private RegistrationDetails $registrations,
         private EventRules $rules,
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
@@ -239,7 +234,7 @@ final readonly class EventAnswers
         if ($taught === []) {
             return [];
         }
-        $facts = $this->registrations->forPerson($caller, $taught, $asking);
+        $facts = $this->registrations->listForPerson($caller, $taught, $asking);
         [$takers, , , $askers, $messagers, $setters, $submitters] = $this->rosterRights($asking, $taught, true);
         $movable = $this->movable($taught, $meetings, $askers);
         $answers = [];
@@ -326,16 +321,16 @@ final readonly class EventAnswers
         $soldOut = $this->seats->soldOutLevels($events, $rules);
         // Each meeting's areas, the first of the first meeting the calendar's place, read for the page at once (EVT-25).
         $meetingAreas = $this->book->meetingAreasOf($events);
-        $areas = $this->areas->byKeys(array_values(array_unique(array_map(static fn (SupportMeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($meetingAreas))))));
-        $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
-        $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
-        $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events, $presentedTo ?? Caller::nobody());
+        $areas = $this->areas->getByKeys(array_values(array_unique(array_map(static fn (SupportMeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($meetingAreas))))));
+        $courses = $this->courses->getByKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
+        $categories = $this->categories->getByKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
+        $yours = $caller === null ? [] : $this->registrations->listForPerson($caller, $events, $presentedTo ?? Caller::nobody());
         // The other people the caller may register are named on the read of one event alone (EVT-3).
         $others = [];
         if ($withOthers && $caller !== null) {
             $found = [];
             foreach ($events as $event) {
-                $found[$event->id] = $this->registrations->othersOf($caller, $event);
+                $found[$event->id] = $this->registrations->listOthers($caller, $event);
             }
             // What the caller sees of each one's name is read for them all at once.
             $people = [];
@@ -350,13 +345,13 @@ final readonly class EventAnswers
         $courseKeys = array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null));
         $required = $this->certifications->requiredOf($courseKeys);
         $granted = $this->certifications->grantedOf($courseKeys);
-        $reserved = $this->registrations->reservedForWaitlistUntil($events);
+        $reserved = $this->registrations->getWaitlistReservedUntilByEvent($events);
         $taught = $this->instructors->of($events);
         $withPhoto = $this->photos->getGivenPhotos(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
         [$takers, $readers, $changeReaders, $askers, $messagers, $setters, $submitters] = $rights;
         // Counted only for the events whose roster the caller may read, and not at all where there is none.
         $readable = array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $readers, true)));
-        $counts = $readable === [] ? [] : $this->counts->countsOf($readable);
+        $counts = $readable === [] ? [] : $this->counts->getCountsByEvent($readable);
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($events, $meetings, $askers);
         $closed = $this->teachingClosed($events, $meetings, $caller, $taught);
@@ -571,9 +566,9 @@ final readonly class EventAnswers
     /**
      * The summary of the area an event is held in; null for none.
      *
-     * @param  ?AreaFacts  $area  The area; null where the event names none.
+     * @param  ?AreaDetails  $area  The area; null where the event names none.
      */
-    private static function summary(?AreaFacts $area): ?Reference
+    private static function summary(?AreaDetails $area): ?Reference
     {
         if ($area === null) {
             return null;
@@ -589,9 +584,9 @@ final readonly class EventAnswers
      * gives a caller outside the audience of an event for members, gives no place at all (EVT-2).
      *
      * @param  Event  $event  The event.
-     * @param  ?AreaFacts  $area  The area it is held in; null where it names none.
+     * @param  ?AreaDetails  $area  The area it is held in; null where it names none.
      */
-    private static function placeOf(Event $event, ?AreaFacts $area): ?CalendarPlace
+    private static function placeOf(Event $event, ?AreaDetails $area): ?CalendarPlace
     {
         return match ($event->place_type) {
             null => null,
@@ -630,7 +625,7 @@ final readonly class EventAnswers
      * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
      * @param  ?RosterCount  $counts  How its roster stands, for a caller who may read it; null to leave the counts out.
      * @param  ?array<int, list<SupportMeetingArea>>  $meetingAreas  The areas each meeting names, by its row key, for the whole answer; null to leave them out, as the short answer does.
-     * @param  array<int, AreaFacts>  $areas  Those areas, by their row keys.
+     * @param  array<int, AreaDetails>  $areas  Those areas, by their row keys.
      * @return list<CalendarMeeting>
      */
     private function meetingAnswers(array $meetings, ?RosterCount $counts = null, ?array $meetingAreas = null, array $areas = []): array

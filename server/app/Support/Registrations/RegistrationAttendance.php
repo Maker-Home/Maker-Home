@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Registrations;
 
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 
 /**
  * How a registration stands for attendance (docs/design.md EVT-9, EVT-10), as worked out from its check-ins

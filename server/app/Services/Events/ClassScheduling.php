@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\EventPlaceType;
@@ -16,8 +16,8 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Support\Api\StandardRefusals;
-use App\Support\EventGround\CourseFacts;
 use App\Support\Events\ClassSchedulingRefused;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
@@ -30,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * EVT-11, POR-12, EVT-1, EVT-25, CERT-11). Whether the caller may is the permission function's, through
  * the relationship `courseInstructor`; this is what follows.
  *
- * What the form needs: the courses the person may schedule ({@see CourseInstructorList::taughtBy()}), each
+ * What the form needs: the courses the person may schedule ({@see CourseInstructorList::listSchedulableCourses()}), each
  * with the length of a meeting of it where the course states one, and the areas a class may be held in.
  *
  * Scheduling makes the class as an admin's making of a class of that course does ({@see EventBook::create()}),
@@ -67,8 +67,8 @@ final readonly class ClassScheduling
      * @param  EventBook  $events  Makes and publishes the class.
      * @param  EventInstructors  $instructors  Names its instructor.
      * @param  CourseInstructorList  $courseInstructors  The courses a person may schedule.
-     * @param  CourseBook  $courses  Each course's name and length.
-     * @param  AreaBook  $areas  The areas a class may be held in.
+     * @param  CourseRepository  $courses  Each course's name and length.
+     * @param  AreaRepository  $areas  The areas a class may be held in.
      * @param  EventDays  $days  The moment now.
      * @param  Dispatcher  $jobs  Pushes the notice to the events role.
      * @param  MadeLimit  $made  Counts each class made against the person's number a day.
@@ -78,8 +78,8 @@ final readonly class ClassScheduling
         private EventBook $events,
         private EventInstructors $instructors,
         private CourseInstructorList $courseInstructors,
-        private CourseBook $courses,
-        private AreaBook $areas,
+        private CourseRepository $courses,
+        private AreaRepository $areas,
         private EventDays $days,
         private Dispatcher $jobs,
         private MadeLimit $made,
@@ -89,29 +89,29 @@ final readonly class ClassScheduling
      * The courses a person may schedule, by name; none for a person on no course's list.
      *
      * @param  Person  $person  The person.
-     * @return list<CourseFacts>
+     * @return list<CourseDetails>
      */
     public function coursesOf(Person $person): array
     {
-        $keys = $this->courseInstructors->taughtBy($person->id);
+        $keys = $this->courseInstructors->listSchedulableCourses($person->id);
         if ($keys === []) {
             return [];
         }
-        $found = $this->courses->byKeys($keys);
+        $found = $this->courses->getByKeys($keys);
 
-        return array_values(array_filter(array_map(static fn (int $key): ?CourseFacts => $found[$key] ?? null, $keys)));
+        return array_values(array_filter(array_map(static fn (int $key): ?CourseDetails => $found[$key] ?? null, $keys)));
     }
 
     /**
      * The areas a class may be held in, by name; none for a person who may schedule no course, who is
      * offered nothing to hold one in.
      *
-     * @param  list<CourseFacts>  $courses  The courses the person may schedule.
+     * @param  list<CourseDetails>  $courses  The courses the person may schedule.
      * @return list<Reference>
      */
     public function areasFor(array $courses): array
     {
-        return $courses === [] ? [] : $this->areas->everyOffered();
+        return $courses === [] ? [] : $this->areas->listAllOffered();
     }
 
     /**
@@ -182,7 +182,7 @@ final readonly class ClassScheduling
         $now = $this->days->now();
 
         return self::startsInThePast(array_diff_key($meetings, array_flip($keptAsTheyAre)), $now)
-            ?? self::beyondBounds($meetings, $courseKey === null ? null : $this->courses->byKeys([$courseKey])[$courseKey] ?? null, $now);
+            ?? self::beyondBounds($meetings, $courseKey === null ? null : $this->courses->getByKeys([$courseKey])[$courseKey] ?? null, $now);
     }
 
     /**
@@ -214,10 +214,10 @@ final readonly class ClassScheduling
      * left out is, so a form that could not know to leave it out is refused only where it is wrong.
      *
      * @param  list<MeetingInput>  $meetings  The meetings, in the order sent.
-     * @param  ?CourseFacts  $course  The class's course, whose length stands where it states one; null for none.
+     * @param  ?CourseDetails  $course  The class's course, whose length stands where it states one; null for none.
      * @param  \DateTimeImmutable  $now  The moment now.
      */
-    private static function beyondBounds(array $meetings, ?CourseFacts $course, \DateTimeImmutable $now): ?Refusal
+    private static function beyondBounds(array $meetings, ?CourseDetails $course, \DateTimeImmutable $now): ?Refusal
     {
         $latest = $now->modify('+'.self::MOST_DAYS_AHEAD.' days');
         $lengthSeconds = $course?->lengthSeconds;

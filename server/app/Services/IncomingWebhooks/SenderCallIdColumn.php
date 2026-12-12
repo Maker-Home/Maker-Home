@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IncomingWebhooks;
 
-use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\IncomingWebhooks\WebhookEventIds;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * Asks the database once a process whether `incoming_webhooks` has its column for the sender's id, and
  * keeps the answer once it is there: a migration is never taken back, so the column stays.
  */
-final class SenderCallIdColumn implements SenderCallIds
+final class SenderCallIdColumn implements WebhookEventIds
 {
     /** Whether the column was found. */
     private bool $found = false;

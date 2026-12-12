@@ -50,7 +50,7 @@ final readonly class CheckoutOutcomes
             return;
         }
         $paid = $charge->state === PaymentsChargeState::Succeeded;
-        $this->guard->noteOutcome($charge->public_id, $this->checkouts->attemptOf($checkout), null, $paid);
+        $this->guard->recordResult($charge->public_id, $this->checkouts->attemptOf($checkout), null, $paid);
         if ($paid) {
             $this->purposes->tellPaid($checkout);
         }
@@ -64,7 +64,7 @@ final readonly class CheckoutOutcomes
     public function saved(Checkout $checkout): void
     {
         $saved = $checkout->saved_payment_method_id !== null;
-        $this->guard->noteOutcome($checkout->public_id, $this->checkouts->attemptOf($checkout), null, $saved);
+        $this->guard->recordResult($checkout->public_id, $this->checkouts->attemptOf($checkout), null, $saved);
         if ($saved) {
             $this->purposes->tellPaid($checkout);
         }

@@ -18,7 +18,7 @@
 declare(strict_types=1);
 
 use App\Contracts\ActorContext;
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -57,7 +57,7 @@ return new class extends Migration
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, static function () use (&$recorded): void {
             $records = app(ClassRecords::class);
-            $courses = app(CourseBook::class);
+            $courses = app(CourseRepository::class);
             do {
                 $batch = $records->recordSomeOver($courses);
                 $recorded += $batch;

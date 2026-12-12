@@ -123,14 +123,14 @@ final readonly class UnpaidRenewalInvoices
 
         return $this->connections->connection()->transaction(function () use ($line, $invoice): bool {
             $payerKey = $invoice->presentPayerKey();
-            if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)
-                || ! $this->locks->takeForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)
-                || ! $this->locks->takeForTransaction(Ledger::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(BillingSchedule::LOCK.$payerKey, self::LOCK_WAIT_SECONDS)
+                || ! $this->locks->acquireForTransaction(PaymentMethods::personLock($payerKey), self::LOCK_WAIT_SECONDS)
+                || ! $this->locks->acquireForTransaction(Ledger::payerLock($payerKey), self::LOCK_WAIT_SECONDS)) {
                 $this->log->info('A renewal by invoice not paid waits for the next run, as its payer\'s account is being written', ['lineId' => $line->public_id]);
 
                 return false;
             }
-            if ($this->heldByACase($line) || $this->endedTerms->hasEnded($line) || $this->charges->paysAnyOf([$line])) {
+            if ($this->heldByACase($line) || $this->endedTerms->hasEnded($line) || $this->charges->hasChargeForAny([$line])) {
                 return false;
             }
             $payer = Person::query()->whereKey($payerKey)->first();

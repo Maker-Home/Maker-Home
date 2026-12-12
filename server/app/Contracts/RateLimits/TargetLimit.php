@@ -30,5 +30,5 @@ interface TargetLimit
      *
      * @throws \LogicException When the class counts no target.
      */
-    public function limitTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse;
+    public function countTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse;
 }

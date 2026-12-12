@@ -15,7 +15,7 @@ use App\Services\Events\EventDays;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\RegistrationReader;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
-use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\Events\ClassEnding;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
 use App\Jobs\Registrations\CancelPrerequisitesNotPassedNow;
 use App\Jobs\Registrations\SendRegistrationNotice;
@@ -111,7 +111,7 @@ final readonly class AttendanceSubmissions
             $locked->save();
             $this->hooks->announce(HookName::EventAttendanceSubmitted, ['eventId' => $locked->public_id]);
             $this->jobs->dispatch(new SettleNoShows($locked->public_id));
-            $this->ending->ending($locked, $now);
+            $this->ending->recordEnding($locked, $now);
             $earned = $this->completions->earnedOf(array_values(array_map(static fn (Registration $registration): int => $registration->id, $completed)));
             foreach ($completed as $registration) {
                 if ($registration->state() === RegistrationState::Confirmed) {
@@ -144,7 +144,7 @@ final readonly class AttendanceSubmissions
         if ($confirmed === [] || $event->course_id === null) {
             return [];
         }
-        $lacking = array_flip($this->certifications->lackingRequirements($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)))));
+        $lacking = array_flip($this->certifications->listLackingRequirements($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)))));
 
         return array_values(array_filter($confirmed, static fn (Registration $registration): bool => isset($lacking[$registration->person_id])));
     }

@@ -58,7 +58,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
 
         $documents = [];
         foreach ($this->app->make(SearchSources::class)->all() as $source) {
-            foreach ($source->documents($ids) as $document) {
+            foreach ($source->getDocuments($ids) as $document) {
                 $documents[$source->group()->value][] = $document;
                 $this->assertSame([], array_diff(array_keys($document->fields), array_keys($source->collection()->fields)), 'A document holds only the fields its collection declares.');
                 $this->assertSame([], array_values(array_filter($forbidden, static fn (string $value): bool => $value !== '' && str_contains(self::text($document), $value))), "A document of {$source->group()->value} copies nothing it may not.");

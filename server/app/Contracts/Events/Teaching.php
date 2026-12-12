@@ -20,20 +20,20 @@ interface Teaching
      *
      * @param  Person  $person  The person.
      */
-    public function teaches(Person $person): bool;
+    public function isInstructor(Person $person): bool;
 
     /**
-     * Whether a person teaches one event now, by the same rule as {@see self::teaches()}: the question of
+     * Whether a person teaches one event now, by the same rule as {@see self::isInstructor()}: the question of
      * the relationship `instructor`, asked each time so a person taken off it, or a class done with,
      * reaches it no more at once.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.
      */
-    public function teachesEvent(int $personKey, int $eventKey): bool;
+    public function isEventInstructor(int $personKey, int $eventKey): bool;
 
     /**
-     * Which of some events a person teaches now, by the rule {@see self::teachesEvent()} asks of one,
+     * Which of some events a person teaches now, by the rule {@see self::isEventInstructor()} asks of one,
      * found once for all of them: the question of a list that shows on each event whether its instructor
      * may act on it.
      *
@@ -41,17 +41,17 @@ interface Teaching
      * @param  list<int>  $eventKeys  The events' row keys.
      * @return list<int> The row keys of those they teach.
      */
-    public function taughtOf(int $personKey, array $eventKeys): array;
+    public function listTaught(int $personKey, array $eventKeys): array;
 
     /**
-     * The query of the classes a person teaches now, by the rule {@see self::teachesEvent()} asks of one,
+     * The query of the classes a person teaches now, by the rule {@see self::isEventInstructor()} asks of one,
      * as their row keys (`events.id`), for a query to keep to: the courses part reads the people registered
      * for them as the person's students (EVT-1). Only those of a course, or of one course, where asked.
      *
      * @param  int  $personKey  The person's row key.
      * @param  ?int  $courseKey  Only the classes of this course; null for the classes of any course.
      */
-    public function classesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder;
+    public function queryClassesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder;
 
     /**
      * Whether a person may write, and read, the messages about the registrations of one class now
@@ -62,7 +62,7 @@ interface Teaching
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.
      */
-    public function messagesAbout(int $personKey, int $eventKey): bool;
+    public function canMessage(int $personKey, int $eventKey): bool;
 
     /**
      * Whether a person is named an instructor of one class now, an event that teaches a course, whatever became
@@ -72,5 +72,5 @@ interface Teaching
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.
      */
-    public function namedOn(int $personKey, int $eventKey): bool;
+    public function isNamedInstructor(int $personKey, int $eventKey): bool;
 }

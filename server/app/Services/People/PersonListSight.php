@@ -53,7 +53,7 @@ final readonly class PersonListSight
             $everyone = $this->permissions->checkAllRecords($caller, $permission);
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
                 });
 
                 return $everyone;

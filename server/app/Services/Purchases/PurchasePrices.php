@@ -18,7 +18,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\ClaimingOrder;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -171,7 +171,7 @@ final readonly class PurchasePrices
                 return StandardRefusals::malformed(['itemPriceId' => 'A purchase of an item takes no added donation.'], 'A purchase of an item, a donation among them, takes no added donation: give again by starting another.');
             }
             $facts = $this->purchases->facts($locked);
-            $donation = $this->donations->offer($itemPriceId, $amount, $facts->buyer?->public_id);
+            $donation = $this->donations->getDueItem($itemPriceId, $amount, $facts->buyer?->public_id);
             if ($donation instanceof Refusal) {
                 return $donation;
             }
@@ -273,12 +273,12 @@ final readonly class PurchasePrices
      * Price a purchase's lines again, its type's own in their order and then a donation, with a code, and
      * keep the price.
      *
-     * @param  PurchaseFacts  $facts  The purchase, locked.
+     * @param  PurchaseContext  $facts  The purchase, locked.
      * @param  ?DiscountCode  $code  The code to keep with it; null for none.
      * @param  ?DueItem  $donation  The donation added; null for none.
      * @return PurchaseView|Refusal The refusal the price quote answers.
      */
-    private function priceAgain(PurchaseFacts $facts, ?DiscountCode $code, ?DueItem $donation): PurchaseView|Refusal
+    private function priceAgain(PurchaseContext $facts, ?DiscountCode $code, ?DueItem $donation): PurchaseView|Refusal
     {
         $own = array_map(static fn (PricedLine $line): DueItem => $line->item, $facts->lines);
         $items = $donation === null ? $own : [...$own, $donation];
@@ -301,9 +301,9 @@ final readonly class PurchasePrices
      * The code kept with a purchase where it still holds for its buyer today, read under the lock a claim
      * takes; null for none, or for one that no longer holds, which a setter takes off.
      *
-     * @param  PurchaseFacts  $facts  The purchase, locked.
+     * @param  PurchaseContext  $facts  The purchase, locked.
      */
-    private function holdingCode(PurchaseFacts $facts): ?DiscountCode
+    private function holdingCode(PurchaseContext $facts): ?DiscountCode
     {
         $purchase = $facts->purchase;
         $holders = $this->redemptions->holderKeys(array_map(static fn (PricedLine $line): ?string => $line->item->personId ?? $facts->buyer?->public_id, $facts->lines));

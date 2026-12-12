@@ -52,7 +52,7 @@ final class ExpiredItemsTaskListTest extends TasksTestCase
         $taskList = $this->taskList();
 
         $queued = [];
-        foreach ($taskList->reader()->items() as $entry) {
+        foreach ($taskList->reader()->list() as $entry) {
             $queued[$entry->recordId->value] = $entry;
         }
 

@@ -19,7 +19,7 @@ use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -99,15 +99,15 @@ final readonly class RecoveryDailySummary implements TaskListSummary
     /**
      * The numbers of the day before the post's; null when all three are nothing.
      *
-     * @param  string  $day  The day of the post, `Y-m-d` in the organization's time zone.
+     * @param  string  $date  The day of the post, `Y-m-d` in the organization's time zone.
      * @return ?array<string, string>
      */
     #[\Override]
-    public function values(string $day): ?array
+    public function getValues(string $date): ?array
     {
-        $before = MembershipFacts::addDays($day, -1);
+        $before = MembershipFacts::addDays($date, -1);
         $opened = RecoveryCase::query()->where('opened_on', $before)->count();
-        $needsContact = count(array_filter($this->taskList->items(), static fn (TaskFact $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
+        $needsContact = count(array_filter($this->taskList->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
         [$recovered, $sum] = $this->recoveredOn($before);
         if ($opened === 0 && $needsContact === 0 && $recovered === 0) {
             return null;

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 
 /**
  * A plugin's access rule as the core is handed it (docs/design.md INT-10, INT-11): every check is asked

@@ -7,7 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -315,9 +315,9 @@ final class RepeatEventTest extends EventsTestCase
     /**
      * A draft on the fifth such weekday of a month to come: the 29th of the first month that has one.
      *
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  EventCategoryDetails  $category  Its category.
      */
-    private function fifthWeekday(EventCategoryFacts $category): Event
+    private function fifthWeekday(EventCategoryDetails $category): Event
     {
         $month = CarbonImmutable::now()->utc()->addMonth()->startOfMonth();
         while ($month->daysInMonth < 29) {

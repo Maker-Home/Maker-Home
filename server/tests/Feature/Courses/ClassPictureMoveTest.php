@@ -17,7 +17,7 @@ use App\Services\Courses\CoursePictures;
 use App\Services\Courses\CoursePicturesTable;
 use App\Services\Events\EventPictures;
 use App\Services\Files\StoredFiles;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Events\EventsTestCase;
@@ -37,7 +37,7 @@ final class ClassPictureMoveTest extends EventsTestCase
     /** The migration, by its file name. */
     private const string MIGRATION = '2026_11_19_708101_keep_a_class_picture_on_its_course.php';
 
-    private EventCategoryFacts $category;
+    private EventCategoryDetails $category;
 
     #[\Override]
     protected function setUp(): void

@@ -30,5 +30,5 @@ interface DonationOffers
      *                         it has one, or not above nothing; and with `currencyRefused` for an amount in
      *                         another currency.
      */
-    public function offer(string $itemPriceId, ?Money $amount, ?string $payerPersonId): DueItem|Refusal;
+    public function getDueItem(string $itemPriceId, ?Money $amount, ?string $payerPersonId): DueItem|Refusal;
 }

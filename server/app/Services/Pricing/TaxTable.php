@@ -352,7 +352,7 @@ final readonly class TaxTable
      */
     private function lock(string $name): void
     {
-        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction($name, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another request changing the same part of the tax table did not finish in time.');
         }
     }

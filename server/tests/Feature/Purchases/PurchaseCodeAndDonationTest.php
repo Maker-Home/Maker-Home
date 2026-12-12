@@ -24,7 +24,7 @@ use App\Support\Memberships\Money;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
-use App\Support\Seams\RefusingDonationOffers;
+use App\Support\Stubs\RefusingDonationOffers;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\PurchaseFixture;
@@ -35,7 +35,7 @@ use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\RateLimits\GuessesCountedOnce;
-use Tests\Support\Seams\FakeDonationOffers;
+use Tests\Support\Stubs\FakeDonationOffers;
 
 /**
  * A discount code and a donation on a purchase (docs/design.md PAY-17, PAY-18, R622): the four setters

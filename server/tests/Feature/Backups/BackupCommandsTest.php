@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Backups;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Enums\Backups\BackupOutcome;
 use App\Providers\BackupsServiceProvider;
 use App\Services\Audit\MigrationWindow;
@@ -12,7 +12,7 @@ use App\Services\Backups\BackupMaker;
 use App\Support\Backups\BackupRunRecord;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * The `mh backup` commands (docs/design.md OPS-14, OPS-31, OPS-35, OPS-36, R84): a restore from the
@@ -27,7 +27,7 @@ final class BackupCommandsTest extends BackupsTestCase
 {
     public function test_run_restore_test_and_status_print_what_they_did(): void
     {
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'admin as makerhome'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'admin as makerhome'));
         $this->travelPastEveryRun();
         $before = ['backup' => $this->runsForNobody('backup'), 'restoreTest' => $this->runsForNobody('restoreTest')];
 

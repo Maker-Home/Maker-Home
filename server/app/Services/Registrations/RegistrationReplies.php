@@ -137,7 +137,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
     private function writesAs(Message $notice, Registration $registration, Person $recipient): ?RegistrationMessageWrittenAs
     {
         if ($notice->notification_key === RegistrationMessageNotices::FROM_STUDENT) {
-            return $this->instructors->messagesAbout($recipient->id, $registration->event_id) ? RegistrationMessageWrittenAs::Instructor : null;
+            return $this->instructors->canMessage($recipient->id, $registration->event_id) ? RegistrationMessageWrittenAs::Instructor : null;
         }
         if ($recipient->id === $registration->person_id) {
             return RegistrationMessageWrittenAs::Student;

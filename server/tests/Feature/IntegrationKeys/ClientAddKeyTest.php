@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
@@ -19,7 +19,7 @@ use App\Support\ActedBy;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * `mh client add-key` (docs/design.md API-17, API-13, OPS-31): a frontend's key for a client on file,
@@ -40,7 +40,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
     }
 
     public function test_a_key_that_passes_on_sign_ins_is_made_for_a_client_on_file_and_printed_once(): void

@@ -48,7 +48,7 @@ use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\WaitingFirstTerm;
 use App\Support\Refusal;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;

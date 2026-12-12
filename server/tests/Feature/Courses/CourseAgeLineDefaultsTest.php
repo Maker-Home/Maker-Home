@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Enums\Catalogue\Permission;
-use App\Support\EventGround\AgeLineSettings;
+use App\Support\Events\AgeLineSettings;
 use App\Support\People\PeopleSettings;
 
 /**

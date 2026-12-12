@@ -95,7 +95,7 @@ final readonly class CompanyTransactionReading
 
             return null;
         }
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run of the reading of the payment companies\' transactions is at work, so this one reads nothing');
 
             return null;
@@ -110,7 +110,7 @@ final readonly class CompanyTransactionReading
 
             return $read;
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

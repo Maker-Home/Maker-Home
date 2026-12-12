@@ -21,7 +21,7 @@ use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Payments\ChargeFollowUps;
-use App\Support\Seams\DueItemSources;
+use App\Support\Stubs\DueItemSources;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 

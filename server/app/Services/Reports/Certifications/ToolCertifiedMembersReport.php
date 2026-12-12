@@ -215,7 +215,7 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
         }
         $asked = [];
         $counts = [];
-        foreach ($this->certifications->askedAtEach($tools) as $at => $asks) {
+        foreach ($this->certifications->listRequiredByPlace($tools) as $at => $asks) {
             $asked[$tools[$at]->id] = $asks;
             $counts[$tools[$at]->id] = 0;
         }

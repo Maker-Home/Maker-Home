@@ -17,7 +17,7 @@ use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Registrations\ClassPassText;
 use Carbon\CarbonImmutable;

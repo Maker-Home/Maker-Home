@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events\Practice;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RolePowers;
@@ -51,7 +51,7 @@ final readonly class PracticeReach
         }
         $person = $this->people->find($personId->value);
 
-        return $person !== null && ($this->teaching->teaches($person) || $this->courseInstructors->teachesAny($person->id));
+        return $person !== null && ($this->teaching->isInstructor($person) || $this->courseInstructors->hasSchedulableCourse($person->id));
     }
 
     /**

@@ -133,7 +133,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $otherChange = DB::connection('otherChange');
         $otherChange->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
 
         $held = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
         $otherChange->rollBack();

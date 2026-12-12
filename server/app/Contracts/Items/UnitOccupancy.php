@@ -25,5 +25,5 @@ interface UnitOccupancy
      * @param  list<ItemUnit>  $units  The units asked about, of any item.
      * @return list<int> The row keys of those held, in the order given.
      */
-    public function heldOf(array $units): array;
+    public function getOccupancy(array $units): array;
 }

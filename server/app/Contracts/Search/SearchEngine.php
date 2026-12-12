@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Contracts\Search;
 
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchQuery;
+use App\Support\Search\SearchWriteResult;
 
 /**
  * The search engine (docs/design.md ADM-13, D261): a service of the system's own, as the database is, that
@@ -38,17 +38,17 @@ interface SearchEngine
      *
      * @return true|Refusal A refusal with code `unavailable`, saying why in words for an admin.
      */
-    public function answers(): true|Refusal;
+    public function checkAvailable(): true|Refusal;
 
     /**
      * Make a collection hold exactly its declared fields: make it where there is none, and make it again,
      * empty, where it holds other fields. Fitting it twice changes nothing the second time.
      *
      * @param  SearchCollection  $collection  The collection as declared.
-     * @return SearchFitOutcome|Refusal A refusal with code `unavailable` when the engine cannot be reached or
-     *                                  cannot do it now.
+     * @return SearchConfigureResult|Refusal A refusal with code `unavailable` when the engine cannot be reached or
+     *                                       cannot do it now.
      */
-    public function fit(SearchCollection $collection): SearchFitOutcome|Refusal;
+    public function configure(SearchCollection $collection): SearchConfigureResult|Refusal;
 
     /**
      * Write documents to a fitted collection: each takes the place of the one with its id, whole, so
@@ -57,10 +57,10 @@ interface SearchEngine
      *
      * @param  SearchCollection  $collection  The collection.
      * @param  list<SearchDocument>  $documents  The documents, each id once.
-     * @return SearchWritten|Refusal A refusal with code `notFound` for a collection not fitted, `unavailable`
-     *                               when the engine cannot take them now.
+     * @return SearchWriteResult|Refusal A refusal with code `notFound` for a collection not fitted, `unavailable`
+     *                                   when the engine cannot take them now.
      */
-    public function write(SearchCollection $collection, array $documents): SearchWritten|Refusal;
+    public function write(SearchCollection $collection, array $documents): SearchWriteResult|Refusal;
 
     /**
      * Remove documents by their ids. An id not held is no failure.
@@ -70,7 +70,7 @@ interface SearchEngine
      * @return true|Refusal A refusal with code `notFound` for a collection not fitted, `unavailable` when the
      *                      engine cannot do it now.
      */
-    public function remove(SearchCollection $collection, array $ids): true|Refusal;
+    public function delete(SearchCollection $collection, array $ids): true|Refusal;
 
     /**
      * The documents a collection holds, each with the digest written with it, in the byte order of their
@@ -82,7 +82,7 @@ interface SearchEngine
      * @return list<SearchHeld>|Refusal A refusal with code `notFound` for a collection not fitted,
      *                                  `unavailable` when the engine cannot list now.
      */
-    public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal;
+    public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal;
 
     /**
      * How many documents a collection holds now, as the engine counts them. Nothing is changed.
@@ -91,18 +91,18 @@ interface SearchEngine
      * @return int|Refusal A refusal with code `notFound` for a collection not fitted, `unavailable` when the
      *                     engine cannot say now.
      */
-    public function size(SearchCollection $collection): int|Refusal;
+    public function count(SearchCollection $collection): int|Refusal;
 
     /**
      * Answer several asks, in their order. An ask that fails, a collection not fitted among the causes,
      * fails alone, as a refusal in its place, and the others are answered.
      *
-     * @param  list<SearchAsk>  $asks  The asks, at least one.
+     * @param  list<SearchQuery>  $asks  The asks, at least one.
      * @return list<SearchFound|Refusal>|Refusal One answer for each ask, in order; a refusal with code
      *                                           `unavailable` in place of them all when the engine cannot
      *                                           be reached.
      */
-    public function find(array $asks): array|Refusal;
+    public function search(array $asks): array|Refusal;
 
     /**
      * Remove every collection the engine keeps for this system but those named: what a group renamed or
@@ -113,5 +113,5 @@ interface SearchEngine
      * @return int|Refusal How many collections were removed; a refusal with code `unavailable` when the
      *                     engine cannot list or remove them now.
      */
-    public function removeOthers(array $kept): int|Refusal;
+    public function deleteOthers(array $kept): int|Refusal;
 }

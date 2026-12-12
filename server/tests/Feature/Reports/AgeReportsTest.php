@@ -11,7 +11,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Tasks\Facts\GuardianMissing;
 use App\Support\Reports\ReportQuery;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -60,7 +60,7 @@ final class AgeReportsTest extends ReportsTestCase
         $response = $this->runReport('youngMembersWithoutGuardian', [], $this->reader());
 
         $rows = $this->rowsOf($response);
-        $this->assertSame(array_map(static fn (TaskFact $item): string => $item->recordId->value, $this->app->make(GuardianMissing::class)->items()), array_keys($rows), 'The report and the task list never differ.');
+        $this->assertSame(array_map(static fn (TaskDetails $item): string => $item->recordId->value, $this->app->make(GuardianMissing::class)->list()), array_keys($rows), 'The report and the task list never differ.');
         $this->assertSame(['displayName' => $alone->display_name, 'ageKnownBy' => 'Date of birth'], array_intersect_key($rows[$alone->public_id] ?? [], ['displayName' => true, 'ageKnownBy' => true]));
         $this->assertArrayNotHasKey($guarded->public_id, $rows);
     }

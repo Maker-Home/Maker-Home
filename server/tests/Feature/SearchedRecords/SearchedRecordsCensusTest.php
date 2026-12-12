@@ -96,7 +96,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $secrets = [$reason, $note, $key->text->text(), $key->text->secret, $key->key->secret_hash, $key->key->short_code, $client->secret, $client->client->secret];
 
         foreach (self::GROUPS as $group) {
-            $documents = $this->sourceOf($group)->documents([$ids[$group->value]]);
+            $documents = $this->sourceOf($group)->getDocuments([$ids[$group->value]]);
             $this->assertCount(1, $documents, "A document of {$group->value} is made, so the census looks where a field would be.");
             $text = mb_strtolower($this->textOf($documents[0]));
             foreach ([...$details, ...$secrets] as $value) {
@@ -135,7 +135,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
                 $this->assertSame($two, $six, "A page of {$group->value} costs the same for two lines as for six.");
             }
         }
-        $this->assertCount(6, $this->sourceOf(SearchGroup::Invoices)->lines($callers[0], array_map(static fn (string $id): SearchHit => new SearchHit($id), $made['invoices'])), 'The lines counted are drawn.');
+        $this->assertCount(6, $this->sourceOf(SearchGroup::Invoices)->listLines($callers[0], array_map(static fn (string $id): SearchHit => new SearchHit($id), $made['invoices'])), 'The lines counted are drawn.');
     }
 
     /**
@@ -147,11 +147,11 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
      */
     private function statements(SearchSource $source, Caller $caller, array $ids): int
     {
-        $source->lines($caller, [new SearchHit($ids[0])]);
+        $source->listLines($caller, [new SearchHit($ids[0])]);
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
-            $source->lines($caller, array_map(static fn (string $id): SearchHit => new SearchHit($id), $ids));
+            $source->listLines($caller, array_map(static fn (string $id): SearchHit => new SearchHit($id), $ids));
 
             return count(DB::getQueryLog());
         } finally {

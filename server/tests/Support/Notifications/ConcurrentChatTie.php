@@ -72,10 +72,10 @@ final class ConcurrentChatTie
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoTiesAtOnce');
         try {
             $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, TiedBy::Hand));

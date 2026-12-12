@@ -47,9 +47,9 @@ use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
 use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\RegistrationTerms;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
@@ -944,7 +944,7 @@ final readonly class Registrations
             array_push($items, ...$charge->items($registration->public_id, $title, $price, $person->public_id));
         }
         if ($ask->donationPriceId !== null) {
-            $donation = $this->donations->offer($ask->donationPriceId, $ask->donationAmount, $payer->public_id);
+            $donation = $this->donations->getDueItem($ask->donationPriceId, $ask->donationAmount, $payer->public_id);
             if ($donation instanceof Refusal) {
                 throw new RegistrationRefused(self::underDonation($donation));
             }

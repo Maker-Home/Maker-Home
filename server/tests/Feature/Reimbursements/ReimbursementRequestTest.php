@@ -23,7 +23,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\RecordNames;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 
 /**
@@ -220,7 +220,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $fact = $list->find($owed->publicId());
         $this->assertSame([ReimbursementRequestState::Approved, 1500, null], [$fact?->reimbursementRequest?->state, $fact?->reimbursementRequest?->amount->amount, $fact?->reimbursementRequest?->eventId]);
         $line = $this->stored(PersonEarning::class)->whereKey($this->request($owed->public_id)->earning_id)->sole();
-        $this->assertNotContains($line->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->app->make(InstructorPayTaskList::class)->items()), 'Its line is not on the list of instructor pay.');
+        $this->assertNotContains($line->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->app->make(InstructorPayTaskList::class)->list()), 'Its line is not on the list of instructor pay.');
         $this->voidRequest($owed, $treasurer)->assertStatus(200);
         $this->assertNotContains($owed->public_id, $this->taskIds(), 'Voided, it leaves.');
     }
@@ -275,7 +275,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
      */
     private function taskIds(): array
     {
-        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->app->make(ReimbursementsTaskList::class)->items());
+        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->app->make(ReimbursementsTaskList::class)->list());
     }
 
     /**

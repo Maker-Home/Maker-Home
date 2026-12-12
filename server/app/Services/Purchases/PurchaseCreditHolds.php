@@ -33,7 +33,7 @@ final readonly class PurchaseCreditHolds implements CreditHolds
      * @param  ?int  $exceptPurchaseKey  The row key of a purchase whose hold is not counted; null for none.
      */
     #[\Override]
-    public function heldOf(int $payerKey, ?int $exceptPurchaseKey = null): int
+    public function getHeld(int $payerKey, ?int $exceptPurchaseKey = null): int
     {
         if (! $this->column->isThere()) {
             return 0;

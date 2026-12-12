@@ -25,5 +25,5 @@ interface ChangedRecordsListener
      *
      * @param  non-empty-list<ChangedRecord>  $records  Each record changed, once, in the order first changed.
      */
-    public function changing(array $records): void;
+    public function handleChanges(array $records): void;
 }

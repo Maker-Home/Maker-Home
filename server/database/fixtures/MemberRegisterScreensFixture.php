@@ -27,7 +27,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Courses\NewCourse;
 use App\Support\Documents\DocumentWriting;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -238,7 +238,7 @@ final readonly class MemberRegisterScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

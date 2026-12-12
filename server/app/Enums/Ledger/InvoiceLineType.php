@@ -38,7 +38,7 @@ enum InvoiceLineType: string
     /**
      * Whether the billing schedule bills a line of this type when its term comes round (PAY-33, PAY-18):
      * a term of a membership or a service, and a recurring donation. A type billed this way is answered by
-     * one source of things to bill, and `mh seams waiting` names one no source answers. Every other type
+     * one source of things to bill, and `mh stubs waiting` names one no source answers. Every other type
      * is raised at a purchase, by hand or by a change of plan.
      */
     public function billedOnSchedule(): bool

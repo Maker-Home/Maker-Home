@@ -123,8 +123,7 @@ use PhpParser\PrettyPrinter\Standard;
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
  * - `contractMethodName`: a public method of a PHP interface under `server/app/Contracts/` never begins with a
- *   preposition or a bare participle ({@see ContractMethodNames}), but in the folders still to be renamed to
- *   the rule, which leave its list as they are renamed.
+ *   preposition or a bare participle ({@see ContractMethodNames}).
  * - `moneyArithmetic`: arithmetic on money is `Money`'s (docs/codingStandards.md, Database and data). It
  *   reads the code of both apps and the plugins, the tests apart, but for the ground and the formatters
  *   ({@see MoneyArithmeticAllowlist::GROUND}), and finds three things. By what it touches, anywhere: a `*`,

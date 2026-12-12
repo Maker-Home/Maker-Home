@@ -162,7 +162,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             return;
         }
         $claimed = $this->connections->connection()->transaction(function () use ($key, $claim): bool {
-            if (! $this->locks->takeForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->locks->acquireForTransaction('integrationKey.outlivesMaker.'.$key->id, self::CLAIM_WAIT_SECONDS, $this->connections->connection())) {
                 return false;
             }
             foreach ($this->events->aboutKeys([SecurityEventType::MarkedKeyOutlivesMaker], [$key->public_id], self::MAKERS_READ) as $reported) {

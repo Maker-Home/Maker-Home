@@ -6,7 +6,7 @@ namespace Tests\Support\Tasks;
 
 use App\Contracts\Tasks\PagedTaskListReader;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -28,17 +28,17 @@ final class PagedListedFacts implements PagedTaskListReader
     public int $paged = 0;
 
     /**
-     * @param  list<TaskFact>  $facts  The items it answers.
+     * @param  list<TaskDetails>  $facts  The items it answers.
      */
     public function __construct(public array $facts) {}
 
     /**
      * The items it was given.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $this->asked++;
 
@@ -62,7 +62,7 @@ final class PagedListedFacts implements PagedTaskListReader
      * @param  PublicId  $recordId  The record's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         foreach ($this->facts as $fact) {
             if ($fact->recordId->value === $recordId->value) {
@@ -78,7 +78,7 @@ final class PagedListedFacts implements PagedTaskListReader
      * byte by byte, each under a name.
      */
     #[\Override]
-    public function ordered(): Builder
+    public function getOrderedQuery(): Builder
     {
         $this->paged++;
         $rows = [];
@@ -98,11 +98,11 @@ final class PagedListedFacts implements PagedTaskListReader
      * The facts of rows its query read.
      *
      * @param  list<object>  $rows  The rows.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function factsOf(array $rows): array
+    public function getTasksFromRows(array $rows): array
     {
-        return array_map(fn (object $row): TaskFact => $this->facts[(int) ($row->fact ?? -1)], $rows);
+        return array_map(fn (object $row): TaskDetails => $this->facts[(int) ($row->fact ?? -1)], $rows);
     }
 }

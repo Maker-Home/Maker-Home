@@ -23,7 +23,7 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The young members with no guardian on record, as things stand (docs/design.md AGE-9, AGE-8, QUE-3): a
  * row for each item of the guardian missing task list, read from the task list's own rule
- * ({@see GuardianMissing::items()}) and from nothing else, so the report and the task list never differ. It
+ * ({@see GuardianMissing::list()}) and from nothing else, so the report and the task list never differ. It
  * gives the person's name, how their age is known, and the day since which the item stands, as the task list
  * gives it. Who is under 18 is decided by the one place that decides it, which the task list asks.
  *
@@ -207,7 +207,7 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        foreach ($this->taskList->items() as $item) {
+        foreach ($this->taskList->list() as $item) {
             $person = $item->person ?? throw new \LogicException('A task of the Guardian missing list is about a person.');
             $rows[] = new ReportRowValues($person->publicId(), [
                 'displayName' => $person->display_name,

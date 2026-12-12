@@ -97,7 +97,7 @@ final readonly class AccountPaymentMethodsInclude implements RecordInclude
      * None of its own: the read of the account already asks the payer's money, the class its list names.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -115,7 +115,7 @@ final readonly class AccountPaymentMethodsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listPersonPaymentMethods';
     }
@@ -148,7 +148,7 @@ final readonly class AccountPaymentMethodsInclude implements RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): Page|Refusal
+    public function resolve(object $record, Caller $caller): Page|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The saved methods are an include of a payer\'s account.');

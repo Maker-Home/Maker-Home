@@ -37,7 +37,7 @@ final class ScriptedAccessRules implements AccessRules
      * @return list<RuleVerdict>
      */
     #[\Override]
-    public function verdictsFor(AccessRuleRequest $request): array
+    public function listVerdicts(AccessRuleRequest $request): array
     {
         $this->asked[] = $request;
 

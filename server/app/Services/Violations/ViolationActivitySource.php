@@ -46,7 +46,7 @@ final readonly class ViolationActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -70,7 +70,7 @@ final readonly class ViolationActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $recorded = self::recorded($person)->select(['violations.*', 'violation_types.public_id as type_public_id', 'violation_types.name as type_name']);
         $bound->keep($recorded, 'violations.recorded_at', 'violations.public_id');

@@ -27,7 +27,7 @@ interface AccessRegistrations
      * @param  int  $classPassKey  The pass's row key.
      * @return ?RegistrationAccess Null where no pass has that key.
      */
-    public function ofClassPass(int $classPassKey): ?RegistrationAccess;
+    public function findByClassPass(int $classPassKey): ?RegistrationAccess;
 
     /**
      * A person's registrations that are confirmed and not canceled, of classes not canceled, with a
@@ -37,7 +37,7 @@ interface AccessRegistrations
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<RegistrationAccess> The oldest registration first.
      */
-    public function confirmedAround(Person $person, \DateTimeImmutable $at): array;
+    public function listConfirmed(Person $person, \DateTimeImmutable $at): array;
 
     /**
      * The row keys of every class pass issued for a registration of an event, replaced ones among them.
@@ -45,7 +45,7 @@ interface AccessRegistrations
      * @param  int  $eventKey  The event's row key.
      * @return list<int>
      */
-    public function classPassKeysOfEvent(int $eventKey): array;
+    public function listClassPassKeys(int $eventKey): array;
 
     /**
      * The registration each of some class passes is for, by its id, in one read.
@@ -53,5 +53,5 @@ interface AccessRegistrations
      * @param  list<int>  $classPassKeys  The passes' row keys.
      * @return array<int, PublicId> By the pass's row key; a key of no pass is left out.
      */
-    public function registrationIdsOf(array $classPassKeys): array;
+    public function getRegistrationIdsByClassPass(array $classPassKeys): array;
 }

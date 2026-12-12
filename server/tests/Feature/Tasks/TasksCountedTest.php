@@ -23,7 +23,7 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListPosting;
@@ -172,7 +172,7 @@ final class TasksCountedTest extends TasksTestCase
         $sharedPlace = $taskList->posting->places[0];
         $told = $counted->at(TaskListKey::SecurityEvents, $sharedPlace);
         $new = array_values(array_filter(
-            array_map(static fn (TaskFact $fact): string => CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $fact), $this->app->make(Tasks::class)->facts($taskList)),
+            array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $fact), $this->app->make(Tasks::class)->facts($taskList)),
             static fn (string $origin): bool => ! array_key_exists($origin, $told),
         ));
         $this->assertCount(1, $new);
@@ -232,12 +232,12 @@ final class TasksCountedTest extends TasksTestCase
             /**
              * It cannot be read.
              *
-             * @return list<TaskFact>
+             * @return list<TaskDetails>
              *
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function items(): array
+            public function list(): array
             {
                 throw new \RuntimeException('The reader cannot be read.');
             }
@@ -261,7 +261,7 @@ final class TasksCountedTest extends TasksTestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function find(PublicId $recordId): ?TaskFact
+            public function find(PublicId $recordId): ?TaskDetails
             {
                 throw new \RuntimeException('The reader cannot be read.');
             }

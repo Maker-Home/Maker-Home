@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\IncomingWebhooks\WebhookEventIds;
 use App\Contracts\PathRecordResolver;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
@@ -49,7 +49,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(SenderCallIds::class, SenderCallIdColumn::class);
+        $this->app->singleton(WebhookEventIds::class, SenderCallIdColumn::class);
         $this->app->singleton(IncomingWebhookDigestKey::class);
         $this->app->singleton(IncomingWebhookBodies::class);
         $this->app->singleton(IncomingWebhookDoor::class);

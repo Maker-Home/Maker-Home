@@ -6,7 +6,7 @@ namespace Tests\Support\Search;
 
 use App\Contracts\OwnServiceHttp;
 use App\Enums\Integrations\HttpMethod;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
 
 /**
@@ -23,7 +23,7 @@ final class RecordedTypesense implements OwnServiceHttp
     /** @var list<array{method: HttpMethod, address: string, path: string, query: array<int|string, mixed>, headers: array<string, string>, body: ?string, seconds: int}> Every call, in order. */
     public array $calls = [];
 
-    /** @var array<string, list<OwnServiceAnswer|Refusal>> The answers waiting, by method and path. */
+    /** @var array<string, list<OwnServiceResponse|Refusal>> The answers waiting, by method and path. */
     private array $answers = [];
 
     /**
@@ -31,9 +31,9 @@ final class RecordedTypesense implements OwnServiceHttp
      *
      * @param  HttpMethod  $method  The method.
      * @param  string  $path  The path, without its query.
-     * @param  OwnServiceAnswer|Refusal  ...$answers  The answers.
+     * @param  OwnServiceResponse|Refusal  ...$answers  The answers.
      */
-    public function answer(HttpMethod $method, string $path, OwnServiceAnswer|Refusal ...$answers): self
+    public function answer(HttpMethod $method, string $path, OwnServiceResponse|Refusal ...$answers): self
     {
         $this->answers[$method->value.' '.$path] = array_values($answers);
 
@@ -46,9 +46,9 @@ final class RecordedTypesense implements OwnServiceHttp
      * @param  int  $status  The status.
      * @param  array<mixed>  $body  The body.
      */
-    public static function json(int $status, array $body): OwnServiceAnswer
+    public static function json(int $status, array $body): OwnServiceResponse
     {
-        return new OwnServiceAnswer($status, null, json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        return new OwnServiceResponse($status, null, json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
     }
 
     /**
@@ -56,9 +56,9 @@ final class RecordedTypesense implements OwnServiceHttp
      *
      * @param  list<array<mixed>>  $lines  The lines.
      */
-    public static function lines(array $lines): OwnServiceAnswer
+    public static function lines(array $lines): OwnServiceResponse
     {
-        return new OwnServiceAnswer(200, null, implode("\n", array_map(static fn (array $line): string => json_encode($line, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $lines)));
+        return new OwnServiceResponse(200, null, implode("\n", array_map(static fn (array $line): string => json_encode($line, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $lines)));
     }
 
     /**
@@ -96,7 +96,7 @@ final class RecordedTypesense implements OwnServiceHttp
      * @throws \LogicException When nothing is recorded for the call.
      */
     #[\Override]
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceAnswer|Refusal
+    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
     {
         $path = (string) parse_url($address, PHP_URL_PATH);
         parse_str((string) parse_url($address, PHP_URL_QUERY), $query);

@@ -32,7 +32,7 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      * @return list<UnlockCandidate>
      */
     #[\Override]
-    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
+    public function listCandidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
     {
         $this->asked[] = [$areaKeys, $at];
         $horizon = $at->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds');
@@ -49,7 +49,7 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      * @return list<UnlockCandidate>
      */
     #[\Override]
-    public function candidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    public function listCandidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         return array_values(array_filter($this->spans, static fn (UnlockCandidate $span): bool => $span->opensAt < $to->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds')
             && $span->opensAt->modify('+'.$span->unlockSeconds.' seconds') > $from));
@@ -63,7 +63,7 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
      * @return array<int, Reference>
      */
     #[\Override]
-    public function summariesFor(array $eventKeys, Caller $caller): array
+    public function listSummaries(array $eventKeys, Caller $caller): array
     {
         return [];
     }

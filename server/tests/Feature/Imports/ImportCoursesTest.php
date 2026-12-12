@@ -6,12 +6,12 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Certifications\CertificationGrants;
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Certifications\CertificationRepository;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonAges;
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventState;
 use App\Enums\Imports\ImportLinkType;
@@ -44,7 +44,7 @@ use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\ImportFields;
@@ -300,7 +300,7 @@ final class ImportCoursesTest extends ImportsTestCase
         [, $hostReference] = $this->host($source);
         [$holder, $holderReference] = $this->host($source);
         [$newcomer, $newcomerReference] = $this->host($source);
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(CertificationGrants::class)->grant(null, $holder, $certification))));
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(CertificationRepository::class)->grant(null, $holder, $certification))));
         $held = $this->stored(CertificationHolding::class)->where('person_id', $holder->id)->where('certification_id', $certification->id)->sole()->getAttributes();
         $start = CarbonImmutable::now()->utc()->addHour()->startOfMinute();
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [
@@ -496,11 +496,11 @@ final class ImportCoursesTest extends ImportsTestCase
      * @param  InstalledPlugin  $source  The source.
      * @param  string  $title  The title.
      */
-    private function madeCourse(InstalledPlugin $source, string $title): CourseFacts
+    private function madeCourse(InstalledPlugin $source, string $title): CourseDetails
     {
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Course->value)->where('source_reference', CourseNameMatch::normalized($title))->sole();
 
-        return $this->app->make(CourseBook::class)->byKeys([$link->localId()])[$link->localId()] ?? throw new \LogicException('The course a link names is on record.');
+        return $this->app->make(CourseRepository::class)->getByKeys([$link->localId()])[$link->localId()] ?? throw new \LogicException('The course a link names is on record.');
     }
 
     /**

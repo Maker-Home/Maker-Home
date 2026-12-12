@@ -7,9 +7,9 @@ namespace App\Support\SignIn;
 use App\Enums\SettingType;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Support\ClassReviews\ClassReviewSettings;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
  * The settings of single-purpose links (docs/design.md SEC-32, R33): how long each type of link lives

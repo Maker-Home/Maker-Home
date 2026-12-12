@@ -24,7 +24,7 @@ final class CountingTargets implements TargetLimit
      * @param  RateLimitTarget  $target  The target.
      */
     #[\Override]
-    public function limitTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse
+    public function countTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse
     {
         $this->subjects[] = $target->subject;
 

@@ -8,7 +8,7 @@ use App\Contracts\OwnServiceHttp;
 use App\Enums\Integrations\HttpMethod;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\PluginFolders;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\RejectedPromise;
@@ -91,8 +91,8 @@ final class CheckedOwnServiceHttpTest extends TestCase
         $answer = $this->http()->send(HttpMethod::Post, 'http://mh-search:8108/multi_search', ['Content-Type' => 'application/json', 'X-Key' => 'k'], '{"searches":[]}');
         $other = $this->http()->check('http://MH-OTHER/anything');
 
-        $this->assertInstanceOf(OwnServiceAnswer::class, $answer);
-        $this->assertEquals(new OwnServiceAnswer(200, null, '{"ok":true}'), $answer);
+        $this->assertInstanceOf(OwnServiceResponse::class, $answer);
+        $this->assertEquals(new OwnServiceResponse(200, null, '{"ok":true}'), $answer);
         $this->assertTrue($answer->succeeded());
         $this->assertTrue($other, 'A service named with no port is reached on any, and its name is matched without regard to case.');
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://mh-search:8108/multi_search' && $request->method() === 'POST'
@@ -118,7 +118,7 @@ final class CheckedOwnServiceHttpTest extends TestCase
     {
         Http::fake(['http://mh-search:8108/*' => static fn (Request $request): RejectedPromise => new RejectedPromise(new ConnectException('Timed out', new Psr7Request('GET', $request->url())))]);
 
-        $this->assertEquals(new OwnServiceAnswer(null, 'noAnswer'), $this->http()->send(HttpMethod::Get, 'http://mh-search:8108/health'));
+        $this->assertEquals(new OwnServiceResponse(null, 'noAnswer'), $this->http()->send(HttpMethod::Get, 'http://mh-search:8108/health'));
     }
 
     public function test_the_call_is_pinned_to_the_address_checked_follows_no_redirect_and_cuts_off_a_large_answer(): void

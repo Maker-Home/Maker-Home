@@ -24,7 +24,7 @@ use App\Support\Api\CursorPager;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -125,7 +125,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->travelTo($start->copy()->addDays(9)->addMinutes(5));
         $this->runVolumes();
 
-        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->items(), static fn (TaskFact $fact): bool => $fact->recordId->value === $key->public_id));
+        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->list(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $key->public_id));
         $this->assertCount(1, $items);
         $this->assertSame(TaskRecordType::IntegrationKey, $items[0]->type);
         $named = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['integrationKeyId'] ?? null) === $key->public_id));

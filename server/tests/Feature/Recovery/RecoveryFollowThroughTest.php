@@ -407,7 +407,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
 
         foreach ([$this->app->make(RecoveryCaseMessagesInclude::class), $this->app->make(RecoveryCaseNotesInclude::class)] as $include) {
             $this->statements = 0;
-            $page = $include->give($case, $caller);
+            $page = $include->resolve($case, $caller);
             $this->assertNotInstanceOf(Refusal::class, $page);
             $this->assertLessThanOrEqual($include->statements(), $this->statements, $include->name()->value);
         }

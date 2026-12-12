@@ -71,10 +71,10 @@ final class ConcurrentItemUnitChange
         }
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         [$answer, $done] = match (true) {
             $item !== null => [$units->add($item, $number, 'The sample rack'), 'added'],
             $act === self::RENUMBER => [$units->change($unit, $number, null), 'renumbered'],

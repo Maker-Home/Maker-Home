@@ -10,7 +10,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use App\Services\Memberships\MembershipDays;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\UnitToClearFacts;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,10 +36,10 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
     /**
      * Every holding whose unit is past its clear-by day.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $items = [];
         foreach ($this->holdingUnits()->orderBy('id')->get()->chunk(200) as $chunk) {
@@ -57,7 +57,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The holding's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         /** @var list<RecurringItem> $holdings */
         $holdings = array_values($this->holdingUnits()->where('public_id', $recordId->value)->get()->all());
@@ -91,7 +91,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
      * The items of those of some holdings whose unit is past its clear-by day today.
      *
      * @param  list<RecurringItem>  $holdings  The holdings, each holding its unit.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $holdings): array
     {
@@ -102,7 +102,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
             if ($clearBy === null || $view->unit === null || $today <= $clearBy) {
                 continue;
             }
-            $items[] = new TaskFact(
+            $items[] = new TaskDetails(
                 TaskRecordType::RecurringItem,
                 $view->holding->publicId(),
                 $view->holder,

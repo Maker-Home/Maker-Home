@@ -20,7 +20,7 @@ final class PostgresNamedLockTest extends TestCase
         $other = $this->otherConnection();
 
         DB::transaction(function () use ($locks, $other): void {
-            $this->assertTrue($locks->takeForTransaction('lockTest.transaction', 0));
+            $this->assertTrue($locks->acquireForTransaction('lockTest.transaction', 0));
             $this->assertTrue($locks->isHeld('lockTest.transaction'));
             $this->assertFalse($this->tryLock($other, 'lockTest.transaction'));
         });
@@ -32,7 +32,7 @@ final class PostgresNamedLockTest extends TestCase
     public function test_the_transaction_form_is_refused_outside_a_transaction(): void
     {
         $this->expectException(\LogicException::class);
-        $this->app->make(NamedLock::class)->takeForTransaction('lockTest.noTransaction', 0);
+        $this->app->make(NamedLock::class)->acquireForTransaction('lockTest.noTransaction', 0);
     }
 
     public function test_a_wait_that_runs_out_answers_no_and_leaves_the_transaction_usable(): void
@@ -42,15 +42,15 @@ final class PostgresNamedLockTest extends TestCase
         $this->assertTrue($this->tryLock($other, 'lockTest.waited'));
 
         DB::transaction(function () use ($locks): void {
-            $this->assertFalse($locks->takeForTransaction('lockTest.waited', 0.05));
+            $this->assertFalse($locks->acquireForTransaction('lockTest.waited', 0.05));
             $this->assertSame(1, (int) DB::scalar('SELECT 1'));
             $this->assertSame('0', DB::scalar("SELECT current_setting('lock_timeout')"));
         });
-        $this->assertFalse($locks->takeForSession('lockTest.waited', 0.05));
+        $this->assertFalse($locks->acquireForSession('lockTest.waited', 0.05));
 
         $other->exec('SELECT pg_advisory_unlock_all()');
         DB::transaction(function () use ($locks): void {
-            $this->assertTrue($locks->takeForTransaction('lockTest.waited', 0.05));
+            $this->assertTrue($locks->acquireForTransaction('lockTest.waited', 0.05));
         });
     }
 
@@ -59,14 +59,14 @@ final class PostgresNamedLockTest extends TestCase
         $locks = $this->app->make(NamedLock::class);
         $other = $this->otherConnection();
 
-        $this->assertTrue($locks->takeForSession('lockTest.session', 0));
-        $this->assertTrue($locks->takeForSession('lockTest.session', 1));
-        $this->assertTrue($locks->releaseSession('lockTest.session'));
+        $this->assertTrue($locks->acquireForSession('lockTest.session', 0));
+        $this->assertTrue($locks->acquireForSession('lockTest.session', 1));
+        $this->assertTrue($locks->releaseForSession('lockTest.session'));
         $this->assertFalse($this->tryLock($other, 'lockTest.session'), 'Taken twice, it is still held after one release.');
-        $this->assertTrue($locks->releaseSession('lockTest.session'));
+        $this->assertTrue($locks->releaseForSession('lockTest.session'));
         $this->assertFalse($locks->isHeld('lockTest.session'));
         $this->assertTrue($this->tryLock($other, 'lockTest.session'));
-        $this->assertFalse($locks->releaseSession('lockTest.notHeld'));
+        $this->assertFalse($locks->releaseForSession('lockTest.notHeld'));
     }
 
     /**

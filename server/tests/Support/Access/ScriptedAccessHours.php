@@ -33,7 +33,7 @@ final class ScriptedAccessHours implements AccessHours
      * @return list<AreaHoursInForce>
      */
     #[\Override]
-    public function inForceAt(Tool|Area $place, ?AreaChain $chain = null): array
+    public function listHours(Tool|Area $place, ?AreaChain $chain = null): array
     {
         $this->asked[] = $place;
         $inForce = [];

@@ -63,7 +63,7 @@ final readonly class CheckRecordPermission
                 $caller = Caller::of($request);
                 $everyRecord = $this->permissions->checkAllRecords($caller, $permission);
                 if ($everyRecord !== true) {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
 
                     return new RefusalResponse($everyRecord);
                 }

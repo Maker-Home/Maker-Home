@@ -143,10 +143,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         /** @var list<array{record: array{type: string, id: string}}> $items */
         $items = (array) $response->json('items');
         $records = array_map(static fn (array $entry): string => $entry['record']['type'].' '.$entry['record']['id'], $items);
-        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $records);
-        $this->assertContains($period->auditRecordType().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
-        $this->assertContains($correction->auditRecordType().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
-        $this->assertContains($renewal->auditRecordType().' '.$renewal->public_id, $records, 'A paid period recorded by someone else names the membership.');
+        $this->assertContains($membership->getAuditRecordType().' '.$membership->public_id, $records);
+        $this->assertContains($period->getAuditRecordType().' '.$period->public_id, $records, 'A paid period names the membership, not the person.');
+        $this->assertContains($correction->getAuditRecordType().' '.$correction->public_id, $records, 'A correction names the period, made by someone else.');
+        $this->assertContains($renewal->getAuditRecordType().' '.$renewal->public_id, $records, 'A paid period recorded by someone else names the membership.');
     }
 
     public function test_a_households_membership_a_paid_period_and_a_change_of_payer_are_in_the_history_of_a_member_who_does_not_hold_it(): void
@@ -165,10 +165,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $payersHistory = $this->recordsAbout($payer, $reader);
 
         $this->assertNotSame($adult->id, $membership->person_id, 'The adult is a member of the household and does not hold its membership.');
-        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
-        $this->assertContains($renewal->auditRecordType().' '.$renewal->public_id, $adultsHistory, 'So is a paid period of it.');
-        $this->assertContains($household->auditRecordType().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
-        $this->assertContains($household->auditRecordType().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
+        $this->assertContains($membership->getAuditRecordType().' '.$membership->public_id, $adultsHistory, 'The household\'s membership is in the history of each of its members.');
+        $this->assertContains($renewal->getAuditRecordType().' '.$renewal->public_id, $adultsHistory, 'So is a paid period of it.');
+        $this->assertContains($household->getAuditRecordType().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
+        $this->assertContains($household->getAuditRecordType().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
     }
 
     public function test_past_the_ceiling_of_records_followed_the_answer_says_the_history_is_cut_short_and_by_how_many_records(): void
@@ -187,8 +187,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $cut = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&type=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
 
         $records = array_map(static fn (array $entry): string => $entry['record']['type'].' '.$entry['record']['id'], (array) $cut->json('items'));
-        $this->assertContains($membership->auditRecordType().' '.$membership->public_id, $records);
-        $this->assertNotContains($period->auditRecordType().' '.$period->public_id, $records);
+        $this->assertContains($membership->getAuditRecordType().' '.$membership->public_id, $records);
+        $this->assertNotContains($period->getAuditRecordType().' '.$period->public_id, $records);
         $this->assertGreaterThan(0, $cut->json('recordsNotFollowed'), 'The answer says the history was cut short.');
         $this->assertNull($cut->json('nextCursor'), 'Its last page reads as the last, so only the field says what is missing.');
     }
@@ -252,7 +252,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $types = array_values(array_unique(array_map(static fn (array $entry): string => $entry['record']['type'], $all)));
         $this->assertGreaterThanOrEqual(3, count($types), 'The history holds entries of the person, their contact point and their membership and its period.');
-        $this->assertContains($membership->auditRecordType(), $types);
+        $this->assertContains($membership->getAuditRecordType(), $types);
         $this->assertSame(array_map(static fn (array $entry): string => $entry['id'], $all), $paged, 'Paged two at a time, every entry comes once, in the same order as one page.');
         $this->assertSame((int) ceil(count($all) / 2), $pages);
         $times = array_map(static fn (array $entry): string => $entry['at'], $all);
@@ -269,8 +269,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
         $this->give($reader, $this->auditReader());
 
-        $this->assertContains($guardianship->auditRecordType().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
-        $this->assertContains($guardianship->auditRecordType().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
+        $this->assertContains($guardianship->getAuditRecordType().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
+        $this->assertContains($guardianship->getAuditRecordType().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
     }
 
     public function test_a_merged_records_entries_are_the_kept_persons_and_are_read_as_theirs(): void

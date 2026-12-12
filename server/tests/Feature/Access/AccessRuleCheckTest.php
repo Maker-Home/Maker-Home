@@ -33,7 +33,7 @@ use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\RuleVerdict;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;

@@ -35,7 +35,7 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         yield from $this->factors->secretsUnderOldKeys();
     }
@@ -46,7 +46,7 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['authenticators.encrypted_secret'];
     }
@@ -63,7 +63,7 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     /**
      * Encrypt one secret again. The caller is inside a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A secret {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A secret {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

@@ -149,7 +149,7 @@ return new class extends Migration
              * The type the trail names an invitation by.
              */
             #[Override]
-            public function auditRecordType(): string
+            public function getAuditRecordType(): string
             {
                 return 'claimInvitation';
             }
@@ -218,7 +218,7 @@ return new class extends Migration
              * The type the trail names a link by.
              */
             #[Override]
-            public function auditRecordType(): string
+            public function getAuditRecordType(): string
             {
                 return 'signInLink';
             }

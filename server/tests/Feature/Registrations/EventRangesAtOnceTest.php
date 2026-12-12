@@ -13,7 +13,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Hooks\HookOutbox;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -97,7 +97,7 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
      * A run of a class for members at a price, made by a weekly repeat through the API, its first event first.
      *
      * @param  int  $count  How many events it holds.
-     * @return array{0: list<Event>, 1: AreaFacts} The run, and its area.
+     * @return array{0: list<Event>, 1: AreaDetails} The run, and its area.
      */
     private function classRun(int $count): array
     {

@@ -8,8 +8,8 @@ use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
@@ -67,15 +67,15 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * @param  string  $address  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
-     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    public function post(string $address, string $body, array $headers): OutboundResponse|Refusal
     {
         if (strlen($body) > $this->settings->integer(OutboundHttpSettings::MAX_BYTES)) {
             $target = $this->target($address);
 
-            return $target instanceof Refusal ? $target : new OutboundAnswer(null, 'bodyTooLarge');
+            return $target instanceof Refusal ? $target : new OutboundResponse(null, 'bodyTooLarge');
         }
 
         return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address), false);
@@ -86,10 +86,10 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      *
      * @param  string  $address  The address.
      * @param  array<string, string>  $headers  The headers.
-     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function get(string $address, array $headers = []): OutboundAnswer|Refusal
+    public function get(string $address, array $headers = []): OutboundResponse|Refusal
     {
         return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->get($address), true);
     }
@@ -100,9 +100,9 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * @param  string  $address  The address.
      * @param  \Closure(PendingRequest): Response  $send  Sends the request.
      * @param  bool  $withBody  Whether the answer carries the body of a whole answer.
-     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
-    private function call(string $address, \Closure $send, bool $withBody): OutboundAnswer|Refusal
+    private function call(string $address, \Closure $send, bool $withBody): OutboundResponse|Refusal
     {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
@@ -114,10 +114,10 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
         } catch (HttpClientException|GuzzleException) {
             // A transfer cut off, refused or not answered in time, an error answer cut off by the size guard
             // among them, is an answer of its own and never an exception (SEC-65).
-            return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
+            return new OutboundResponse(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
 
-        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status(), null, $withBody ? $response->body() : null);
+        return count($tooLarge) > 0 ? new OutboundResponse($response->status(), 'tooLarge') : new OutboundResponse($response->status(), null, $withBody ? $response->body() : null);
     }
 
     /**
@@ -214,7 +214,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
         $host = strtolower(trim($parts['host'], '[]'));
         $port = $parts['port'] ?? 443;
         $isAddress = filter_var($host, FILTER_VALIDATE_IP) !== false;
-        $resolved = $isAddress ? [$host] : $this->resolver->addresses($host);
+        $resolved = $isAddress ? [$host] : $this->resolver->resolveAddresses($host);
         if ($resolved === []) {
             return self::refused('The address\'s host does not resolve.');
         }

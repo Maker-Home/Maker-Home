@@ -8,13 +8,13 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Support\Api\RequestMemo;
-use App\Support\EventGround\AgeLines;
-use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\AgeLines;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlace;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
+use App\Support\Events\WhoCanCome;
 use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 

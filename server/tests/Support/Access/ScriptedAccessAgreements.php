@@ -34,7 +34,7 @@ final class ScriptedAccessAgreements implements AccessAgreements
      * @return list<AgreementNotCurrent>
      */
     #[\Override]
-    public function notCurrentIn(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
+    public function listNotCurrent(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
     {
         $this->askedAt[] = $at;
         $this->chains[] = $chain;

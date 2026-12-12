@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\SeatsTaken;
 use Carbon\CarbonImmutable;
 

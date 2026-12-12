@@ -105,7 +105,7 @@ final class ListIncludesTest extends ApiTestCase
             $read = '/api/v1/people/'.$person->public_id.($name instanceof AccountInclude ? '/account' : '');
             // Counted before the person is read, so nothing of theirs is remembered from a read before.
             $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
-            $statements = $this->statementsOf(fn (): object => $include->give($person, $caller));
+            $statements = $this->statementsOf(fn (): object => $include->resolve($person, $caller));
             $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$listPath.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 
@@ -137,7 +137,7 @@ final class ListIncludesTest extends ApiTestCase
             $include = $this->includeOf($includes, $name);
             $value = (string) $name->value;
             $read = $path.$record->getAttribute('public_id');
-            $statements = $this->statementsOf(fn (): object => $include->give($record, $caller));
+            $statements = $this->statementsOf(fn (): object => $include->resolve($record, $caller));
             $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', $read.'/'.$value.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 

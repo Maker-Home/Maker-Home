@@ -13,7 +13,7 @@ use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Models\Hardware\Hardware;
 use App\Services\Hardware\HardwareService;
 use App\Services\JobQueue\QueuePayloads;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
@@ -121,7 +121,7 @@ final readonly class WebhookSender
             // A secret that does not decrypt, or a call that failed in a way nobody foresaw: a failed try
             // like any other, so the delivery still reaches its failed state and can be replayed.
             $this->log->error('Webhook delivery could not be sent', [...$context, 'exception' => $failure::class, AlertHandler::ABOUT => 'webhook subscription '.$delivery->subscriptionId]);
-            $answer = new OutboundAnswer(null, 'error');
+            $answer = new OutboundResponse(null, 'error');
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {

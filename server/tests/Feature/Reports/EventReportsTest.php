@@ -23,7 +23,7 @@ use App\Services\Registrations\Completions;
 use App\Services\Registrations\Registrations;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
@@ -296,7 +296,7 @@ final class EventReportsTest extends AttendanceTestCase
      * A course with a class of it three days from now, of three seats at 2500, taught by a person: two
      * members paid their seats, one checked in and marked completed, and attendance submitted.
      *
-     * @return array{0: CourseFacts, 1: Event, 2: Person} The course, the class and its instructor.
+     * @return array{0: CourseDetails, 1: Event, 2: Person} The course, the class and its instructor.
      */
     private function paidClassWithAttendance(): array
     {
@@ -420,10 +420,10 @@ final class EventReportsTest extends AttendanceTestCase
     /**
      * The activity of a course's classes from the test's first day to today, as the definition gives it.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @return list<array<string, mixed>>
      */
-    private function rowsOfActivity(CourseFacts $course): array
+    private function rowsOfActivity(CourseDetails $course): array
     {
         $definition = $this->app->make(ReportDefinitions::class)->find('eventActivity');
         $this->assertNotNull($definition);
@@ -434,9 +434,9 @@ final class EventReportsTest extends AttendanceTestCase
     /**
      * How many statements a run of a course's activity sends, its rows and its total.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function statementsOfActivity(CourseFacts $course): int
+    private function statementsOfActivity(CourseDetails $course): int
     {
         $definition = $this->app->make(ReportDefinitions::class)->find('eventActivity');
         $this->assertNotNull($definition);
@@ -474,9 +474,9 @@ final class EventReportsTest extends AttendanceTestCase
     /**
      * The query of a course's activity from the test's first day to today.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function activityQuery(CourseFacts $course): ReportQuery
+    private function activityQuery(CourseDetails $course): ReportQuery
     {
         return new ReportQuery($this->firstDay(), $this->days()->today(), $this->days()->now(), ['courseId' => $course->id]);
     }

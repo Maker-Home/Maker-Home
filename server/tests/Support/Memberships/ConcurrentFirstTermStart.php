@@ -58,10 +58,10 @@ final class ConcurrentFirstTermStart
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $app->make(FirstTermStarts::class)->start($membership, $day, MembershipWriter::from($writer));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : ($answer ? 'started' : 'waitedNot'));
     }

@@ -35,7 +35,7 @@ use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**

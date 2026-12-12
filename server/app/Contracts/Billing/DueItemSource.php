@@ -6,7 +6,7 @@ namespace App\Contracts\Billing;
 
 use App\Enums\Memberships\MembershipBiller;
 use App\Support\Ledger\DueItem;
-use App\Support\Seams\DueItemSources;
+use App\Support\Stubs\DueItemSources;
 
 /**
  * A part that bills something, as the billing schedule asks it (docs/design.md PAY-33, P5): memberships,
@@ -21,11 +21,11 @@ interface DueItemSource
     /**
      * The payers with something of this source due on a day.
      *
-     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
+     * @param  string  $date  The day, `Y-m-d` in the organization's time zone.
      * @param  MembershipBiller  $biller  Who bills the things asked about.
      * @return list<string> The payers' public ids, each once.
      */
-    public function payersDue(string $onDay, MembershipBiller $biller): array;
+    public function listPayersDue(string $date, MembershipBiller $biller): array;
 
     /**
      * What of this source falls due for each of some payers on each day asked of them, read for them all
@@ -35,15 +35,15 @@ interface DueItemSource
      * @param  MembershipBiller  $biller  Who bills the things asked about.
      * @return array<string, array<string, list<DueItem>>> The things to bill, at their list price, by the payer's public id, then the day; a payer or a day with nothing due is left out.
      */
-    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array;
+    public function listItemsDueByPayer(array $daysByPayer, MembershipBiller $biller): array;
 
     /**
      * Every thing of this source billed to each of some payers, for the account page and the renewals
      * expected, read for them all at once, in a number of statements that does not grow with the payers.
      *
      * @param  list<string>  $payerPersonIds  The payers' public ids.
-     * @param  string  $onDay  The day the answer is for, `Y-m-d` in the organization's time zone.
+     * @param  string  $date  The day the answer is for, `Y-m-d` in the organization's time zone.
      * @return array<string, list<BilledThing>> By the payer's public id; a payer with none is left out.
      */
-    public function billedThingsOf(array $payerPersonIds, string $onDay): array;
+    public function listBilledThingsByPayer(array $payerPersonIds, string $date): array;
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
@@ -14,7 +14,7 @@ use App\Services\Events\EventBook;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\Registrations;
 use App\Support\Access\RegistrationAccess;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -38,7 +38,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $this->assertInstanceOf(ClassPass::class, $pass);
         $reader = $this->app->make(AccessRegistrations::class);
 
-        $read = $reader->ofClassPass($pass->id);
+        $read = $reader->findByClassPass($pass->id);
 
         $this->assertNotNull($read);
         $this->assertSame([$registration->id, RegistrationState::Confirmed, false, false], [$read->registrationKey, $read->state, $read->eventCanceled, $read->addressProven]);
@@ -46,11 +46,11 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $this->assertCount(1, $read->meetings);
         $this->assertEquals($this->at(10), $read->meetings[0]->start);
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(Registrations::class)->markAddressConfirmed($registration)));
-        $this->assertTrue($reader->ofClassPass($pass->id)?->addressProven, 'The press proves it.');
-        $this->assertNull($reader->ofClassPass(0));
+        $this->assertTrue($reader->findByClassPass($pass->id)?->addressProven, 'The press proves it.');
+        $this->assertNull($reader->findByClassPass(0));
 
-        $this->assertSame([$pass->id], $reader->classPassKeysOfEvent($event->id));
-        $this->assertEquals([$pass->id => $registration->publicId()], $reader->registrationIdsOf([$pass->id, 0]));
+        $this->assertSame([$pass->id], $reader->listClassPassKeys($event->id));
+        $this->assertEquals([$pass->id => $registration->publicId()], $reader->getRegistrationIdsByClassPass([$pass->id, 0]));
         $this->assertSame($registration->id, $this->app->make(ClassPasses::class)->registrationOf($pass->id)?->id);
     }
 
@@ -68,10 +68,10 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $reader = $this->app->make(AccessRegistrations::class);
 
         $this->assertNull($signedIn->address_confirmed_at, 'No button was pressed.');
-        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false, 'Signed in when they bought it.');
+        $this->assertTrue($reader->listConfirmed($person, $this->at(10))[0]->addressProven ?? false, 'Signed in when they bought it.');
         $signedOutPerson = $this->stored(Person::class)->whereKey($signedOut->person_id)->sole();
         $this->assertInstanceOf(Person::class, $signedOutPerson);
-        $this->assertFalse($reader->confirmedAround($signedOutPerson, $this->at(10))[0]->addressProven ?? true, 'Bought signed out, before the press.');
+        $this->assertFalse($reader->listConfirmed($signedOutPerson, $this->at(10))[0]->addressProven ?? true, 'Bought signed out, before the press.');
     }
 
     public function test_a_seat_a_person_or_their_guardian_registered_signed_in_has_its_address_proven_and_an_admins_has_not(): void
@@ -91,9 +91,9 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $reader = $this->app->make(AccessRegistrations::class);
 
         $this->assertSame([null, null, null], [$own->purchase_id, $own->reason, $own->address_confirmed_at], 'Registered by the operation the Register button calls, with no button pressed.');
-        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false, 'Their own, signed in.');
-        $this->assertTrue($reader->confirmedAround($child, $this->at(10))[0]->addressProven ?? false, 'A child their guardian registered.');
-        $this->assertFalse($reader->confirmedAround($other, $this->at(10))[0]->addressProven ?? true, 'One an admin made, before the press.');
+        $this->assertTrue($reader->listConfirmed($person, $this->at(10))[0]->addressProven ?? false, 'Their own, signed in.');
+        $this->assertTrue($reader->listConfirmed($child, $this->at(10))[0]->addressProven ?? false, 'A child their guardian registered.');
+        $this->assertFalse($reader->listConfirmed($other, $this->at(10))[0]->addressProven ?? true, 'One an admin made, before the press.');
     }
 
     public function test_a_replaced_pass_is_nobodys_and_a_working_one_is_its_registrations_person(): void
@@ -131,13 +131,13 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $most = EventAccess::MOST_WINDOW_SECONDS;
 
         $keys = static fn (array $found): array => array_map(static fn (RegistrationAccess $registration): int => $registration->registrationKey, $found);
-        $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $start)));
-        $this->assertFalse($reader->confirmedAround($person, $start)[0]->addressProven, 'A registration an admin made proves nothing of the address.');
-        $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $start->modify("-{$most} seconds"))));
-        $this->assertSame([], $keys($reader->confirmedAround($person, $start->modify('-'.($most + 1).' seconds'))));
-        $this->assertSame([$held->id], $keys($reader->confirmedAround($person, $end->modify("+{$most} seconds"))));
-        $this->assertSame([], $keys($reader->confirmedAround($person, $end->modify('+'.($most + 1).' seconds'))));
-        $this->assertSame([], $keys($reader->confirmedAround($people->person(), $start)), 'Nobody else\'s.');
+        $this->assertSame([$held->id], $keys($reader->listConfirmed($person, $start)));
+        $this->assertFalse($reader->listConfirmed($person, $start)[0]->addressProven, 'A registration an admin made proves nothing of the address.');
+        $this->assertSame([$held->id], $keys($reader->listConfirmed($person, $start->modify("-{$most} seconds"))));
+        $this->assertSame([], $keys($reader->listConfirmed($person, $start->modify('-'.($most + 1).' seconds'))));
+        $this->assertSame([$held->id], $keys($reader->listConfirmed($person, $end->modify("+{$most} seconds"))));
+        $this->assertSame([], $keys($reader->listConfirmed($person, $end->modify('+'.($most + 1).' seconds'))));
+        $this->assertSame([], $keys($reader->listConfirmed($people->person(), $start)), 'Nobody else\'s.');
     }
 
     /**

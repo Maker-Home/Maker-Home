@@ -213,7 +213,7 @@ final readonly class DirectorySyncs
         if (! $transport->managesChatChannelMembers()) {
             return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync a {$plugin->name()} channel: the {$plugin->name()} plugin does not add or remove people in channels.", 'The plugin does not declare managesChatChannelMembers (SLK-1).');
         }
-        if (! $this->locks->takeForTransaction('directorySyncs.at.'.$plugin->recordId, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('directorySyncs.at.'.$plugin->recordId, self::LOCK_WAIT_SECONDS)) {
             return self::unavailable($plugin);
         }
         if ($writing->place !== null && $this->isSynced($plugin->recordId, $writing->place)) {

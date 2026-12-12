@@ -68,10 +68,10 @@ final class ConcurrentWaitlistAccept
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Waiting', (string) $entry->address, null, [], '192.0.2.'.random_int(20, 200), 0, waitlistEntry: $entry));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
     }

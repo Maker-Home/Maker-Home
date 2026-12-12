@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -30,12 +30,12 @@ final readonly class GoneQuiet implements PagedTaskListReader
      * Every quiet key, since it went quiet: its last call, or its making when it never called, and the
      * time it was expected to call within.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
-        return $this->factsOf(array_values($this->quiet()->orderBy('id')->get()->all()));
+        return $this->getTasksFromRows(array_values($this->quiet()->orderBy('id')->get()->all()));
     }
 
     /**
@@ -53,9 +53,9 @@ final readonly class GoneQuiet implements PagedTaskListReader
      * @param  PublicId  $recordId  The key's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->factsOf(array_values($this->quiet()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+        return $this->getTasksFromRows(array_values($this->quiet()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class GoneQuiet implements PagedTaskListReader
      * @return Builder<IntegrationKey>
      */
     #[\Override]
-    public function ordered(): Builder
+    public function getOrderedQuery(): Builder
     {
         $named = $this->quiet()->select('integration_keys.*')
             ->selectRaw($this->health->quietSinceSql().' AS quiet_since')
@@ -88,17 +88,17 @@ final readonly class GoneQuiet implements PagedTaskListReader
      * The tasks of some quiet keys, in their order.
      *
      * @param  list<object>  $rows  The keys.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function factsOf(array $rows): array
+    public function getTasksFromRows(array $rows): array
     {
         $keys = array_values(array_filter($rows, static fn (object $row): bool => $row instanceof IntegrationKey));
         $facts = $this->health->of($keys);
         $items = [];
         foreach ($keys as $key) {
             $from = $facts[$key->id]->lastUsedAt ?? $key->created_at;
-            $items[] = new TaskFact(
+            $items[] = new TaskDetails(
                 TaskRecordType::IntegrationKey,
                 $key->publicId(),
                 null,

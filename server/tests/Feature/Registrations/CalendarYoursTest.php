@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;

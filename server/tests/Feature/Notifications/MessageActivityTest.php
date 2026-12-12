@@ -142,7 +142,7 @@ final class MessageActivityTest extends MembershipsTestCase
         $message = $this->message($merged, now()->subHour());
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Message)->lines($kept, MergedBound::newest(), 10);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Message)->listLines($kept, MergedBound::newest(), 10);
 
         $this->assertSame([$message->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(MessageActivity::Sent, $lines[0]->what);
@@ -164,11 +164,11 @@ final class MessageActivityTest extends MembershipsTestCase
             $count++;
         });
         // The permission function reads the caller's roles once; that first read is not the source's.
-        $source->lines($person, MergedBound::newest(), 1);
+        $source->listLines($person, MergedBound::newest(), 1);
         $statements = [];
         foreach ([2, 6] as $limit) {
             $before = $count;
-            $lines = $source->lines($person, MergedBound::newest(), $limit);
+            $lines = $source->listLines($person, MergedBound::newest(), $limit);
             $statements[] = $count - $before;
             $this->assertCount($limit, $lines);
             $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->facts);

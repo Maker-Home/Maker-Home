@@ -175,7 +175,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
      */
     protected function wouldWrite(SearchGroup $group, string $id): ?SearchDocument
     {
-        return $this->sourceOf($group)->documents([$id])[0] ?? null;
+        return $this->sourceOf($group)->getDocuments([$id])[0] ?? null;
     }
 
     /**
@@ -252,8 +252,8 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
     protected function assertSourceRefuses(SearchGroup $group, Person $caller, string $id, string $why): void
     {
         $as = $this->callers->caller($caller);
-        $this->assertNull($this->sourceOf($group)->ask($as, 'anything', 10, 0), "{$why}: nothing is asked.");
-        $this->assertSame([], $this->sourceOf($group)->lines($as, [new SearchHit($id)]), "{$why}: no line is drawn.");
+        $this->assertNull($this->sourceOf($group)->getQuery($as, 'anything', 10, 0), "{$why}: nothing is asked.");
+        $this->assertSame([], $this->sourceOf($group)->listLines($as, [new SearchHit($id)]), "{$why}: no line is drawn.");
     }
 
     /**

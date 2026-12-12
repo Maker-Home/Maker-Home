@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Permissions;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 
 /**
  * A record reached by the people on the list of instructors of the course it is (docs/design.md EVT-11,

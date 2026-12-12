@@ -19,7 +19,7 @@ use App\Services\Events\EventBook;
 use App\Support\Api\Caller;
 use App\Support\ClassRequests\ClassRequestSettings;
 use App\Support\Courses\CourseForAudience;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
@@ -431,11 +431,11 @@ final class CourseReadersTest extends ClassRequestsTestCase
     /**
      * What a course is to the caller, as reading it by its id answers.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  array<string, string>  $as  Who calls.
      * @return array{classRequest: ?array<string, mixed>, mayRequest: bool, missing: ?array<string, mixed>}
      */
-    private function yoursOf(CourseFacts $course, array $as): array
+    private function yoursOf(CourseDetails $course, array $as): array
     {
         /** @var array{classRequest: ?array<string, mixed>, mayRequest: bool, missing: ?array<string, mixed>} */
         return (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $as)->assertStatus(200)->json('yours');

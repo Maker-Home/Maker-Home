@@ -152,7 +152,7 @@ final class CourseStudentsTest extends StudentsTestCase
      */
     private function among(Person $instructor, array $people, ?int $courseKey = null): array
     {
-        $found = $this->app->make(CourseStudents::class)->studentsAmong($instructor->id, $people, $courseKey);
+        $found = $this->app->make(CourseStudents::class)->listStudents($instructor->id, $people, $courseKey);
 
         return array_values(array_filter($people, static fn (int $key): bool => in_array($key, $found, true)));
     }

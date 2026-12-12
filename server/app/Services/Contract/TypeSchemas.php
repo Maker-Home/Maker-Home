@@ -257,7 +257,7 @@ final readonly class TypeSchemas
             $problems = [];
             foreach ($this->includes->of($read) as $include) {
                 $name = (string) $include->name()->value;
-                $continuedBy = $include->continuedBy();
+                $continuedBy = $include->getListOperationId();
                 if ($continuedBy === null) {
                     $resource = (string) $include->resource();
                     if (! class_exists($resource)) {

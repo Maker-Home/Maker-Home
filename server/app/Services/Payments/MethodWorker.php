@@ -173,13 +173,13 @@ final readonly class MethodWorker
         if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A call to a payment company is made outside any transaction.');
         }
-        if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             return;
         }
         try {
             $work();
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

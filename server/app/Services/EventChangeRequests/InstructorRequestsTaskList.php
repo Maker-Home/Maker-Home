@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The events role's task list of requests from instructors (docs/design.md EVT-11, QUE-2, QUE-3): each request
@@ -26,10 +26,10 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
     /**
      * Every request waiting.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->reader->pending()->get()->all()));
     }
@@ -49,7 +49,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The request's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->reader->pending()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -58,7 +58,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
      * The items of some requests, with who asked each read in one statement.
      *
      * @param  list<EventChangeRequest>  $requests  The requests.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $requests): array
     {
@@ -69,7 +69,7 @@ final readonly class InstructorRequestsTaskList implements TaskListReader
         $items = [];
         foreach ($requests as $request) {
             $person = $people->get($request->requested_by_person_id);
-            $items[] = new TaskFact(TaskRecordType::EventChangeRequest, $request->publicId(), $person instanceof Person ? $person : null, $request->created_at->toDateTimeImmutable());
+            $items[] = new TaskDetails(TaskRecordType::EventChangeRequest, $request->publicId(), $person instanceof Person ? $person : null, $request->created_at->toDateTimeImmutable());
         }
 
         return $items;

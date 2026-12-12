@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\MeetingAttendance;
-use App\Contracts\EventGround\RegisteredPeople;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\RegisteredPeople;
 use App\Enums\Events\EventRange;
 use App\Http\Resources\Events\EventRangeCount;
 use App\Http\Resources\Events\EventRangeCounts;
@@ -15,7 +15,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventLinkInput;
 use App\Support\Events\EventRangeRefused;
@@ -74,7 +74,7 @@ final readonly class EventRanges
      * @param  EventBook  $book  Each event's own cancel and move, and the check of the area.
      * @param  EventDays  $days  The time now, and a moment's day where the organization is.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
-     * @param  AreaBook  $areas  The areas a move names.
+     * @param  AreaRepository  $areas  The areas a move names.
      * @param  RegisteredPeople  $people  How many people hold a registration on the events of each range.
      * @param  EventInstructors  $instructors  Who teaches each event of a range.
      * @param  EventLinks  $links  The links each event of a range lists.
@@ -84,7 +84,7 @@ final readonly class EventRanges
         private EventBook $book,
         private EventDays $days,
         private MeetingAttendance $attendance,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private RegisteredPeople $people,
         private EventInstructors $instructors,
         private EventLinks $links,
@@ -380,7 +380,7 @@ final readonly class EventRanges
         foreach ($ranges as $name => $keys) {
             $sets[$name] = array_values(array_diff($keys, $held));
         }
-        $people = $this->people->countOf($sets);
+        $people = $this->people->countBySet($sets);
         $counts = [];
         foreach ($events as $event) {
             $count = static function (EventRange $range) use ($event, $sets, $people): ?EventRangeCount {
@@ -549,7 +549,7 @@ final readonly class EventRanges
             $events[(int) $meeting->id] = (int) $meeting->event_id;
         }
         $held = [];
-        foreach ($this->attendance->holdingAttendance(array_keys($events)) as $meeting) {
+        foreach ($this->attendance->listWithAttendance(array_keys($events)) as $meeting) {
             $held[$events[$meeting]] = true;
         }
 

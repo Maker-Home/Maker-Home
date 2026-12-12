@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Areas;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 
 /**
  * One age band's line that retiring an area would give the area that takes what uses it (docs/design.md

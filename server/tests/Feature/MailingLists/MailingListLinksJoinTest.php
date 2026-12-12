@@ -10,7 +10,7 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscription;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\MailingLists\ListSubscriptions;
-use App\Support\Seams\SinglePurposeLinkTypes;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\Facades\DB;
 
 /**

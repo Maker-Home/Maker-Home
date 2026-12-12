@@ -384,9 +384,9 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
              * @param  int  $personKey  The person's row key.
              */
             #[\Override]
-            public function certified(int $certificationKey, int $personKey): void
+            public function handleCertified(int $certificationKey, int $personKey): void
             {
-                $this->after->certified($certificationKey, $personKey);
+                $this->after->handleCertified($certificationKey, $personKey);
                 if (! $this->done && $certificationKey === $this->certificationKey) {
                     $this->done = true;
                     ($this->then)();

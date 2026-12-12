@@ -81,10 +81,10 @@ final class ConcurrentOutsideSale
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $written = $sales->record($pluginKey, $payment);
         $sold = count(array_filter($written, static fn (object $row): bool => $row instanceof OutsideSale));
         fwrite(STDOUT, $sold.' '.(count($written) - $sold));

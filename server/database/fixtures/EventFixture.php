@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\SettingsReader;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -20,9 +20,9 @@ use App\Services\Events\EventRepeats;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\CourseChange;
-use App\Support\EventGround\AreaFacts;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\AreaDetails;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingAreaInput;
@@ -78,7 +78,7 @@ final readonly class EventFixture
      * instructors. A draft and a general event are given nobody unless people are given.
      *
      * @param  string  $title  What it is called.
-     * @param  list<EventCategoryFacts>  $categories  Its categories.
+     * @param  list<EventCategoryDetails>  $categories  Its categories.
      * @param  EventPlaceInput|AreaPlace|null  $place  Where it is, every meeting held in the areas of an {@see AreaPlace}; null for none.
      * @param  \DateTimeImmutable  $start  Its first meeting's start.
      * @param  array<string, mixed>  $facts  Any other facts, by the names {@see EventInput} takes, with
@@ -107,7 +107,7 @@ final readonly class EventFixture
         $input = new EventInput(
             sent: array_values(array_unique($sent)),
             title: $title,
-            categoryIds: array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories),
+            categoryIds: array_map(static fn (EventCategoryDetails $category): string => $category->id, $categories),
             courseId: is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null,
             audience: $audience,
             ageLines: $audience === null ? null : [],
@@ -163,7 +163,7 @@ final readonly class EventFixture
      */
     private function firstInstructor(Event $event): ?Person
     {
-        $facts = $this->courses->byKeys([(int) $event->course_id])[(int) $event->course_id] ?? throw new \LogicException('The class names a course not on record.');
+        $facts = $this->courses->getByKeys([(int) $event->course_id])[(int) $event->course_id] ?? throw new \LogicException('The class names a course not on record.');
         $course = $this->courses->record($facts->id) ?? throw new \LogicException('The class names a course not on record.');
         $page = $this->courseInstructors->page($course, new PageRequest(null, 1), static fn (array $people): array => $people);
 
@@ -199,7 +199,7 @@ final readonly class EventFixture
      */
     private function teach(Event $event, array $people): void
     {
-        $facts = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('The class names a course not on record.'));
+        $facts = $event->course_id === null ? null : ($this->courses->getByKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('The class names a course not on record.'));
         $course = $facts === null ? null : $this->courses->record($facts->id);
         foreach ($people as $person) {
             $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $person);
@@ -217,13 +217,13 @@ final readonly class EventFixture
      * The weekly open night, the open house (survey 1.3): for everyone, nobody registers, free, in its area,
      * repeated weekly.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first night's start.
      * @param  int  $weeks  How many nights, the first among them.
      * @return list<Event> The nights, the first first.
      */
-    public function openNights(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $weeks = 4): array
+    public function openNights(AreaDetails $area, EventCategoryDetails $category, \DateTimeImmutable $start, int $weeks = 4): array
     {
         $first = $this->event('Open night', [$category], self::area($area), $start, ['registration' => EventRegistration::None, 'description' => 'Come and see the space. Tours are given through the evening.'], 180);
 
@@ -234,12 +234,12 @@ final readonly class EventFixture
      * A class for members that gives a sign-off (survey 1.1): its course's seats and member's price, no
      * nonmember's price, the agreement asked.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
-     * @param  CourseFacts  $course  Its course.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
+     * @param  CourseDetails  $course  Its course.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function membersClass(AreaFacts $area, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    public function membersClass(AreaDetails $area, EventCategoryDetails $category, CourseDetails $course, \DateTimeImmutable $start): Event
     {
         return $this->event('Safety class one', [$category], self::area($area), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members]);
     }
@@ -247,12 +247,12 @@ final readonly class EventFixture
     /**
      * A class with two prices and a materials fee (survey 1.2), for everyone.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
-     * @param  CourseFacts  $course  Its course, which gives both prices.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
+     * @param  CourseDetails  $course  Its course, which gives both prices.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function twoPriceClass(AreaFacts $area, EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    public function twoPriceClass(AreaDetails $area, EventCategoryDetails $category, CourseDetails $course, \DateTimeImmutable $start): Event
     {
         return $this->event('Make and take one', [$category], self::area($area), $start, ['courseId' => $course->id]);
     }
@@ -260,13 +260,13 @@ final readonly class EventFixture
     /**
      * A free public meetup every other week (survey 1.4): for everyone, nobody registers.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first meetup's start.
      * @param  int  $times  How many meetups, the first among them.
      * @return list<Event>
      */
-    public function publicMeetups(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $times = 2): array
+    public function publicMeetups(AreaDetails $area, EventCategoryDetails $category, \DateTimeImmutable $start, int $times = 2): array
     {
         $first = $this->event('Meetup one', [$category], self::area($area), $start, ['registration' => EventRegistration::None]);
 
@@ -276,11 +276,11 @@ final readonly class EventFixture
     /**
      * A members' social (survey 1.5): for members, nobody registers.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function membersSocial(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    public function membersSocial(AreaDetails $area, EventCategoryDetails $category, \DateTimeImmutable $start): Event
     {
         return $this->event('Members social', [$category], self::area($area), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
     }
@@ -289,13 +289,13 @@ final readonly class EventFixture
      * The monthly work day (survey 1.6): for members, nobody registers, each month on the same numbered
      * weekday, or on the last such weekday where its first is the last of its month.
      *
-     * @param  AreaFacts  $area  Its area.
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  AreaDetails  $area  Its area.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  The first work day's start.
      * @param  int  $months  How many work days, the first among them.
      * @return list<Event>
      */
-    public function workDays(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start, int $months = 2): array
+    public function workDays(AreaDetails $area, EventCategoryDetails $category, \DateTimeImmutable $start, int $months = 2): array
     {
         $first = $this->event('Work day', [$category], self::area($area), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None], 240);
 
@@ -309,11 +309,11 @@ final readonly class EventFixture
     /**
      * An online class (survey 1.2): for everyone, two prices, online at a link.
      *
-     * @param  EventCategoryFacts  $category  Its category.
-     * @param  CourseFacts  $course  Its course, which gives both prices.
+     * @param  EventCategoryDetails  $category  Its category.
+     * @param  CourseDetails  $course  Its course, which gives both prices.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function onlineClass(EventCategoryFacts $category, CourseFacts $course, \DateTimeImmutable $start): Event
+    public function onlineClass(EventCategoryDetails $category, CourseDetails $course, \DateTimeImmutable $start): Event
     {
         return $this->event('Online class one', [$category], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/class-one'), $start, ['courseId' => $course->id]);
     }
@@ -322,11 +322,11 @@ final readonly class EventFixture
      * A private booking of an area (survey 1.8; decision 25 of the plan): it holds the area and is never
      * published.
      *
-     * @param  AreaFacts  $area  The area.
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  AreaDetails  $area  The area.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  \DateTimeImmutable  $start  Its start.
      */
-    public function privateBooking(AreaFacts $area, EventCategoryFacts $category, \DateTimeImmutable $start): Event
+    public function privateBooking(AreaDetails $area, EventCategoryDetails $category, \DateTimeImmutable $start): Event
     {
         return $this->event('Private booking', [$category], self::area($area), $start, ['private' => true, 'registration' => EventRegistration::None], 180, publish: false);
     }
@@ -336,15 +336,15 @@ final readonly class EventFixture
      * weeks, a class for members, a class with two prices, two public meetups, a members' social, two work
      * days, an online class and a private booking, each at a time of its own so none clashes.
      *
-     * @param  AreaFacts  $area  The main area.
-     * @param  AreaFacts  $classroom  A second area, for the classes.
-     * @param  EventCategoryFacts  $category  The category every event names.
-     * @param  CourseFacts  $membersCourse  A course for members, with a member's price alone.
-     * @param  CourseFacts  $twoPriceCourse  A course with two prices and a materials fee.
+     * @param  AreaDetails  $area  The main area.
+     * @param  AreaDetails  $classroom  A second area, for the classes.
+     * @param  EventCategoryDetails  $category  The category every event names.
+     * @param  CourseDetails  $membersCourse  A course for members, with a member's price alone.
+     * @param  CourseDetails  $twoPriceCourse  A course with two prices and a materials fee.
      * @param  \DateTimeImmutable  $from  The first day's midnight in UTC; every event is after it.
      * @return array{openNights: list<Event>, membersClass: Event, twoPriceClass: Event, meetups: list<Event>, membersSocial: Event, workDays: list<Event>, onlineClass: Event, privateBooking: Event}
      */
-    public function todaysMix(AreaFacts $area, AreaFacts $classroom, EventCategoryFacts $category, CourseFacts $membersCourse, CourseFacts $twoPriceCourse, \DateTimeImmutable $from): array
+    public function todaysMix(AreaDetails $area, AreaDetails $classroom, EventCategoryDetails $category, CourseDetails $membersCourse, CourseDetails $twoPriceCourse, \DateTimeImmutable $from): array
     {
         return [
             'openNights' => $this->openNights($area, $category, $from->modify('+1 day 18 hours')),
@@ -371,11 +371,11 @@ final readonly class EventFixture
     /**
      * A place in areas, each meeting held in them for the whole meeting.
      *
-     * @param  AreaFacts  ...$areas  The areas, in order.
+     * @param  AreaDetails  ...$areas  The areas, in order.
      */
-    public static function area(AreaFacts ...$areas): AreaPlace
+    public static function area(AreaDetails ...$areas): AreaPlace
     {
-        return new AreaPlace(array_values(array_map(static fn (AreaFacts $area): string => $area->id, $areas)));
+        return new AreaPlace(array_values(array_map(static fn (AreaDetails $area): string => $area->id, $areas)));
     }
 
     /**
@@ -399,12 +399,12 @@ final readonly class EventFixture
     /**
      * A meeting held in one area for the whole meeting.
      *
-     * @param  AreaFacts  $area  The area.
+     * @param  AreaDetails  $area  The area.
      * @param  ?string  $id  The public id of the meeting it moves; null for a new one.
      * @param  \DateTimeImmutable  $start  Its start.
      * @param  ?\DateTimeImmutable  $end  Its end; null for the start and the event's length.
      */
-    public static function meetingIn(AreaFacts $area, ?string $id, \DateTimeImmutable $start, ?\DateTimeImmutable $end): MeetingInput
+    public static function meetingIn(AreaDetails $area, ?string $id, \DateTimeImmutable $start, ?\DateTimeImmutable $end): MeetingInput
     {
         return new MeetingInput($id, $start, $end, [new MeetingAreaInput($area->id)]);
     }
@@ -415,7 +415,7 @@ final readonly class EventFixture
      * its course.
      *
      * @param  string  $courseId  The course.
-     * @param  list<EventCategoryFacts>  $categories  The categories.
+     * @param  list<EventCategoryDetails>  $categories  The categories.
      * @param  ?EventAudience  $audience  Who it is for; null to leave it.
      * @param  ?bool  $agreementsAsked  Whether its classes ask the agreements of their place; null to leave it.
      * @param  array<string, mixed>  $sent  The facts the class is made with: `seats` and `prices.member` and the like, where given, are the course's from now.
@@ -426,13 +426,13 @@ final readonly class EventFixture
     {
         $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
-        $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryFacts $category): int => $category->key, $categories)]));
+        $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryDetails $category): int => $category->key, $categories)]));
         $levels = self::levelsOf($sent, $facts->pricingLevels[0] ?? null);
         $priced = $levels !== null || array_key_exists('seats', $sent);
         if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($agreementsAsked === null || $agreementsAsked === $facts->agreementsAsked)) {
             return;
         }
-        $ids = array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories);
+        $ids = array_map(static fn (EventCategoryDetails $category): string => $category->id, $categories);
         $known = $this->courses->categoryIdsOf($course);
         $changed = $this->courses->change($course, new CourseChange(null, null,
             $levels,
@@ -468,10 +468,10 @@ final readonly class EventFixture
     /**
      * A course's age lines as a change sends them.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @return list<array{fromAge: int, line: AgeLine}>
      */
-    private function linesOf(CourseFacts $course): array
+    private function linesOf(CourseDetails $course): array
     {
         $lines = [];
         foreach ($course->whoCanCome->ageLines->all() as $fromAge => $line) {

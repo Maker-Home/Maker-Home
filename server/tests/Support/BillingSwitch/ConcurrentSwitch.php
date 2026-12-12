@@ -76,10 +76,10 @@ final class ConcurrentSwitch
         fflush(STDOUT);
         if ($gate !== '') {
             $locks = $app->make(NamedLock::class);
-            if (! $locks->takeForSession($gate, 60.0)) {
+            if (! $locks->acquireForSession($gate, 60.0)) {
                 throw new \RuntimeException('The gate did not open.');
             }
-            $locks->releaseSession($gate);
+            $locks->releaseForSession($gate);
         }
         $answer = $app->make(BillerSwitches::class)->set($membership, MembershipBiller::from($to), $reason === '' ? null : $reason);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value.' '.($answer->fields === [] ? $answer->message : implode(' ', $answer->fields)) : $answer->billed_by->value);

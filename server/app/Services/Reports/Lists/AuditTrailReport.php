@@ -293,7 +293,7 @@ final readonly class AuditTrailReport implements ReportDefinition
             aboutPersonId: $about,
             mergedPersonIds: $about === null ? [] : $this->people->getMergedIds($about),
             mergedActorIds: $actor === null ? [] : $this->people->getMergedIds($actor),
-            mergedRecordIds: $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->getMergedIds($recordId) : [],
+            mergedRecordIds: $recordId !== null && $recordType === (new Person)->getAuditRecordType() ? $this->people->getMergedIds($recordId) : [],
             recordNamed: ListAuditEntriesRequest::settingNamed($query->parameter('settingKey')),
         );
     }

@@ -27,7 +27,7 @@ use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Seams\FakeDonationOffers;
+use Tests\Support\Stubs\FakeDonationOffers;
 
 /**
  * A purchase's checkout is begun only for the total its caller was shown, and a discount code that no longer

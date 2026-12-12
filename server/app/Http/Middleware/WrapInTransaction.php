@@ -376,7 +376,7 @@ final readonly class WrapInTransaction
         if (! AnswerWithheld::of($request) || ! $route instanceof Route || $caller->isNobody() || $this->operations->read($route)->permission === null) {
             return;
         }
-        $this->refusals->refusedPermission($caller->logName());
+        $this->refusals->countPermissionRefusal($caller->logName());
     }
 
     /**

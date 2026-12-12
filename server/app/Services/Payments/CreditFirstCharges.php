@@ -145,7 +145,7 @@ final readonly class CreditFirstCharges
      */
     public function answersAsItIs(ChargeOrder $order): bool
     {
-        return ($order->originKey !== null && Charge::query()->where('origin_key', $order->originKey)->exists()) || $this->underWay->paysAnyOf($order->lines);
+        return ($order->originKey !== null && Charge::query()->where('origin_key', $order->originKey)->exists()) || $this->underWay->hasChargeForAny($order->lines);
     }
 
     /**
@@ -192,7 +192,7 @@ final readonly class CreditFirstCharges
      */
     private function chargeable(array $lines): array
     {
-        return $this->payable->payableAmong($lines);
+        return $this->payable->listPayable($lines);
     }
 
     /**

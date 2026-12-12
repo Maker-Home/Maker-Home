@@ -55,10 +55,10 @@ final class ConcurrentPurchaseClaim
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $prices = $app->make(PurchasePrices::class);
         $refused = $app->make(ConnectionInterface::class)->transaction(static fn (): ?object => $prices->claim($purchases->locked($purchase)));
         fwrite(STDOUT, $refused === null ? 'claimed' : $refused->code->value);

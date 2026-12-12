@@ -112,10 +112,10 @@ final class ConcurrentRenewal
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         if ($term !== null) {
             $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer, $expected));
             fwrite(STDOUT, $taken instanceof Refusal ? $taken->code->value : 'taken');

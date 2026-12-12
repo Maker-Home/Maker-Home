@@ -84,10 +84,10 @@ final class ConcurrentClosureDeclaration
         $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $announcement, array_map(static fn (string $eventId): ClosureEventChoice => new ClosureEventChoice($eventId, ClosureEventAction::Cancel), $eventIds));
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $closures->declare($closure, ActedBy::person($admin), static fn (): null => null);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'declared');
     }

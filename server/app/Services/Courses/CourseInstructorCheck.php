@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
@@ -52,7 +52,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @return list<int>
      */
     #[\Override]
-    public function instructorsAmong(int $courseKey, array $personKeys): array
+    public function listInstructors(int $courseKey, array $personKeys): array
     {
         $certificationKey = Course::query()->whereKey($courseKey)->value('instructor_certification_id');
         if ($certificationKey === null || $personKeys === []) {
@@ -93,7 +93,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @return list<int>
      */
     #[\Override]
-    public function activeInstructorsOf(int $courseKey): array
+    public function listActiveInstructors(int $courseKey): array
     {
         $query = $this->active($this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
@@ -105,7 +105,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * How many people are active for the course of the row of `courses`, by the rule
-     * {@see activeInstructorsOf()} asks of one course, as a query that counts them, for a query of courses
+     * {@see listActiveInstructors()} asks of one course, as a query that counts them, for a query of courses
      * to read beside each course or to filter by (EVT-41).
      */
     public function activeCount(): QueryBuilder
@@ -118,7 +118,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * The courses, retired ones included, on whose list of instructors a person is today, by the rule
-     * {@see listedOn()} asks, each with whether they are active for it, found in one statement. While the
+     * {@see listCourses()} asks, each with whether they are active for it, found in one statement. While the
      * migration that adds who is active is pending, active for each.
      *
      * @param  int  $personKey  The person's row key.
@@ -147,7 +147,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @return list<int>
      */
     #[\Override]
-    public function taughtBy(int $personKey): array
+    public function listSchedulableCourses(int $personKey): array
     {
         return array_values(array_map(intval(...), $this->taught($personKey)->orderBy('courses.name')->orderBy('courses.id')->pluck('courses.id')->all()));
     }
@@ -159,14 +159,14 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @return list<int>
      */
     #[\Override]
-    public function listedOn(int $personKey): array
+    public function listCourses(int $personKey): array
     {
         return array_values(array_unique(array_map(intval(...), $this->listing($personKey)->pluck('courses.id')->all())));
     }
 
     /**
      * Narrow a query of courses to those on whose list of instructors a person is today, by the rule
-     * {@see listedOn()} asks, in the query itself so that its pages stay whole.
+     * {@see listCourses()} asks, in the query itself so that its pages stay whole.
      *
      * @param  Builder<Course>  $courses  The query.
      * @param  int  $personKey  The person's row key.
@@ -182,13 +182,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function teachesAny(int $personKey): bool
+    public function hasSchedulableCourse(int $personKey): bool
     {
         return $this->taught($personKey)->exists();
     }
 
     /**
-     * Everyone on the list of instructors of any course not retired, by the rule {@see instructorsAmong()}
+     * Everyone on the list of instructors of any course not retired, by the rule {@see listInstructors()}
      * asks of one course, written as one query of the people's row keys, for a query of people to keep to.
      */
     public function onAnyListNow(): QueryBuilder
@@ -224,7 +224,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * The courses not retired whose certification for teachers the person holds today in a state that
-     * counts, current or due for renewal, by the rule {@see instructorsAmong()} asks of one course
+     * counts, current or due for renewal, by the rule {@see listInstructors()} asks of one course
      * (CERT-6), written as one query.
      *
      * @param  int  $personKey  The person's row key.
@@ -236,7 +236,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * The courses, retired ones included, whose certification for teachers the person holds today in a
-     * state that counts, by the rule {@see instructorsAmong()} asks of one course, written as one query.
+     * state that counts, by the rule {@see listInstructors()} asks of one course, written as one query.
      *
      * @param  int  $personKey  The person's row key.
      */

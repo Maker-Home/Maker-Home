@@ -33,7 +33,7 @@ final readonly class RecurringItemPaidLines implements PaidLineHandler
      * @param  PaidLine  $paid  The line paid in full.
      */
     #[\Override]
-    public function paid(PaidLine $paid): void
+    public function handlePaid(PaidLine $paid): void
     {
         $this->holdings->recordPaid($paid);
         $this->receipts->paid($paid);

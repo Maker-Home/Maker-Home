@@ -22,7 +22,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Contract\PartOf;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\EventAccessInput;
+use App\Support\Events\EventAccessInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
 use Illuminate\Validation\Validator;

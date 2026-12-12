@@ -16,11 +16,11 @@ use App\Services\People\SuspensionService;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
@@ -106,7 +106,7 @@ final class PeopleTestSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Person)->auditRecordType(), (new ContactPoint)->auditRecordType()];
+        return [(new Person)->getAuditRecordType(), (new ContactPoint)->getAuditRecordType()];
     }
 
     /**
@@ -116,10 +116,10 @@ final class PeopleTestSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         $personId = $record->publicId;
-        if ($record->type === (new ContactPoint)->auditRecordType()) {
+        if ($record->type === (new ContactPoint)->getAuditRecordType()) {
             $personKey = (new ContactPoint)->newQuery()->where('public_id', $record->publicId)->value('person_id');
             $personId = (string) (new Person)->newQuery()->whereKey($personKey)->value('public_id');
         }
@@ -135,7 +135,7 @@ final class PeopleTestSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $ids = array_map(strval(...), array_keys($this->offered));
         usort($ids, strcmp(...));
@@ -150,7 +150,7 @@ final class PeopleTestSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         $documents = [];
         foreach ($ids as $id) {
@@ -178,7 +178,7 @@ final class PeopleTestSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if ($this->permissions->checkAllRecords($caller, Permission::MembersPersonListView) !== true) {
             return null;
@@ -188,7 +188,7 @@ final class PeopleTestSource implements SearchSource
             $weights[] = new SearchWeight('email');
         }
 
-        return new SearchAsk($this->collection(), $words, $weights, [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, $weights, [], $limit, $offset);
     }
 
     /**
@@ -199,7 +199,7 @@ final class PeopleTestSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         $lines = [];
         foreach ($hits as $hit) {

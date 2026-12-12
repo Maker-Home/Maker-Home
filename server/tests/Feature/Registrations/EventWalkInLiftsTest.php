@@ -10,7 +10,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
-use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\WaitlistSettings;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 

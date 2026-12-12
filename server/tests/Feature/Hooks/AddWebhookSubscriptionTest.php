@@ -74,7 +74,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
 
         $this->assertArrayHasKey('Outgoing webhook signing secrets', $stores);
         $this->assertSame('Settings', array_key_first($stores));
-        $this->assertSame([], $stores['Outgoing webhook signing secrets']->underOldKeys(), 'A secret made now is under the current keys.');
+        $this->assertSame([], $stores['Outgoing webhook signing secrets']->listUnderOldKeys(), 'A secret made now is under the current keys.');
     }
 
     public function test_an_address_the_server_may_not_call_is_refused_and_nothing_is_made(): void

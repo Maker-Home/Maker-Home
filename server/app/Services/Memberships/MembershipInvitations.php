@@ -502,7 +502,7 @@ final readonly class MembershipInvitations
      */
     private function holderUnderLock(string $email, ?Person $read): ?Person
     {
-        if (! $this->locks->takeForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this address did not finish in time.');
         }
         $holder = $this->signIns->findHolder($email);
@@ -620,7 +620,7 @@ final readonly class MembershipInvitations
             ));
         }
         $line = $this->terms->line($stored, $today);
-        if ($line !== null && $this->underWay->heldOf($line) > 0) {
+        if ($line !== null && $this->underWay->getHeld($line) > 0) {
             throw new InvitationAcceptRefused(new Refusal(
                 RefusalCode::RefundUnderWay,
                 'A refund of your membership\'s present term is still going through, so you can\'t take this place yet. Try again once it has.',
@@ -776,7 +776,7 @@ final readonly class MembershipInvitations
     {
         $lines = array_values(InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->get()->all());
 
-        return $this->charges->paysAnyOf($lines) || MembershipPlanChange::query()->where('membership_id', $membership->id)->where('state', PlanChangeState::Pending->value)->exists();
+        return $this->charges->hasChargeForAny($lines) || MembershipPlanChange::query()->where('membership_id', $membership->id)->where('state', PlanChangeState::Pending->value)->exists();
     }
 
     /**

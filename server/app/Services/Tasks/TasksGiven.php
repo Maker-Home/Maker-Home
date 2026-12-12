@@ -10,8 +10,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Support\Api\Caller;
 use App\Support\Permissions\ToldClasses;
-use App\Support\Tasks\TaskFact;
-use App\Support\Tasks\TaskFactsShown;
+use App\Support\Tasks\TaskDetails;
+use App\Support\Tasks\TaskDetailsShown;
 
 /**
  * Which of a task list's tasks a caller is given, and which of the facts that lead to where a task is worked they
@@ -41,9 +41,9 @@ final readonly class TasksGiven
      *
      * @param  Caller  $caller  Who is calling.
      */
-    public function factsFor(Caller $caller): TaskFactsShown
+    public function factsFor(Caller $caller): TaskDetailsShown
     {
-        return new TaskFactsShown(
+        return new TaskDetailsShown(
             $this->permissions->checkAllRecords($caller, Permission::SystemSecurityEventView) === true,
             $this->permissions->checkAllRecords($caller, Permission::SystemPluginFaultView) === true,
             $this->permissions->checkAllRecords($caller, Permission::SystemBackupView) === true,
@@ -55,11 +55,11 @@ final readonly class TasksGiven
      *
      * @param  Caller  $caller  Who is calling.
      * @param  TaskListKey  $taskList  The task list.
-     * @return ?\Closure(list<TaskFact>): list<TaskFact> Of some tasks, those given, in their order, with
-     *                                                   what the caller sees of every person on them
-     *                                                   read at once; null when the caller is given
-     *                                                   every task: the task list tells nothing of a person,
-     *                                                   or the caller may see all it tells of everyone.
+     * @return ?\Closure(list<TaskDetails>): list<TaskDetails> Of some tasks, those given, in their order, with
+     *                                                         what the caller sees of every person on them
+     *                                                         read at once; null when the caller is given
+     *                                                         every task: the task list tells nothing of a person,
+     *                                                         or the caller may see all it tells of everyone.
      */
     public function itemsGiven(Caller $caller, TaskListKey $taskList): ?\Closure
     {
@@ -81,7 +81,7 @@ final readonly class TasksGiven
             }
             $visible = $this->many->listVisibleClasses($caller, array_values($people));
 
-            return array_values(array_filter($facts, static fn (TaskFact $fact): bool => $fact->person === null || ToldClasses::allSeen($tells, $visible[$fact->person->public_id] ?? [])));
+            return array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact->person === null || ToldClasses::allSeen($tells, $visible[$fact->person->public_id] ?? [])));
         };
     }
 }

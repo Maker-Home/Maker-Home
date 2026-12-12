@@ -21,5 +21,5 @@ interface RefusedPermissions
      *
      * @param  string  $caller  The caller as the log names it: `person:<id>` or `integrationKey:<id>`.
      */
-    public function refusedPermission(string $caller): void;
+    public function countPermissionRefusal(string $caller): void;
 }

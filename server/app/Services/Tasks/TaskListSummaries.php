@@ -22,7 +22,7 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TaskSettingNames;
 use Carbon\CarbonImmutable;
@@ -185,7 +185,7 @@ final readonly class TaskListSummaries
      */
     public function postNewItems(): int
     {
-        if (! $this->locks->takeForSession(self::NEW_ITEMS_LOCK, 0.0)) {
+        if (! $this->locks->acquireForSession(self::NEW_ITEMS_LOCK, 0.0)) {
             $this->log->info('Another run is posting tasks; this one posts nothing', ['lock' => self::NEW_ITEMS_LOCK]);
 
             return 0;
@@ -203,7 +203,7 @@ final readonly class TaskListSummaries
 
             return $handed;
         } finally {
-            $this->locks->releaseSession(self::NEW_ITEMS_LOCK);
+            $this->locks->releaseForSession(self::NEW_ITEMS_LOCK);
         }
     }
 
@@ -221,7 +221,7 @@ final readonly class TaskListSummaries
             return 0;
         }
         $facts = $this->items->facts($taskList);
-        usort($facts, static fn (TaskFact $one, TaskFact $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
+        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
         $values = ['taskListName' => $taskList->declaration->name, 'link' => $this->link($taskList->declaration->key)];
         $handed = 0;
         foreach ($places as $place) {
@@ -240,7 +240,7 @@ final readonly class TaskListSummaries
      *
      * @param  TaskListKey  $taskList  The task list.
      * @param  SharedPlace  $place  The place.
-     * @param  list<TaskFact>  $facts  Every task of the task list now, oldest first.
+     * @param  list<TaskDetails>  $facts  Every task of the task list now, oldest first.
      * @param  array<string, string>  $values  The task list's name and the link to its page.
      * @param  int  $most  The most posts this run hands the place.
      * @return int How many posts the place took.
@@ -248,7 +248,7 @@ final readonly class TaskListSummaries
     private function postTo(TaskListKey $taskList, SharedPlace $place, array $facts, array $values, int $most): int
     {
         $recipient = Recipient::place($place);
-        $origins = array_map(static fn (TaskFact $fact): string => CountedTasks::itemOrigin($taskList, $fact), $facts);
+        $origins = array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin($taskList, $fact), $facts);
         $counted = $this->counted->at($taskList, $place);
         $gone = array_values(array_diff(array_keys($counted), $origins));
         if ($gone !== []) {
@@ -349,7 +349,7 @@ final readonly class TaskListSummaries
      */
     public function post(): int
     {
-        if (! $this->locks->takeForSession(self::SUMMARIES_LOCK, 0.0)) {
+        if (! $this->locks->acquireForSession(self::SUMMARIES_LOCK, 0.0)) {
             $this->log->info('Another run is posting the task lists\' summaries; this one posts nothing', ['lock' => self::SUMMARIES_LOCK]);
 
             return 0;
@@ -368,7 +368,7 @@ final readonly class TaskListSummaries
                     $parameters = $count === 0 ? null : ['taskListName' => $taskList->declaration->name, 'count' => (string) $count];
                 } else {
                     $key = $own->notificationKey();
-                    $parameters = $own->values($day);
+                    $parameters = $own->getValues($day);
                 }
                 if ($parameters === null) {
                     continue;
@@ -381,7 +381,7 @@ final readonly class TaskListSummaries
 
             return $handed;
         } finally {
-            $this->locks->releaseSession(self::SUMMARIES_LOCK);
+            $this->locks->releaseForSession(self::SUMMARIES_LOCK);
         }
     }
 

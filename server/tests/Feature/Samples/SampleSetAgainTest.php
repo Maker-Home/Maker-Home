@@ -17,7 +17,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Settings\StoredSettings;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
@@ -244,7 +244,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     {
         $taskLists = [];
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
-            $taskLists[$declaration->key->value] = array_map(static fn (TaskFact $fact): string => $fact->recordId->value.'@'.$fact->since->format('U.u'), $declaration->reader()->items());
+            $taskLists[$declaration->key->value] = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value.'@'.$fact->since->format('U.u'), $declaration->reader()->list());
             sort($taskLists[$declaration->key->value]);
         }
 
@@ -262,7 +262,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     {
         $taskLists = [];
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
-            foreach ($declaration->reader()->items() as $fact) {
+            foreach ($declaration->reader()->list() as $fact) {
                 if ($fact->person?->id === $person->id) {
                     $taskLists[] = $declaration->key->value.':'.$fact->recordId->value.'@'.$fact->since->format('U.u');
                 }

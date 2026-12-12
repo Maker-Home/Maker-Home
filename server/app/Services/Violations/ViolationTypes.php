@@ -235,7 +235,7 @@ final readonly class ViolationTypes
     private function taken(string $name, ?int $except): ?Refusal
     {
         $lowered = mb_strtolower($name);
-        if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$lowered, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::LOCK_PREFIX.$lowered, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another request taking the same violation type name did not finish in time.');
         }
         $query = ViolationType::query()->whereNull('retired_at')->whereRaw('lower(name) = ?', [$lowered]);

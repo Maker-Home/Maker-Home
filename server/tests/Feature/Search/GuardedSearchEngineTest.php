@@ -6,18 +6,18 @@ namespace Tests\Feature\Search;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Services\Search\GuardedSearchEngine;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchWriteResult;
 use App\Support\Settings\SettingChecks;
 use Tests\ApiTestCase;
 use Tests\Support\MemoryLogger;
@@ -56,10 +56,10 @@ final class GuardedSearchEngineTest extends TestCase
     {
         $guarded = new GuardedSearchEngine(new FakeSearchEngine($this->state), $this->log);
         $collection = $this->collection();
-        $this->assertSame(SearchFitOutcome::Made, $guarded->fit($collection));
+        $this->assertSame(SearchConfigureResult::Made, $guarded->configure($collection));
         $this->state->breakDown();
 
-        $found = $guarded->find([$this->ask($collection)]);
+        $found = $guarded->search([$this->ask($collection)]);
 
         $this->assertInstanceOf(Refusal::class, $found);
         $this->assertSame(RefusalCode::Unavailable, $found->code);
@@ -71,8 +71,8 @@ final class GuardedSearchEngineTest extends TestCase
     {
         $guarded = new GuardedSearchEngine($this->throwing(), $this->log);
 
-        $found = $guarded->find([$this->ask($this->collection())]);
-        $answers = $guarded->answers();
+        $found = $guarded->search([$this->ask($this->collection())]);
+        $answers = $guarded->checkAvailable();
 
         $this->assertInstanceOf(Refusal::class, $found);
         $this->assertInstanceOf(Refusal::class, $answers);
@@ -88,9 +88,9 @@ final class GuardedSearchEngineTest extends TestCase
         $collection = $this->collection();
 
         $written = $guarded->write($collection, [new SearchDocument('given', ['name' => 'Lathe'])]);
-        $held = $guarded->held($collection, null, 10);
-        $found = $guarded->find([$this->ask($collection)]);
-        $size = $guarded->size($collection);
+        $held = $guarded->list($collection, null, 10);
+        $found = $guarded->search([$this->ask($collection)]);
+        $size = $guarded->count($collection);
 
         foreach (['A document named that was not written is nonsense.' => $written, 'A listing out of order is nonsense.' => $held, 'One answer too few is nonsense.' => $found, 'A count below nothing is nonsense.' => $size] as $why => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, $why);
@@ -118,7 +118,7 @@ final class GuardedSearchEngineTest extends TestCase
 
         $this->assertTrue($guarded->isSetUp());
         $this->assertSame(0, $this->state->calls, 'Nothing is asked of the engine.');
-        $this->assertTrue($guarded->answers());
+        $this->assertTrue($guarded->checkAvailable());
     }
 
     public function test_the_searchs_own_time_limit_is_held_between_one_second_and_its_most(): void
@@ -159,7 +159,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function answers(): true
+            public function checkAvailable(): true
             {
                 throw new \RuntimeException("Refused the key {$this->key}.");
             }
@@ -172,7 +172,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function fit(SearchCollection $collection): SearchFitOutcome
+            public function configure(SearchCollection $collection): SearchConfigureResult
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -186,7 +186,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function write(SearchCollection $collection, array $documents): SearchWritten
+            public function write(SearchCollection $collection, array $documents): SearchWriteResult
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -200,7 +200,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function remove(SearchCollection $collection, array $ids): true
+            public function delete(SearchCollection $collection, array $ids): true
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -216,7 +216,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function held(SearchCollection $collection, ?string $after, int $limit): array
+            public function list(SearchCollection $collection, ?string $after, int $limit): array
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -229,7 +229,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function size(SearchCollection $collection): int
+            public function count(SearchCollection $collection): int
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -242,7 +242,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function removeOthers(array $kept): int
+            public function deleteOthers(array $kept): int
             {
                 throw new \RuntimeException("Failed with {$this->key}.");
             }
@@ -250,13 +250,13 @@ final class GuardedSearchEngineTest extends TestCase
             /**
              * Throws, with the words typed.
              *
-             * @param  list<SearchAsk>  $asks  The asks.
+             * @param  list<SearchQuery>  $asks  The asks.
              * @return list<SearchFound>
              *
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function find(array $asks): array
+            public function search(array $asks): array
             {
                 throw new \RuntimeException("Could not search for {$this->words} with {$this->key}.");
             }
@@ -283,7 +283,7 @@ final class GuardedSearchEngineTest extends TestCase
              * Answers.
              */
             #[\Override]
-            public function answers(): true
+            public function checkAvailable(): true
             {
                 return true;
             }
@@ -294,9 +294,9 @@ final class GuardedSearchEngineTest extends TestCase
              * @param  SearchCollection  $collection  The collection.
              */
             #[\Override]
-            public function fit(SearchCollection $collection): SearchFitOutcome
+            public function configure(SearchCollection $collection): SearchConfigureResult
             {
-                return SearchFitOutcome::Unchanged;
+                return SearchConfigureResult::Unchanged;
             }
 
             /**
@@ -306,9 +306,9 @@ final class GuardedSearchEngineTest extends TestCase
              * @param  list<SearchDocument>  $documents  The documents.
              */
             #[\Override]
-            public function write(SearchCollection $collection, array $documents): SearchWritten
+            public function write(SearchCollection $collection, array $documents): SearchWriteResult
             {
-                return new SearchWritten(['notGiven' => 'Refused.']);
+                return new SearchWriteResult(['notGiven' => 'Refused.']);
             }
 
             /**
@@ -318,7 +318,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @param  list<string>  $ids  The ids.
              */
             #[\Override]
-            public function remove(SearchCollection $collection, array $ids): true
+            public function delete(SearchCollection $collection, array $ids): true
             {
                 return true;
             }
@@ -332,7 +332,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @return list<SearchHeld>
              */
             #[\Override]
-            public function held(SearchCollection $collection, ?string $after, int $limit): array
+            public function list(SearchCollection $collection, ?string $after, int $limit): array
             {
                 return [new SearchHeld('b', 'd'), new SearchHeld('a', 'd')];
             }
@@ -343,7 +343,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @param  SearchCollection  $collection  The collection.
              */
             #[\Override]
-            public function size(SearchCollection $collection): int
+            public function count(SearchCollection $collection): int
             {
                 return -1;
             }
@@ -354,7 +354,7 @@ final class GuardedSearchEngineTest extends TestCase
              * @param  list<string>  $kept  The names kept.
              */
             #[\Override]
-            public function removeOthers(array $kept): int
+            public function deleteOthers(array $kept): int
             {
                 return -1;
             }
@@ -362,11 +362,11 @@ final class GuardedSearchEngineTest extends TestCase
             /**
              * Answers one ask fewer.
              *
-             * @param  list<SearchAsk>  $asks  The asks.
+             * @param  list<SearchQuery>  $asks  The asks.
              * @return list<SearchFound>
              */
             #[\Override]
-            public function find(array $asks): array
+            public function search(array $asks): array
             {
                 return [];
             }
@@ -386,8 +386,8 @@ final class GuardedSearchEngineTest extends TestCase
      *
      * @param  SearchCollection  $collection  The collection.
      */
-    private function ask(SearchCollection $collection): SearchAsk
+    private function ask(SearchCollection $collection): SearchQuery
     {
-        return new SearchAsk($collection, self::WORDS, [new SearchWeight('name')], [], 5);
+        return new SearchQuery($collection, self::WORDS, [new SearchWeight('name')], [], 5);
     }
 }

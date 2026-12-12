@@ -120,7 +120,7 @@ final readonly class RefundWorker
             throw new \LogicException('A refund is carried out outside any transaction.');
         }
         $lock = self::lockOf($refundOrderId);
-        if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             $this->log->info('A refund is being worked elsewhere', ['refundOrderId' => $refundOrderId]);
 
             return;
@@ -137,7 +137,7 @@ final readonly class RefundWorker
             }
             $this->send($order);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -162,7 +162,7 @@ final readonly class RefundWorker
      */
     public function lockToSettle(RefundOrder $order): bool
     {
-        return $this->locks->takeForTransaction(self::lockOf($order->public_id), self::LOCK_WAIT_SECONDS);
+        return $this->locks->acquireForTransaction(self::lockOf($order->public_id), self::LOCK_WAIT_SECONDS);
     }
 
     /**

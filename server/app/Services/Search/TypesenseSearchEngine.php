@@ -9,11 +9,10 @@ use App\Contracts\Search\SearchEngine;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\HttpMethod;
+use App\Enums\Search\SearchConfigureResult;
 use App\Enums\Search\SearchFieldType;
-use App\Enums\Search\SearchFitOutcome;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchEngineConfiguration;
@@ -21,9 +20,10 @@ use App\Support\Search\SearchField;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchWriteResult;
 
 /**
  * Search through Typesense (docs/design.md ADM-13, D212, D261), the search engine the system runs beside
@@ -106,7 +106,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      *                      not be called, saying why in words for an admin.
      */
     #[\Override]
-    public function answers(): true|Refusal
+    public function checkAvailable(): true|Refusal
     {
         $health = $this->call(HttpMethod::Get, '/health', null, self::CALL_SECONDS, false);
         if ($health instanceof Refusal) {
@@ -133,10 +133,10 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * Make the collection hold exactly the declared fields.
      *
      * @param  SearchCollection  $collection  The collection.
-     * @return SearchFitOutcome|Refusal A refusal with code `unavailable`.
+     * @return SearchConfigureResult|Refusal A refusal with code `unavailable`.
      */
     #[\Override]
-    public function fit(SearchCollection $collection): SearchFitOutcome|Refusal
+    public function configure(SearchCollection $collection): SearchConfigureResult|Refusal
     {
         $path = '/collections/'.self::name($collection);
         $held = $this->call(HttpMethod::Get, $path, null, self::CALL_SECONDS);
@@ -146,7 +146,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         if ($held->succeeded()) {
             $metadata = self::decoded($held->body)['metadata'] ?? null;
             if (is_array($metadata) && ($metadata[self::FIELDS_METADATA] ?? null) === $collection->fieldsDigest()) {
-                return SearchFitOutcome::Unchanged;
+                return SearchConfigureResult::Unchanged;
             }
             $dropped = $this->call(HttpMethod::Delete, $path, null, self::CALL_SECONDS);
             if ($dropped instanceof Refusal) {
@@ -166,7 +166,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
             return self::unavailable($made, 'make a collection');
         }
 
-        return $held->succeeded() ? SearchFitOutcome::Remade : SearchFitOutcome::Made;
+        return $held->succeeded() ? SearchConfigureResult::Remade : SearchConfigureResult::Made;
     }
 
     /**
@@ -176,10 +176,10 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      *
      * @param  SearchCollection  $collection  The collection.
      * @param  list<SearchDocument>  $documents  The documents.
-     * @return SearchWritten|Refusal A refusal with code `notFound` or `unavailable`.
+     * @return SearchWriteResult|Refusal A refusal with code `notFound` or `unavailable`.
      */
     #[\Override]
-    public function write(SearchCollection $collection, array $documents): SearchWritten|Refusal
+    public function write(SearchCollection $collection, array $documents): SearchWriteResult|Refusal
     {
         $refused = [];
         $sent = [];
@@ -195,7 +195,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
             $lines[] = self::json(['id' => $document->id, ...$document->fields, self::DIGEST_FIELD => $document->digest()]);
         }
         if ($lines === []) {
-            return new SearchWritten($refused);
+            return new SearchWriteResult($refused);
         }
         $answer = $this->call(HttpMethod::Post, '/collections/'.self::name($collection).'/documents/import?'.http_build_query(['action' => 'upsert', 'dirty_values' => 'reject']), implode("\n", $lines), self::CALL_SECONDS, true, 'text/plain');
         if ($answer instanceof Refusal) {
@@ -214,11 +214,11 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         foreach ($results as $index => $result) {
             if (($result['success'] ?? null) !== true) {
                 $error = is_string($result['error'] ?? null) && trim($result['error']) !== '' ? trim($result['error']) : 'no reason given';
-                $refused[$sent[$index]] = mb_substr('The search engine refused the document: '.$error, 0, SearchWritten::REASON_MAX_LENGTH);
+                $refused[$sent[$index]] = mb_substr('The search engine refused the document: '.$error, 0, SearchWriteResult::REASON_MAX_LENGTH);
             }
         }
 
-        return new SearchWritten($refused);
+        return new SearchWriteResult($refused);
     }
 
     /**
@@ -230,7 +230,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @return true|Refusal A refusal with code `notFound` or `unavailable`.
      */
     #[\Override]
-    public function remove(SearchCollection $collection, array $ids): true|Refusal
+    public function delete(SearchCollection $collection, array $ids): true|Refusal
     {
         $plain = array_values(array_unique(array_filter($ids, static fn (string $id): bool => preg_match(self::ID_PATTERN, $id) === 1)));
         foreach (array_chunk($plain, self::REMOVE_BATCH) as $batch) {
@@ -260,7 +260,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @return list<SearchHeld>|Refusal A refusal with code `notFound` or `unavailable`.
      */
     #[\Override]
-    public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal
+    public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal
     {
         $answer = $this->call(HttpMethod::Get, '/collections/'.self::name($collection).'/documents/export?'.http_build_query(['include_fields' => 'id,'.self::DIGEST_FIELD]), null, self::CALL_SECONDS);
         if ($answer instanceof Refusal) {
@@ -293,7 +293,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @return int|Refusal A refusal with code `notFound` or `unavailable`.
      */
     #[\Override]
-    public function size(SearchCollection $collection): int|Refusal
+    public function count(SearchCollection $collection): int|Refusal
     {
         $answer = $this->call(HttpMethod::Get, '/collections/'.self::name($collection), null, self::CALL_SECONDS);
         if ($answer instanceof Refusal) {
@@ -317,16 +317,16 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * Answer the asks with one multi-search. An ask whose conditions cannot be written safely, or that
      * the engine fails, fails alone.
      *
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      * @return list<SearchFound|Refusal>|Refusal A refusal with code `unavailable` in place of them all.
      */
     #[\Override]
-    public function find(array $asks): array|Refusal
+    public function search(array $asks): array|Refusal
     {
         $answers = [];
         $searches = [];
         foreach ($asks as $index => $ask) {
-            $search = self::search($ask);
+            $search = self::searchOne($ask);
             if ($search instanceof Refusal || $search instanceof SearchFound) {
                 $answers[$index] = $search;
 
@@ -364,7 +364,7 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @return int|Refusal A refusal with code `unavailable`.
      */
     #[\Override]
-    public function removeOthers(array $kept): int|Refusal
+    public function deleteOthers(array $kept): int|Refusal
     {
         $listed = $this->call(HttpMethod::Get, '/collections', null, self::CALL_SECONDS);
         if ($listed instanceof Refusal) {
@@ -435,10 +435,10 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * One ask as a search of the multi-search, with the minus taken off the front of each word; found
      * empty for words that hold no letter or digit; a refusal for conditions that cannot be written safely.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      * @return array<string, string|int|bool>|SearchFound|Refusal
      */
-    private static function search(SearchAsk $ask): array|SearchFound|Refusal
+    private static function searchOne(SearchQuery $ask): array|SearchFound|Refusal
     {
         $words = self::withoutExclusions($ask->words);
         if (preg_match('/[\p{L}\p{N}]/u', $words) !== 1) {
@@ -493,10 +493,10 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * What one search found: up to the ask's limit, more where the engine gave one beyond it, and for each
      * hit its id and the words that matched in each field asked.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      * @param  array<mixed>  $result  The engine's result for it.
      */
-    private static function found(SearchAsk $ask, array $result): SearchFound|Refusal
+    private static function found(SearchQuery $ask, array $result): SearchFound|Refusal
     {
         $hits = $result['hits'] ?? null;
         if (! is_array($hits) || isset($result['error'])) {
@@ -558,9 +558,9 @@ final readonly class TypesenseSearchEngine implements SearchEngine
      * @param  int  $seconds  The time it may take.
      * @param  bool  $withKey  Whether it carries the key.
      * @param  string  $type  The body's type.
-     * @return OwnServiceAnswer|Refusal A refusal with code `addressRefused` or `unavailable`.
+     * @return OwnServiceResponse|Refusal A refusal with code `addressRefused` or `unavailable`.
      */
-    private function call(HttpMethod $method, string $path, ?string $body, int $seconds, bool $withKey = true, string $type = 'application/json'): OwnServiceAnswer|Refusal
+    private function call(HttpMethod $method, string $path, ?string $body, int $seconds, bool $withKey = true, string $type = 'application/json'): OwnServiceResponse|Refusal
     {
         $headers = $withKey ? ['X-TYPESENSE-API-KEY' => $this->configuration->key] : [];
         if ($body !== null) {
@@ -653,10 +653,10 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     /**
      * The refusal of a call the engine answered with an error.
      *
-     * @param  OwnServiceAnswer  $answer  Its answer.
+     * @param  OwnServiceResponse  $answer  Its answer.
      * @param  string  $what  What was asked, for the developer.
      */
-    private static function unavailable(OwnServiceAnswer $answer, string $what): Refusal
+    private static function unavailable(OwnServiceResponse $answer, string $what): Refusal
     {
         return new Refusal(
             RefusalCode::Unavailable,

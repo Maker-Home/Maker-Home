@@ -32,7 +32,7 @@ interface RecordInclude
     /**
      * The permissions that give it, asked of the caller for the record, either one answering: for a list, its
      * list's own, the every-record key first and its mine twin where a relationship gives it; none for a list that
-     * is public, which its read's own gate and {@see GivenToSome} decide.
+     * is public, which its read's own gate and {@see GrantedToSome} decide.
      *
      * @return list<Permission>
      */
@@ -58,10 +58,10 @@ interface RecordInclude
      * A caller not shown the class is not given it, nor told it may be: the read's own gate, or the
      * permission, already decides the rest.
      */
-    public function namesClass(): ?VisibilityClass;
+    public function getVisibilityClass(): ?VisibilityClass;
 
     /**
-     * The most statements {@see give()} runs, whatever the record holds.
+     * The most statements {@see resolve()} runs, whatever the record holds.
      *
      * @return positive-int
      */
@@ -70,7 +70,7 @@ interface RecordInclude
     /**
      * For a list, the operation id of the list that continues it; null for an object.
      */
-    public function continuedBy(): ?string;
+    public function getListOperationId(): ?string;
 
     /**
      * For a list, how many items its first page holds, from 1 to 200; null for an object.
@@ -91,5 +91,5 @@ interface RecordInclude
      * @param  Caller  $caller  Who is calling, who holds its permission for the record.
      * @return object The page or the resource; a {@see Refusal} where it cannot be given, which leaves it out.
      */
-    public function give(object $record, Caller $caller): object;
+    public function resolve(object $record, Caller $caller): object;
 }

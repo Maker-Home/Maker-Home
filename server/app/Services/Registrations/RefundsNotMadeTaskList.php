@@ -10,7 +10,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Support\PublicId;
 use App\Support\Tasks\RefundNotMadeFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The payments whose refund for a canceled event was not made, in the treasurer's task list of payments with
@@ -28,10 +28,10 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
     /**
      * Every payment whose refund was not made.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf($this->refunds->payments());
     }
@@ -51,7 +51,7 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
      * @param  PublicId  $recordId  The payment's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf($this->refunds->payments($recordId))[0] ?? null;
     }
@@ -60,14 +60,14 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
      * The items of some payments.
      *
      * @param  list<array{payment: Payment, facts: RefundNotMadeFacts, since: \DateTimeImmutable}>  $owed  The payments, with what is owed back of each.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $owed): array
     {
         $payers = Person::query()->whereIn('id', array_map(static fn (array $each): int => $each['payment']->payer_person_id, $owed))->get()->keyBy('id');
         $items = [];
         foreach ($owed as $each) {
-            $items[] = new TaskFact(TaskRecordType::Payment, $each['payment']->publicId(), $payers->get($each['payment']->payer_person_id), $each['since'], refundNotMade: $each['facts']);
+            $items[] = new TaskDetails(TaskRecordType::Payment, $each['payment']->publicId(), $payers->get($each['payment']->payer_person_id), $each['since'], refundNotMade: $each['facts']);
         }
 
         return $items;

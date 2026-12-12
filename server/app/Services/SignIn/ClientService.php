@@ -262,7 +262,7 @@ final readonly class ClientService
         }
 
         return $this->connections->connection()->transaction(function (): Client {
-            if (! $this->locks->takeForTransaction(self::PERSONAL_ACCESS_LOCK, 10.0)) {
+            if (! $this->locks->acquireForTransaction(self::PERSONAL_ACCESS_LOCK, 10.0)) {
                 throw new \RuntimeException('The lock on the personal tokens\' client was not given in time.');
             }
             $found = $this->foundPersonalAccessClient();

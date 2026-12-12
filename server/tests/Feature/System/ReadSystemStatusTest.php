@@ -141,13 +141,13 @@ final class ReadSystemStatusTest extends SystemTestCase
         $store->markRunning($names['succeeded'], DeferredStepType::Cleanup, 0);
         $store->markEnded($names['succeeded'], DeferredStepType::Cleanup, 0, null);
         $locks = $this->app->make(NamedLock::class);
-        $this->assertTrue($locks->takeForSession(DeferredStepRunner::lockName($names['running']), 0));
+        $this->assertTrue($locks->acquireForSession(DeferredStepRunner::lockName($names['running']), 0));
         try {
             $status = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
             $list = $this->callOperation('GET', '/api/v1/migrations?state=applied&limit=10', headers: $as);
             $failed = $this->callOperation('GET', '/api/v1/migrations?stepsState=failed&limit=200', headers: $as);
         } finally {
-            $locks->releaseSession(DeferredStepRunner::lockName($names['running']));
+            $locks->releaseForSession(DeferredStepRunner::lockName($names['running']));
         }
 
         $this->assertAnswersAsDeclared($list);

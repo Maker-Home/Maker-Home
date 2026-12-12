@@ -38,7 +38,7 @@ final readonly class BackupWork
      */
     public function begin(): bool
     {
-        if (! $this->locks->takeForSession(self::LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::LOCK, 0)) {
             return false;
         }
         foreach (glob(sys_get_temp_dir().'/'.self::TEMPORARY_PREFIX.'*') ?: [] as $leftOver) {
@@ -65,7 +65,7 @@ final readonly class BackupWork
      */
     public function end(): void
     {
-        $this->locks->releaseSession(self::LOCK);
+        $this->locks->releaseForSession(self::LOCK);
     }
 
     /**

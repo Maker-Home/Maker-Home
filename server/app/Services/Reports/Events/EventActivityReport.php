@@ -8,7 +8,7 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Enums\Events\EventState;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;

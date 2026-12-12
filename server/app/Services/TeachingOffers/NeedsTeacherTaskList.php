@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The events role's task list of what needs a teacher (docs/design.md EVT-18, QUE-2, QUE-3): each course that
@@ -28,10 +28,10 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     /**
      * Every item in the task list.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $items = array_map(self::courseFact(...), $this->needs->courses());
         foreach ($this->needs->classes()->select('events.*')->orderBy('first_meetings.first_start')->orderBy('events.id')->get()->all() as $event) {
@@ -56,7 +56,7 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
      * @param  PublicId  $recordId  The course's or the class's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $course = $this->needs->courses($recordId->value);
         if ($course !== []) {
@@ -72,9 +72,9 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
      *
      * @param  array{course: Course, since: \DateTimeImmutable}  $needing  The course and since when.
      */
-    private static function courseFact(array $needing): TaskFact
+    private static function courseFact(array $needing): TaskDetails
     {
-        return new TaskFact(TaskRecordType::Course, $needing['course']->publicId(), null, $needing['since']);
+        return new TaskDetails(TaskRecordType::Course, $needing['course']->publicId(), null, $needing['since']);
     }
 
     /**
@@ -82,8 +82,8 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
      *
      * @param  Event  $event  The class.
      */
-    private static function classFact(Event $event): TaskFact
+    private static function classFact(Event $event): TaskDetails
     {
-        return new TaskFact(TaskRecordType::Event, $event->publicId(), null, ($event->published_at ?? $event->created_at)->toDateTimeImmutable());
+        return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, ($event->published_at ?? $event->created_at)->toDateTimeImmutable());
     }
 }

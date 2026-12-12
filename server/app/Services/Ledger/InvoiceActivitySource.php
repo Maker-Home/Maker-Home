@@ -64,7 +64,7 @@ final readonly class InvoiceActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -92,7 +92,7 @@ final readonly class InvoiceActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
             return [];

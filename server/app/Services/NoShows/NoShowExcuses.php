@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;

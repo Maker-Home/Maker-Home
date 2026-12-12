@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Search;
 
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 
 /**
  * How one group's copy at the engine stood against its records, and what a run did to it (docs/design.md
@@ -17,7 +17,7 @@ final readonly class SearchCopyOutcome
 {
     /**
      * @param  SearchGroup  $group  The group.
-     * @param  ?SearchFitOutcome  $fit  What fitting the collection did; null where it was not fitted.
+     * @param  ?SearchConfigureResult  $fit  What fitting the collection did; null where it was not fitted.
      * @param  int  $records  The records that should have a document.
      * @param  int  $held  The documents the engine held.
      * @param  int  $missing  Records whose document was not held.
@@ -29,7 +29,7 @@ final readonly class SearchCopyOutcome
      */
     public function __construct(
         public SearchGroup $group,
-        public ?SearchFitOutcome $fit,
+        public ?SearchConfigureResult $fit,
         public int $records,
         public int $held,
         public int $missing,

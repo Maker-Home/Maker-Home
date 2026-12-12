@@ -6,7 +6,7 @@ namespace Tests\Support\Tasks;
 
 use App\Contracts\Tasks\TaskListReader;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * A task list reader for tests: it answers the facts it was given, and counts how often its items were asked
@@ -18,17 +18,17 @@ final class ListedFacts implements TaskListReader
     public int $asked = 0;
 
     /**
-     * @param  list<TaskFact>  $facts  The items it answers.
+     * @param  list<TaskDetails>  $facts  The items it answers.
      */
     public function __construct(public array $facts) {}
 
     /**
      * The items it was given.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $this->asked++;
 
@@ -50,7 +50,7 @@ final class ListedFacts implements TaskListReader
      * @param  PublicId  $recordId  The record's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         foreach ($this->facts as $fact) {
             if ($fact->recordId->value === $recordId->value) {

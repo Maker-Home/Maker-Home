@@ -7,8 +7,8 @@ namespace Database\Fixtures;
 use App\Contracts\RandomSource;
 use App\Models\Areas\Area;
 use App\Services\Areas\Areas;
-use App\Services\EventGround\EventAreas;
-use App\Support\EventGround\AreaFacts;
+use App\Services\Events\EventAreas;
+use App\Support\Events\AreaDetails;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -38,10 +38,10 @@ final readonly class AreaFixture
      * An area that is not retired.
      *
      * @param  string  $stem  The start of its name: a placeholder, never a real place's.
-     * @param  ?AreaFacts  $inside  The area it sits inside; null for none.
+     * @param  ?AreaDetails  $inside  The area it sits inside; null for none.
      * @param  ?PostalAddress  $address  Its own address; null for none.
      */
-    public function area(string $stem = 'Area one', ?AreaFacts $inside = null, ?PostalAddress $address = null): AreaFacts
+    public function area(string $stem = 'Area one', ?AreaDetails $inside = null, ?PostalAddress $address = null): AreaDetails
     {
         $parent = $inside === null ? null : ($this->areas->inUseForUpdate($inside->id) ?? throw new \LogicException('The area it goes inside is retired.'));
 
@@ -53,7 +53,7 @@ final readonly class AreaFixture
      *
      * @param  string  $stem  The start of its name.
      */
-    public function retiredArea(string $stem = 'Area one'): AreaFacts
+    public function retiredArea(string $stem = 'Area one'): AreaDetails
     {
         return $this->retire($this->area($stem));
     }
@@ -61,11 +61,11 @@ final readonly class AreaFixture
     /**
      * Retire an area this fixture made.
      *
-     * @param  AreaFacts  $area  The area.
+     * @param  AreaDetails  $area  The area.
      *
      * @throws \LogicException When the area is not on record, or its retiring is refused.
      */
-    public function retire(AreaFacts $area): AreaFacts
+    public function retire(AreaDetails $area): AreaDetails
     {
         $record = $this->areas->record($area->id) ?? throw new \LogicException('The area is not on record.');
 
@@ -79,11 +79,11 @@ final readonly class AreaFixture
      * without an area to take them (ACC-29), so this marks the area itself, through its model and the
      * audit path, for a test of how a reader treats a retired area that a record still names.
      *
-     * @param  AreaFacts  $area  The area.
+     * @param  AreaDetails  $area  The area.
      *
      * @throws \LogicException When the area is not on record.
      */
-    public function retireStillNamed(AreaFacts $area): AreaFacts
+    public function retireStillNamed(AreaDetails $area): AreaDetails
     {
         $record = $this->areas->record($area->id) ?? throw new \LogicException('The area is not on record.');
         $record->getConnection()->transaction(static function () use ($record): void {
@@ -101,7 +101,7 @@ final readonly class AreaFixture
      *
      * @throws \LogicException When it is not on record.
      */
-    private function facts(Area $area): AreaFacts
+    private function facts(Area $area): AreaDetails
     {
         return $this->eventAreas->find($area->public_id) ?? throw new \LogicException('The area is not on record.');
     }

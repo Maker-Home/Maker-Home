@@ -34,11 +34,11 @@ use App\Support\Files\FilePurposes;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationSequences;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\ServiceProvider;
 
 /**

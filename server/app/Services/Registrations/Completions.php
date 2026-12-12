@@ -8,7 +8,7 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EarnedCertification;
@@ -104,7 +104,7 @@ final readonly class Completions
             if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
                 return self::notCheckedIn();
             }
-            $granted = $event->course_id === null ? [] : $this->certifications->grantedBy($event->course_id);
+            $granted = $event->course_id === null ? [] : $this->certifications->listGrantedByCourse($event->course_id);
             $earned = [];
             if ($certificationIds === null) {
                 $earned = array_map(static fn (ClassCertification $certification): int => $certification->key, $granted);
@@ -118,7 +118,7 @@ final readonly class Completions
                 }
             }
             // Completed means every requirement met, of every certification the course grants, whatever the mark names.
-            $needed = $this->certifications->requirementsRefusal(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
+            $needed = $this->certifications->checkRequirements(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
             if ($needed !== null) {
                 return $needed;
             }
@@ -263,7 +263,7 @@ final readonly class Completions
             }
         }
         if ($first && $event->course_id !== null) {
-            foreach ($this->certifications->refreshedBy($event->course_id) as $refreshed) {
+            foreach ($this->certifications->listRefreshedByCourse($event->course_id) as $refreshed) {
                 if (! in_array($refreshed->key, $earned, true)) {
                     $this->certifications->renewForClass($person, $refreshed->key, $event->id, $by);
                 }

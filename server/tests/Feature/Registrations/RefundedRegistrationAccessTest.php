@@ -37,7 +37,7 @@ use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\RegistrationAccess;
 use App\Support\ActedBy;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -243,10 +243,10 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
 
         $read = [];
         $forOne = $this->statementsOf(static function () use ($reader, $one, $at): void {
-            $reader->confirmedAround($one, $at);
+            $reader->listConfirmed($one, $at);
         });
         $forThree = $this->statementsOf(static function () use ($reader, $three, $at, &$read): void {
-            $read = $reader->confirmedAround($three, $at);
+            $read = $reader->listConfirmed($three, $at);
         });
 
         $this->assertCount(count($forOne), $forThree, "Three registrations, one of them refunded whole, cost what one does:\n".implode("\n", $forThree)."\nOne:\n".implode("\n", $forOne));
@@ -404,7 +404,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     {
         $person = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
-        foreach ($this->app->make(AccessRegistrations::class)->confirmedAround($person, $this->at(10)) as $read) {
+        foreach ($this->app->make(AccessRegistrations::class)->listConfirmed($person, $this->at(10)) as $read) {
             if ($read->registrationKey === $registration->id) {
                 return $read;
             }

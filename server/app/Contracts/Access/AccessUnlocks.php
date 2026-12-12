@@ -30,7 +30,7 @@ interface AccessUnlocks
      * @param  list<int>  $toolKeys  The tools, by row key.
      * @return list<UnlockCandidate> The areas' first, then the tools', each in the order of the places' row keys, then the windows' openings, then the events' row keys.
      */
-    public function candidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array;
+    public function listCandidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array;
 
     /**
      * Every candidate span at any area or tool that might begin, end or join another inside a window: each
@@ -42,7 +42,7 @@ interface AccessUnlocks
      * @param  \DateTimeImmutable  $to  Its end, not included.
      * @return list<UnlockCandidate>
      */
-    public function candidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array;
+    public function listCandidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array;
 
     /**
      * The summary of each of some events that the caller may read as the read of an event decides it, in a
@@ -52,5 +52,5 @@ interface AccessUnlocks
      * @param  Caller  $caller  Who is asking.
      * @return array<int, Reference> By the event's row key; one the caller may not read, or not on file, is left out.
      */
-    public function summariesFor(array $eventKeys, Caller $caller): array;
+    public function listSummaries(array $eventKeys, Caller $caller): array;
 }

@@ -6,11 +6,11 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
-use App\Enums\EventGround\AgeLine;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Memberships\Standing;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;

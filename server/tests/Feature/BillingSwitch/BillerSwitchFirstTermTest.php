@@ -163,7 +163,7 @@ final class BillerSwitchFirstTermTest extends BillingSwitchTestCase
     private function heldBySubscription(Person $payer, Membership $membership): void
     {
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($payer, $membership): mixed {
-            $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(LegacySubscriptions::personLock($payer->id), 0));
+            $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(LegacySubscriptions::personLock($payer->id), 0));
 
             return $this->app->make(LegacySubscriptions::class)->recordFromImport($this->plugin->recordId ?? 0, $payer, $membership, 'sub-'.$this->ids->next()->value, null);
         }));

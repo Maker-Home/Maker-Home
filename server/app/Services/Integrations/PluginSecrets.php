@@ -40,7 +40,7 @@ final readonly class PluginSecrets implements ReencryptableStore
      * @return list<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         return [
             ...array_map(
@@ -60,7 +60,7 @@ final readonly class PluginSecrets implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['plugin_settings.encrypted_value', 'plugin_store_entries.encrypted_value'];
     }
@@ -77,7 +77,7 @@ final readonly class PluginSecrets implements ReencryptableStore
     /**
      * Encrypt one secret again. The caller is inside a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A secret {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A secret {@see listUnderOldKeys()} named.
      */
     #[\Override]
     public function reencrypt(StoredSecret $secret): bool

@@ -25,7 +25,7 @@ use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;

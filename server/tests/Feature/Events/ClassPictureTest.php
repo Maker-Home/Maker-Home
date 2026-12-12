@@ -15,7 +15,7 @@ use App\Models\Events\EventPicture;
 use App\Models\Files\StoredFile;
 use App\Services\Courses\CoursePictures;
 use App\Services\Events\EventPictures;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -35,7 +35,7 @@ final class ClassPictureTest extends EventsTestCase
 {
     use LocalStorageInTest;
 
-    private EventCategoryFacts $category;
+    private EventCategoryDetails $category;
 
     /** @var array<string, string> */
     private array $admin;

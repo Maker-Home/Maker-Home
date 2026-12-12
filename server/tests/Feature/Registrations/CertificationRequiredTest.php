@@ -23,7 +23,7 @@ use App\Services\Registrations\WaitlistNotices;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
@@ -316,12 +316,12 @@ final class CertificationRequiredTest extends WaitlistTestCase
     /**
      * A published class of a course made to require some certifications, starting ten days from now.
      *
-     * @param  CourseFacts  $facts  The course.
+     * @param  CourseDetails  $facts  The course.
      * @param  list<Certification>  $required  What it requires.
      * @param  bool  $members  Whether it is for members.
      * @param  ?int  $seats  Its seats, where the course's are changed.
      */
-    private function requiring(CourseFacts $facts, array $required, bool $members = false, ?int $seats = null): Event
+    private function requiring(CourseDetails $facts, array $required, bool $members = false, ?int $seats = null): Event
     {
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);

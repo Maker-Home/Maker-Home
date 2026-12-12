@@ -227,9 +227,9 @@ final class ConcurrentFileKeep
         if ($ready) {
             self::say("ready\n");
         }
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
     }
 }

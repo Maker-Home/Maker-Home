@@ -324,10 +324,10 @@ final class ScheduledJobsTest extends TestCase
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));
         $row = $this->scheduleRow('scheduling.purgeRuns', ScheduleName::Morning);
         $locks = $this->app->make(NamedLock::class);
-        $this->assertTrue($locks->takeForSession(ScheduledJobRunner::LOCK_PREFIX.$row->public_id, 0));
+        $this->assertTrue($locks->acquireForSession(ScheduledJobRunner::LOCK_PREFIX.$row->public_id, 0));
 
         $result = Process::path(base_path())->run([PHP_BINARY, 'artisan', RunScheduledJobCommand::NAME, $row->public_id]);
-        $locks->releaseSession(ScheduledJobRunner::LOCK_PREFIX.$row->public_id);
+        $locks->releaseForSession(ScheduledJobRunner::LOCK_PREFIX.$row->public_id);
         $this->removeRows([$row]);
 
         $this->assertSame(0, $result->exitCode(), $result->errorOutput());

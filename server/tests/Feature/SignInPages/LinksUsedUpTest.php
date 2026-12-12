@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Str;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * Links used up by what ends a person's sessions (docs/design.md MEM-21, SEC-20, SEC-21, SEC-29, R94): a
@@ -80,7 +80,7 @@ final class LinksUsedUpTest extends SignInPagesTestCase
 
     public function test_signing_everyone_out_makes_every_unused_link_stop_working(): void
     {
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $person = $this->people->withSignIn();
         $for = $this->people->person();
         $address = $this->addressOf($person);
@@ -98,7 +98,7 @@ final class LinksUsedUpTest extends SignInPagesTestCase
 
     public function test_signing_everyone_out_ends_the_sessions_before_it_uses_up_the_links(): void
     {
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));

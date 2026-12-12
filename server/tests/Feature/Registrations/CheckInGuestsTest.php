@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\EventGround\RosterCounts;
+use App\Contracts\Events\RosterCounts;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;

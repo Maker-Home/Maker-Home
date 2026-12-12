@@ -88,7 +88,7 @@ final readonly class LegacySubscriptions
         if (count($people) > 1) {
             return HeldPaymentReason::MatchesSeveral;
         }
-        if (! $this->locks->takeForTransaction(self::personLock($people[0]), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::personLock($people[0]), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another subscription was being linked to the same person past the wait.');
         }
         $person = Person::query()->whereKey($people[0])->whereNull('merged_into_person_id')->first();

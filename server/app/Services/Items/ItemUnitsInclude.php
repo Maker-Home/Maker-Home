@@ -113,7 +113,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
      * None: the list names no private class of a person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -134,7 +134,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listItemUnits';
     }
@@ -166,7 +166,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
      * @throws \LogicException When the record is not an item.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): ItemUnitList|Refusal
+    public function resolve(object $record, Caller $caller): ItemUnitList|Refusal
     {
         if (! $record instanceof Item) {
             throw new \LogicException('The units are an include of an item.');

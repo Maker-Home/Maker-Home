@@ -22,7 +22,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\ClassPasses;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Registrations\ClassPassText;

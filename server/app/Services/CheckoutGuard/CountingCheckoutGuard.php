@@ -54,9 +54,9 @@ use Psr\Log\LoggerInterface;
  * challenge, which is for a caller who is nobody. Anyone else meets the guard failing closed: a challenge that cannot
  * be shown or judged, and counts or a pause that cannot be read, answer that checkout is paused.
  *
- * The part that starts and completes a checkout asks {@see self::mayStart()} before each start and
- * {@see self::mayComplete()} before each completion, where a card is tried, and tells
- * {@see self::noteOutcome()} each outcome.
+ * The part that starts and completes a checkout asks {@see self::checkStart()} before each start and
+ * {@see self::checkComplete()} before each completion, where a card is tried, and tells
+ * {@see self::recordResult()} each outcome.
  *
  * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, claim,
  * pause and alert once the outermost transaction has ended, committed or rolled back
@@ -107,7 +107,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      *                                    given, a full stop, and the response; null for none.
      */
     #[\Override]
-    public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
+    public function checkStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
     {
         $at = $this->moment();
         $own = $this->ownSources($attempt);
@@ -190,7 +190,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      * @param  CheckoutAttempt  $attempt  Who started it.
      */
     #[\Override]
-    public function mayComplete(CheckoutAttempt $attempt): true|Refusal
+    public function checkComplete(CheckoutAttempt $attempt): true|Refusal
     {
         $at = $this->moment();
         $totals = $this->counts->totalsOf($this->ownSources($attempt), $this->conditions->windowStart($at));
@@ -221,7 +221,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      * @throws \InvalidArgumentException When the attempt's id is empty.
      */
     #[\Override]
-    public function noteOutcome(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
+    public function recordResult(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void
     {
         if (trim($attemptId) === '') {
             throw new \InvalidArgumentException('An outcome is noted under the id that names its attempt once.');

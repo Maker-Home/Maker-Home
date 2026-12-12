@@ -9,11 +9,11 @@ use App\Contracts\Access\CredentialResolver;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageReplyHandlers;
-use App\Contracts\EventGround\ClassEnding;
-use App\Contracts\EventGround\MeetingAttendance;
-use App\Contracts\EventGround\RegisteredPeople;
-use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\EventGround\RosterCounts;
+use App\Contracts\Events\ClassEnding;
+use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\RegisteredPeople;
+use App\Contracts\Events\RegistrationDetails;
+use App\Contracts\Events\RosterCounts;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Notifications\MessageOriginReader;
@@ -99,7 +99,7 @@ use App\Services\Registrations\RegistrationActivitySource;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationChecks;
-use App\Services\Registrations\RegistrationFactsReader;
+use App\Services\Registrations\RegistrationDetailsReader;
 use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationMessageNotices;
@@ -137,14 +137,14 @@ use App\Services\Registrations\WaitlistReader;
 use App\Services\Registrations\WaitlistReferenceHolder;
 use App\Services\Registrations\Waitlists;
 use App\Support\Api\PathRecords;
-use App\Support\EventGround\AgeLineSettings;
-use App\Support\EventGround\ClassEndings;
-use App\Support\EventGround\EventTermsSettings;
-use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\AgeLineSettings;
+use App\Support\Events\ClassEndings;
 use App\Support\Events\EventsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\RosterType;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
+use App\Support\Events\WaitlistSettings;
 use App\Support\Hooks\HookListeners;
 use App\Support\Ledger\DueItem;
 use App\Support\Notifications\NotificationCatalogue;
@@ -156,11 +156,11 @@ use App\Support\Pricing\QuoteAsk;
 use App\Support\Purchases\PurchaseTypes;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
@@ -170,8 +170,8 @@ use Illuminate\Support\ServiceProvider;
  * Registrations for events (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for an
  * event, at what price, paid how, and canceled when.
  *
- * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationFacts})
- * with {@see RegistrationFactsReader}, and the seam by which the access decision reads registrations
+ * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationDetails})
+ * with {@see RegistrationDetailsReader}, and the seam by which the access decision reads registrations
  * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}. It adds the class pass to the types of
  * credential, so a reader's check finds whose a pass is through the registry. It adds the registrations not canceled to the seats an event has
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
@@ -207,7 +207,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ClassEndings::class);
         $this->app->singleton(ClassEnding::class, ClassEndings::class);
-        $this->app->singleton(RegistrationFacts::class, RegistrationFactsReader::class);
+        $this->app->singleton(RegistrationDetails::class, RegistrationDetailsReader::class);
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
@@ -265,7 +265,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RegistrationAddressConfirmations::class);
         $this->app->singleton(RegistrationAnswers::class);
         $this->app->singleton(RegistrationChecks::class);
-        $this->app->singleton(RegistrationFactsReader::class);
+        $this->app->singleton(RegistrationDetailsReader::class);
         $this->app->singleton(RegistrationLinks::class);
         $this->app->singleton(RegistrationMessageNotices::class);
         $this->app->singleton(RegistrationMessages::class);

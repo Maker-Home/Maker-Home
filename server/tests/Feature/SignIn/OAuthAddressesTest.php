@@ -539,7 +539,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $pages = [[CountedBy::Address, SourceLimiter::countedAs($browser), 2]];
         foreach (range(1, 3) as $spent) {
             $limiter->limitCounts(RateLimitClass::SignIn, $pages);
-            $limiter->refusedCredential(RateLimitClass::SignIn, $browser);
+            $limiter->countRefusedCredential(RateLimitClass::SignIn, $browser);
         }
         $this->assertInstanceOf(RefusalResponse::class, $limiter->limitCounts(RateLimitClass::SignIn, $pages), 'The pages count is spent.');
         $this->assertSame(1, $this->failures($browser), 'The address is at the sign-in class\'s number of failures.');

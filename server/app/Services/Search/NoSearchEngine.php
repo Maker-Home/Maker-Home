@@ -7,10 +7,10 @@ namespace App\Services\Search;
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchEngineConfiguration;
+use App\Support\Search\SearchQuery;
 
 /**
  * The search engine of a server that has none set up (docs/design.md ADM-13, D261): its host name or its
@@ -45,7 +45,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * checks how search stands on this server.
      */
     #[\Override]
-    public function answers(): Refusal
+    public function checkAvailable(): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, "Search is not set up yet: set {$this->missingVariable} in the server's environment.", 'This server has no search engine set up.');
     }
@@ -56,7 +56,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function fit(SearchCollection $collection): Refusal
+    public function configure(SearchCollection $collection): Refusal
     {
         return self::refusal();
     }
@@ -80,7 +80,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * @param  list<string>  $ids  The ids.
      */
     #[\Override]
-    public function remove(SearchCollection $collection, array $ids): Refusal
+    public function delete(SearchCollection $collection, array $ids): Refusal
     {
         return self::refusal();
     }
@@ -93,7 +93,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * @param  int  $limit  The most to answer.
      */
     #[\Override]
-    public function held(SearchCollection $collection, ?string $after, int $limit): Refusal
+    public function list(SearchCollection $collection, ?string $after, int $limit): Refusal
     {
         return self::refusal();
     }
@@ -104,7 +104,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function size(SearchCollection $collection): Refusal
+    public function count(SearchCollection $collection): Refusal
     {
         return self::refusal();
     }
@@ -112,10 +112,10 @@ final readonly class NoSearchEngine implements SearchEngine
     /**
      * Refused: there is no engine to ask.
      *
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      */
     #[\Override]
-    public function find(array $asks): Refusal
+    public function search(array $asks): Refusal
     {
         return self::refusal();
     }
@@ -126,7 +126,7 @@ final readonly class NoSearchEngine implements SearchEngine
      * @param  list<string>  $kept  The names of the collections declared now.
      */
     #[\Override]
-    public function removeOthers(array $kept): Refusal
+    public function deleteOthers(array $kept): Refusal
     {
         return self::refusal();
     }

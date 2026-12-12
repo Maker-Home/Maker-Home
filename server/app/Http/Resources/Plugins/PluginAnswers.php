@@ -75,7 +75,7 @@ final readonly class PluginAnswers
             }
             $sections[] = $this->settingsSection($plugin, $this->faults->recentCounts());
         }
-        $facts = $seesSource ? $source->facts($plugin) : [];
+        $facts = $seesSource ? $source->listDetails($plugin) : [];
         if ($seesSettings) {
             $own = $this->registry->ownFacts($plugin);
             $facts = [...$facts, ...($own instanceof Refusal ? [] : $own)];
@@ -83,7 +83,7 @@ final readonly class PluginAnswers
         if ($facts !== []) {
             $sections[] = PluginSection::ofFacts(new PluginFacts(array_map(PluginFactLine::of(...), $facts)));
         }
-        $section = $seesSource ? $source->section($plugin, $caller) : null;
+        $section = $seesSource ? $source->getSection($plugin, $caller) : null;
         if ($section !== null) {
             $sections[] = $section;
         }
@@ -130,7 +130,7 @@ final readonly class PluginAnswers
                 continue;
             }
             $sections = $seesSettings ? [$this->settingsSection($plugin, $counts)] : [];
-            $section = $seesSource ? $source->section($plugin, $caller) : null;
+            $section = $seesSource ? $source->getSection($plugin, $caller) : null;
             if ($section !== null) {
                 $sections[] = $section;
             }

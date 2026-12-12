@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\ComingEventCounts;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\ComingEventCounts;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
@@ -55,9 +55,9 @@ final readonly class EventLists implements ComingEventCounts
      * @param  CursorPager  $pager  Pages the lists.
      * @param  EventBook  $book  The events a page names.
      * @param  EventDays  $days  The organization's days.
-     * @param  EventCategoryBook  $categories  A category asked for by its id.
-     * @param  CourseBook  $courses  A course asked for by its id.
-     * @param  AreaBook  $areas  An area asked for by its id.
+     * @param  EventCategoryRepository  $categories  A category asked for by its id.
+     * @param  CourseRepository  $courses  A course asked for by its id.
+     * @param  AreaRepository  $areas  An area asked for by its id.
      * @param  PersonRepository  $people  A person who teaches, asked for by their id.
      * @param  TeacherNeeds  $needs  The classes that need a teacher.
      */
@@ -66,9 +66,9 @@ final readonly class EventLists implements ComingEventCounts
         private CursorPager $pager,
         private EventBook $book,
         private EventDays $days,
-        private EventCategoryBook $categories,
-        private CourseBook $courses,
-        private AreaBook $areas,
+        private EventCategoryRepository $categories,
+        private CourseRepository $courses,
+        private AreaRepository $areas,
         private PersonRepository $people,
         private TeacherNeeds $needs,
     ) {}
@@ -108,7 +108,7 @@ final readonly class EventLists implements ComingEventCounts
      * @return array<int, int> By the categories' row keys, every key given among them.
      */
     #[\Override]
-    public function byCategory(array $categoryKeys): array
+    public function countByCategory(array $categoryKeys): array
     {
         if ($categoryKeys === []) {
             return [];

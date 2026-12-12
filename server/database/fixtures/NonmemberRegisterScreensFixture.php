@@ -12,7 +12,7 @@ use App\Services\Purchases\PurchasePlacing;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationReader;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseAsk;
 use App\Support\System\SystemSettings;
@@ -118,7 +118,7 @@ final readonly class NonmemberRegisterScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

@@ -7,7 +7,7 @@ namespace App\Providers;
 use App\Console\Front\SystemHostFacts;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\ActorContext;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Activity\ActivityType;
 use App\Services\Activity\ActivitySources;
@@ -26,7 +26,7 @@ use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\RequestReach;
 use App\Services\Audit\StatementClassifier;
-use App\Services\Audit\SystemOperatorFacts;
+use App\Services\Audit\SystemOperatorDetails;
 use App\Services\Audit\WorkingStore;
 use App\Services\Audit\WriteGuard;
 use App\Support\Audit\ChangedRecordsListeners;
@@ -77,11 +77,11 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(PersonRecordReferences::class);
         $this->app->singleton(ChangedRecordsListeners::class);
         $this->app->singleton(ChangedRecordsSeam::class);
-        $this->app->singleton(OperatorFacts::class, function (): SystemOperatorFacts {
+        $this->app->singleton(OperatorDetails::class, function (): SystemOperatorDetails {
             $host = config('app.operator.host');
             $account = config('app.operator.account');
 
-            return new SystemOperatorFacts(
+            return new SystemOperatorDetails(
                 config('app.operator.in_server_container') === true,
                 is_string($host) ? $host : null,
                 is_string($account) ? $account : null,
@@ -110,7 +110,7 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditSensitiveValueSecrets::class);
         $this->app->singleton(ChangeActivitySource::class);
         $this->app->singleton(CommandLineActors::class, static fn (Application $app): CommandLineActors => new CommandLineActors(
-            $app->make(OperatorFacts::class),
+            $app->make(OperatorDetails::class),
             static fn (): ContextRepository => $app->make(ContextRepository::class),
         ));
         $this->app->singleton(RecordServices::class);

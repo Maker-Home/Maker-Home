@@ -12,7 +12,7 @@ use App\Models\Areas\Area as Place;
 use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventCategoryFixture;

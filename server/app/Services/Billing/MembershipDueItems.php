@@ -30,7 +30,7 @@ use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Memberships\MembershipFacts;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -95,15 +95,15 @@ final readonly class MembershipDueItems implements DueItemSource
     /**
      * The payers with a membership's term due on a day, or before it and not yet invoiced.
      *
-     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the memberships asked about.
      * @return list<string>
      */
     #[\Override]
-    public function payersDue(string $onDay, MembershipBiller $biller): array
+    public function listPayersDue(string $date, MembershipBiller $biller): array
     {
         $payers = [];
-        foreach ($this->evaluate($onDay, $biller) as $due) {
+        foreach ($this->evaluate($date, $biller) as $due) {
             if ($due['heldBecause'] === null) {
                 $payers[$due['payer']->public_id] = true;
             }
@@ -114,7 +114,7 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * The terms of one payer's memberships due on a day, or before it and not yet invoiced: what
-     * {@see itemsDueOf()} answers for that payer and day.
+     * {@see listItemsDueByPayer()} answers for that payer and day.
      *
      * @param  string  $payerPersonId  The payer's public id.
      * @param  string  $onDay  The day, `Y-m-d`.
@@ -123,7 +123,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
     {
-        return $this->itemsDueOf([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
+        return $this->listItemsDueByPayer([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
     }
 
     /**
@@ -135,7 +135,7 @@ final readonly class MembershipDueItems implements DueItemSource
      * @return array<string, array<string, list<DueItem>>> By the payer's public id, then the day; a payer or a day with nothing due is left out.
      */
     #[\Override]
-    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
+    public function listItemsDueByPayer(array $daysByPayer, MembershipBiller $biller): array
     {
         $billed = array_values(array_filter($this->evaluate($daysByPayer, $biller), static fn (array $due): bool => $due['heldBecause'] === null));
         $reads = $this->termReads(array_map(static fn (array $due): Membership => $due['membership'], $billed));
@@ -148,7 +148,7 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * Every membership one payer pays for that has not ended, as {@see billedThingsOf()} answers it for
+     * Every membership one payer pays for that has not ended, as {@see listBilledThingsByPayer()} answers it for
      * that payer.
      *
      * @param  string  $payerPersonId  The payer's public id.
@@ -157,7 +157,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function billedThings(string $payerPersonId, string $onDay): array
     {
-        return $this->billedThingsOf([$payerPersonId], $onDay)[$payerPersonId] ?? [];
+        return $this->listBilledThingsByPayer([$payerPersonId], $onDay)[$payerPersonId] ?? [];
     }
 
     /**
@@ -166,15 +166,15 @@ final readonly class MembershipDueItems implements DueItemSource
      * statements that does not grow with the payers or their memberships.
      *
      * @param  list<string>  $payerPersonIds  The payers' public ids.
-     * @param  string  $onDay  The day the answer is for, `Y-m-d`.
+     * @param  string  $date  The day the answer is for, `Y-m-d`.
      * @return array<string, list<BilledThing>> By the payer's public id; a payer with none is left out.
      */
     #[\Override]
-    public function billedThingsOf(array $payerPersonIds, string $onDay): array
+    public function listBilledThingsByPayer(array $payerPersonIds, string $date): array
     {
         $memberships = $this->candidates(null, $payerPersonIds);
         $payers = $this->payersOf($memberships);
-        $at = $this->days->momentOf($onDay);
+        $at = $this->days->momentOf($date);
         $standings = $this->standings->getOwnStatusesAt($memberships, $at);
         $facts = $this->standings->getFactsByMembership($memberships);
         $freeMonths = $this->freeMonths->reasonsLeftOf(array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here)));
@@ -187,13 +187,13 @@ final readonly class MembershipDueItems implements DueItemSource
             }
             $own = $facts[$membership->id];
             $paidThrough = $own->paidThrough();
-            $plan = $reads->planFor($membership, $onDay);
+            $plan = $reads->planFor($membership, $date);
             $nextDueOn = $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null;
             $things[$payers[$membership->id]->public_id][] = new BilledThing(
                 InvoiceLineType::MembershipTerm,
                 $membership->public_id,
                 $plan->name.' membership',
-                self::termHolding($own, $onDay),
+                self::termHolding($own, $date),
                 self::wordsOf($standing),
                 $paidThrough,
                 $nextDueOn,

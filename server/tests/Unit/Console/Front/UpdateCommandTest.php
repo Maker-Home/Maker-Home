@@ -116,7 +116,7 @@ final class UpdateCommandTest extends TestCase
             self::FRONTEND.' php artisan view:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade',
             self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
-            self::SERVER.' php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            self::SERVER.' php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             self::COMPOSE.' restart mh-server mh-frontend',
             self::COMPOSE.' up -d --build --scale mh-worker=1',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says. No backup is taken unasked.');
@@ -153,7 +153,7 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php -d memory_limit=1G artisan view:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
-            self::SERVER.' php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            self::SERVER.' php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             self::COMPOSE.' up -d --force-recreate mh-server mh-frontend',
             self::SERVER.' php -d memory_limit=1G artisan queue:restart',
             self::COMPOSE.' up -d --build --scale mh-worker=1',
@@ -440,7 +440,7 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:upgrade',
             'php -d memory_limit=1G artisan mh:plugins:waiting',
-            'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            'php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             'php -d memory_limit=1G artisan queue:restart',
         ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one is an update of its own.');
         $this->assertStringStartsWith(self::NO_BACKUP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
@@ -533,7 +533,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[15]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:stubs:waiting --once-whole', $processes->commandLines()[15]);
         $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -574,7 +574,7 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:upgrade',
             'php -d memory_limit=1G artisan mh:plugins:waiting',
-            'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            'php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             'php -d memory_limit=1G artisan queue:restart',
         ], $processes->commandLines());
     }

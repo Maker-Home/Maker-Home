@@ -7,7 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
@@ -170,7 +170,7 @@ final readonly class HardwareSignatureRequests
 
     /**
      * The person of the registration a pass is for, while the pass works as EVT-35 has it and the access
-     * check reads it ({@see AccessRegistrations::ofClassPass()}): the registration confirmed and not refunded,
+     * check reads it ({@see AccessRegistrations::findByClassPass()}): the registration confirmed and not refunded,
      * its class neither canceled nor over; null otherwise.
      *
      * @param  ?int  $classPassKey  The pass's row key, as its resolver answered it.
@@ -179,7 +179,7 @@ final readonly class HardwareSignatureRequests
      */
     private function personOfPass(?int $classPassKey): ?Person
     {
-        $access = $classPassKey === null ? null : $this->registrations->ofClassPass($classPassKey);
+        $access = $classPassKey === null ? null : $this->registrations->findByClassPass($classPassKey);
         $registration = $access === null ? null : Registration::query()->whereKey($access->registrationKey)->first();
         if ($access === null || $registration === null) {
             throw new \LogicException('A class pass found names a registration on record.');

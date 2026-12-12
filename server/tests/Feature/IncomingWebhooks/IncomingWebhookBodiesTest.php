@@ -35,7 +35,7 @@ final class IncomingWebhookBodiesTest extends IncomingWebhooksTestCase
         $stored = DB::transaction(fn (): IncomingWebhookRow => $this->rowsOn(new Keyring($retired, [], $random))->store((int) $plugin->recordId, 'r', new IncomingWebhook($kept, 'application/json', [], new \DateTimeImmutable), $kept, true, [], 'test'));
         $store = new IncomingWebhookBodies($this->app->make(WorkingStore::class), new Keyring($current, [$retired], $random));
 
-        $listed = array_values(array_filter(iterator_to_array($store->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === (string) $stored->id));
+        $listed = array_values(array_filter(iterator_to_array($store->listUnderOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === (string) $stored->id));
         $again = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
         $twice = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
 

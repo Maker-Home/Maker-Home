@@ -6,18 +6,18 @@ namespace Tests\Support\Search;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Search\SearchConfigureResult;
 use App\Enums\Search\SearchFieldType;
-use App\Enums\Search\SearchFitOutcome;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchWeight;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchWriteResult;
 use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
@@ -71,7 +71,7 @@ abstract class SearchEngineConformance extends TestCase
     public function test_it_says_it_is_set_up_and_answers_or_says_why_it_does_not(): void
     {
         $engine = $this->engine();
-        $answers = $engine->answers();
+        $answers = $engine->checkAvailable();
 
         $this->assertTrue($engine->isSetUp(), 'An engine tried is one that is set up.');
         $this->assertTrue($answers === true || trim($answers->message) !== '', 'It answers, or says why it does not.');
@@ -82,12 +82,12 @@ abstract class SearchEngineConformance extends TestCase
         $engine = $this->engine();
         $collection = $this->collection();
 
-        $first = $engine->fit($collection);
+        $first = $engine->configure($collection);
         $this->assertWritten($engine->write($collection, [$this->document('kept', ['title' => CertificationSamples::CERTIFICATIONS['laserCutter'][0]])]));
-        $second = $engine->fit($collection);
+        $second = $engine->configure($collection);
 
-        $this->assertSame(SearchFitOutcome::Made, $first, 'A collection there is none of is made.');
-        $this->assertSame(SearchFitOutcome::Unchanged, $second, 'Fitting a collection that holds its fields already changes nothing.');
+        $this->assertSame(SearchConfigureResult::Made, $first, 'A collection there is none of is made.');
+        $this->assertSame(SearchConfigureResult::Unchanged, $second, 'Fitting a collection that holds its fields already changes nothing.');
         $this->assertSame(['kept'], $this->heldIds($engine, $collection), 'Fitting it again keeps its documents.');
     }
 
@@ -95,18 +95,18 @@ abstract class SearchEngineConformance extends TestCase
     {
         $engine = $this->engine();
         $collection = $this->collection();
-        $this->assertSame(SearchFitOutcome::Made, $engine->fit($collection));
+        $this->assertSame(SearchConfigureResult::Made, $engine->configure($collection));
         $this->assertWritten($engine->write($collection, [$this->document('before', ['title' => 'Band saw'])]));
         $changed = new SearchCollection($collection->name, [...array_values($collection->fields), SearchField::searchedText('summary')]);
 
-        $remade = $engine->fit($changed);
-        $again = $engine->fit($changed);
+        $remade = $engine->configure($changed);
+        $again = $engine->configure($changed);
 
-        $this->assertSame(SearchFitOutcome::Remade, $remade, 'A collection that holds other fields is made again.');
+        $this->assertSame(SearchConfigureResult::Remade, $remade, 'A collection that holds other fields is made again.');
         $this->assertSame([], $this->heldIds($engine, $changed), 'A collection made again holds no document.');
-        $this->assertSame(SearchFitOutcome::Unchanged, $again, 'Once fitted to the changed fields, fitting it again changes nothing.');
+        $this->assertSame(SearchConfigureResult::Unchanged, $again, 'Once fitted to the changed fields, fitting it again changes nothing.');
         $this->assertWritten($engine->write($changed, [$this->document('after', ['title' => 'Band saw', 'summary' => 'Cuts curves'])]));
-        $this->assertSame(['after'], $this->ids($this->found($engine, new SearchAsk($changed, 'curves', [new SearchWeight('summary')], [], 20))), 'The changed fields are searched.');
+        $this->assertSame(['after'], $this->ids($this->found($engine, new SearchQuery($changed, 'curves', [new SearchWeight('summary')], [], 20))), 'The changed fields are searched.');
     }
 
     public function test_a_document_written_twice_is_one_document_the_later(): void
@@ -119,7 +119,7 @@ abstract class SearchEngineConformance extends TestCase
         $this->assertWritten($engine->write($collection, [$first]));
         $this->assertWritten($engine->write($collection, [$later]));
 
-        $held = $engine->held($collection, null, 100);
+        $held = $engine->list($collection, null, 100);
         $this->assertIsArray($held);
         $this->assertSame([['twice', $later->digest()]], array_map(static fn (SearchHeld $one): array => [$one->id, $one->digest], $held), 'A document written twice is held once, with the later digest.');
         $this->assertSame(['twice'], $this->ids($this->found($engine, $this->ask($collection, 'welding'))), 'The later document is the one searched.');
@@ -136,7 +136,7 @@ abstract class SearchEngineConformance extends TestCase
             $this->document('bad', ['title' => 'Lathe', 'rank' => 'three']),
         ]);
 
-        $this->assertInstanceOf(SearchWritten::class, $written);
+        $this->assertInstanceOf(SearchWriteResult::class, $written);
         $this->assertSame(['bad'], array_map(strval(...), array_keys($written->refused)), 'A document refused is named, and no other.');
         $this->assertSame(['good'], $this->heldIds($engine, $collection), 'The others are written.');
     }
@@ -147,7 +147,7 @@ abstract class SearchEngineConformance extends TestCase
         $collection = $this->fitted($engine);
         $this->assertWritten($engine->write($collection, [$this->document('gone', ['title' => 'Kiln']), $this->document('stays', ['title' => 'Kiln shelf'])]));
 
-        $removed = $engine->remove($collection, ['gone', 'neverWritten']);
+        $removed = $engine->delete($collection, ['gone', 'neverWritten']);
 
         $this->assertTrue($removed, 'An id not held is no failure.');
         $this->assertSame(['stays'], $this->heldIds($engine, $collection));
@@ -158,15 +158,15 @@ abstract class SearchEngineConformance extends TestCase
     {
         $engine = $this->engine();
         $collection = $this->collection();
-        $unfitted = $engine->size($collection);
+        $unfitted = $engine->count($collection);
         $this->assertInstanceOf(Refusal::class, $unfitted);
         $this->assertSame(RefusalCode::NotFound, $unfitted->code, 'A collection not fitted is not found.');
-        $engine->fit($collection);
+        $engine->configure($collection);
         $this->assertWritten($engine->write($collection, [$this->document('one', ['title' => 'Kiln']), $this->document('two', ['title' => 'Lathe']), $this->document('three', ['title' => 'Mill'])]));
         $this->assertWritten($engine->write($collection, [$this->document('one', ['title' => 'Kiln shelf'])]));
-        $this->assertTrue($engine->remove($collection, ['two']));
+        $this->assertTrue($engine->delete($collection, ['two']));
 
-        $this->assertSame(2, $engine->size($collection), 'A collection counts the documents it holds now.');
+        $this->assertSame(2, $engine->count($collection), 'A collection counts the documents it holds now.');
     }
 
     public function test_what_is_held_is_listed_whole_in_the_byte_order_of_its_ids_a_page_at_a_time_with_its_digest(): void
@@ -184,7 +184,7 @@ abstract class SearchEngineConformance extends TestCase
         $listed = [];
         $after = null;
         for ($page = 0; $page < 10; $page++) {
-            $held = $engine->held($collection, $after, 2);
+            $held = $engine->list($collection, $after, 2);
             $this->assertIsArray($held);
             $this->assertLessThanOrEqual(2, count($held), 'A page holds no more than asked.');
             if ($held === []) {
@@ -262,7 +262,7 @@ abstract class SearchEngineConformance extends TestCase
             [SearchCondition::equals('audience', 'members\\'), SearchCondition::equals('published', true)],
             [SearchCondition::oneOf('audience', ['a\\', 'b\\\\', 'members']), SearchCondition::equals('published', true)],
         ] as $conditions) {
-            $answers = $engine->find([$this->ask($collection, 'clamp', $conditions)]);
+            $answers = $engine->search([$this->ask($collection, 'clamp', $conditions)]);
 
             $this->assertIsArray($answers, 'A condition the engine cannot hold fails its ask alone.');
             $answer = $answers[0];
@@ -301,7 +301,7 @@ abstract class SearchEngineConformance extends TestCase
         $this->assertWritten($engine->write($mine, [$this->document('mine', ['title' => 'Oscilloscope'])]));
         $this->assertWritten($engine->write($other, [$this->document('theirs', ['title' => 'Oscilloscope'])]));
 
-        $answers = $engine->find([$this->ask($mine, 'oscilloscope'), $this->ask($other, 'oscilloscope')]);
+        $answers = $engine->search([$this->ask($mine, 'oscilloscope'), $this->ask($other, 'oscilloscope')]);
 
         $this->assertIsArray($answers);
         $this->assertCount(2, $answers);
@@ -316,7 +316,7 @@ abstract class SearchEngineConformance extends TestCase
         $this->assertWritten($engine->write($collection, [$this->document('found', ['title' => 'Multimeter'])]));
         $never = $this->collection();
 
-        $answers = $engine->find([$this->ask($never, 'multimeter'), $this->ask($collection, 'multimeter')]);
+        $answers = $engine->search([$this->ask($never, 'multimeter'), $this->ask($collection, 'multimeter')]);
 
         $this->assertIsArray($answers, 'One ask that fails does not fail them all.');
         $this->assertCount(2, $answers);
@@ -390,7 +390,7 @@ abstract class SearchEngineConformance extends TestCase
     protected function fitted(SearchEngine $engine): SearchCollection
     {
         $collection = $this->collection();
-        $this->assertSame(SearchFitOutcome::Made, $engine->fit($collection), 'A fresh collection is made.');
+        $this->assertSame(SearchConfigureResult::Made, $engine->configure($collection), 'A fresh collection is made.');
 
         return $collection;
     }
@@ -415,25 +415,25 @@ abstract class SearchEngineConformance extends TestCase
      * @param  int  $limit  The most to answer.
      * @param  int  $offset  The place to start from.
      */
-    protected function ask(SearchCollection $collection, string $words, array $conditions = [], int $limit = 20, int $offset = 0): SearchAsk
+    protected function ask(SearchCollection $collection, string $words, array $conditions = [], int $limit = 20, int $offset = 0): SearchQuery
     {
         $weights = [new SearchWeight('title', 2)];
         if ($collection->field('tags') !== null) {
             $weights[] = new SearchWeight('tags', 1);
         }
 
-        return new SearchAsk($collection, $words, $weights, $conditions, $limit, $offset);
+        return new SearchQuery($collection, $words, $weights, $conditions, $limit, $offset);
     }
 
     /**
      * What one ask found, which must be found.
      *
      * @param  SearchEngine  $engine  The engine.
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      */
-    protected function found(SearchEngine $engine, SearchAsk $ask): SearchFound
+    protected function found(SearchEngine $engine, SearchQuery $ask): SearchFound
     {
-        $answers = $engine->find([$ask]);
+        $answers = $engine->search([$ask]);
         $this->assertIsArray($answers, 'An ask is answered.');
         $this->assertCount(1, $answers, 'One ask has one answer.');
 
@@ -485,7 +485,7 @@ abstract class SearchEngineConformance extends TestCase
      */
     private function heldIds(SearchEngine $engine, SearchCollection $collection): array
     {
-        $held = $engine->held($collection, null, 1000);
+        $held = $engine->list($collection, null, 1000);
         $this->assertIsArray($held, 'What is held is listed.');
 
         return array_map(static fn (SearchHeld $one): string => $one->id, $held);
@@ -494,11 +494,11 @@ abstract class SearchEngineConformance extends TestCase
     /**
      * Assert a write wrote every document.
      *
-     * @param  SearchWritten|Refusal  $written  What the write answered.
+     * @param  SearchWriteResult|Refusal  $written  What the write answered.
      */
-    private function assertWritten(SearchWritten|Refusal $written): void
+    private function assertWritten(SearchWriteResult|Refusal $written): void
     {
-        $this->assertInstanceOf(SearchWritten::class, $written, $written instanceof Refusal ? 'The write was refused: '.$written->devMessage : '');
+        $this->assertInstanceOf(SearchWriteResult::class, $written, $written instanceof Refusal ? 'The write was refused: '.$written->devMessage : '');
         $this->assertSame([], $written->refused, 'Every document was written.');
     }
 }

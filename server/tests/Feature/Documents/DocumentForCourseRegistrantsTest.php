@@ -23,7 +23,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -252,7 +252,7 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
             $listed = $this->callOperation('GET', '/api/v1/documents?courseId='.$courses[0], headers: $headers)->assertStatus(200);
             $this->assertSame($reader, in_array($document->public_id, array_column((array) $listed->json('items'), 'id'), true), "{$moment}, {$case}: the list.");
             $caller = $this->callers->caller($person);
-            $ask = $search->ask($caller, 'handout', 10, 0);
+            $ask = $search->getQuery($caller, 'handout', 10, 0);
             $this->assertNotNull($ask);
             $audiences = [];
             foreach ($ask->conditions as $condition) {
@@ -261,18 +261,18 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
             if ($reader) {
                 $this->assertNotSame([], array_intersect($keys, $audiences), "{$moment}, {$case}: the search asks a course of it.");
             }
-            $this->assertSame($reader ? [$document->public_id] : [], array_map(static fn (SearchResult $line): string => $line->id, $search->lines($caller, [new SearchHit($document->public_id)])), "{$moment}, {$case}: the search's lines.");
+            $this->assertSame($reader ? [$document->public_id] : [], array_map(static fn (SearchResult $line): string => $line->id, $search->listLines($caller, [new SearchHit($document->public_id)])), "{$moment}, {$case}: the search's lines.");
         }
     }
 
     /**
      * A published class of a course for members, taught by a person given.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  Person  $teacher  Who teaches it.
      * @param  int  $days  How many days from now it starts.
      */
-    private function classOf(CourseFacts $course, Person $teacher, int $days): Event
+    private function classOf(CourseDetails $course, Person $teacher, int $days): Event
     {
         return $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $course->id, 'audience' => EventAudience::Members], instructors: [$teacher]);
     }
@@ -291,10 +291,10 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
     /**
      * Set a course's documents whole, past the operations.
      *
-     * @param  CourseFacts  $facts  The course.
+     * @param  CourseDetails  $facts  The course.
      * @param  list<Document>  $documents  Its documents.
      */
-    private function carriedBy(CourseFacts $facts, array $documents): void
+    private function carriedBy(CourseDetails $facts, array $documents): void
     {
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);

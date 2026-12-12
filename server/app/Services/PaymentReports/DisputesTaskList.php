@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The treasurer's task list of disputes (docs/design.md PAY-11, QUE-2): each dispute while its newest report
@@ -26,10 +26,10 @@ final readonly class DisputesTaskList implements TaskListReader
     /**
      * Every open dispute.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->disputes->open()->orderBy('id')->get()->all()));
     }
@@ -49,7 +49,7 @@ final readonly class DisputesTaskList implements TaskListReader
      * @param  PublicId  $recordId  The dispute's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->disputes->open()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -58,13 +58,13 @@ final readonly class DisputesTaskList implements TaskListReader
      * The items of some disputes.
      *
      * @param  list<Dispute>  $disputes  The disputes.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $disputes): array
     {
         $items = [];
         foreach ($disputes as $dispute) {
-            $items[] = new TaskFact(TaskRecordType::Dispute, $dispute->publicId(), Person::query()->whereKey($dispute->personKey())->first(), $dispute->created_at);
+            $items[] = new TaskDetails(TaskRecordType::Dispute, $dispute->publicId(), Person::query()->whereKey($dispute->personKey())->first(), $dispute->created_at);
         }
 
         return $items;

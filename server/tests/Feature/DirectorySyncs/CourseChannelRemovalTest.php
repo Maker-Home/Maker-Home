@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DirectorySyncs;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -212,8 +212,8 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
     private function grantAt(Person $person, Certification $certification, CarbonImmutable $at): void
     {
         $this->travelTo($at);
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification))));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification))));
         $this->travelTo($at > $this->now ? $at : $this->now);
     }
 

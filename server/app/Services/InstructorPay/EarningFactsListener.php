@@ -57,7 +57,7 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
      * @param  non-empty-list<ChangedRecord>  $records  The records changed.
      */
     #[\Override]
-    public function changing(array $records): void
+    public function handleChanges(array $records): void
     {
         if ($this->migrations->isOpen() || ! $this->tables->earningsAreThere()) {
             return;
@@ -67,15 +67,15 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
             $ids[$record->type][] = $record->publicId;
         }
         $eventKeys = [
-            ...$this->byColumn(SubmittedPayArrangement::class, $ids[(new SubmittedPayArrangement)->auditRecordType()] ?? []),
-            ...$this->byColumn(SubmittedPayShare::class, $ids[(new SubmittedPayShare)->auditRecordType()] ?? []),
-            ...$this->ofTimeEntries($ids[(new EventTimeEntry)->auditRecordType()] ?? []),
-            ...$this->ofCheckIns($ids[(new EventCheckIn)->auditRecordType()] ?? []),
-            ...$this->ofMeetings($ids[(new EventMeeting)->auditRecordType()] ?? []),
+            ...$this->byColumn(SubmittedPayArrangement::class, $ids[(new SubmittedPayArrangement)->getAuditRecordType()] ?? []),
+            ...$this->byColumn(SubmittedPayShare::class, $ids[(new SubmittedPayShare)->getAuditRecordType()] ?? []),
+            ...$this->ofTimeEntries($ids[(new EventTimeEntry)->getAuditRecordType()] ?? []),
+            ...$this->ofCheckIns($ids[(new EventCheckIn)->getAuditRecordType()] ?? []),
+            ...$this->ofMeetings($ids[(new EventMeeting)->getAuditRecordType()] ?? []),
             ...$this->ofLines([
-                ...$this->lineKeys(PaymentAllocation::class, 'invoice_line_id', $ids[(new PaymentAllocation)->auditRecordType()] ?? []),
-                ...$this->lineKeys(RefundLine::class, 'invoice_line_id', $ids[(new RefundLine)->auditRecordType()] ?? []),
-                ...$this->lineKeys(Credit::class, 'given_back_of_line_id', $ids[(new Credit)->auditRecordType()] ?? []),
+                ...$this->lineKeys(PaymentAllocation::class, 'invoice_line_id', $ids[(new PaymentAllocation)->getAuditRecordType()] ?? []),
+                ...$this->lineKeys(RefundLine::class, 'invoice_line_id', $ids[(new RefundLine)->getAuditRecordType()] ?? []),
+                ...$this->lineKeys(Credit::class, 'given_back_of_line_id', $ids[(new Credit)->getAuditRecordType()] ?? []),
             ]),
         ];
         if ($eventKeys === []) {
@@ -129,7 +129,7 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
         $found = EventCheckIn::query()->whereIn('public_id', $publicIds)->get(['public_id', 'event_registration_id'])->all();
         $registrationKeys = array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $found);
         $gone = array_values(array_diff($publicIds, array_map(static fn (EventCheckIn $checkIn): string => $checkIn->public_id, $found)));
-        $goneRegistrations = array_values($this->trail->referredWhenMade((new EventCheckIn)->auditRecordType(), 'eventRegistrationId', $gone));
+        $goneRegistrations = array_values($this->trail->referredWhenMade((new EventCheckIn)->getAuditRecordType(), 'eventRegistrationId', $gone));
         $query = Registration::query()->whereKey($registrationKeys);
         if ($goneRegistrations !== []) {
             $query->orWhereIn('public_id', $goneRegistrations);
@@ -152,7 +152,7 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
         $found = EventMeeting::query()->whereIn('public_id', $publicIds)->get(['public_id', 'event_id'])->all();
         $keys = array_map(static fn (EventMeeting $meeting): int => $meeting->event_id, $found);
         $gone = array_values(array_diff($publicIds, array_map(static fn (EventMeeting $meeting): string => $meeting->public_id, $found)));
-        $goneEvents = array_values($this->trail->referredWhenMade((new EventMeeting)->auditRecordType(), 'eventId', $gone));
+        $goneEvents = array_values($this->trail->referredWhenMade((new EventMeeting)->getAuditRecordType(), 'eventId', $gone));
         if ($goneEvents !== []) {
             array_push($keys, ...array_values(array_map(intval(...), Event::query()->whereIn('public_id', $goneEvents)->pluck('id')->all())));
         }

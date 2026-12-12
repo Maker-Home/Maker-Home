@@ -133,7 +133,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
             $this->assertSame([null, true], [$yours['instructorApplication'], $yours['mayApply']]);
             $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::InstructorApplications);
             $this->assertNotNull($taskList);
-            $this->assertSame([[], 0], [$taskList->reader()->items(), $taskList->reader()->count()]);
+            $this->assertSame([[], 0], [$taskList->reader()->list(), $taskList->reader()->count()]);
             (new InstructorApplicationReferenceHolder($this->app->make(InstructorApplications::class), $tables))->moveReferences(new PersonMerge($merged, $person, null));
             $this->assertFalse(Schema::hasTable('instructor_applications'), 'Nothing asked of a table that is not there.');
         } finally {

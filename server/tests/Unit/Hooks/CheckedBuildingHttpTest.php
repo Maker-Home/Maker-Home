@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Hooks;
 
 use App\Services\Hooks\CheckedBuildingHttp;
-use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Factory;
@@ -81,8 +81,8 @@ final class CheckedBuildingHttpTest extends TestCase
         $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
 
         $this->assertTrue($http->check(CheckedBuildingHttp::addressOf('192.0.2.1', 8437)));
-        $this->assertEquals(new OutboundAnswer(204, null), $http->post('http://192.0.2.1:8437/hook', '{}', ['Content-Type' => 'application/json']));
-        $this->assertSame(302, ($answer = $http->post(CheckedBuildingHttp::addressOf('fd00:1::5', 8437), '{}', [])) instanceof OutboundAnswer ? $answer->status : null, 'A redirect is answered as it is, never followed.');
+        $this->assertEquals(new OutboundResponse(204, null), $http->post('http://192.0.2.1:8437/hook', '{}', ['Content-Type' => 'application/json']));
+        $this->assertSame(302, ($answer = $http->post(CheckedBuildingHttp::addressOf('fd00:1::5', 8437), '{}', [])) instanceof OutboundResponse ? $answer->status : null, 'A redirect is answered as it is, never followed.');
         Http::assertSentCount(2);
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/hook' && $request->body() === '{}');
     }
@@ -94,7 +94,7 @@ final class CheckedBuildingHttpTest extends TestCase
         $address = CheckedBuildingHttp::setUpAddressOf('192.0.2.1');
 
         $this->assertTrue($http->check($address));
-        $this->assertEquals(new OutboundAnswer(422, null), $http->post($address, '{"key":"x"}', ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS));
+        $this->assertEquals(new OutboundResponse(422, null), $http->post($address, '{"key":"x"}', ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS));
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/setUp' && $request->method() === 'POST' && $request->body() === '{"key":"x"}');
     }
 
@@ -103,7 +103,7 @@ final class CheckedBuildingHttpTest extends TestCase
         Http::fake(['http://192.0.2.1:8437/setUp' => Http::response('', 403)]);
         $http = new CheckedBuildingHttp($this->app->make(Factory::class), $this->settings);
 
-        $this->assertEquals(new OutboundAnswer(403, null), $http->get(CheckedBuildingHttp::setUpAddressOf('192.0.2.1'), CheckedBuildingHttp::PROBE_SECONDS));
+        $this->assertEquals(new OutboundResponse(403, null), $http->get(CheckedBuildingHttp::setUpAddressOf('192.0.2.1'), CheckedBuildingHttp::PROBE_SECONDS));
         $this->assertInstanceOf(Refusal::class, $http->get(CheckedBuildingHttp::setUpAddressOf('192.0.2.1'), CheckedBuildingHttp::PROBE_SECONDS));
         Http::assertSentCount(1);
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://192.0.2.1:8437/setUp' && $request->method() === 'GET' && $request->body() === '');

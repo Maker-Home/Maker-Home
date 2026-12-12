@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
  *
  * A call is counted against its source, and against its target too when the class is counted by target
  * and the call's target is known ({@see RateLimitTarget}). An operation's target is counted by
- * {@see limitTarget()}, in a step of its own once the caller is known to be allowed (SEC-10, SEC-63), so
+ * {@see countTarget()}, in a step of its own once the caller is known to be allowed (SEC-10, SEC-63), so
  * the rate limit step counts an operation's source alone; a sign-in page keeps its target on the request
  * before its limit is counted, and both are counted together. The source is what the credential names, where
  * the class counts it, where the class counts tokens: the token itself for a personal token, and for a
@@ -70,10 +70,10 @@ use Psr\Log\LoggerInterface;
  * end, before anything it sent is looked at, and is counted as neither a call nor a failure. A success
  * clears nothing. The failure that reaches the number is written as one security event. The class of the
  * webhook door is left to its operation ({@see RateLimitClass::countsFailuresInItsOperation()}), which
- * asks and counts it by the call's address with the same counts ({@see overLimit()},
- * {@see countUnproven()}, {@see takeBack()}).
+ * asks and counts it by the call's address with the same counts ({@see checkOverLimit()},
+ * {@see countUnproven()}, {@see decrementUnproven()}).
  *
- * A credential that was sent and refused is counted here too ({@see refusedCredential()}), as a failure
+ * A credential that was sent and refused is counted here too ({@see countRefusedCredential()}), as a failure
  * of its class against the caller's address, by the step that identifies the caller, the token address
  * and the webhook door and its job, so that guessing a token or a key is limited.
  *
@@ -331,7 +331,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      * @throws \LogicException When the class counts every call, or does not count people.
      */
     #[\Override]
-    public function limitMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
+    public function checkMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
     {
         if (! $class->countsWhatIsMade() || ! in_array(CountedBy::Person, $class->countedBy(), true)) {
             throw new \LogicException("The class {$class->value} counts every call, or counts no person: it is limited by the rate limit step.");
@@ -604,7 +604,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    public function checkOverLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
     {
         [$key, $endsAt] = $this->failureCount($class, CountedBy::Address, self::countedAs($callerAddress));
         $counted = $this->counts->store()->get($key);
@@ -624,7 +624,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function refusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse
+    public function countRefusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse
     {
         $subject = self::countedAs($callerAddress);
         $this->after->run(function () use ($subject): void {
@@ -679,7 +679,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function takeBack(RateLimitClass $class, string $callerAddress): void
+    public function decrementUnproven(RateLimitClass $class, string $callerAddress): void
     {
         $key = $this->failureCount($class, CountedBy::Address, self::countedAs($callerAddress))[0];
         $this->after->run(function () use ($key): void {
@@ -727,7 +727,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      *                         passed over in silence (SEC-7, R181).
      */
     #[\Override]
-    public function limitTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse
+    public function countTarget(RateLimitClass $class, RateLimitTarget $target): ?RefusalResponse
     {
         if (! in_array(CountedBy::Target, $class->countedBy(), true)) {
             throw new \LogicException("A call of the class {$class->value} names a target, and the class counts none: it would be passed over in silence (SEC-7).");

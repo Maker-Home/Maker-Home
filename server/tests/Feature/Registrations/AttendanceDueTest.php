@@ -30,7 +30,7 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -143,7 +143,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame(TaskRecordType::Event, $item->type);
         $this->assertNull($item->person);
         $this->assertEquals($due, $item->since);
-        $this->assertSame(count($this->taskList()->items()), $this->taskList()->count());
+        $this->assertSame(count($this->taskList()->list()), $this->taskList()->count());
 
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($this->people->withSignIn())));
 
@@ -301,7 +301,7 @@ final class AttendanceDueTest extends AttendanceTestCase
      *
      * @phpstan-impure
      */
-    private function item(Event $event): ?TaskFact
+    private function item(Event $event): ?TaskDetails
     {
         return $this->taskList()->find($event->publicId());
     }

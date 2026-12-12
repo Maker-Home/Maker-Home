@@ -111,7 +111,7 @@ final readonly class ListToolSessions
     private function refused(Caller $caller, Refusal $refusal): Refusal
     {
         $this->after->run(function () use ($caller): void {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         });
 
         return $refusal;

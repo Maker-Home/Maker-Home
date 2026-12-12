@@ -36,7 +36,7 @@ final readonly class SearchDocument
     /**
      * The digest of the document: its id and its values, in the order of their names, so the same document
      * has the same digest whatever order its values were given in. The engine keeps it with the document,
-     * and {@see SearchEngine::held()} gives it back, so the core can tell a document that differs from
+     * and {@see SearchEngine::list()} gives it back, so the core can tell a document that differs from
      * the one it would write.
      */
     public function digest(): string

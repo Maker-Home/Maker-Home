@@ -42,7 +42,7 @@ use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\System\LogLine;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskSettingNames;
 use Carbon\CarbonImmutable;
@@ -248,7 +248,7 @@ final class TaskListFactsTest extends TasksTestCase
         $this->travel(366)->days();
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GuardianMissing)?->reader();
         $this->assertNotNull($reader);
-        $this->assertNotContains($minor->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $reader->items()), 'Signed-in tokens end within the year, so the reader is asked directly.');
+        $this->assertNotContains($minor->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list()), 'Signed-in tokens end within the year, so the reader is asked directly.');
     }
 
     public function test_an_assignment_made_before_the_items_fact_began_does_not_count_so_an_item_that_left_and_came_back_is_unassigned(): void
@@ -316,7 +316,7 @@ final class TaskListFactsTest extends TasksTestCase
         $this->assertTrue($this->app->make(GuardianshipRepository::class)->remove($family['payer'], $family['minor']));
 
         $this->travel(3)->days();
-        $listed = array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $reader->items());
+        $listed = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list());
 
         $this->assertContains($member->public_id, $listed);
         $this->assertContains($family['minor']->public_id, $listed, 'A child on a household\'s membership is a member.');
@@ -358,11 +358,11 @@ final class TaskListFactsTest extends TasksTestCase
         $this->assertNotSame('', $line, 'The staleness is reported in the stored log.');
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
-        $ids = static fn (): array => array_map(static fn (TaskFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
+        $ids = static fn (): array => array_map(static fn (TaskDetails $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->list());
 
         $this->travel(TaskSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
         $stillStale = $ids();
-        $staleItem = self::about($reader->items(), $line);
+        $staleItem = self::about($reader->list(), $line);
         DB::beginTransaction();
         try {
             $now = CarbonImmutable::now()->toDateTimeImmutable();
@@ -391,11 +391,11 @@ final class TaskListFactsTest extends TasksTestCase
         $this->travel(StuckJobWatch::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         $this->assertGreaterThanOrEqual(1, $this->app->make(StuckJobWatch::class)->check(), 'The watch reports it.');
         $this->travel(TaskSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
-        $stuck = self::about($reader->items(), $id);
+        $stuck = self::about($reader->list(), $id);
         $report = (string) DB::table('log_entries')->where('context', 'like', '%'.$id.'%')->where('level', 'error')->value('public_id');
-        $items = array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $reader->items());
+        $items = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list());
         $held->delete();
-        $after = self::about($reader->items(), $id);
+        $after = self::about($reader->list(), $id);
 
         $this->assertSame(TaskRecordType::JobQueueItem, $stuck?->type, 'Still held, it is still a fault, past the hours an error stays.');
         $this->assertNotContains($report, $items, 'The watch\'s report is not a second item.');
@@ -445,16 +445,16 @@ final class TaskListFactsTest extends TasksTestCase
         $line = (string) DB::table('log_entries')->where('message', $failure->getMessage())->where('level', 'error')->value('public_id');
         $lineId = PublicId::fromText($line);
         $this->assertInstanceOf(PublicId::class, $lineId, 'The try is still in the log.');
-        $this->assertNull(self::about($reader->items(), $lineId->value), 'A try is not an item; the job is, once it fails for good.');
+        $this->assertNull(self::about($reader->list(), $lineId->value), 'A try is not an item; the job is, once it fails for good.');
     }
 
     /**
      * Of some items, the one whose record, its newest occurrence's on a task list that counts repeats, has an id.
      *
-     * @param  list<TaskFact>  $items  The items.
+     * @param  list<TaskDetails>  $items  The items.
      * @param  string  $recordId  The record's id.
      */
-    private static function about(array $items, string $recordId): ?TaskFact
+    private static function about(array $items, string $recordId): ?TaskDetails
     {
         foreach ($items as $fact) {
             if ($fact->recordId->value === $recordId) {

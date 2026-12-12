@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Registrations;
 
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Enums\Registrations\RegistrationSort;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;

@@ -66,10 +66,10 @@ final class ConcurrentDiscountClaim
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $redemptions = $app->make(DiscountRedemptions::class);
         $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): DiscountRedemption|Refusal => $redemptions->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::EventRegistration, $order), $day));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'claimed');

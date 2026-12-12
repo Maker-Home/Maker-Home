@@ -73,7 +73,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -130,7 +130,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int, ?string}> $found What happened, when, its record, the event's row key, and the meeting's id. */
         $found = [];

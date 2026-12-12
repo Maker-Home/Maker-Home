@@ -17,7 +17,7 @@ use App\Support\Settings\StoredSecret;
  *
  * A store that can only be counted, not yet encrypted again, says so with {@see canReencrypt()}; the
  * command then reports what it holds under old keys and refuses to call the job done. Every column a
- * store keeps its values in is named by {@see reaches()}, and a test reads every text column of the
+ * store keeps its values in is named by {@see listColumns()}, and a test reads every text column of the
  * migrated database for an encrypted value in a column no registered store names.
  */
 interface ReencryptableStore
@@ -35,14 +35,14 @@ interface ReencryptableStore
      *
      * @return iterable<StoredSecret>
      */
-    public function underOldKeys(): iterable;
+    public function listUnderOldKeys(): iterable;
 
     /**
      * The columns the store keeps its values in, as `table.column`; none for a store kept in a file.
      *
      * @return list<string>
      */
-    public function reaches(): array;
+    public function listColumns(): array;
 
     /**
      * Whether {@see reencrypt()} can encrypt this store's values again.
@@ -53,7 +53,7 @@ interface ReencryptableStore
      * Encrypt one value again under the current keys, read fresh under the store's own lock. The caller is
      * inside a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A value {@see underOldKeys()} gave.
+     * @param  StoredSecret  $secret  A value {@see listUnderOldKeys()} gave.
      * @return bool Whether it was encrypted again; false when it is gone or already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

@@ -32,14 +32,14 @@ final class WorkBeforeLock implements NamedLock
      * @param  ?ConnectionInterface  $connection  The connection whose transaction holds it.
      */
     #[\Override]
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
     {
         if ($this->waiting) {
             $this->waiting = false;
             ($this->work)();
         }
 
-        return $this->locks->takeForTransaction($name, $waitSeconds, $connection);
+        return $this->locks->acquireForTransaction($name, $waitSeconds, $connection);
     }
 
     /**
@@ -49,9 +49,9 @@ final class WorkBeforeLock implements NamedLock
      * @param  float  $waitSeconds  How long to wait.
      */
     #[\Override]
-    public function takeForSession(string $name, float $waitSeconds): bool
+    public function acquireForSession(string $name, float $waitSeconds): bool
     {
-        return $this->locks->takeForSession($name, $waitSeconds);
+        return $this->locks->acquireForSession($name, $waitSeconds);
     }
 
     /**
@@ -60,9 +60,9 @@ final class WorkBeforeLock implements NamedLock
      * @param  string  $name  The lock's name.
      */
     #[\Override]
-    public function releaseSession(string $name): bool
+    public function releaseForSession(string $name): bool
     {
-        return $this->locks->releaseSession($name);
+        return $this->locks->releaseForSession($name);
     }
 
     /**

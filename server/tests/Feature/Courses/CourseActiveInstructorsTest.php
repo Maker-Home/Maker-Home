@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Contracts\Certifications\NewlyCertified;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Certifications\Certification;
@@ -230,7 +230,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
             $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $added->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
             $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $this->certificationOf($course), CarbonImmutable::now()->format('Y-m-d')));
             $this->callOperationFromRead('DELETE', $this->pathOf($course, $added), headers: $admin)->assertStatus(204);
-            $this->assertContains($teacher->id, $this->app->make(CourseInstructorList::class)->activeInstructorsOf($course->id), 'Everyone on the list is told.');
+            $this->assertContains($teacher->id, $this->app->make(CourseInstructorList::class)->listActiveInstructors($course->id), 'Everyone on the list is told.');
             $this->app->make(CourseActiveInstructorReferenceHolder::class)->moveReferences(new PersonMerge($teacher, $this->people->person(), null));
             $this->assertFalse(Schema::hasTable('course_active_instructors'), 'Nothing asked of a table that is not there.');
         } finally {
@@ -245,7 +245,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
     private function tableAsked(): void
     {
         $this->swap(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
-        foreach ([NewlyCertified::class, CertificationGrants::class, CourseInstructorList::class] as $shared) {
+        foreach ([NewlyCertified::class, CertificationRepository::class, CourseInstructorList::class] as $shared) {
             $this->app->forgetInstance($shared);
         }
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Contracts\Courses\CourseStudents;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Courses\RosterScope;
@@ -65,12 +65,12 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  ?int  $courseKey  The course; null for every course.
      */
     #[\Override]
-    public function studentsOf(int $instructorKey, ?int $courseKey = null): StudentSet
+    public function getStudents(int $instructorKey, ?int $courseKey = null): StudentSet
     {
         $registered = $this->connections->connection()->table('event_registrations')->select('event_registrations.person_id')
             ->whereNull('event_registrations.canceled_at')
-            ->whereIn('event_registrations.event_id', $this->teaching->classesTaughtNow($instructorKey, $courseKey));
-        $listed = $this->instructors->listedOn($instructorKey);
+            ->whereIn('event_registrations.event_id', $this->teaching->queryClassesTaughtNow($instructorKey, $courseKey));
+        $listed = $this->instructors->listCourses($instructorKey);
 
         return $this->set($registered, $this->notCompletedCourses($courseKey === null ? $listed : array_values(array_intersect($listed, [$courseKey]))));
     }
@@ -84,12 +84,12 @@ final readonly class CourseStudentSets implements CourseStudents
      * @return list<int>
      */
     #[\Override]
-    public function studentsAmong(int $instructorKey, array $personKeys, ?int $courseKey = null): array
+    public function listStudents(int $instructorKey, array $personKeys, ?int $courseKey = null): array
     {
         if ($personKeys === []) {
             return [];
         }
-        $set = $this->studentsOf($instructorKey, $courseKey);
+        $set = $this->getStudents($instructorKey, $courseKey);
         $people = array_values(Person::query()->whereIn('id', array_values(array_unique($personKeys)))->whereIn('id', $set->candidates)->orderBy('id')->get()->all());
 
         return array_map(static fn (Person $person): int => $person->id, $set->kept($people));
@@ -101,7 +101,7 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  int  $courseKey  The course.
      */
     #[\Override]
-    public function registeredFor(int $courseKey): QueryBuilder
+    public function queryRegistered(int $courseKey): QueryBuilder
     {
         return $this->connections->connection()->table('event_registrations')->select('event_registrations.person_id')
             ->whereNull('event_registrations.canceled_at')
@@ -114,7 +114,7 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  int  $courseKey  The course.
      */
     #[\Override]
-    public function completed(int $courseKey): QueryBuilder
+    public function queryCompleted(int $courseKey): QueryBuilder
     {
         $query = $this->connections->connection()->table('people', 'student')->select('student.id');
 
@@ -129,9 +129,9 @@ final readonly class CourseStudentSets implements CourseStudents
      * @return array<int, bool>
      */
     #[\Override]
-    public function completedAmong(int $courseKey, array $personKeys): array
+    public function listCompleted(int $courseKey, array $personKeys): array
     {
-        $done = $personKeys === [] ? [] : array_flip(array_map(intval(...), $this->completed($courseKey)->whereIn('student.id', $personKeys)->pluck('student.id')->all()));
+        $done = $personKeys === [] ? [] : array_flip(array_map(intval(...), $this->queryCompleted($courseKey)->whereIn('student.id', $personKeys)->pluck('student.id')->all()));
         $answers = [];
         foreach ($personKeys as $key) {
             $answers[$key] = isset($done[$key]);

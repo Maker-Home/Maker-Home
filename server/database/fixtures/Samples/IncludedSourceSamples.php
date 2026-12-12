@@ -173,7 +173,7 @@ final readonly class IncludedSourceSamples
     {
         foreach ($context->courses as $facts) {
             $key = $this->courses->record($facts->id)?->instructor_certification_id;
-            $certification = $key === null ? null : ($this->certifications->byKeys([$key])[$key] ?? null);
+            $certification = $key === null ? null : ($this->certifications->getByKeys([$key])[$key] ?? null);
             if ($certification !== null && $certification->retired_at === null) {
                 return $certification->public_id;
             }

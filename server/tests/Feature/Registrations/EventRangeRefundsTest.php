@@ -25,7 +25,7 @@ use App\Services\Hooks\HookOutbox;
 use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -210,7 +210,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
      * @param  int  $count  How many events it holds.
      * @param  \DateTimeImmutable  $start  When its first event starts.
      * @param  bool  $publish  Whether it is published.
-     * @return array{0: list<Event>, 1: AreaFacts}
+     * @return array{0: list<Event>, 1: AreaDetails}
      */
     private function classRun(int $count, \DateTimeImmutable $start, bool $publish = true): array
     {

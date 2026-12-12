@@ -612,7 +612,7 @@ final readonly class AnnouncementBook
      */
     private function membersList(): MailingList
     {
-        if (! $this->locks->takeForTransaction(self::LIST_LOCK, self::LIST_LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::LIST_LOCK, self::LIST_LOCK_WAIT_SECONDS)) {
             throw new AnnouncementRefused(new Refusal(RefusalCode::Unavailable, 'Another announcement is being posted. Try again in a moment.', 'The lock on the list of the members in good standing was not taken in time.'));
         }
         $found = MailingList::query()

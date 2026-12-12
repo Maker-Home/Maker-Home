@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Contracts\Certifications\NewlyCertified;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
@@ -399,7 +399,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
     private function tableAsked(): void
     {
         $this->swap(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
-        foreach ([NewlyCertified::class, CertificationGrants::class, CourseInstructorList::class] as $shared) {
+        foreach ([NewlyCertified::class, CertificationRepository::class, CourseInstructorList::class] as $shared) {
             $this->app->forgetInstance($shared);
         }
     }

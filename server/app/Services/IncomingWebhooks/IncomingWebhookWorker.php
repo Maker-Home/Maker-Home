@@ -141,7 +141,7 @@ final readonly class IncomingWebhookWorker
             return null;
         }
         $lock = IncomingWebhookLocks::work($plugin->recordId, $recordKey);
-        if (! $this->locks->takeForSession($lock, $waitSeconds)) {
+        if (! $this->locks->acquireForSession($lock, $waitSeconds)) {
             $this->jobs->dispatch((new WorkIncomingWebhooks($plugin->id->value, $recordKey))->delay(self::BUSY_RETRY_SECONDS));
 
             return null;
@@ -149,7 +149,7 @@ final readonly class IncomingWebhookWorker
         try {
             $this->walk($plugin, $recordKey, $run);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
 
         return null;
@@ -175,7 +175,7 @@ final readonly class IncomingWebhookWorker
             return;
         }
         $lock = IncomingWebhookLocks::work($plugin->recordId, $recordKey);
-        if (! $this->locks->takeForSession($lock, 0.0)) {
+        if (! $this->locks->acquireForSession($lock, 0.0)) {
             return;
         }
         try {
@@ -189,7 +189,7 @@ final readonly class IncomingWebhookWorker
                 $this->log->warning('Incoming call settled after its job failed', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value]);
             }
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -312,7 +312,7 @@ final readonly class IncomingWebhookWorker
     private function unreached(InstalledPlugin $plugin, IncomingWebhookRow $row, string $why): void
     {
         $lock = IncomingWebhookLocks::senderOutage($row->pluginRecordId);
-        $locked = $this->locks->takeForSession($lock, self::OUTAGE_WAIT_SECONDS);
+        $locked = $this->locks->acquireForSession($lock, self::OUTAGE_WAIT_SECONDS);
         $first = false;
         try {
             $row = $this->connections->connection()->transaction(function () use ($plugin, $row, $why, $locked, &$first): IncomingWebhookRow {
@@ -324,7 +324,7 @@ final readonly class IncomingWebhookWorker
             });
         } finally {
             if ($locked) {
-                $this->locks->releaseSession($lock);
+                $this->locks->releaseForSession($lock);
             }
         }
         if ($first) {
@@ -372,7 +372,7 @@ final readonly class IncomingWebhookWorker
     {
         $address = $this->rows->takeBackCount($row);
         if ($address !== null && intdiv($this->clock->now()->getTimestamp(), SourceLimiter::WINDOW_SECONDS) === intdiv($row->receivedAt->getTimestamp(), SourceLimiter::WINDOW_SECONDS)) {
-            $this->failures->takeBack(RateLimitClass::IncomingNotification, $address);
+            $this->failures->decrementUnproven(RateLimitClass::IncomingNotification, $address);
         }
     }
 
@@ -388,7 +388,7 @@ final readonly class IncomingWebhookWorker
         $this->takeBackCount($row);
         $address = $this->rows->callerAddressOf($row);
         if ($address !== null) {
-            $this->failures->refusedCredential(RateLimitClass::IncomingNotification, $address);
+            $this->failures->countRefusedCredential(RateLimitClass::IncomingNotification, $address);
         }
     }
 

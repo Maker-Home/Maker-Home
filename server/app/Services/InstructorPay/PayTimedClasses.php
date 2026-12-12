@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
@@ -30,7 +30,7 @@ final readonly class PayTimedClasses implements TimedClasses
     #[\Override]
     public function isTimed(Event $event): bool
     {
-        return $this->timedOf([$event]) === [$event->id];
+        return $this->listTimed([$event]) === [$event->id];
     }
 
     /**
@@ -40,7 +40,7 @@ final readonly class PayTimedClasses implements TimedClasses
      * @return list<int> The row keys of those that are timed.
      */
     #[\Override]
-    public function timedOf(array $events): array
+    public function listTimed(array $events): array
     {
         if ($events === []) {
             return [];

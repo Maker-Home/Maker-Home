@@ -145,7 +145,7 @@ final readonly class IncomingWebhookDoor
             return $this->notNow($plugin, $proof);
         }
         if ($proof->status !== WebhookVerificationStatus::Verified && ! ($proof->status === WebhookVerificationStatus::VerifyWithSender && $proof->signed)) {
-            $overLimit = $this->failures->overLimit(RateLimitClass::IncomingNotification, $callerAddress);
+            $overLimit = $this->failures->checkOverLimit(RateLimitClass::IncomingNotification, $callerAddress);
             if ($overLimit !== null) {
                 $this->log->warning('Incoming call not taken: it is not proven and its address is over the limit of unproven calls', ['plugin' => $plugin->name()]);
 
@@ -163,7 +163,7 @@ final readonly class IncomingWebhookDoor
                 : $this->notNow($plugin, $kept);
         }
         $recordKey = $this->rows->recordKeyOf($proof->recordKey);
-        if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($plugin->recordId), self::ARRIVAL_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(PluginAdministration::storingCallsLock($plugin->recordId), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'The plugin\'s state was still being changed.');
         }
         if ($this->records->stateNow($plugin->recordId) !== PluginState::InUse) {
@@ -171,7 +171,7 @@ final readonly class IncomingWebhookDoor
 
             return StandardRefusals::notFound();
         }
-        if (! $this->locks->takeForTransaction(IncomingWebhookLocks::arrival($plugin->recordId, $recordKey), self::ARRIVAL_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(IncomingWebhookLocks::arrival($plugin->recordId, $recordKey), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'Another call about the same record was still being stored.');
         }
         $senderCallId = $proven ? $proof->eventId : null;
@@ -215,7 +215,7 @@ final readonly class IncomingWebhookDoor
         $this->rows->storeRefused($pluginRecordId, $call, $reason, SourceLimiter::countedAs($callerAddress));
         $this->log->warning('Incoming call refused', ['plugin' => $plugin->name()]);
 
-        return $this->failures->refusedCredential(RateLimitClass::IncomingNotification, $callerAddress)
+        return $this->failures->countRefusedCredential(RateLimitClass::IncomingNotification, $callerAddress)
             ?? new Refusal(RefusalCode::NoCredential, 'The call could not be proven.', 'The plugin did not find a valid signature and a recent timestamp on the call.');
     }
 

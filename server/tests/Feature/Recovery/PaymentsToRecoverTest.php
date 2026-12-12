@@ -13,7 +13,7 @@ use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Support\ActedBy;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 
@@ -92,7 +92,7 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
      *
      * @param  RecoveryCase  $case  The case.
      */
-    private function itemOf(RecoveryCase $case): ?TaskFact
+    private function itemOf(RecoveryCase $case): ?TaskDetails
     {
         return $this->app->make(PaymentsToRecover::class)->find($case->publicId());
     }
@@ -104,6 +104,6 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
      */
     private function itemIds(): array
     {
-        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->items());
+        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->list());
     }
 }

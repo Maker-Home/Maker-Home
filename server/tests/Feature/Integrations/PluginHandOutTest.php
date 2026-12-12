@@ -181,7 +181,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         config(['database.connections.otherAdmin' => config('database.connections.'.config('database.default'))]);
         $otherAdmin = DB::connection('otherAdmin');
         $otherAdmin->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction('plugins.record:'.$plugin->name(), 0, $otherAdmin));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction('plugins.record:'.$plugin->name(), 0, $otherAdmin));
 
         $answer = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($plugin, PluginState::InUse)));
         $otherAdmin->rollBack();

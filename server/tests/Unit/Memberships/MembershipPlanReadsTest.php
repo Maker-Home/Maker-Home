@@ -27,7 +27,7 @@ final class MembershipPlanReadsTest extends TestCase
     private const array ALLOWED = [
         'app/Services/Memberships/MembershipPlans.php',
         'app/Models/Memberships/Membership.php',
-        'app/Services/Seams/PlanOnRecordTermPlans.php',
+        'app/Services/Stubs/PlanOnRecordTermPlans.php',
     ];
 
     public function test_the_patterns_find_each_way_of_reading_the_column(): void

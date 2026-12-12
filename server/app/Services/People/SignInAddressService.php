@@ -409,7 +409,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
     private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null, bool $confirms = true): SignInAddressResult
     {
         $this->standing->hold($person);
-        if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this sign-in address did not finish in time.');
         }
         $old = $this->findForPerson($person);

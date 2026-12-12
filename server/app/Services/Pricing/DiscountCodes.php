@@ -109,7 +109,7 @@ final readonly class DiscountCodes
         return $this->connections->connection()->transaction(function () use ($code): DiscountCode|Refusal {
             $person = $code->forPerson;
             $kept = self::normalized($code->code);
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->locks->acquireForTransaction(self::LOCK_PREFIX.$kept, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another request making the same discount code did not finish in time.');
             }
             if (DiscountCode::query()->where('code', $kept)->exists()) {

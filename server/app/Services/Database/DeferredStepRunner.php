@@ -108,7 +108,7 @@ final readonly class DeferredStepRunner
 
             return new DeferredRun($migration, DeferredRunOutcome::Unknown, $lines);
         }
-        if (! $this->locks->takeForSession(self::lockName($migration), 0)) {
+        if (! $this->locks->acquireForSession(self::lockName($migration), 0)) {
             $say("Another process is running the deferred steps of {$migration}; nothing was run.");
 
             return new DeferredRun($migration, DeferredRunOutcome::Busy, $lines);
@@ -132,7 +132,7 @@ final readonly class DeferredStepRunner
     private function release(string $migration): void
     {
         try {
-            $this->locks->releaseSession(self::lockName($migration));
+            $this->locks->releaseForSession(self::lockName($migration));
         } catch (\Throwable $failure) {
             $this->log->warning('The lock of a deferred run could not be released; its session is gone', ['migration' => $migration, 'error' => DatabaseFailure::describe($failure)]);
         }

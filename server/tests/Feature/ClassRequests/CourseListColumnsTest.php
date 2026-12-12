@@ -9,7 +9,7 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -117,7 +117,7 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
      * @param  string  $name  Its name.
      * @param  array<string, string>  $admin  Who renames it.
      */
-    private function named(string $name, array $admin): CourseFacts
+    private function named(string $name, array $admin): CourseDetails
     {
         $course = $this->course();
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => $name], $admin)->assertStatus(200);
@@ -128,9 +128,9 @@ final class CourseListColumnsTest extends ClassRequestsTestCase
     /**
      * A course as stored.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function model(CourseFacts $course): Course
+    private function model(CourseDetails $course): Course
     {
         $model = $this->stored(Course::class)->where('public_id', $course->id)->sole();
         $this->assertInstanceOf(Course::class, $model);

@@ -104,7 +104,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/profileFields/'.$field->key, headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200);
 
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('profile_field_id', $field->id)->count());
-        $this->assertSame([[], [$kept->key]], array_map(fn (Course $course): array => array_map(static fn (EditableFieldItem $item): ?string => $item->profileFieldKey, $this->app->make(CourseEditableFields::class)->listsOf([$course->id])[$course->id] ?? []), [$one, $two]));
+        $this->assertSame([[], [$kept->key]], array_map(fn (Course $course): array => array_map(static fn (EditableFieldItem $item): ?string => $item->profileFieldKey, $this->app->make(CourseEditableFields::class)->getListsByCourse([$course->id])[$course->id] ?? []), [$one, $two]));
         foreach ($rows as $row) {
             $this->assertTrue(DB::table('audit_entries')->where('record_public_id', $row)->where('action', 'deleted')->where('operation_id', 'retireProfileField')->exists(), 'Each removal is audited.');
         }

@@ -14,7 +14,7 @@ use App\Support\PublicId;
  * limit and counts nothing, and the operation counts here once it has made what it makes. A call refused
  * for any reason makes nothing and is not counted, and a repeat answered from its first answer runs
  * nothing and is not counted again. An operation that makes what is counted on some calls alone asks the
- * limit itself, on those calls ({@see limitMade()}), and its route names another class.
+ * limit itself, on those calls ({@see checkMade()}), and its route names another class.
  */
 interface MadeLimit
 {
@@ -40,5 +40,5 @@ interface MadeLimit
      *
      * @throws \LogicException When the class counts every call.
      */
-    public function limitMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse;
+    public function checkMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse;
 }

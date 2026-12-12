@@ -24,7 +24,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Support\Api\RequestMemo;
-use App\Support\EventGround\AgeLines;
-use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\AgeLines;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\PricingLevelFacts;
+use App\Support\Events\WhoCanCome;
 use App\Support\System\SystemSettings;
 
 /**
@@ -33,12 +33,12 @@ use App\Support\System\SystemSettings;
 final readonly class EventRules
 {
     /**
-     * @param  CourseBook  $courses  A class's course.
+     * @param  CourseRepository  $courses  A class's course.
      * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
      * @param  RequestMemo  $memo  Keeps each event's rules for a request that only reads, so the answer, its checks and its prices read them once.
      * @param  PricingLevels  $levels  A general event's pricing levels.
      */
-    public function __construct(private CourseBook $courses, private SettingsReader $settings, private RequestMemo $memo, private PricingLevels $levels) {}
+    public function __construct(private CourseRepository $courses, private SettingsReader $settings, private RequestMemo $memo, private PricingLevels $levels) {}
 
     /**
      * What each event is and who can come.
@@ -72,7 +72,7 @@ final readonly class EventRules
     private function read(array $events): array
     {
         $own = array_values(array_filter($events, static fn (Event $event): bool => self::statesItsOwn($event)));
-        $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
+        $courses = $this->courses->getByKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = self::categoryKeysOf($own);
         $lines = self::ageLinesOf($own);
         $levels = $this->levels->ofEvents(array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => ($event->course_id === null || $event->recorded_at !== null) && $event->exists))));

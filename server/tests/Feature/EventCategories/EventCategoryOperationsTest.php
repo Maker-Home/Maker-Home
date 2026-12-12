@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventCategories;
 
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\EventCategories\EventCategory;
 use App\Services\EventCategories\EventCategories;
@@ -103,7 +103,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$unknown}", ['name' => 'Nothing'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$unknown}", headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $book = $this->app->make(EventCategoryBook::class);
+        $book = $this->app->make(EventCategoryRepository::class);
         $this->assertSame('Category renamed', $book->find($category->id)?->name);
         $this->assertSame(['Retired renamed', true], [$book->find($retired->id)?->name, $book->find($retired->id)?->retired]);
     }
@@ -120,12 +120,12 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
 
         $this->assertNotNull($first->json('retiredAt'));
         $this->assertSame($first->json(), $second->json(), 'A second retiring answers as the first.');
-        $book = $this->app->make(EventCategoryBook::class);
+        $book = $this->app->make(EventCategoryRepository::class);
         $this->assertInstanceOf(EventCategories::class, $book);
         $found = $book->find($category->id);
         $this->assertNotNull($found);
         $this->assertSame([$category->key, $category->id, $category->name, true], [$found->key, $found->id, $found->name, $found->retired]);
-        $byKeys = $book->byKeys([$category->key, $kept->key]);
+        $byKeys = $book->getByKeys([$category->key, $kept->key]);
         $this->assertSame([true, false], [$byKeys[$category->key]->retired, $byKeys[$kept->key]->retired]);
         $this->assertNull($book->find($this->unknownId()->value));
         $this->assertNotContains($category->id, array_column($this->listed(), 'id'));

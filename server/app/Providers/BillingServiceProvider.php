@@ -45,10 +45,10 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
-use App\Support\Seams\DueItemSources;
-use App\Support\Seams\RenewalHolds;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Stubs\DueItemSources;
+use App\Support\Stubs\RenewalHolds;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 

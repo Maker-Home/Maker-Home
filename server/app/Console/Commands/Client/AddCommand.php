@@ -175,7 +175,7 @@ final class AddCommand extends Command
         $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $ownPages, $permissions, $locks, $name, $clients, $keys, $seen, $revoking, $addresses, $forId): ?array {
             $revoked = [];
             if ($withKey) {
-                if (! $locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS) || $this->namedAs($name, $clients, $keys) !== $seen) {
+                if (! $locks->acquireForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS) || $this->namedAs($name, $clients, $keys) !== $seen) {
                     return null;
                 }
                 foreach ($revoking ? $keys->liveFrontendKeysNamed($name) : [] as $key) {

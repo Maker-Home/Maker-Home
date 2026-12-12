@@ -74,7 +74,7 @@ final class FakeActivitySource implements ActivitySource
      * Whether it was made to ask a reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return $this->asksReauthentication;
     }
@@ -104,7 +104,7 @@ final class FakeActivitySource implements ActivitySource
      * @return list<ActivityLine>
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $this->asked[] = ['personKey' => $person->id, 'bound' => $bound, 'limit' => $limit];
         if ($this->whenAsked !== null) {

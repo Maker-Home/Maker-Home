@@ -33,7 +33,7 @@ final class FakeUnitOccupancy implements UnitOccupancy
      * @return list<int>
      */
     #[\Override]
-    public function heldOf(array $units): array
+    public function getOccupancy(array $units): array
     {
         $held = [];
         foreach ($units as $unit) {

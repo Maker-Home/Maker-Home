@@ -35,7 +35,7 @@ final readonly class StoredFileKeys implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         yield from $this->files->keysUnderOldKeys();
     }
@@ -46,7 +46,7 @@ final readonly class StoredFileKeys implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['stored_files.encrypted_key'];
     }
@@ -63,7 +63,7 @@ final readonly class StoredFileKeys implements ReencryptableStore
     /**
      * Encrypt one file's key again. The caller is inside a transaction, with its actor set.
      *
-     * @param  StoredSecret  $secret  A key {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A key {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

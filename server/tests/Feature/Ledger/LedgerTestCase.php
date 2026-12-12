@@ -34,8 +34,8 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
-use Tests\Support\Seams\FakePriceQuotes;
 use Tests\Support\SignInPages\RecordingNotifier;
+use Tests\Support\Stubs\FakePriceQuotes;
 
 /**
  * The base of the ledger part's integration and operation tests, on the memberships part's base: a person

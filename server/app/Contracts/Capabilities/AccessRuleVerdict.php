@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\AccessRuleOutcome;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 
 /**
  * An access rule's answer (docs/design.md INT-10): allow, deny with a reason code of the rule's own, or no

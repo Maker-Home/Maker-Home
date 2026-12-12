@@ -24,8 +24,8 @@ use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Wording;
@@ -239,7 +239,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
      * registration on day 10 that rests on the seat.
      *
      * @param  int  $laterPrice  The later class's price, in minor units, paid with the member's saved card.
-     * @return array{0: CourseFacts, 1: Event, 2: Event, 3: Event, 4: Person, 5: Registration}
+     * @return array{0: CourseDetails, 1: Event, 2: Event, 3: Event, 4: Person, 5: Registration}
      */
     private function resting(int $laterPrice = 0): array
     {
@@ -342,9 +342,9 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
     /**
      * A course's name.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function courseName(CourseFacts $course): string
+    private function courseName(CourseDetails $course): string
     {
         return (string) $this->stored(Course::class)->where('public_id', $course->id)->value('name');
     }

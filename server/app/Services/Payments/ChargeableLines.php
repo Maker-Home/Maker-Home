@@ -37,7 +37,7 @@ final readonly class ChargeableLines implements PayableLines
      * @return list<InvoiceLine>
      */
     #[\Override]
-    public function payableAmong(array $lines): array
+    public function listPayable(array $lines): array
     {
         if ($lines === []) {
             return [];

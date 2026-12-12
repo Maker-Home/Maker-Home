@@ -21,5 +21,5 @@ interface KeySecretCheck
      * @param  KeyText  $presented  The key as presented.
      * @param  string  $storedHash  The hash it is compared with: SHA-256 in hexadecimal.
      */
-    public function matches(KeyText $presented, string $storedHash): bool;
+    public function verify(KeyText $presented, string $storedHash): bool;
 }

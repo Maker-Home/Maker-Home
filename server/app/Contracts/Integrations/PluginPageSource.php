@@ -41,7 +41,7 @@ interface PluginPageSource
      * @param  InstalledPlugin  $plugin  A plugin of its capability.
      * @return list<PluginFact>
      */
-    public function facts(InstalledPlugin $plugin): array;
+    public function listDetails(InstalledPlugin $plugin): array;
 
     /**
      * The capability's own section of the plugin's page, for this caller; null for a capability that
@@ -50,5 +50,5 @@ interface PluginPageSource
      * @param  InstalledPlugin  $plugin  A plugin of its capability.
      * @param  Caller  $caller  Who is calling, who holds its permission.
      */
-    public function section(InstalledPlugin $plugin, Caller $caller): ?PluginSection;
+    public function getSection(InstalledPlugin $plugin, Caller $caller): ?PluginSection;
 }

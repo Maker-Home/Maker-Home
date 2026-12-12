@@ -9,7 +9,7 @@ use App\Contracts\People\AddressOnFile;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Purchases\Purchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseTypes;
 
 /**
@@ -19,7 +19,7 @@ use App\Support\Purchases\PurchaseTypes;
  * two such purchases of one address, of one type or of two, only one is ever charged at a time: the other
  * is refused while that one's charge is out, and once it has given the address a sign-in the address is on
  * file and the other is refused for that. Which purchases give a sign-in is each type's own answer
- * ({@see PurchaseType::givesSignIn()}), so this names no type.
+ * ({@see PurchaseType::grantsSignIn()}), so this names no type.
  */
 final readonly class SignInGivingPurchases
 {
@@ -43,17 +43,17 @@ final readonly class SignInGivingPurchases
      * Take the lock of the purchase's address, for the open transaction; nothing for one that holds no
      * address.
      *
-     * @param  PurchaseFacts  $purchase  A purchase that gives a sign-in.
+     * @param  PurchaseContext  $purchase  A purchase that gives a sign-in.
      *
      * @throws \RuntimeException When another purchase holds the lock for longer than the wait.
      */
-    public function lock(PurchaseFacts $purchase): void
+    public function lock(PurchaseContext $purchase): void
     {
         $digest = $purchase->purchase->email_digest;
         if ($digest === null) {
             return;
         }
-        if (! $this->locks->takeForTransaction('purchase.signInAddress.'.$digest, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('purchase.signInAddress.'.$digest, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another purchase of the same address took too long.');
         }
     }
@@ -63,9 +63,9 @@ final readonly class SignInGivingPurchases
      * where its address is on file, `paymentUnderWay` while another open visitor's purchase of the same
      * address that gives a sign-in, of any type, has a charge not yet settled; null where it may.
      *
-     * @param  PurchaseFacts  $purchase  A purchase that gives a sign-in, its lock taken.
+     * @param  PurchaseContext  $purchase  A purchase that gives a sign-in, its lock taken.
      */
-    public function refusalCode(PurchaseFacts $purchase): ?RefusalCode
+    public function refusalCode(PurchaseContext $purchase): ?RefusalCode
     {
         $email = $purchase->details?->email;
         if ($email !== null && $this->onFile->listByEmail($email) !== []) {
@@ -89,7 +89,7 @@ final readonly class SignInGivingPurchases
         $others = Purchase::query()->whereKeyNot($purchase->id)->whereNull('buyer_person_id')->where('email_digest', $purchase->email_digest)
             ->whereNull('completed_at')->whereNull('canceled_at')->whereNull('unfulfilled_reason')->orderBy('id')->get();
         foreach ($others as $other) {
-            if ($this->purchases->chargeUnderWay($other) && $this->types->of($other->type)->givesSignIn($this->purchases->facts($other))) {
+            if ($this->purchases->chargeUnderWay($other) && $this->types->of($other->type)->grantsSignIn($this->purchases->facts($other))) {
                 return true;
             }
         }

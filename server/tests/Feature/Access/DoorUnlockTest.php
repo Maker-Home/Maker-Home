@@ -21,7 +21,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
@@ -275,7 +275,7 @@ final class DoorUnlockTest extends AreasTestCase
         $place = $this->stored(Place::class)->where('public_id', $door)->firstOrFail();
         $today = CarbonImmutable::now()->format('Y-m-d');
 
-        $this->assertSame([], $this->app->make(AccessRecordPresence::class)->presentAt($place, 3600, CarbonImmutable::now()->toDateTimeImmutable()), 'Nobody is in the building by it.');
+        $this->assertSame([], $this->app->make(AccessRecordPresence::class)->listEveryonePresent($place, 3600, CarbonImmutable::now()->toDateTimeImmutable()), 'Nobody is in the building by it.');
         foreach (['accessEntriesByHour' => ['from' => $today, 'to' => $today, 'parameters' => ['areaId' => $door]], 'accessRefusals' => ['from' => $today, 'to' => $today, 'parameters' => ['areaId' => $door]], 'accessRecordList' => ['parameters' => ['areaId' => $door]]] as $report => $body) {
             $run = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $body, $as)->assertStatus(202);
             $this->assertSame('done', $run->json('state'), $report);

@@ -38,7 +38,7 @@ final class RecordingChangedRecords implements ChangedRecordsListener
      * @throws \RuntimeException When the test says it throws.
      */
     #[\Override]
-    public function changing(array $records): void
+    public function handleChanges(array $records): void
     {
         $this->told[] = $records;
         if ($this->saves !== null) {

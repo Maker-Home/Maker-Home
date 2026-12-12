@@ -215,7 +215,7 @@ final readonly class ChatAccountService implements ChatAccounts
 
         return $this->connections->connection()->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountLink|Refusal {
             $this->standing->hold($person);
-            if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$recordId.':'.$account, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->locks->acquireForTransaction(self::LOCK_PREFIX.$recordId.':'.$account, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another tie of this chat account did not finish in time.');
             }
             $holder = ChatAccount::query()->where('plugin_id', $recordId)->where('account', $account)->lockForUpdate()->first();

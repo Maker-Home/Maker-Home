@@ -12,11 +12,11 @@ use App\Models\Courses\Course;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
@@ -74,7 +74,7 @@ final readonly class CoursesSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Course)->auditRecordType()];
+        return [(new Course)->getAuditRecordType()];
     }
 
     /**
@@ -84,7 +84,7 @@ final readonly class CoursesSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return [$record->publicId];
     }
@@ -97,7 +97,7 @@ final readonly class CoursesSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $query = Course::query()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
@@ -114,7 +114,7 @@ final readonly class CoursesSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         return array_map(static fn (Course $course): SearchDocument => new SearchDocument($course->public_id, ['name' => $course->name, 'description' => $course->description]), $this->courses($ids));
     }
@@ -128,13 +128,13 @@ final readonly class CoursesSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if (! $this->seesCourses($caller)) {
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('description')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('description')], [], $limit, $offset);
     }
 
     /**
@@ -145,7 +145,7 @@ final readonly class CoursesSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === [] || ! $this->seesCourses($caller)) {
             return [];

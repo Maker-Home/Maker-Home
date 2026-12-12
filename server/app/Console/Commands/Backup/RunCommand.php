@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Backup;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Enums\Backups\BackupOutcome;
 use App\Services\Backups\BackupMaker;
 use Illuminate\Console\Attributes\Description;
@@ -26,10 +26,10 @@ final class RunCommand extends BackupCommand
      * Back up.
      *
      * @param  BackupMaker  $maker  Makes the backup.
-     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  OperatorDetails  $operator  Where the command was run from.
      * @param  LoggerInterface  $log  The log.
      */
-    public function handle(BackupMaker $maker, OperatorFacts $operator, LoggerInterface $log): int
+    public function handle(BackupMaker $maker, OperatorDetails $operator, LoggerInterface $log): int
     {
         if (! $this->ranBy($operator, $log, 'Backup run')) {
             return self::FAILURE;

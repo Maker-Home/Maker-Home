@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Services\Registrations\Registrations;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;

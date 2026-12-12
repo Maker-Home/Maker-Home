@@ -59,15 +59,15 @@ final class ConcurrentAuditWriter
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('concurrencyTest')));
         $locks = $app->make(NamedLock::class);
         // The lock of the first round is held before the writer says it is ready, and so before the test opens the gate.
-        if (! $locks->takeForSession(self::round($label, 0), 60.0)) {
+        if (! $locks->acquireForSession(self::round($label, 0), 60.0)) {
             throw new \RuntimeException('The first round could not be held.');
         }
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         for ($index = 0; $index < $transactions; $index++) {
             DB::transaction(function () use ($label, $index): void {
                 $first = Things::create(['name' => "{$label}-{$index}-a"]);
@@ -77,16 +77,16 @@ final class ConcurrentAuditWriter
             });
             // The next round is held before this one is let go, so the partner never finds a round of this
             // writer's free before the writer has committed it.
-            if (! $locks->takeForSession(self::round($label, $index + 1), 60.0)) {
+            if (! $locks->acquireForSession(self::round($label, $index + 1), 60.0)) {
                 throw new \RuntimeException('The next round could not be held.');
             }
-            $locks->releaseSession(self::round($label, $index));
-            if (! $locks->takeForSession(self::round($partner, $index), 60.0)) {
+            $locks->releaseForSession(self::round($label, $index));
+            if (! $locks->acquireForSession(self::round($partner, $index), 60.0)) {
                 throw new \RuntimeException('The partner did not end its round.');
             }
-            $locks->releaseSession(self::round($partner, $index));
+            $locks->releaseForSession(self::round($partner, $index));
         }
-        $locks->releaseSession(self::round($label, $transactions));
+        $locks->releaseForSession(self::round($label, $transactions));
     }
 
     /**

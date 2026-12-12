@@ -24,7 +24,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Refusal;
 use App\Support\Registrations\EventPurchaseDetails;
@@ -87,14 +87,14 @@ final readonly class EventPurchaseType implements PurchaseType
      * a class's course requires, an attendee typed holding none, and the event still takes the guests the
      * buyer brings. Asked under the event's lock, so of two purchases of one person only one orders a charge.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal `walkInCodeRefused` for a purchase with an event walk-in code that no longer lifts
      *                  what it lifts; `registrationNotHere`, `eventCanceled`, `eventEnded`,
      *                  `registrationClosed`, `paymentUnderWay`, `alreadyRegistered`,
      *                  `certificationRequired` or `guestsNotAllowed`.
      */
     #[\Override]
-    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    public function checkAvailable(PurchaseContext $purchase): ?Refusal
     {
         $event = $this->eventOf($purchase);
         $code = $this->walkInCodes->ofPurchase($purchase->purchase->id);
@@ -135,11 +135,11 @@ final readonly class EventPurchaseType implements PurchaseType
      * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
      * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child they are a guardian of today, and is asked nothing for another adult, who signs their own (AGR-5).
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
-    public function agreementsAsked(PurchaseFacts $purchase): array
+    public function listRequiredAgreements(PurchaseContext $purchase): array
     {
         $documents = $this->checks->askedOf($this->eventOf($purchase));
         if ($documents === []) {
@@ -165,10 +165,10 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * None: a seat gives no sign-in; a visitor who buys one is put on record without one.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function givesSignIn(PurchaseFacts $purchase): bool
+    public function grantsSignIn(PurchaseContext $purchase): bool
     {
         return false;
     }
@@ -176,24 +176,24 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * Lock its event's row, before any payer's lock: the order every path that takes a seat keeps.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function lockForPlacing(PurchaseFacts $purchase): void
+    public function lockForPlacing(PurchaseContext $purchase): void
     {
         $this->purchases->lockEventOf($purchase->purchase);
     }
 
     /**
      * Make the people and the registrations, and bill each line for its registration. It always makes
-     * them: what should no longer stand is undone by {@see placed()}.
+     * them: what should no longer stand is undone by {@see afterPlaced()}.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     * @param  PurchaseContext  $purchase  The purchase, with what was typed.
      *
      * @throws \LogicException Where what it names is no longer on record, or a child cannot be tied to the buyer; the purchases part then keeps the payment as a credit awaiting a decision.
      */
     #[\Override]
-    public function place(PurchaseFacts $purchase): PlacedPurchase
+    public function place(PurchaseContext $purchase): PlacedPurchase
     {
         $event = $this->eventOf($purchase);
         $details = self::details($purchase);
@@ -240,10 +240,10 @@ final readonly class EventPurchaseType implements PurchaseType
      * purchase's confirmation where the buyer typed who they are, and by each registration's own notice
      * where they were signed in.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
-    public function placed(PurchaseFacts $purchase): void
+    public function afterPlaced(PurchaseContext $purchase): void
     {
         $event = $this->eventOf($purchase);
         $registrations = $this->reader->ofPurchase($purchase->purchase->id);
@@ -271,12 +271,12 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * The event's public id, which the checkout guard counts by.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When the purchase names no event, which a purchase of seats always does.
      */
     #[\Override]
-    public function eventIdOf(PurchaseFacts $purchase): string
+    public function getEventId(PurchaseContext $purchase): string
     {
         return $purchase->purchase->subject_reference ?? throw new \LogicException('A purchase of seats names its event.');
     }
@@ -284,10 +284,10 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * What the payer's statement says: the registration and the event's title.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function description(PurchaseFacts $purchase): string
+    public function description(PurchaseContext $purchase): string
     {
         return mb_substr('Registration for '.$purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
     }
@@ -295,9 +295,9 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * The details the purchase keeps of its own.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
-    private static function details(PurchaseFacts $purchase): EventPurchaseDetails
+    private static function details(PurchaseContext $purchase): EventPurchaseDetails
     {
         return EventPurchases::detailsOf($purchase->typed());
     }
@@ -306,11 +306,11 @@ final readonly class EventPurchaseType implements PurchaseType
      * Each attendee who takes a seat, by attendee, with the person on record where there is one and null
      * for one typed.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @param  EventPurchaseDetails  $details  Its details.
      * @return array<int, ?Person>
      */
-    private function onRecord(PurchaseFacts $purchase, EventPurchaseDetails $details): array
+    private function onRecord(PurchaseContext $purchase, EventPurchaseDetails $details): array
     {
         $people = [];
         foreach ($details->seated() as $attendee) {
@@ -356,11 +356,11 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * The event of a purchase of seats.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException For a purchase of no event, which this type never opens.
      */
-    private function eventOf(PurchaseFacts $purchase): Event
+    private function eventOf(PurchaseContext $purchase): Event
     {
         return $this->purchases->eventOf($purchase->purchase) ?? throw new \LogicException('A purchase of seats names its event.');
     }

@@ -365,8 +365,8 @@ final readonly class IncludedUnits
         if ($rows === []) {
             return [];
         }
-        $counting = $this->certifications->countingOn($holder, array_values(array_unique(array_map(static fn (ItemIncludedUnit $row): int => $row->recordKey(), $rows))), $day);
-        $records = $this->certifications->byKeys(array_keys($counting));
+        $counting = $this->certifications->listCounting($holder, array_values(array_unique(array_map(static fn (ItemIncludedUnit $row): int => $row->recordKey(), $rows))), $day);
+        $records = $this->certifications->getByKeys(array_keys($counting));
         $covers = [];
         foreach ($rows as $row) {
             $key = $row->recordKey();
@@ -443,7 +443,7 @@ final readonly class IncludedUnits
         $records = [
             IncludedUnitType::Plan->value => isset($keys[IncludedUnitType::Plan->value]) ? Plan::query()->whereIn('id', array_values(array_unique($keys[IncludedUnitType::Plan->value])))->get()->keyBy('id')->all() : [],
             IncludedUnitType::Role->value => isset($keys[IncludedUnitType::Role->value]) ? Role::query()->whereIn('id', array_values(array_unique($keys[IncludedUnitType::Role->value])))->get()->keyBy('id')->all() : [],
-            IncludedUnitType::Certification->value => isset($keys[IncludedUnitType::Certification->value]) ? $this->certifications->byKeys(array_values(array_unique($keys[IncludedUnitType::Certification->value]))) : [],
+            IncludedUnitType::Certification->value => isset($keys[IncludedUnitType::Certification->value]) ? $this->certifications->getByKeys(array_values(array_unique($keys[IncludedUnitType::Certification->value]))) : [],
         ];
 
         return array_map(static function (ItemIncludedUnit $row) use ($records): IncludedWith {

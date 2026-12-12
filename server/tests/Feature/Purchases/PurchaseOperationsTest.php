@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
-use Tests\Support\Seams\FakeCheckoutGuard;
+use Tests\Support\Stubs\FakeCheckoutGuard;
 
 /**
  * The purchases' own operations (docs/design.md PAY-2, AGR-2, SEC-12): each against what it declares, the

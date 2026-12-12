@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\Events\Teaching;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -44,7 +44,7 @@ final readonly class EventInstructors implements Teaching
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      * @param  CourseInstructorList  $courseInstructors  Who is on a course's list of instructors.
-     * @param  CourseBook  $courses  The course's name, for a refusal.
+     * @param  CourseRepository  $courses  The course's name, for a refusal.
      * @param  PendingChangeRequests  $changeRequests  Withdraws the request of a person taken off.
      * @param  SettingsReader  $settings  How many days after a class's last meeting its instructors' reach ends.
      */
@@ -52,7 +52,7 @@ final readonly class EventInstructors implements Teaching
         private ConnectionResolverInterface $connections,
         private EventDays $days,
         private CourseInstructorList $courseInstructors,
-        private CourseBook $courses,
+        private CourseRepository $courses,
         private PendingChangeRequests $changeRequests,
         private SettingsReader $settings,
     ) {}
@@ -157,7 +157,7 @@ final readonly class EventInstructors implements Teaching
         if ($event->course_id === null || $had === []) {
             return $had;
         }
-        $on = $this->courseInstructors->instructorsAmong($event->course_id, $had);
+        $on = $this->courseInstructors->listInstructors($event->course_id, $had);
 
         return array_values(array_filter($had, static fn (int $key): bool => in_array($key, $on, true)));
     }
@@ -200,8 +200,8 @@ final readonly class EventInstructors implements Teaching
         if ($new === []) {
             return null;
         }
-        $on = $this->courseInstructors->instructorsAmong($event->course_id, array_map(static fn (Person $person): int => $person->id, $new));
-        $course = $this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.');
+        $on = $this->courseInstructors->listInstructors($event->course_id, array_map(static fn (Person $person): int => $person->id, $new));
+        $course = $this->courses->getByKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.');
         $fields = [];
         $names = [];
         foreach ($people as $index => $person) {
@@ -321,7 +321,7 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Which of some events a person teaches now, as {@see self::taughtOf()} answers it.
+     * Which of some events a person teaches now, as {@see self::listTaught()} answers it.
      *
      * @param  Person  $person  The person.
      * @param  list<Event>  $events  The events.
@@ -329,12 +329,12 @@ final readonly class EventInstructors implements Teaching
      */
     public function taughtBy(Person $person, array $events): array
     {
-        return $this->taughtOf($person->id, array_map(static fn (Event $event): int => $event->id, $events));
+        return $this->listTaught($person->id, array_map(static fn (Event $event): int => $event->id, $events));
     }
 
     /**
      * Which of some events a person teaches now, in one statement for all of them, by the one rule
-     * {@see self::counted()} states: that of the relationship `instructor`, which {@see self::teachesEvent()}
+     * {@see self::counted()} states: that of the relationship `instructor`, which {@see self::isEventInstructor()}
      * asks of one event, so a person taken off a class, or a class done with, is reached no more at once.
      *
      * @param  int  $personKey  The person's row key.
@@ -342,7 +342,7 @@ final readonly class EventInstructors implements Teaching
      * @return list<int> The row keys of those they teach.
      */
     #[\Override]
-    public function taughtOf(int $personKey, array $eventKeys): array
+    public function listTaught(int $personKey, array $eventKeys): array
     {
         if ($eventKeys === []) {
             return [];
@@ -358,7 +358,7 @@ final readonly class EventInstructors implements Teaching
      * @param  ?int  $courseKey  Only the classes of this course; null for the classes of any course.
      */
     #[\Override]
-    public function classesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder
+    public function queryClassesTaughtNow(int $personKey, ?int $courseKey = null): QueryBuilder
     {
         $query = $this->counted($personKey)->select('events.id');
 
@@ -366,15 +366,15 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Whether a person teaches one event now, as {@see self::taughtOf()} answers it.
+     * Whether a person teaches one event now, as {@see self::listTaught()} answers it.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.
      */
     #[\Override]
-    public function teachesEvent(int $personKey, int $eventKey): bool
+    public function isEventInstructor(int $personKey, int $eventKey): bool
     {
-        return $this->taughtOf($personKey, [$eventKey]) !== [];
+        return $this->listTaught($personKey, [$eventKey]) !== [];
     }
 
     /**
@@ -385,7 +385,7 @@ final readonly class EventInstructors implements Teaching
      * @param  int  $eventKey  The event's row key.
      */
     #[\Override]
-    public function namedOn(int $personKey, int $eventKey): bool
+    public function isNamedInstructor(int $personKey, int $eventKey): bool
     {
         return EventInstructor::query()->where('person_id', $personKey)->where('event_id', $eventKey)
             ->whereIn('event_id', Event::query()->whereKey($eventKey)->whereNotNull('course_id')->select('id'))->exists();
@@ -400,7 +400,7 @@ final readonly class EventInstructors implements Teaching
      * @param  int  $eventKey  The event's row key.
      */
     #[\Override]
-    public function messagesAbout(int $personKey, int $eventKey): bool
+    public function canMessage(int $personKey, int $eventKey): bool
     {
         $at = CarbonImmutable::instance($this->days->now());
         $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->messageDaysAfterEnd()))->utc()->format(self::MOMENT);
@@ -435,7 +435,7 @@ final readonly class EventInstructors implements Teaching
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function teaches(Person $person): bool
+    public function isInstructor(Person $person): bool
     {
         return $this->counted($person->id)->exists();
     }

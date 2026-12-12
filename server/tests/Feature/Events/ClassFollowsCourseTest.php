@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -14,7 +14,7 @@ use App\Models\Events\PricingLevel;
 use App\Models\Memberships\Membership;
 use App\Services\Courses\Courses;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\PricingLevelInput;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventFixture;
@@ -172,7 +172,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         // A member in good standing is given every event whole, those for members among them.
         [, $as] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $category = $this->ground->category();
-        $course = fn (int $member, ?int $nonmember, ?int $fee, EventAudience $audience = EventAudience::Everyone): CourseFacts => $this->courseOf($member, $nonmember, $fee, $audience);
+        $course = fn (int $member, ?int $nonmember, ?int $fee, EventAudience $audience = EventAudience::Everyone): CourseDetails => $this->courseOf($member, $nonmember, $fee, $audience);
         $at = fn (int $hour): \DateTimeImmutable => $this->at(9, $hour);
         $made = [
             $this->events->event('General free', [$category], self::elsewhere(), $at(1), ['prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]),
@@ -268,7 +268,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
      * @param  ?int  $fee  The materials fee; null for none.
      * @param  EventAudience  $audience  Who it is for.
      */
-    private function courseOf(int $member, ?int $nonmember, ?int $fee, EventAudience $audience = EventAudience::Everyone): CourseFacts
+    private function courseOf(int $member, ?int $nonmember, ?int $fee, EventAudience $audience = EventAudience::Everyone): CourseDetails
     {
         $course = $this->app->make(CourseFixture::class)->course(new NewCourse('Course '.$this->unknownId()->value, 'Its text.', [new PricingLevelInput(null, null, null, $this->money($member), $nonmember === null ? null : $this->money($nonmember), $fee === null ? null : $this->money($fee), null)], 7200, 10, [['fromAge' => 0, 'line' => AgeLine::Alone]], $audience, false));
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventState;
@@ -15,7 +15,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\Items\ListedItems;
 use App\Support\Api\StandardRefusals;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventPictureCopy;
 use App\Support\Events\EventPictureRefused;
@@ -79,9 +79,9 @@ final readonly class EventRepeats
      * @param  ConnectionResolverInterface  $connections  The transaction the repeats are made in. Its default connection is asked at each call.
      * @param  EventBook  $book  The events.
      * @param  EventDays  $days  The organization's calendar.
-     * @param  AreaBook  $areas  Whether the area is retired.
-     * @param  EventCategoryBook  $categories  Whether a category is retired.
-     * @param  CourseBook  $courses  Whether the course is retired.
+     * @param  AreaRepository  $areas  Whether the area is retired.
+     * @param  EventCategoryRepository  $categories  Whether a category is retired.
+     * @param  CourseRepository  $courses  Whether the course is retired.
      * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
      * @param  EventLinks  $links  The links the event lists, carried to each repeat.
@@ -92,9 +92,9 @@ final readonly class EventRepeats
         private ConnectionResolverInterface $connections,
         private EventBook $book,
         private EventDays $days,
-        private AreaBook $areas,
-        private EventCategoryBook $categories,
-        private CourseBook $courses,
+        private AreaRepository $areas,
+        private EventCategoryRepository $categories,
+        private CourseRepository $courses,
         private EventInstructors $instructors,
         private EventPictures $pictures,
         private EventLinks $links,
@@ -439,16 +439,16 @@ final readonly class EventRepeats
      */
     private function retired(EventFacts $facts, array $areas): ?Refusal
     {
-        foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
+        foreach ($this->categories->getByKeys($facts->categoryKeys) as $category) {
             if ($category->retired) {
                 return EventBook::unknown('categoryIds', 'The event names a deleted category: change its categories first.');
             }
         }
-        if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
+        if ($facts->courseKey !== null && ($this->courses->getByKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
             return EventBook::unknown('courseId', 'The event\'s course is deleted.');
         }
         $keys = array_values(array_unique(array_map(static fn (MeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($areas)))));
-        foreach ($this->areas->byKeys($keys) as $area) {
+        foreach ($this->areas->getByKeys($keys) as $area) {
             if ($area->retired) {
                 return EventBook::unknown('meetings', 'An area the event is held in is retired: give its meetings another area first.');
             }

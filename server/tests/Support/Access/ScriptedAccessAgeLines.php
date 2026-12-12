@@ -30,7 +30,7 @@ final class ScriptedAccessAgeLines implements AccessAgeLines
      * @return list<AgeLineInForce>
      */
     #[\Override]
-    public function inForceAt(Tool|Area $place, ?AreaChain $chain = null): array
+    public function listLines(Tool|Area $place, ?AreaChain $chain = null): array
     {
         $this->asked++;
 

@@ -79,7 +79,7 @@ final readonly class EndedTermVoids
      */
     private function voidIfEnded(InvoiceLine $line): bool
     {
-        if (! $this->endedTerms->hasEndedForGood($line) || $this->charges->paysAnyOf([$line])) {
+        if (! $this->endedTerms->hasEndedForGood($line) || $this->charges->hasChargeForAny([$line])) {
             return false;
         }
         $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
@@ -104,6 +104,6 @@ final readonly class EndedTermVoids
      */
     private function noChargeUnderWay(InvoiceLine $line): bool
     {
-        return ! $this->charges->paysAnyOf([$line]);
+        return ! $this->charges->hasChargeForAny([$line]);
     }
 }

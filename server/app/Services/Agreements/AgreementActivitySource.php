@@ -48,7 +48,7 @@ final readonly class AgreementActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -86,7 +86,7 @@ final readonly class AgreementActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $query = self::signatures($person)
             ->select(['agreement_signatures.*', 'documents.public_id as document_public_id', 'document_versions.title as version_title', 'document_versions.number as version_number'])

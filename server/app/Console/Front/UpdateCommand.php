@@ -63,7 +63,7 @@ use Psr\Clock\ClockInterface;
  * Once the migrations have applied, or where none is applied once the routes and views are built,
  * `mh plugins waiting` lists each plugin in use that is handed to nothing, which an update placed in its
  * folder can make (INT-12, SEC-25); it is shown and never fails the update. So is
- * `mh seams waiting --once-whole`, which, once the code declares its phase whole, lists each seam still
+ * `mh stubs waiting --once-whole`, which, once the code declares its phase whole, lists each seam still
  * at its default and each registration still missing (R312), and before then says only that nothing is
  * checked.
  *
@@ -897,14 +897,14 @@ final readonly class UpdateCommand
     }
 
     /**
-     * Show what still waits for the part that fulfils it, as `mh seams waiting` lists it, once the new
+     * Show what still waits for the part that fulfils it, as `mh stubs waiting` lists it, once the new
      * code declares its phase whole. It fails while there is one, which is said and does not fail the
      * update.
      */
     private function showWaitingSeams(): void
     {
         $this->terminal->line('Listing the seams still at their default, once the phase is whole.');
-        if ($this->workplace->artisan(['mh:seams:waiting', '--once-whole']) !== 0) {
+        if ($this->workplace->artisan(['mh:stubs:waiting', '--once-whole']) !== 0) {
             $this->terminal->error('A seam or a registration is still missing, as listed above (or the list could not be read); the update goes on.');
         }
     }

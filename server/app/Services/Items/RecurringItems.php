@@ -689,7 +689,7 @@ final readonly class RecurringItems
         // The billing schedule's own lock of the payer, which it takes first and before any other, so a run
         // and a renewal of the same holding take turns and the later sees the earlier's line; the schedule
         // takes no item's lock. The ledger's and the payments' locks are left to them, in a take's order.
-        if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$stored->payer_person_id, self::BILLING_LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(BillingSchedule::LOCK.$stored->payer_person_id, self::BILLING_LOCK_WAIT_SECONDS)) {
             throw new TakeRefused(new Refusal(RefusalCode::Unavailable, 'This account is being billed right now. Try again shortly.', 'A run of the billing schedule held the payer\'s lock past the wait.'));
         }
         $view = $this->reader->view($stored);

@@ -31,7 +31,7 @@ use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
@@ -132,7 +132,7 @@ final readonly class SourceRollWrites
     {
         $pluginId = (int) $source->recordId;
         $lock = ImportRuns::RUN_LOCK.$pluginId;
-        if (! $this->locks->takeForSession($lock, 0.0)) {
+        if (! $this->locks->acquireForSession($lock, 0.0)) {
             $this->log->info('The source\'s roll was not written this hour: a run of the source is at work', ['plugin' => $source->name()]);
             $tally['stopped']++;
 
@@ -149,7 +149,7 @@ final readonly class SourceRollWrites
             // Outside production by name the setting is not read, and the guard refuses the first write. The
             // guard reads the setting again on every write, so turning it off stops this run at its next.
             $sends = ! $this->environment->namedProduction() || $this->settings->boolean(BillingSwitchSettings::WRITES_ENABLED);
-            foreach (self::oldestFirst($this->taskList->items()) as $item) {
+            foreach (self::oldestFirst($this->taskList->list()) as $item) {
                 if (! $this->writeItem($source, $writer, $item, $sends, $tally)) {
                     $tally['stopped']++;
 
@@ -157,7 +157,7 @@ final readonly class SourceRollWrites
                 }
             }
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -167,12 +167,12 @@ final readonly class SourceRollWrites
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  GuardedImportSourcePlugin  $writer  The source, guarded.
-     * @param  TaskFact  $item  The item.
+     * @param  TaskDetails  $item  The item.
      * @param  bool  $sends  Whether the write is sent: false while writing is off, on a production site.
      * @param  array{written: int, unchanged: int, skipped: int, refused: int, wouldWrite: int, stopped: int}  $tally  What was done; added to.
      * @return bool Whether the work goes on: false where the source cannot be written this hour.
      */
-    private function writeItem(InstalledPlugin $source, GuardedImportSourcePlugin $writer, TaskFact $item, bool $sends, array &$tally): bool
+    private function writeItem(InstalledPlugin $source, GuardedImportSourcePlugin $writer, TaskDetails $item, bool $sends, array &$tally): bool
     {
         $entry = $this->entryNow($item);
         if ($entry === null) {
@@ -273,9 +273,9 @@ final readonly class SourceRollWrites
      * Where an item's person stands against the roll now, while still out of step; null where they no
      * longer are.
      *
-     * @param  TaskFact  $item  The item.
+     * @param  TaskDetails  $item  The item.
      */
-    private function entryNow(TaskFact $item): ?SourceRollEntry
+    private function entryNow(TaskDetails $item): ?SourceRollEntry
     {
         $membershipId = $item->sourceRoll?->membershipId->value;
         $membership = $membershipId === null ? null : Membership::query()->where('public_id', $membershipId)->first();
@@ -390,12 +390,12 @@ final readonly class SourceRollWrites
     /**
      * The items, the one out of step longest first.
      *
-     * @param  list<TaskFact>  $items  The items.
-     * @return list<TaskFact>
+     * @param  list<TaskDetails>  $items  The items.
+     * @return list<TaskDetails>
      */
     private static function oldestFirst(array $items): array
     {
-        usort($items, static fn (TaskFact $one, TaskFact $other): int => [$one->since, $one->recordId->value] <=> [$other->since, $other->recordId->value]);
+        usort($items, static fn (TaskDetails $one, TaskDetails $other): int => [$one->since, $one->recordId->value] <=> [$other->since, $other->recordId->value]);
 
         return $items;
     }

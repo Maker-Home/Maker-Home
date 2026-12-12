@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\ClassReviews\ClassReviewQuestionType;
 use App\Enums\ClassReviews\ClassReviewState;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Models\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReviewQuestion;
 use App\Models\Courses\Course;

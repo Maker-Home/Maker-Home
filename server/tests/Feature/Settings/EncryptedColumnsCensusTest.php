@@ -78,7 +78,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $this->fillEveryStore();
         $reached = [];
         foreach ($this->app->make(ReencryptableStores::class)->all() as $store) {
-            foreach ($store->reaches() as $column) {
+            foreach ($store->listColumns() as $column) {
                 $reached[$column] = $store;
             }
         }
@@ -105,7 +105,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
     {
         $reached = [];
         foreach ($this->app->make(ReencryptableStores::class)->all() as $store) {
-            foreach ($store->reaches() as $column) {
+            foreach ($store->listColumns() as $column) {
                 $reached[$column] = true;
             }
         }

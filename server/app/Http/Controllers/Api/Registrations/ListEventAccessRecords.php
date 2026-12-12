@@ -50,7 +50,7 @@ final readonly class ListEventAccessRecords
         $page = $this->records->page($request->page(), new AccessRecordFilters(
             within: null,
             allowed: $request->allowed(),
-            classPasses: $this->registrations->classPassKeysOfEvent($eventId->id),
+            classPasses: $this->registrations->listClassPassKeys($eventId->id),
             action: AccessAction::Start,
             unlocksOfEvent: $eventId->id,
         ));

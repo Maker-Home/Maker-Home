@@ -12,7 +12,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventInstructors;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 
 /**
  * A class's instructors are always from its course's list (docs/design.md CERT-11, EVT-11, SEC-10): a
@@ -93,7 +93,7 @@ final class ClassCourseInstructorsTest extends EventsTestCase
     /**
      * A course open to everyone.
      */
-    private function aCourse(): CourseFacts
+    private function aCourse(): CourseDetails
     {
         return $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
     }
@@ -101,10 +101,10 @@ final class ClassCourseInstructorsTest extends EventsTestCase
     /**
      * Put some people on a course's list of instructors, as the courses part adds them.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  list<Person>  $people  Who is added.
      */
-    private function onList(CourseFacts $course, array $people): void
+    private function onList(CourseDetails $course, array $people): void
     {
         $stored = $this->stored(Course::class)->whereKey($course->key)->firstOrFail();
         foreach ($people as $person) {

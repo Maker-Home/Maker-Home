@@ -15,9 +15,9 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\EventGround\AreaFacts;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\AreaDetails;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\WaitlistSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\FrontendFixture;
@@ -81,12 +81,12 @@ final class HomeStatementsTest extends WaitlistTestCase
      * requires a certification nobody holds; one that refreshes a certification nobody holds; and one that
      * requires what the first grants.
      *
-     * @return list<CourseFacts>
+     * @return list<CourseDetails>
      */
     private function courses(): array
     {
         $courses = [$this->ground->membersCourse($this->money(0), 3), $this->ground->membersCourse($this->money(0), 3), $this->ground->membersCourse($this->money(0), 3), $this->ground->twoPriceCourse($this->money(0), $this->money(1000), $this->money(0))];
-        $records = array_map(fn (CourseFacts $facts): Course => $this->app->make(Courses::class)->record($facts->id) ?? throw new \LogicException('The course is not on record.'), $courses);
+        $records = array_map(fn (CourseDetails $facts): Course => $this->app->make(Courses::class)->record($facts->id) ?? throw new \LogicException('The course is not on record.'), $courses);
         $granted = $this->certification('Granted by the first course', $records[0], null);
         $this->app->make(CourseCertifications::class)->setRequired($records[1], [$this->certification('Held by nobody', null, null)]);
         $this->certification('Refreshed by the third course', null, $records[2]);
@@ -116,8 +116,8 @@ final class HomeStatementsTest extends WaitlistTestCase
      *
      * @param  int  $from  The first class's number.
      * @param  int  $until  The number after the last.
-     * @param  list<CourseFacts>  $courses  The courses.
-     * @param  array{0: AreaFacts, 1: AreaFacts}  $areas  The two areas, one for the afternoon and one for the evening.
+     * @param  list<CourseDetails>  $courses  The courses.
+     * @param  array{0: AreaDetails, 1: AreaDetails}  $areas  The two areas, one for the afternoon and one for the evening.
      * @param  Person  $member  The member.
      * @param  Person  $teacher  The teacher.
      * @param  Person  $other  The other member.

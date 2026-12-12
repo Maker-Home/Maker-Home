@@ -98,10 +98,10 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
         $area = $this->areaOf($bottom);
         $shape = static fn (AreaHoursInForce $inForce): array => [$inForce->area->public_id, $inForce->hours->all()];
 
-        $this->assertEquals([[$bottom, $morning->all()], [$top, $day->all()]], array_map($shape, $hours->inForceAt($area, $area->chain())));
-        $this->assertEquals([[$bottom, $morning->all()], [$top, $day->all()]], array_map($shape, $hours->inForceAt($this->toolOf($tool))), 'A tool\'s chain, read.');
-        $this->assertSame([], $hours->inForceAt($this->toolOf($loose)));
-        $this->assertEquals([[$top, $day->all()]], array_map($shape, $hours->inForceAt($this->areaOf($middle))), 'The middle has none of its own, and the top\'s hold.');
+        $this->assertEquals([[$bottom, $morning->all()], [$top, $day->all()]], array_map($shape, $hours->listHours($area, $area->chain())));
+        $this->assertEquals([[$bottom, $morning->all()], [$top, $day->all()]], array_map($shape, $hours->listHours($this->toolOf($tool))), 'A tool\'s chain, read.');
+        $this->assertSame([], $hours->listHours($this->toolOf($loose)));
+        $this->assertEquals([[$top, $day->all()]], array_map($shape, $hours->listHours($this->areaOf($middle))), 'The middle has none of its own, and the top\'s hold.');
     }
 
     /**
@@ -113,7 +113,7 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
      */
     private function grantsAt(Person $person, \DateTimeImmutable $at): array
     {
-        return $this->app->make(AccessPlans::class)->grantsAt($this->app->make(MembershipStatuses::class)->getStatusAt($person, $at), $at);
+        return $this->app->make(AccessPlans::class)->listGrants($this->app->make(MembershipStatuses::class)->getStatusAt($person, $at), $at);
     }
 
     /**

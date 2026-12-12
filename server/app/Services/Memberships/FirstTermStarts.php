@@ -96,7 +96,7 @@ final readonly class FirstTermStarts
      */
     public function completes(Plan $plan, Person $person): bool
     {
-        return $plan->first_term_course_id !== null && ($this->students->completedAmong($plan->first_term_course_id, [$person->id])[$person->id] ?? false);
+        return $plan->first_term_course_id !== null && ($this->students->listCompleted($plan->first_term_course_id, [$person->id])[$person->id] ?? false);
     }
 
     /**
@@ -127,7 +127,7 @@ final readonly class FirstTermStarts
         $memberships = array_values(Membership::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
         $started = 0;
         foreach ($this->terms->waitingOf($memberships) as $waiting) {
-            if ($waiting->courseKey === null || ! ($this->students->completedAmong($waiting->courseKey, [$person->id])[$person->id] ?? false)) {
+            if ($waiting->courseKey === null || ! ($this->students->listCompleted($waiting->courseKey, [$person->id])[$person->id] ?? false)) {
                 continue;
             }
             $membership = Membership::query()->whereKey($waiting->membershipKey)->firstOrFail();
@@ -161,7 +161,7 @@ final readonly class FirstTermStarts
                     $holders[] = $membership->person_id;
                 }
             }
-            foreach ($this->students->completedAmong($courseKey, array_values(array_unique($holders))) as $personKey => $completed) {
+            foreach ($this->students->listCompleted($courseKey, array_values(array_unique($holders))) as $personKey => $completed) {
                 if ($completed) {
                     $done[$courseKey][$personKey] = true;
                 }
@@ -308,7 +308,7 @@ final readonly class FirstTermStarts
      */
     private function lockStart(Membership $membership): void
     {
-        if (! $this->locks->takeForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
             throw new FirstTermRefused(new Refusal(RefusalCode::Unavailable, 'This membership is being changed already. Try again shortly.', 'A start of the membership\'s first term held it past the wait.'));
         }
     }
@@ -336,7 +336,7 @@ final readonly class FirstTermStarts
             throw new RecordGone('A payer of the first term was merged into another person while the cancel was on its way.');
         }
         // Then the start's own lock, before the membership's row, the order a start takes them in.
-        if (! $this->locks->takeForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('A start of the membership\'s first term held it past the wait.');
         }
     }
@@ -356,7 +356,7 @@ final readonly class FirstTermStarts
     {
         try {
             return $this->connections->connection()->transaction(function () use ($membership, $day, $writer): bool {
-                if (! $this->locks->takeForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
+                if (! $this->locks->acquireForTransaction(self::LOCK.'.'.$membership->id, self::LOCK_WAIT_SECONDS)) {
                     throw new FirstTermRefused(new Refusal(RefusalCode::Unavailable, 'This membership is being changed already. Try again shortly.', 'Another start of the membership\'s first term held it past the wait.'));
                 }
                 // Read again under the lock: an end or a cancel made meanwhile counts.

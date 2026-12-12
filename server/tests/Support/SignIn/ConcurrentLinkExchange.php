@@ -11,11 +11,11 @@ use App\Contracts\SettingsReader;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\SignIn\ExchangedLink;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Tests\Support\FakeActorContext;
@@ -81,10 +81,10 @@ final class ConcurrentLinkExchange
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $exchanged = $links->exchange($secret, self::CALLER_ADDRESS);
         fwrite(STDOUT, $exchanged instanceof ExchangedLink ? 'exchanged' : $exchanged->code->value);
     }

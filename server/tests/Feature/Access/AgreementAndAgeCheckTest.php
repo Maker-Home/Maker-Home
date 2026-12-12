@@ -462,13 +462,13 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $people = [$three, $two, $one];
         $place = $this->areaOf($building);
 
-        $atBuilding = $presence->presentAmong($people, $place, 0, $now);
+        $atBuilding = $presence->listPresent($people, $place, 0, $now);
         $this->assertSame([$two->id, $one->id], array_map(static fn (Person $person): int => $person->id, $atBuilding), 'In the order given; the refused scan is not there.');
-        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->presentAmong($people, $this->toolOf($saw), 0, $now)), 'At a tool, a scan at that tool.');
-        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->presentAmong($people, $this->areaOf($inner), 0, $now)));
-        $this->assertSame([], $presence->presentAmong($people, $this->areaOf($building), 60, $now->modify('-1 second')), 'Nothing after the moment.');
-        $this->assertSame([], $presence->presentAmong($people, $this->areaOf($building), 59, $now->modify('+60 seconds')), 'Nothing older than the seconds.');
-        $this->assertCount(2, $presence->presentAmong($people, $this->areaOf($building), 60, $now->modify('+60 seconds')), 'The edge counts.');
+        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->listPresent($people, $this->toolOf($saw), 0, $now)), 'At a tool, a scan at that tool.');
+        $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->listPresent($people, $this->areaOf($inner), 0, $now)));
+        $this->assertSame([], $presence->listPresent($people, $this->areaOf($building), 60, $now->modify('-1 second')), 'Nothing after the moment.');
+        $this->assertSame([], $presence->listPresent($people, $this->areaOf($building), 59, $now->modify('+60 seconds')), 'Nothing older than the seconds.');
+        $this->assertCount(2, $presence->listPresent($people, $this->areaOf($building), 60, $now->modify('+60 seconds')), 'The edge counts.');
     }
 
     public function test_every_reason_comes_in_order_at_the_reader_and_in_the_portal(): void

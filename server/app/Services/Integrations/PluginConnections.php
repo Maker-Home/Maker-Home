@@ -84,13 +84,13 @@ final readonly class PluginConnections
             return $work();
         }
         $name = self::lockName($plugin->recordId);
-        if (! $this->locks->takeForSession($name, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($name, self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is busy renewing its connection. Try again shortly.", 'Another call held the plugin\'s connection lock past the wait.');
         }
         try {
             return $work();
         } finally {
-            $this->locks->releaseSession($name);
+            $this->locks->releaseForSession($name);
         }
     }
 

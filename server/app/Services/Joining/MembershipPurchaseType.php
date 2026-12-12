@@ -44,7 +44,7 @@ use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Purchases\PurchaseNotGiven;
 use App\Support\Refusal;
@@ -145,12 +145,12 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Whether the membership can be given now: asked when the checkout is begun and again in the
      * transaction that orders the charge.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal A refusal with code `accountExists`, `alreadyMember`, `stillDependedOn` or
      *                  `paymentUnderWay`; null where it can be given.
      */
     #[\Override]
-    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    public function checkAvailable(PurchaseContext $purchase): ?Refusal
     {
         $buyer = $purchase->buyer;
         if ($buyer === null) {
@@ -180,11 +180,11 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * required of the buyer while it holds memberships now; one kept that no longer holds them is asked and not
      * required, and one narrowed since to a set the buyer is not in is dropped, so placing never fails on it.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
-    public function agreementsAsked(PurchaseFacts $purchase): array
+    public function listRequiredAgreements(PurchaseContext $purchase): array
     {
         $now = $this->days->now();
         $versions = [];
@@ -213,19 +213,19 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * ({@see SignInGivingPurchases}), or of the buyer on record's joinings, so two of them are paid one at a
      * time.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \RuntimeException When another joining holds the lock for longer than the wait.
      */
     #[\Override]
-    public function lockForPlacing(PurchaseFacts $purchase): void
+    public function lockForPlacing(PurchaseContext $purchase): void
     {
-        if ($this->givesSignIn($purchase)) {
+        if ($this->grantsSignIn($purchase)) {
             $this->signInGiving->lock($purchase);
 
             return;
         }
-        if (! $this->locks->takeForTransaction('joining.person.'.$purchase->purchase->buyer_person_id, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('joining.person.'.$purchase->purchase->buyer_person_id, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another joining of the same buyer took too long.');
         }
     }
@@ -234,10 +234,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Whether a joining gives the address typed a sign-in: a visitor's, who is made with it as their first
      * sign-in address.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function givesSignIn(PurchaseFacts $purchase): bool
+    public function grantsSignIn(PurchaseContext $purchase): bool
     {
         return $purchase->buyer === null && $purchase->purchase->buyer_person_id === null && $purchase->purchase->email_digest !== null;
     }
@@ -246,13 +246,13 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Make the person where a visitor joins, or write the date of birth a buyer on record gave where their
      * record holds none; open the membership and bill its first term from today.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     * @param  PurchaseContext  $purchase  The purchase, with what was typed.
      * @return PlacedPurchase|PurchaseNotGiven Why not, where the membership is refused, with the person made.
      *
      * @throws \LogicException When a visitor's purchase holds no name or email.
      */
     #[\Override]
-    public function place(PurchaseFacts $purchase): PlacedPurchase|PurchaseNotGiven
+    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseNotGiven
     {
         $plan = $this->planOf($purchase->purchase);
         $person = $purchase->buyer ?? $this->newPerson($purchase);
@@ -279,10 +279,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * the invitation to chat. A membership whose first term waits for a course stands pending until that term
      * starts, so only the joining is announced now, and its start then (MEM-24).
      *
-     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
-    public function placed(PurchaseFacts $purchase): void
+    public function afterPlaced(PurchaseContext $purchase): void
     {
         foreach ($purchase->made as $made) {
             $membership = $made->type === PurchaseMadeType::Membership ? $this->memberships->find($made->id) : null;
@@ -298,10 +298,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * None: a membership is bought at no event.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function eventIdOf(PurchaseFacts $purchase): ?string
+    public function getEventId(PurchaseContext $purchase): ?string
     {
         return null;
     }
@@ -309,10 +309,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * What the statement says: the plan joined.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function description(PurchaseFacts $purchase): string
+    public function description(PurchaseContext $purchase): string
     {
         return mb_substr('Membership: '.$purchase->purchase->subject_name, 0, 200);
     }
@@ -394,11 +394,11 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * Put a visitor on record from what they typed, with a first sign-in address where nobody took it,
      * and push their set-up link.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When it holds no name or email.
      */
-    private function newPerson(PurchaseFacts $purchase): Person
+    private function newPerson(PurchaseContext $purchase): Person
     {
         $details = $purchase->details;
         if ($details === null || $details->name === null || $details->email === null) {

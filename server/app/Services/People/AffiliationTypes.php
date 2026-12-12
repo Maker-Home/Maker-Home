@@ -186,7 +186,7 @@ final readonly class AffiliationTypes
     private function taken(string $name, ?int $except): ?Refusal
     {
         $lowered = mb_strtolower($name);
-        if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$lowered, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::LOCK_PREFIX.$lowered, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another request taking the same affiliation type name did not finish in time.');
         }
         $query = AffiliationType::query()->whereRaw('lower(name) = ?', [$lowered]);

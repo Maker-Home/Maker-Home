@@ -95,7 +95,7 @@ final readonly class BadgeEnrollmentsInclude implements RecordInclude
      * None: the list names no private class of the person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -113,7 +113,7 @@ final readonly class BadgeEnrollmentsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listBadgeEnrollments';
     }
@@ -146,7 +146,7 @@ final readonly class BadgeEnrollmentsInclude implements RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): Page|Refusal
+    public function resolve(object $record, Caller $caller): Page|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The badge enrollments are an include of a person.');

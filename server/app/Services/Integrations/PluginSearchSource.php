@@ -15,11 +15,11 @@ use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
@@ -79,7 +79,7 @@ final readonly class PluginSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new PluginRecord)->auditRecordType()];
+        return [(new PluginRecord)->getAuditRecordType()];
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class PluginSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return [$record->publicId];
     }
@@ -102,7 +102,7 @@ final readonly class PluginSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $ids = array_map(static fn (InstalledPlugin $plugin): string => $plugin->id->value, $this->registry->installed());
         usort($ids, strcmp(...));
@@ -117,7 +117,7 @@ final readonly class PluginSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         $documents = [];
         foreach ($this->installed($ids) as $id => $plugin) {
@@ -136,13 +136,13 @@ final readonly class PluginSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if (! $this->mayView($caller)) {
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('does')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('does')], [], $limit, $offset);
     }
 
     /**
@@ -154,7 +154,7 @@ final readonly class PluginSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === [] || ! $this->mayView($caller)) {
             return [];

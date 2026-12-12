@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
-use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\TimedClasses;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonAges;
@@ -21,7 +21,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventState;
 use App\Enums\Items\UnitState;
 use App\Enums\Memberships\Standing;
@@ -72,7 +72,7 @@ use App\Support\Events\MeetingSpan;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
@@ -519,7 +519,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertLessThanOrEqual(3, count($offers));
         foreach ($offers as $offer) {
             $this->assertNull($offer->event_id, 'It is an offer for a course.');
-            $this->assertSame([$ada->id], $this->app->make(CourseInstructorList::class)->instructorsAmong((int) $offer->course_id, [$ada->id]));
+            $this->assertSame([$ada->id], $this->app->make(CourseInstructorList::class)->listInstructors((int) $offer->course_id, [$ada->id]));
         }
     }
 
@@ -755,7 +755,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_each_task_list_holds_the_items_the_small_set_leaves(): void
     {
-        $about = fn (TaskListKey $key, string $firstName): bool => array_filter($this->items($key), fn (TaskFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
+        $about = fn (TaskListKey $key, string $firstName): bool => array_filter($this->items($key), fn (TaskDetails $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
         $this->assertTrue($about(TaskListKey::ExpiredItems, 'Cora'), 'The locker brought paid through long ago is past the day it was to be cleared by.');
         $this->assertTrue($about(TaskListKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
@@ -764,7 +764,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertTrue($about(TaskListKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
         $this->assertTrue($about(TaskListKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
-        $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskFact $fact): bool => in_array($fact->recordId->value, $keys, true));
+        $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskDetails $fact): bool => in_array($fact->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');
         $this->assertGreaterThanOrEqual(2, count($this->items(TaskListKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
     }

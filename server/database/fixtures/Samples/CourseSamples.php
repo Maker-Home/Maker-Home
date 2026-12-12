@@ -7,7 +7,7 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\SettingsReader;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Services\Courses\CourseEditableFields;
@@ -107,7 +107,7 @@ final readonly class CourseSamples implements SampleChapter
             }
         }
         $byName = [];
-        foreach ($this->courses->byKeys(array_values(array_unique($named))) as $facts) {
+        foreach ($this->courses->getByKeys(array_values(array_unique($named))) as $facts) {
             $byName[$facts->name] ??= $facts;
         }
         $made = 0;
@@ -153,7 +153,7 @@ final readonly class CourseSamples implements SampleChapter
     private function listEditable(string $key, ?Course $course): void
     {
         $fields = self::EDITABLE_FIELDS[$key] ?? [];
-        if ($fields === [] || $course === null || ($this->editable->listsOf([$course->id])[$course->id] ?? []) !== []) {
+        if ($fields === [] || $course === null || ($this->editable->getListsByCourse([$course->id])[$course->id] ?? []) !== []) {
             return;
         }
         $this->editable->set($course, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields));

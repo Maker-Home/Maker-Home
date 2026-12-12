@@ -17,7 +17,7 @@ use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -68,10 +68,10 @@ final readonly class GuardianMissing implements TaskListReader
     /**
      * Every member under 18 with no guardian on record.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->young()->orderBy('id')->get()->all()));
     }
@@ -82,7 +82,7 @@ final readonly class GuardianMissing implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -91,7 +91,7 @@ final readonly class GuardianMissing implements TaskListReader
      * @param  PublicId  $recordId  The person's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->young()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -114,14 +114,14 @@ final readonly class GuardianMissing implements TaskListReader
      * The tasks of those of some young people who are members under 18.
      *
      * @param  list<Person>  $people  The people.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $people): array
     {
         $ages = $this->minors->getAgesOnRecordByPerson($people);
         $now = $this->clock->now();
         $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->minors->isUnder18On($ages[$person->id], $now))));
-        $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordType(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
+        $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->getAuditRecordType(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
         $joined = $this->coveredSince($members);
         $items = [];
         foreach ($members as $person) {
@@ -131,7 +131,7 @@ final readonly class GuardianMissing implements TaskListReader
                     $since = $later;
                 }
             }
-            $items[] = new TaskFact(TaskRecordType::Person, $person->publicId(), $person, $since->toDateTimeImmutable());
+            $items[] = new TaskDetails(TaskRecordType::Person, $person->publicId(), $person, $since->toDateTimeImmutable());
         }
 
         return $items;

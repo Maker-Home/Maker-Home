@@ -131,7 +131,7 @@ final class TaskListSummariesTest extends TasksTestCase
              * @return ?array<string, string>
              */
             #[\Override]
-            public function values(string $day): ?array
+            public function getValues(string $day): ?array
             {
                 return $this->values;
             }

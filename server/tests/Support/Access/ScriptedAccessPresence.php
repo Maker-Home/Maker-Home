@@ -35,7 +35,7 @@ final class ScriptedAccessPresence implements AccessPresence
      * @return list<Person>
      */
     #[\Override]
-    public function presentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    public function listPresent(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
     {
         $this->questions[] = ['place' => $place, 'seconds' => $seconds, 'at' => $at];
 
@@ -52,7 +52,7 @@ final class ScriptedAccessPresence implements AccessPresence
      * @return array<int, \DateTimeImmutable>
      */
     #[\Override]
-    public function lastPresentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    public function listLastPresent(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
     {
         $this->questions[] = ['place' => $place, 'seconds' => $seconds, 'at' => $at];
         $last = [];
@@ -74,7 +74,7 @@ final class ScriptedAccessPresence implements AccessPresence
      * @return list<Presence>
      */
     #[\Override]
-    public function presentAt(Area $area, int $seconds, \DateTimeImmutable $at): array
+    public function listEveryonePresent(Area $area, int $seconds, \DateTimeImmutable $at): array
     {
         $this->questions[] = ['place' => $area, 'seconds' => $seconds, 'at' => $at];
 

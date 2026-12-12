@@ -622,7 +622,7 @@ final readonly class IntegrationKeyService
 
             throw $exception;
         }
-        $matches = $this->secrets->matches($text, $key === null ? self::NO_KEY_HASH : $key->secret_hash);
+        $matches = $this->secrets->verify($text, $key === null ? self::NO_KEY_HASH : $key->secret_hash);
         if ($key === null || ! $matches || ! $key->isLiveAt($this->now()) || $this->development->refusesKey($presented)) {
             return null;
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventChangeRequests;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Calendar\MeetingArea;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
@@ -28,13 +28,13 @@ final readonly class EventChangeRequestAnswers
 {
     /**
      * @param  EventRules  $rules  Each class's title.
-     * @param  AreaBook  $areas  The areas a move asks.
+     * @param  AreaRepository  $areas  The areas a move asks.
      * @param  IntegrationKeyService  $keys  The id of a key that decided one.
      * @param  EventChangeRequestSight  $sight  Whether a reader is given the request.
      */
     public function __construct(
         private EventRules $rules,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private IntegrationKeyService $keys,
         private EventChangeRequestSight $sight,
     ) {}
@@ -94,7 +94,7 @@ final readonly class EventChangeRequestAnswers
         }
         // The areas the moves name, read at once however many requests and areas the page holds.
         $areas = [];
-        foreach ($this->areas->byIds(array_values($areaIds)) as $areaId => $found) {
+        foreach ($this->areas->getByIds(array_values($areaIds)) as $areaId => $found) {
             $id = PublicId::fromText($found->id);
             if ($id instanceof PublicId) {
                 $areas[$areaId] = Reference::byId($id, $found->name);

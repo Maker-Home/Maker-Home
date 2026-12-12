@@ -29,7 +29,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -207,7 +207,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
         $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SourceOutOfStep);
         $this->assertNotNull($declared);
 
-        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $declared->reader()->items());
+        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $declared->reader()->list());
     }
 
     /**

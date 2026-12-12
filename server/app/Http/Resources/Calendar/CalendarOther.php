@@ -7,7 +7,7 @@ namespace App\Http\Resources\Calendar;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
-use App\Support\EventGround\RegistrationOther;
+use App\Support\Events\RegistrationOther;
 
 /**
  * Another person the caller may register for an event (docs/design.md EVT-3, EVT-12): a person of their

@@ -9,7 +9,7 @@ use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Jobs\Registrations\SendRegistrationMessageNotice;

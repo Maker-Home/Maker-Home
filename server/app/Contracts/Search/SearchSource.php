@@ -8,10 +8,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 
@@ -65,7 +65,7 @@ interface SearchSource
      * @param  ChangedRecord  $record  A record of a type it watches.
      * @return list<string>
      */
-    public function fedBy(ChangedRecord $record): array;
+    public function listFedBy(ChangedRecord $record): array;
 
     /**
      * The id of every record that should have a document now, in the byte order of the ids, a page at a time.
@@ -74,7 +74,7 @@ interface SearchSource
      * @param  int  $limit  The most to answer, from 1.
      * @return list<string>
      */
-    public function ids(?string $after, int $limit): array;
+    public function listIds(?string $after, int $limit): array;
 
     /**
      * The documents of some records as they should be now. An id that should have no document, because its
@@ -83,7 +83,7 @@ interface SearchSource
      * @param  list<string>  $ids  The records' public ids.
      * @return list<SearchDocument>
      */
-    public function documents(array $ids): array;
+    public function getDocuments(array $ids): array;
 
     /**
      * The ask for a caller's words, with the fields that caller may search and the conditions that hold
@@ -94,7 +94,7 @@ interface SearchSource
      * @param  int  $limit  The most documents to ask for.
      * @param  int  $offset  How many of the best to pass over first.
      */
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk;
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery;
 
     /**
      * The lines for some documents found, in their order: the final check. Each is read from the record
@@ -105,5 +105,5 @@ interface SearchSource
      * @param  list<SearchHit>  $hits  The documents found, best first.
      * @return list<SearchResult>
      */
-    public function lines(Caller $caller, array $hits): array;
+    public function listLines(Caller $caller, array $hits): array;
 }

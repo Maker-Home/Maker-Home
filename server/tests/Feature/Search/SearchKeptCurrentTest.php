@@ -8,7 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Jobs\Search\CatchUpSearch;
 use App\Models\People\Person;
 use App\Services\Search\SearchCopy;
@@ -43,7 +43,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame($before + 1, $this->waiting(), 'One job, pushed with the change.');
         $this->assertSame('Hollis Before', $this->held($person->public_id)?->fields['name'], 'Nothing reaches the engine inside the change.');
         $this->drain();
-        $this->assertSame($this->peopleSource->documents([$person->public_id])[0]->digest(), $this->held($person->public_id)?->digest());
+        $this->assertSame($this->peopleSource->getDocuments([$person->public_id])[0]->digest(), $this->held($person->public_id)?->digest());
         $this->assertSame([$person->public_id], array_column((array) $this->search('afterward', $admin)->json('items.0.results.items'), 'id'));
         $compared = $this->copy()->compare();
         $this->assertIsArray($compared);
@@ -108,7 +108,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
 
         $this->assertIsArray($outcomes);
         $people = $this->outcome($outcomes, SearchGroup::People);
-        $this->assertSame([SearchFitOutcome::Remade, 1, 0], [$people->fit, $people->missing, $people->held], 'Remade, so empty, so the record is missing.');
+        $this->assertSame([SearchConfigureResult::Remade, 1, 0], [$people->fit, $people->missing, $people->held], 'Remade, so empty, so the record is missing.');
         $this->assertSame(1, $people->written);
         $this->assertNotNull($this->engine->collection('testPeople')?->field('phone'));
         $this->assertNotNull($this->held($person->public_id));

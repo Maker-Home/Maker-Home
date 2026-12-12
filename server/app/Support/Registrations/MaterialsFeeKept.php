@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Registrations;
 
-use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\EventRuleSet;
+use App\Support\Events\RegistrationTerms;
 
 /**
  * The one rule of the materials fee kept at a cancel (docs/design.md EVT-7): where a course, for its

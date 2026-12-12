@@ -85,7 +85,7 @@ final readonly class EventListingRun
     public function work(string $listingId): void
     {
         $lock = EventListingBook::LOCK.$listingId;
-        if (! $this->locks->takeForSession($lock, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForSession($lock, self::LOCK_WAIT_SECONDS)) {
             throw new ListingNotPostedYet('Another run is working the listing.');
         }
         try {
@@ -107,7 +107,7 @@ final readonly class EventListingRun
                 ? $this->post($view, $view->place, $view->due, $view->prepared, $view->digest, $key)
                 : $this->publish($view, $view->place, $view->due, $view->prepared, $view->digest, $key);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 

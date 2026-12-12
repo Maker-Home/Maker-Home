@@ -165,7 +165,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
              * @param  list<InvoiceLine>  $lines  The lines.
              */
             #[\Override]
-            public function paysAnyOf(array $lines): bool
+            public function hasChargeForAny(array $lines): bool
             {
                 ($this->meanwhile)();
 
@@ -180,7 +180,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
              * @param  InvoiceLine  $line  The line.
              */
             #[\Override]
-            public function orderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool
+            public function isOrderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool
             {
                 return false;
             }

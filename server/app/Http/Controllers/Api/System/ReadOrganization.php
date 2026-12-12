@@ -14,7 +14,7 @@ use App\Http\Resources\System\Organization;
 use App\Http\Resources\System\OrganizationLogo;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
-use App\Services\EventGround\WaitlistModes;
+use App\Services\Events\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonGravatars;

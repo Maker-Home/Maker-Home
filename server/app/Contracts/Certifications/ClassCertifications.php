@@ -25,7 +25,7 @@ interface ClassCertifications
      * @param  int  $courseKey  The course's row key.
      * @return list<ClassCertification>
      */
-    public function grantedBy(int $courseKey): array;
+    public function listGrantedByCourse(int $courseKey): array;
 
     /**
      * The certifications whose refresher course a course is and that completing it renews, not deleted,
@@ -34,7 +34,7 @@ interface ClassCertifications
      * @param  int  $courseKey  The course's row key.
      * @return list<ClassCertification>
      */
-    public function refreshedBy(int $courseKey): array;
+    public function listRefreshedByCourse(int $courseKey): array;
 
     /**
      * Some certifications by their row keys, deleted ones included, since a mark keeps what was earned.
@@ -42,7 +42,7 @@ interface ClassCertifications
      * @param  list<int>  $keys  The row keys.
      * @return array<int, ClassCertification> By row key.
      */
-    public function byKeys(array $keys): array;
+    public function getByKeys(array $keys): array;
 
     /**
      * Grant a certification to a person who completed a class, inside the caller's transaction: a first
@@ -84,7 +84,7 @@ interface ClassCertifications
      * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
      * @return ?Refusal A refusal with code `requirementsNotMet`.
      */
-    public function requirementsRefusal(Person $person, array $certificationKeys): ?Refusal;
+    public function checkRequirements(Person $person, array $certificationKeys): ?Refusal;
 
     /**
      * Of some people on the roster of a class of a course, those who do not meet a requirement of a
@@ -95,5 +95,5 @@ interface ClassCertifications
      * @param  list<int>  $personKeys  The people's row keys.
      * @return list<int> The row keys of those lacking a requirement, in the order given.
      */
-    public function lackingRequirements(int $courseKey, array $personKeys): array;
+    public function listLackingRequirements(int $courseKey, array $personKeys): array;
 }

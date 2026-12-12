@@ -20,7 +20,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
@@ -51,7 +51,7 @@ final class EventPictureTest extends EventsTestCase
 {
     use LocalStorageInTest;
 
-    private EventCategoryFacts $category;
+    private EventCategoryDetails $category;
 
     /** @var array<string, string> */
     private array $admin;

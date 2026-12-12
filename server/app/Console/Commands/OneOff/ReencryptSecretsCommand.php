@@ -128,7 +128,7 @@ final class ReencryptSecretsCommand extends OneOffCommand
         $survey = new ReencryptionSurvey(self::LISTED);
         foreach ($this->stores->all() as $store) {
             $covered = $store->canReencrypt();
-            foreach ($store->underOldKeys() as $secret) {
+            foreach ($store->listUnderOldKeys() as $secret) {
                 $survey->add($store->name(), $covered, $secret);
                 try {
                     if (! $this->keyring->holdsMasterKeyOf($secret->keys)) {
@@ -152,7 +152,7 @@ final class ReencryptSecretsCommand extends OneOffCommand
     private function reencryptStore(ReencryptableStore $store): void
     {
         $batch = [];
-        foreach ($store->underOldKeys() as $secret) {
+        foreach ($store->listUnderOldKeys() as $secret) {
             $batch[] = $secret;
             if (count($batch) === self::BATCH) {
                 $this->commitBatch($store, $batch);
@@ -235,7 +235,7 @@ final class ReencryptSecretsCommand extends OneOffCommand
 
             return self::FAILURE;
         }
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->error('Another run of this command is at work. Nothing was done; run this again once it has ended.');
 
             return self::FAILURE;
@@ -243,7 +243,7 @@ final class ReencryptSecretsCommand extends OneOffCommand
         try {
             return $this->walk($run, $current, $retired);
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

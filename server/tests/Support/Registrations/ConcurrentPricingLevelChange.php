@@ -82,10 +82,10 @@ final class ConcurrentPricingLevelChange
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $person = $shown === null ? null : (new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail();
         $answer = $person === null
             ? $changes->change($registration, $levelId, ActedBy::system(), true, null, '192.0.2.20')

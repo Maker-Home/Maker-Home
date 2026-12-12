@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwareSetting;
-use App\Support\HardwareReleases\ReleaseFacts;
+use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
  * A screen on a TV that shows one screen, chosen on its record, to whoever stands near (docs/design.md HW-9,
@@ -76,7 +76,7 @@ final readonly class WallDisplay implements HardwareTypeDefinition
      * Whether a piece may call over plain HTTP.
      */
     #[\Override]
-    public function plainHttp(): bool
+    public function canUsePlainHttp(): bool
     {
         return false;
     }
@@ -85,7 +85,7 @@ final readonly class WallDisplay implements HardwareTypeDefinition
      * Whether a piece holds a latch.
      */
     #[\Override]
-    public function holdsLatch(): bool
+    public function hasLatch(): bool
     {
         return false;
     }
@@ -94,7 +94,7 @@ final readonly class WallDisplay implements HardwareTypeDefinition
      * Whether a piece is pointed at one event.
      */
     #[\Override]
-    public function pointsAtAnEvent(): bool
+    public function isPointedAtEvent(): bool
     {
         return false;
     }
@@ -114,7 +114,7 @@ final readonly class WallDisplay implements HardwareTypeDefinition
      * What its releases say.
      */
     #[\Override]
-    public function releases(): ?ReleaseFacts
+    public function releases(): ?ReleaseDetails
     {
         return null;
     }

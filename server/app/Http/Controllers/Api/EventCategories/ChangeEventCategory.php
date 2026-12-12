@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventCategories;
 
-use App\Contracts\EventGround\ComingEventCounts;
+use App\Contracts\Events\ComingEventCounts;
 use App\Http\Requests\EventCategories\ChangeEventCategoryRequest;
 use App\Http\Resources\EventCategories\EventCategoryHeading;
 use App\Models\EventCategories\EventCategory as EventCategoryRecord;
@@ -33,6 +33,6 @@ final readonly class ChangeEventCategory
     {
         $category = $this->categories->rename($eventCategoryId, $request->name());
 
-        return EventCategoryHeading::of($category, $this->counts->byCategory([$category->id])[$category->id] ?? 0);
+        return EventCategoryHeading::of($category, $this->counts->countByCategory([$category->id])[$category->id] ?? 0);
     }
 }

@@ -36,7 +36,7 @@ final readonly class SampleAreas
     public function site(): ?Area
     {
         $named = (new Area)->newQuery()->where('name', SampleSetWords::SITE)->orderBy('id')->get()->all();
-        $inside = $this->trail->referredWhenMade((new Area)->auditRecordType(), self::PARENT_FIELD, array_values(array_map(static fn (Area $area): string => $area->public_id, array_filter($named, static fn (Area $area): bool => $area->parent_id !== null))));
+        $inside = $this->trail->referredWhenMade((new Area)->getAuditRecordType(), self::PARENT_FIELD, array_values(array_map(static fn (Area $area): string => $area->public_id, array_filter($named, static fn (Area $area): bool => $area->parent_id !== null))));
         foreach ($named as $area) {
             if ($area->parent_id === null || ! isset($inside[$area->public_id])) {
                 return $area;
@@ -73,7 +73,7 @@ final readonly class SampleAreas
     private function within(Area $site): array
     {
         $areas = (new Area)->newQuery()->get(['id', 'public_id', 'parent_id'])->all();
-        $made = $this->trail->referredWhenMade((new Area)->auditRecordType(), self::PARENT_FIELD, array_values(array_map(static fn (Area $area): string => $area->public_id, $areas)));
+        $made = $this->trail->referredWhenMade((new Area)->getAuditRecordType(), self::PARENT_FIELD, array_values(array_map(static fn (Area $area): string => $area->public_id, $areas)));
         $ids = [];
         foreach ($areas as $area) {
             $ids[$area->public_id] = $area->id;

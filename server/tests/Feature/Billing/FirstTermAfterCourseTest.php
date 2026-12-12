@@ -74,7 +74,7 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
 use App\Support\Memberships\UnusedPart;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
@@ -248,9 +248,9 @@ final class FirstTermAfterCourseTest extends BillingTestCase
             $this->assertSame([$day], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all());
         }
         $tasks = $this->app->make(MembersWithoutAccessYet::class);
-        $this->assertEqualsCanonicalizing([$first->public_id, $second->public_id], array_values(array_intersect([$first->public_id, $second->public_id], array_map(static fn (TaskFact $task): string => $task->recordId->value, $tasks->items()))));
+        $this->assertEqualsCanonicalizing([$first->public_id, $second->public_id], array_values(array_intersect([$first->public_id, $second->public_id], array_map(static fn (TaskDetails $task): string => $task->recordId->value, $tasks->list()))));
         $task = $tasks->find($first->publicId());
-        $this->assertInstanceOf(TaskFact::class, $task);
+        $this->assertInstanceOf(TaskDetails::class, $task);
         $this->assertSame([$onTime->public_id, $plan->public_id, $course->public_id], [$task->firstTerm?->membershipId->value, $task->firstTerm?->plan->id->value, $task->firstTerm?->course->id->value]);
 
         $this->grant($first, $certification);
@@ -270,7 +270,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         foreach ([1, 31, 59] as $day) {
             $on = MembershipFacts::addDays($from, $day);
             $this->onDay($on);
-            $this->assertNotContains($payer->public_id, $dues->payersDue($on, MembershipBiller::Here), "Nothing falls due on day {$day}.");
+            $this->assertNotContains($payer->public_id, $dues->listPayersDue($on, MembershipBiller::Here), "Nothing falls due on day {$day}.");
             $run = $this->bill($payer, $on);
             $this->assertInstanceOf(Refusal::class, $run);
             $this->assertSame(RefusalCode::NothingOwed, $run->code);
@@ -616,7 +616,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership));
         $this->assertSame(0, $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->count());
-        $this->assertNotContains($payer->public_id, $this->app->make(MembershipDueItems::class)->payersDue($after, MembershipBiller::Here));
+        $this->assertNotContains($payer->public_id, $this->app->make(MembershipDueItems::class)->listPayersDue($after, MembershipBiller::Here));
     }
 
     /**

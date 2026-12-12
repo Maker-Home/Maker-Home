@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Places;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Http\Requests\ApiRequest;
 use App\Services\Access\PlaceAgeLines;
 use App\Support\Contract\Describes;

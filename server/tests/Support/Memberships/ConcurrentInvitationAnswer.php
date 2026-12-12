@@ -55,10 +55,10 @@ final class ConcurrentInvitationAnswer
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $app->make(MembershipInvitations::class)->acceptInvitation($invitation, $dateOfBirth);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'accepted');
     }

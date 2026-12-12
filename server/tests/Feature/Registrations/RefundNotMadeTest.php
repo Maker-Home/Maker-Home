@@ -48,7 +48,7 @@ use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
-use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
@@ -56,7 +56,7 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -280,7 +280,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             });
 
             $this->assertNull($this->unmade($awaitingPayment), 'This reader leaves it to the one of credit awaiting a decision.');
-            $listed = array_filter($this->taskList(), static fn (TaskFact $fact): bool => $fact->recordId->value === $awaitingPayment->public_id);
+            $listed = array_filter($this->taskList(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $awaitingPayment->public_id);
             $this->assertCount(1, $listed, 'Listed once.');
         } finally {
             DB::rollBack();
@@ -327,7 +327,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             });
 
             $this->assertNotNull($this->unmade($payment), 'Its credit held whole by a refund under way, it is no longer the other reader\'s, so this one lists it.');
-            $listed = array_filter($this->taskList(), static fn (TaskFact $fact): bool => $fact->recordId->value === $payment->public_id);
+            $listed = array_filter($this->taskList(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $payment->public_id);
             $this->assertCount(1, $listed, 'Listed once.');
         } finally {
             DB::rollBack();
@@ -743,7 +743,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
      *
      * @param  Payment  $payment  The payment.
      */
-    private function unmade(Payment $payment): ?TaskFact
+    private function unmade(Payment $payment): ?TaskDetails
     {
         return $this->app->make(RefundsNotMadeTaskList::class)->find($payment->publicId());
     }
@@ -751,14 +751,14 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     /**
      * Every item of the treasurer's task list of payments with no member, from every reader.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function taskList(): array
     {
         $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
         $this->assertNotNull($taskList);
 
-        return $taskList->reader()->items();
+        return $taskList->reader()->list();
     }
 
     /**

@@ -49,7 +49,7 @@ final readonly class MembershipListSight
         $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith());
         if ($everyone !== true) {
             $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
+                $this->refusals->countPermissionRefusal($caller->logName());
             });
 
             return $everyone;

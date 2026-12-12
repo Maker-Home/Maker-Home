@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FirstParty;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -14,7 +14,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\SignIn\SignInTestCase;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * A marked key names a client the first-party step can match (docs/design.md API-17): a return address
@@ -53,7 +53,7 @@ final class MarkedKeyClientTest extends SignInTestCase
 
     public function test_the_command_makes_no_client_and_no_marked_key_where_no_return_address_can_be_matched(): void
     {
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
         $before = [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()];

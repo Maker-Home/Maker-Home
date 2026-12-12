@@ -11,7 +11,7 @@ use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
-use App\Services\EventGround\EventAccessPlaces;
+use App\Services\Events\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;

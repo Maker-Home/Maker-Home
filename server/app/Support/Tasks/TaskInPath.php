@@ -19,11 +19,11 @@ final readonly class TaskInPath implements PersonDisclosure, RoleAuthorizedRecor
 {
     /**
      * @param  TaskListInPath  $taskList  The task list it is in.
-     * @param  TaskFact  $fact  Why it is there.
+     * @param  TaskDetails  $fact  Why it is there.
      */
     public function __construct(
         public TaskListInPath $taskList,
-        public TaskFact $fact,
+        public TaskDetails $fact,
     ) {}
 
     /**

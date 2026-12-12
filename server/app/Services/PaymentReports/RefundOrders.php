@@ -493,7 +493,7 @@ final readonly class RefundOrders
     {
         $awaiting = array_sum(array_map(static fn (array $credit): int => $credit['awaiting'] ? $credit['left'] : 0, $this->ledger->creditsOf($payment)));
 
-        return max(0, $awaiting - $this->holds->creditHeldOf($payment));
+        return max(0, $awaiting - $this->holds->getCreditHeld($payment));
     }
 
     /**
@@ -667,7 +667,7 @@ final readonly class RefundOrders
         }
         foreach ($this->ledger->creditsOf($payment) as ['credit' => $own, 'left' => $left, 'awaiting' => $awaiting]) {
             if ($own->id === $credit->id && $awaiting) {
-                return max(0, $left - ($this->holds->creditsHeld([$credit->id])[$credit->id] ?? 0) - $this->holds->creditHeldOf($payment));
+                return max(0, $left - ($this->holds->getCreditHeldByCredit([$credit->id])[$credit->id] ?? 0) - $this->holds->getCreditHeld($payment));
             }
         }
 
@@ -724,7 +724,7 @@ final readonly class RefundOrders
     public function lockPayer(Payment $payment): void
     {
         $payer = (int) Payment::query()->whereKey($payment->id)->value('payer_person_id');
-        if (! $this->locks->takeForTransaction(Ledger::payerLock($payer), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(Ledger::payerLock($payer), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of this payer\'s ledger rows took too long.');
         }
     }

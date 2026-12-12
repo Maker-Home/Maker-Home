@@ -67,7 +67,7 @@ final readonly class MembershipTermPaid implements PaidLineHandler
      *                           refused: the payment is then recorded awaiting a decision.
      */
     #[\Override]
-    public function paid(PaidLine $paid): void
+    public function handlePaid(PaidLine $paid): void
     {
         $line = $paid->line;
         $membership = $this->memberships->find($line->for_record);

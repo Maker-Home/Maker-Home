@@ -165,7 +165,7 @@ return new class extends Migration
              * The type the trail names a request by.
              */
             #[Override]
-            public function auditRecordType(): string
+            public function getAuditRecordType(): string
             {
                 return 'signatureRequest';
             }

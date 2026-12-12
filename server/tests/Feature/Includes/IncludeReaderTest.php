@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\People\PeopleOperationsTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Includes\RecordPermissionsByKey;
-use Tests\Support\Includes\SampleGivenToSomeInclude;
+use Tests\Support\Includes\SampleGrantedToSomeInclude;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleIncludedObject;
 use Tests\Support\Includes\SampleRecordInclude;
@@ -115,8 +115,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
     {
         $this->held->hold(Permission::MembersPersonListView);
         $this->held->hold(Permission::MembersPersonView);
-        $notGiven = new SampleGivenToSomeInclude($this->sample(SampleInclude::First, Permission::MembersPersonListView), false);
-        $given = new SampleGivenToSomeInclude($this->sample(SampleInclude::Second, Permission::MembersPersonView), true);
+        $notGiven = new SampleGrantedToSomeInclude($this->sample(SampleInclude::First, Permission::MembersPersonListView), false);
+        $given = new SampleGrantedToSomeInclude($this->sample(SampleInclude::Second, Permission::MembersPersonView), true);
 
         $included = $this->read([$notGiven, $given], [SampleInclude::First, SampleInclude::Second]);
 

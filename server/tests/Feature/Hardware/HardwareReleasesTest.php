@@ -307,11 +307,11 @@ final class HardwareReleasesTest extends TestCase
         $working = $this->app->make(WorkingStore::class);
 
         $keys = new HardwareReleaseKeys($working, new Keyring($current, [$retired], $random), $random, $this->log);
-        $listed = $keys->underOldKeys();
+        $listed = $keys->listUnderOldKeys();
         $this->assertCount(1, $listed, 'The seed under the retired master key is listed to be encrypted again.');
         $this->assertSame('reader', $listed[0]->id);
         $this->assertTrue($keys->reencrypt($listed[0]));
-        $this->assertSame([], $keys->underOldKeys());
+        $this->assertSame([], $keys->listUnderOldKeys());
         $this->assertFalse($keys->reencrypt($listed[0]), 'A seed under the current key is left as it is.');
         $afterwards = new HardwareReleaseKeys($working, new Keyring($current, [], $random), $random, $this->log);
 

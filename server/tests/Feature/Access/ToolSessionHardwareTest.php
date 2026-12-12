@@ -136,7 +136,7 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         foreach ([$own => 2, $area => 0] as $limit => $lines) {
             $steward = $this->callers->caller($this->steward($limit)['person']);
             $source = new ToolSessionActivitySource($this->app->make(AccessRecords::class), $this->app->make(ToolSessionsTable::class), $this->app->make(Authorizer::class), static fn (): Caller => $steward, $this->app->make(ClockInterface::class));
-            $this->assertCount($lines, $source->lines($person, MergedBound::newest(), 10), 'Asked for a caller limited to an area, the source gives the sessions at its tools alone.');
+            $this->assertCount($lines, $source->listLines($person, MergedBound::newest(), 10), 'Asked for a caller limited to an area, the source gives the sessions at its tools alone.');
         }
         $reauthentications = $this->app->make(ReauthenticationVerifier::class);
         $this->assertInstanceOf(ScriptedReauthentications::class, $reauthentications);

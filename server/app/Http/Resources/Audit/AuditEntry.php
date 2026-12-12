@@ -110,7 +110,7 @@ final readonly class AuditEntry
      */
     public static function personalTokenIds(array $entries): array
     {
-        $sessionType = (new SignInSession)->auditRecordType();
+        $sessionType = (new SignInSession)->getAuditRecordType();
         $ids = [];
         foreach ($entries as $entry) {
             if ($entry->actor->credentialType === CredentialType::PersonalToken && $entry->actor->signInSessionId !== null) {
@@ -133,7 +133,7 @@ final readonly class AuditEntry
      */
     private static function tokenNameOf(AuditEntryView $entry, array $tokenNames): ?string
     {
-        return $entry->recordType === (new SignInSession)->auditRecordType() ? ($tokenNames[$entry->recordId] ?? null) : null;
+        return $entry->recordType === (new SignInSession)->getAuditRecordType() ? ($tokenNames[$entry->recordId] ?? null) : null;
     }
 
     /**

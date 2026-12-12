@@ -9,11 +9,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
@@ -77,7 +77,7 @@ final readonly class SampleSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return [];
     }
@@ -90,7 +90,7 @@ final readonly class SampleSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         return [];
     }
@@ -102,7 +102,7 @@ final readonly class SampleSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         return [];
     }
@@ -116,9 +116,9 @@ final readonly class SampleSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): SearchQuery
     {
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('name')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('name')], [], $limit, $offset);
     }
 
     /**
@@ -129,7 +129,7 @@ final readonly class SampleSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         return [];
     }

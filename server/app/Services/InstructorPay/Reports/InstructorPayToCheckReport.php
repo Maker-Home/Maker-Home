@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay\Reports;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
  * What the treasurer should look at, at the end of a day (docs/design.md INS-8, INS-2, INS-3, INS-5,
  * REP-2): each class with no pay arrangement set, submitted with none and still with none or published and
  * yet to be held; each meeting held of a class paid by the hours really taught at which an instructor's
- * start or stop was not recorded, as the class times answer it ({@see ClassTimes::notRecordedOf()}); and
+ * start or stop was not recorded, as the class times answer it ({@see ClassTimes::listNotRecordedByMeeting()}); and
  * each line that has waited for approval longer than a number of days, by the part's reader; and each
  * reimbursement request that has waited as long (PAY-79). Each row says which of the four it is. A row about a class names no one person, so the report is given only to
  * a caller who reads instructor pay for everyone ({@see WholeReport}); it names instructors, so it holds
@@ -314,7 +314,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
                     });
             })->orderBy('id')->get()->all();
         $candidates = array_values($candidates);
-        $timed = array_flip($this->timed->timedOf($candidates));
+        $timed = array_flip($this->timed->listTimed($candidates));
         $events = array_values(array_filter($candidates, static fn (Event $event): bool => isset($timed[$event->id])));
         if ($events === []) {
             return [];
@@ -325,7 +325,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         foreach ($meetings as $meeting) {
             $people[$meeting->id] = array_map(static fn (array $share): int => $share[0]->id, $inForce[$meeting->event_id][2] ?? []);
         }
-        $missing = $this->times->notRecordedOf(array_filter($people, static fn (array $keys): bool => $keys !== []));
+        $missing = $this->times->listNotRecordedByMeeting(array_filter($people, static fn (array $keys): bool => $keys !== []));
         $persons = $this->classes->people(array_merge([], ...array_values($missing)));
         $names = $this->classes->names($events);
         $rows = [];

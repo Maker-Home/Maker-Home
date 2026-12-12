@@ -161,7 +161,7 @@ final readonly class RecoveryHolds
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A case is changed inside a transaction.');
         }
-        if (! $this->locks->takeForTransaction(self::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another change of this case took too long.');
         }
     }

@@ -7,7 +7,7 @@ namespace Tests\Feature\ClassDemand;
 use App\Enums\Catalogue\TaskListKey;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 
@@ -34,7 +34,7 @@ final class ClassDemandTaskListTest extends ClassDemandTestCase
         $this->assertNotNull($item);
         $this->assertSame(['course', null], [$item->type->value, $item->person]);
         $this->assertSame($before + 1, $taskList->reader()->count());
-        $this->assertContains($course->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $taskList->reader()->items()));
+        $this->assertContains($course->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $taskList->reader()->list()));
 
         $this->classIn($course, 48);
         $this->assertNull($this->itemOf($course));
@@ -75,7 +75,7 @@ final class ClassDemandTaskListTest extends ClassDemandTestCase
      *
      * @param  Course  $course  The course.
      */
-    private function itemOf(Course $course): ?TaskFact
+    private function itemOf(Course $course): ?TaskDetails
     {
         return $this->taskList()->reader()->find($course->publicId());
     }

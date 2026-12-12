@@ -165,7 +165,7 @@ final class SwitchToHereTest extends BillingSwitchTestCase
         $legacyPayer = $this->payer(null);
         $legacy = $this->fromSource($legacyPayer, MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($legacyPayer, $legacy): mixed {
-            $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(LegacySubscriptions::personLock($legacyPayer->id), 0));
+            $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(LegacySubscriptions::personLock($legacyPayer->id), 0));
 
             return $this->app->make(LegacySubscriptions::class)->recordFromImport($this->plugin->recordId ?? 0, $legacyPayer, $legacy, 'sub-'.$this->ids->next()->value, null);
         }));

@@ -35,14 +35,14 @@ final class PersonRecordReferences
     {
         foreach ($models as $model) {
             $declared = false;
-            $type = (new \ReflectionClass($model))->newInstanceWithoutConstructor()->auditRecordType();
+            $type = (new \ReflectionClass($model))->newInstanceWithoutConstructor()->getAuditRecordType();
             foreach ($model::auditReferences() as $column => $reference) {
                 if ($reference->makesItTheirs) {
                     $this->ownerFields[Str::camel($column)] = true;
                     $declared = true;
                 }
                 if ($reference->sharesIt && $reference->record !== null) {
-                    $this->sharedFields[$type][Str::camel($column)] = (new \ReflectionClass($reference->record))->newInstanceWithoutConstructor()->auditRecordType();
+                    $this->sharedFields[$type][Str::camel($column)] = (new \ReflectionClass($reference->record))->newInstanceWithoutConstructor()->getAuditRecordType();
                     $declared = true;
                 }
             }

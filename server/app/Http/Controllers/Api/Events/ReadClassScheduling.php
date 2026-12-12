@@ -8,7 +8,7 @@ use App\Http\Resources\Events\ClassSchedulingOptions;
 use App\Http\Resources\Events\SchedulableCourse;
 use App\Models\People\Person;
 use App\Services\Events\ClassScheduling;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 
 /**
  * Read what the form that schedules a class needs, in one read (docs/design.md EVT-11, POR-12, EVT-25): the
@@ -34,7 +34,7 @@ final readonly class ReadClassScheduling
         $courses = $this->scheduling->coursesOf($personId);
 
         return new ClassSchedulingOptions(
-            array_map(static fn (CourseFacts $course): SchedulableCourse => SchedulableCourse::of($course), $courses),
+            array_map(static fn (CourseDetails $course): SchedulableCourse => SchedulableCourse::of($course), $courses),
             $this->scheduling->areasFor($courses),
         );
     }

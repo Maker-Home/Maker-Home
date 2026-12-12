@@ -12,7 +12,7 @@ use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -533,7 +533,7 @@ final readonly class RegistrationAnswers
 
         $attended = $this->attendance->of($registrations);
         $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
-        $names = $this->certifications->byKeys(array_values(array_unique(array_merge([], ...array_values($earned)))));
+        $names = $this->certifications->getByKeys(array_values(array_unique(array_merge([], ...array_values($earned)))));
         $meetings = [];
         foreach ($this->events->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
             $meetings[$meeting->id] = $meeting->publicId();
@@ -661,7 +661,7 @@ final readonly class RegistrationAnswers
             }
         }
 
-        return $this->courseStudents->completedAmong($event->course_id, $personKeys);
+        return $this->courseStudents->listCompleted($event->course_id, $personKeys);
     }
 
     /**

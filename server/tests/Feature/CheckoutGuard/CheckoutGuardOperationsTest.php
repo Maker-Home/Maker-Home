@@ -43,7 +43,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame($address, TestChallengePlugin::$lastAddress, 'With no front, the address is the connection\'s own; a forwarded header is not believed.');
         $challengeId = (string) $response->json('challenge.challengeId');
         $this->assertStringNotContainsString('.', $challengeId);
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($address), $this->passingAnswer($challengeId)));
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($address), $this->passingAnswer($challengeId)));
     }
 
     public function test_where_no_challenge_can_be_issued_checkout_reads_paused(): void
@@ -87,7 +87,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame('pausePublicCheckout', $entry->operation_id);
         $this->callOperation('GET', '/api/v1/checkoutState')->assertJsonPath('state', 'paused')->assertJsonPath('pauseCause', 'byHand')
             ->assertJsonPath('pausedAt', $response->json('pausedAt'));
-        $this->assertSame('checkoutPaused', $this->refusalCode($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null)));
+        $this->assertSame('checkoutPaused', $this->refusalCode($this->guard()->checkStart(new CheckoutAttempt($this->ownAddress()), null)));
 
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Again.'], $as)->assertStatus(200)
             ->assertJsonPath('pausedAt', $response->json('pausedAt'));
@@ -109,7 +109,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'checkoutPause')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $this->callOperation('GET', '/api/v1/checkoutState')->assertJsonPath('state', 'open');
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null));
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($this->ownAddress()), null));
 
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume', headers: $as)->assertStatus(200);
         $this->assertSame(2, DB::table('audit_entries')->where('record_public_id', $id)->count());
@@ -141,7 +141,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $eventId = $this->ids->next()->value;
         $this->decline(3, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($email, $address, $eventId));
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail()));
-        $this->guard()->noteOutcome($this->ids->next()->value, $this->checkoutAttempt($email, $address), null, true);
+        $this->guard()->recordResult($this->ids->next()->value, $this->checkoutAttempt($email, $address), null, true);
 
         $response = $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as);
 
@@ -180,8 +180,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
         $this->settings->set(CheckoutGuardSettings::SOURCE_STARTS, 2);
         $address = $this->ownAddress();
-        $this->guard()->mayStart(new CheckoutAttempt($address), null);
-        $this->guard()->mayStart(new CheckoutAttempt($address), null);
+        $this->guard()->checkStart(new CheckoutAttempt($address), null);
+        $this->guard()->checkStart(new CheckoutAttempt($address), null);
 
         $items = (array) $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->assertStatus(200)->json('items');
 

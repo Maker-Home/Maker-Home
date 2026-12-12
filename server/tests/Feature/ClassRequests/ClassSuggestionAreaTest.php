@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\ClassRequests\ClassRequestMessageNotices;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\ClassRequests\ClassSuggestionReceivers;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
@@ -169,7 +169,7 @@ final class ClassSuggestionAreaTest extends ClassRequestsTestCase
     private function area(string $stem, ?Area $inside = null): Area
     {
         $fixture = $this->app->make(AreaFixture::class);
-        $facts = $fixture->area($stem, $inside === null ? null : new AreaFacts($inside->id, $inside->public_id, $inside->name, false, null));
+        $facts = $fixture->area($stem, $inside === null ? null : new AreaDetails($inside->id, $inside->public_id, $inside->name, false, null));
 
         return $this->stored(Area::class)->where('public_id', $facts->id)->sole();
     }

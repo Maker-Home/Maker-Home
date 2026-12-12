@@ -9,7 +9,7 @@ use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
-use App\Services\EventGround\EventAccessPlaces;
+use App\Services\Events\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 

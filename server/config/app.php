@@ -120,7 +120,7 @@ return [
     // Where a command was run from, for a write from the command line (OPS-31): whether this process runs
     // in the server's container, which the image marks with a file (dev/Dockerfile) and no caller's exec
     // can supply, and the host and the account at the terminal that mh states there. Outside the
-    // container the stated ones are ignored (App\Services\Audit\SystemOperatorFacts).
+    // container the stated ones are ignored (App\Services\Audit\SystemOperatorDetails).
     'operator' => [
         'in_server_container' => is_file('/etc/makerhome/serverContainer'),
         'host' => is_string($operatorHost) ? $operatorHost : null,

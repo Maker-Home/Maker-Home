@@ -78,7 +78,7 @@ final readonly class ScanActivitySource implements ActivitySource
      * Its lines ask a recent reauthentication, as the access record does (SEC-59).
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return true;
     }
@@ -118,7 +118,7 @@ final readonly class ScanActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $caller = ($this->caller)();
         $query = $this->scans($person);

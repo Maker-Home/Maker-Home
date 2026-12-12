@@ -13,7 +13,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 

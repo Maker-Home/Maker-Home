@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\Permission;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;

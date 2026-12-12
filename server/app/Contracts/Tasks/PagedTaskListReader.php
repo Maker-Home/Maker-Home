@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Tasks;
 
 use App\Support\Api\CursorPager;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -27,13 +27,13 @@ interface PagedTaskListReader extends TaskListReader
      *
      * @return EloquentBuilder<covariant Model>|QueryBuilder
      */
-    public function ordered(): EloquentBuilder|QueryBuilder;
+    public function getOrderedQuery(): EloquentBuilder|QueryBuilder;
 
     /**
      * The tasks of rows the query read, in their order.
      *
      * @param  list<object>  $rows  The rows.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
-    public function factsOf(array $rows): array;
+    public function getTasksFromRows(array $rows): array;
 }

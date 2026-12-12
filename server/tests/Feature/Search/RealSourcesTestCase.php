@@ -124,7 +124,7 @@ abstract class RealSourcesTestCase extends SearchTestCase
      */
     protected function assertHeldAsRebuilt(SearchGroup $group, string $id): void
     {
-        $rebuilt = $this->source($group)->documents([$id]);
+        $rebuilt = $this->source($group)->getDocuments([$id]);
         $this->assertCount(1, $rebuilt, 'The record has a document.');
         $this->assertEquals($rebuilt[0], $this->held($group, $id), 'The copy holds what a rebuild would write.');
     }

@@ -12,7 +12,7 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
@@ -196,7 +196,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             $void = DB::transaction(fn (): InvoiceAdjustment|Refusal => $this->app->make(Ledger::class)->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Voided.', ActedBy::person($this->people->person())));
             $this->assertInstanceOf(InvoiceAdjustment::class, $void);
         }
-        $read = $this->app->make(AccessRegistrations::class)->ofClassPass($passKey);
+        $read = $this->app->make(AccessRegistrations::class)->findByClassPass($passKey);
         $this->assertNotNull($read);
         $this->assertSame([RegistrationState::Confirmed, true], [$read->state, $read->refunded], 'Refunded, and still confirmed until an admin cancels it.');
 

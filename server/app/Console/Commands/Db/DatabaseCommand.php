@@ -77,9 +77,9 @@ abstract class DatabaseCommand extends Command
      */
     protected function holdingUpgradeLock(NamedLock $locks, \Closure $work): int
     {
-        if (! $locks->takeForSession(self::UPGRADE_LOCK, 0)) {
+        if (! $locks->acquireForSession(self::UPGRADE_LOCK, 0)) {
             $this->line('Another process is applying migrations; waiting for it to finish.');
-            if (! $locks->takeForSession(self::UPGRADE_LOCK, self::UPGRADE_WAIT_SECONDS)) {
+            if (! $locks->acquireForSession(self::UPGRADE_LOCK, self::UPGRADE_WAIT_SECONDS)) {
                 $this->error('Another process is still applying migrations; nothing was done.');
 
                 return self::FAILURE;
@@ -94,7 +94,7 @@ abstract class DatabaseCommand extends Command
             return self::FAILURE;
         } finally {
             try {
-                $locks->releaseSession(self::UPGRADE_LOCK);
+                $locks->releaseForSession(self::UPGRADE_LOCK);
             } catch (\Throwable) {
                 // A lost session took its lock with it, so there is nothing to release.
             }

@@ -821,7 +821,7 @@ final readonly class LedgerReader
             ->plus($sum((int) (clone $spendable)->whereIn('id', CreditVoid::query()->select('credit_id'))->sum('amount')));
         $paidOut = $sum((int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount'));
-        $onItsWay = $sum(array_sum($this->underWay->creditsHeld(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all())))));
+        $onItsWay = $sum(array_sum($this->underWay->getCreditHeldByCredit(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all())))));
 
         return new PayerBalance($owed, $overdue, $given->minus($used)->minus($takenBack)->minus($paidOut)->minus($onItsWay), $held);
     }
@@ -848,7 +848,7 @@ final readonly class LedgerReader
      */
     public function creditsToSpend(Person $payer, bool $keepHeld = false, ?int $exceptPurchaseKey = null): array
     {
-        return $this->leftToSpend($payer, $keepHeld, $keepHeld ? 0 : $this->holds->heldOf($payer->id, $exceptPurchaseKey));
+        return $this->leftToSpend($payer, $keepHeld, $keepHeld ? 0 : $this->holds->getHeld($payer->id, $exceptPurchaseKey));
     }
 
     /**
@@ -932,7 +932,7 @@ final readonly class LedgerReader
         $used = PaymentAllocation::query()->whereIn('credit_id', $keys)
             ->selectRaw('credit_id, sum(amount) as used')->groupBy('credit_id')->pluck('used', 'credit_id')->all();
         $taken = $this->takenBack($keys);
-        $held = $this->underWay->creditsHeld($keys);
+        $held = $this->underWay->getCreditHeldByCredit($keys);
         $paidOut = array_map(static fn (mixed $amount): int => (int) $amount, CreditPayoutOrder::query()->whereIn('payer_person_id', $payerKeys)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->selectRaw('payer_person_id, sum(amount) as amount')->groupBy('payer_person_id')->pluck('amount', 'payer_person_id')->all());
         foreach ($credits as $credit) {

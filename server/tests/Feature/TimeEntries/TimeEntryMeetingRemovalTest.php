@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TimeEntries;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
@@ -67,7 +67,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         $this->travelTo($later->addMinutes(5));
         $this->start($meeting, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200)->assertJsonPath('startedAt', self::iso($later->addMinutes(5)));
         $moved = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $this->assertSame([$teacher->id => (int) ($meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp()) - 300], $this->app->make(ClassTimes::class)->secondsTaught($moved, [$teacher->id]), 'Counted from the new press to the scheduled end.');
+        $this->assertSame([$teacher->id => (int) ($meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp()) - 300], $this->app->make(ClassTimes::class)->getSecondsTaught($moved, [$teacher->id]), 'Counted from the new press to the scheduled end.');
         $this->travelBack();
     }
 
@@ -149,7 +149,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
             });
             $removal = new TimeEntryMeetingRemoval(new TimeEntriesTable($this->app->make(ConnectionResolverInterface::class)));
 
-            $removal->removing($first->id);
+            $removal->deleteForMeeting($first->id);
             $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();

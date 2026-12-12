@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Seams\FakePriceQuotes;
+use Tests\Support\Stubs\FakePriceQuotes;
 
 /**
  * A saved method is charged only what the person was shown (docs/design.md EVT-40): a registration with an

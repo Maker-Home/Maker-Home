@@ -89,7 +89,7 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
      * @return list<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function listUnderOldKeys(): array
     {
         $stored = $this->working->table(WorkingTable::IncomingWebhookDigestKeys)->where('name', self::NAME)->value('encrypted_key');
 
@@ -102,7 +102,7 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [WorkingTable::IncomingWebhookDigestKeys->value.'.encrypted_key'];
     }
@@ -119,7 +119,7 @@ final class IncomingWebhookDigestKey implements ReencryptableStore
     /**
      * Encrypt the key again under the current keys, read under its row's lock.
      *
-     * @param  StoredSecret  $secret  The key, as {@see underOldKeys()} named it.
+     * @param  StoredSecret  $secret  The key, as {@see listUnderOldKeys()} named it.
      * @return bool False when it is under the current keys already.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

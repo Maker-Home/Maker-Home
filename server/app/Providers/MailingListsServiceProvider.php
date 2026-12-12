@@ -27,9 +27,9 @@ use App\Support\Api\ReadPermission;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 use Illuminate\Support\ServiceProvider;
 
 /**

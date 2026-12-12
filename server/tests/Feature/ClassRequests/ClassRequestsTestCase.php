@@ -15,8 +15,8 @@ use App\Jobs\ClassRequests\SendClassRequestNotice;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Hooks\HookAnnouncement;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +39,7 @@ abstract class ClassRequestsTestCase extends EventsTestCase
 
     protected RecordingNotifier $notifier;
 
-    protected EventCategoryFacts $category;
+    protected EventCategoryDetails $category;
 
     /** The highest id of the queue's jobs when the test began: the jobs pushed before are other tests'. */
     private int $jobsBefore = 0;
@@ -77,7 +77,7 @@ abstract class ClassRequestsTestCase extends EventsTestCase
     /**
      * A course for everyone, offered.
      */
-    protected function course(): CourseFacts
+    protected function course(): CourseDetails
     {
         return $this->ground->twoPriceCourse($this->money(2000), $this->money(3500), $this->money(0));
     }
@@ -85,13 +85,13 @@ abstract class ClassRequestsTestCase extends EventsTestCase
     /**
      * A class of a course, some days on, published unless asked otherwise.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  int  $days  How many days on it starts.
      * @param  bool  $publish  Whether it is published.
      * @param  bool  $private  Whether it is a private booking.
      * @param  ?\DateTimeImmutable  $start  When it starts, in place of the days on; null for those.
      */
-    protected function classOf(CourseFacts $course, int $days = 5, bool $publish = true, bool $private = false, ?\DateTimeImmutable $start = null): Event
+    protected function classOf(CourseDetails $course, int $days = 5, bool $publish = true, bool $private = false, ?\DateTimeImmutable $start = null): Event
     {
         return $this->events->event('Class', [$this->category], self::elsewhere(), $start ?? $this->at($days), ['courseId' => $course->id, ...($private ? ['private' => true] : [])], publish: $publish);
     }

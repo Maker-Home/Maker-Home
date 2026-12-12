@@ -11,7 +11,7 @@ use App\Support\Pricing\ClaimingOrders;
  * A claim names its order's type beside the order's own reference, and the part that makes orders of a
  * type registers how that type answers whether an order is still live ({@see ClaimingOrders}), so the
  * claim of an order that was dropped, failed or abandoned stops counting as a use without anything
- * sweeping it. `mh seams waiting` names a type no part has registered.
+ * sweeping it. `mh stubs waiting` names a type no part has registered.
  */
 enum ClaimingOrderType: string
 {

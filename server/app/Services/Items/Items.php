@@ -538,7 +538,7 @@ final readonly class Items
             }
         }
         if (isset($ids[IncludedUnitType::Certification->value])) {
-            foreach ($this->certifications->inUse(array_values(array_unique($ids[IncludedUnitType::Certification->value]))) as $certification) {
+            foreach ($this->certifications->listInUse(array_values(array_unique($ids[IncludedUnitType::Certification->value]))) as $certification) {
                 $found[IncludedUnitType::Certification->value.':'.$certification->public_id] = $certification->id;
             }
         }
@@ -577,7 +577,7 @@ final readonly class Items
         }
         $rows = ItemIncludedUnit::query()->where('item_id', $item->id)->where('offered', true)->where(static fn (Builder $either): Builder => $either->whereNotNull('role_id')->orWhereNotNull('certification_id'))->get()->all();
         $roles = Role::query()->whereIn('id', array_values(array_filter(array_map(static fn (ItemIncludedUnit $row): ?int => $row->role_id, $rows))))->pluck('public_id', 'id')->all();
-        $certifications = $this->certifications->byKeys(array_values(array_filter(array_map(static fn (ItemIncludedUnit $row): ?int => $row->certification_id, $rows))));
+        $certifications = $this->certifications->getByKeys(array_values(array_filter(array_map(static fn (ItemIncludedUnit $row): ?int => $row->certification_id, $rows))));
         $kept = [];
         foreach ($rows as $row) {
             $publicId = $row->role_id !== null ? ($roles[$row->role_id] ?? null) : ($certifications[$row->recordKey()] ?? null)?->public_id;

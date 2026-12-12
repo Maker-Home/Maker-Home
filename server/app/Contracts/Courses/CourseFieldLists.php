@@ -19,5 +19,5 @@ interface CourseFieldLists
      * @param  list<int>  $courseKeys  The courses' row keys.
      * @return array<int, list<EditableFieldItem>> By the course's row key; a course that lists none is left out.
      */
-    public function listsOf(array $courseKeys): array;
+    public function getListsByCourse(array $courseKeys): array;
 }

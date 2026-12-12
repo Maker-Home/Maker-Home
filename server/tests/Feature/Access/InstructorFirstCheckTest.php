@@ -28,7 +28,7 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Support\ActedBy;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
@@ -281,7 +281,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->travelTo($start->addSeconds(4));
         [$many, $readMany] = $this->countedCheck($member, $atOutside['key']);
         $this->statements = [];
-        $this->assertCount(5, $reader->confirmedAround($member, CarbonImmutable::now()->toDateTimeImmutable()));
+        $this->assertCount(5, $reader->listConfirmed($member, CarbonImmutable::now()->toDateTimeImmutable()));
 
         $this->assertSame($alone, $many, 'The check takes the same statements for one registration that waits at the door and for five, each with its own instructor: one read of who was there for all of them.');
         $this->assertSame([$readAlone, $readAlone], [$readMany, count($this->statements)], 'The reader takes the same statements for one registration and for five.');
@@ -302,7 +302,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->assertSame('instructorNotPresent', $this->scan($code, $key)->json('reason'));
         $all = count($this->statements);
         $this->statements = [];
-        $this->app->make(RegistrationAccessReader::class)->confirmedAround($member, CarbonImmutable::now()->toDateTimeImmutable());
+        $this->app->make(RegistrationAccessReader::class)->listConfirmed($member, CarbonImmutable::now()->toDateTimeImmutable());
 
         return [$all, count($this->statements)];
     }

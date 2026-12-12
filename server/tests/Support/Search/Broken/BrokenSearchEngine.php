@@ -7,17 +7,17 @@ namespace Tests\Support\Search\Broken;
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Search\SearchConditionType;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchQuery;
+use App\Support\Search\SearchWriteResult;
 use Tests\Support\Search\FakeSearchEngine;
 use Tests\Support\Search\FakeSearchEngineState;
 
@@ -62,9 +62,9 @@ final class BrokenSearchEngine implements SearchEngine
      * Whether it answers, unbroken.
      */
     #[\Override]
-    public function answers(): true
+    public function checkAvailable(): true
     {
-        return $this->inner->answers();
+        return $this->inner->checkAvailable();
     }
 
     /**
@@ -73,17 +73,17 @@ final class BrokenSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function fit(SearchCollection $collection): SearchFitOutcome
+    public function configure(SearchCollection $collection): SearchConfigureResult
     {
         if ($this->flaw === BrokenSearchFlaw::KeepsOldFields && isset($this->first[$collection->name])) {
-            return $this->inner->fit($this->first[$collection->name]);
+            return $this->inner->configure($this->first[$collection->name]);
         }
         $this->first[$collection->name] ??= $collection;
-        $fitted = $this->inner->fit($collection);
-        if ($this->flaw === BrokenSearchFlaw::RefitsAlways && $fitted === SearchFitOutcome::Unchanged) {
+        $fitted = $this->inner->configure($collection);
+        if ($this->flaw === BrokenSearchFlaw::RefitsAlways && $fitted === SearchConfigureResult::Unchanged) {
             $this->engine->take($collection->name, array_map(strval(...), array_keys($this->engine->documents($collection->name))));
 
-            return SearchFitOutcome::Remade;
+            return SearchConfigureResult::Remade;
         }
 
         return $fitted;
@@ -96,7 +96,7 @@ final class BrokenSearchEngine implements SearchEngine
      * @param  list<SearchDocument>  $documents  The documents.
      */
     #[\Override]
-    public function write(SearchCollection $collection, array $documents): SearchWritten|Refusal
+    public function write(SearchCollection $collection, array $documents): SearchWriteResult|Refusal
     {
         $collection = $this->asFitted($collection);
         if ($this->flaw === BrokenSearchFlaw::KeepsTheFirstWrite) {
@@ -104,7 +104,7 @@ final class BrokenSearchEngine implements SearchEngine
         }
         $written = $this->inner->write($collection, $documents);
 
-        return $this->flaw === BrokenSearchFlaw::NamesNoRefusal && $written instanceof SearchWritten ? new SearchWritten : $written;
+        return $this->flaw === BrokenSearchFlaw::NamesNoRefusal && $written instanceof SearchWriteResult ? new SearchWriteResult : $written;
     }
 
     /**
@@ -114,14 +114,14 @@ final class BrokenSearchEngine implements SearchEngine
      * @param  list<string>  $ids  The ids.
      */
     #[\Override]
-    public function remove(SearchCollection $collection, array $ids): true|Refusal
+    public function delete(SearchCollection $collection, array $ids): true|Refusal
     {
         $collection = $this->asFitted($collection);
         $held = array_map(strval(...), array_keys($this->engine->documents($collection->name)));
         if ($this->flaw === BrokenSearchFlaw::RefusesRemovingUnknown && array_diff($ids, $held) !== []) {
             return StandardRefusals::notFound();
         }
-        $removed = $this->inner->remove($collection, $ids);
+        $removed = $this->inner->delete($collection, $ids);
         if ($removed === true) {
             $this->removed[$collection->name] = ($this->removed[$collection->name] ?? 0) + count(array_intersect(array_unique($ids), $held));
         }
@@ -135,10 +135,10 @@ final class BrokenSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function size(SearchCollection $collection): int|Refusal
+    public function count(SearchCollection $collection): int|Refusal
     {
         $collection = $this->asFitted($collection);
-        $size = $this->inner->size($collection);
+        $size = $this->inner->count($collection);
         if ($this->flaw !== BrokenSearchFlaw::CountsRemoved || $size instanceof Refusal) {
             return $size;
         }
@@ -152,9 +152,9 @@ final class BrokenSearchEngine implements SearchEngine
      * @param  list<string>  $kept  The names of the collections declared now.
      */
     #[\Override]
-    public function removeOthers(array $kept): int
+    public function deleteOthers(array $kept): int
     {
-        return $this->inner->removeOthers($kept);
+        return $this->inner->deleteOthers($kept);
     }
 
     /**
@@ -166,13 +166,13 @@ final class BrokenSearchEngine implements SearchEngine
      * @return list<SearchHeld>|Refusal
      */
     #[\Override]
-    public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal
+    public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal
     {
         $collection = $this->asFitted($collection);
         if ($this->flaw !== BrokenSearchFlaw::ListsAllButTheLast) {
-            return $this->inner->held($collection, $after, $limit);
+            return $this->inner->list($collection, $after, $limit);
         }
-        $all = $this->inner->held($collection, null, 100_000);
+        $all = $this->inner->list($collection, null, 100_000);
         if ($all instanceof Refusal) {
             return $all;
         }
@@ -185,11 +185,11 @@ final class BrokenSearchEngine implements SearchEngine
     /**
      * Answer asks, as its flaw says.
      *
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      * @return list<SearchFound|Refusal>|Refusal
      */
     #[\Override]
-    public function find(array $asks): array|Refusal
+    public function search(array $asks): array|Refusal
     {
         $answers = [];
         foreach ($asks as $ask) {
@@ -205,9 +205,9 @@ final class BrokenSearchEngine implements SearchEngine
     /**
      * Answer one ask, as its flaw says.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      */
-    private function findOne(SearchAsk $ask): SearchFound|Refusal
+    private function findOne(SearchQuery $ask): SearchFound|Refusal
     {
         $conditions = $ask->conditions;
         if ($this->flaw === BrokenSearchFlaw::WordsLoosenConditions && preg_match('/[|&:=`"\'()]/', $ask->words) === 1) {
@@ -231,15 +231,15 @@ final class BrokenSearchEngine implements SearchEngine
 
             return new SearchFound(array_map(static fn (string $id): SearchHit => new SearchHit($id), array_slice($ids, 0, $ask->limit)), count($ids) > $ask->limit);
         }
-        $asked = new SearchAsk($this->asFitted($ask->collection), $ask->words, $ask->weights, $conditions, $ask->limit, $ask->offset);
-        $answer = $this->inner->find([$asked])[0];
+        $asked = new SearchQuery($this->asFitted($ask->collection), $ask->words, $ask->weights, $conditions, $ask->limit, $ask->offset);
+        $answer = $this->inner->search([$asked])[0];
         if ($this->flaw === BrokenSearchFlaw::AnswersEveryCollection && $answer instanceof SearchFound) {
             $hits = $answer->hits;
             foreach ($this->first as $other) {
                 if ($other->name === $ask->collection->name || ! $this->engine->fitted($other)) {
                     continue;
                 }
-                $more = $this->inner->find([new SearchAsk($other, $ask->words, $ask->weights, [], $ask->limit)])[0];
+                $more = $this->inner->search([new SearchQuery($other, $ask->words, $ask->weights, [], $ask->limit)])[0];
                 $hits = [...$hits, ...($more instanceof SearchFound ? $more->hits : [])];
             }
 

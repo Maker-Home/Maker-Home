@@ -51,7 +51,7 @@ final class MemoryStore implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         foreach (array_keys($this->old) as $id) {
             yield new StoredSecret((string) $id, '{enc:7.1}', $this->lockNames[(string) $id] ?? '');
@@ -64,7 +64,7 @@ final class MemoryStore implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [];
     }

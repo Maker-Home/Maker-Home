@@ -49,7 +49,7 @@ final readonly class CertificationActivitySource implements ActivitySource
      * Its lines ask no reauthentication.
      */
     #[\Override]
-    public function asksReauthentication(): bool
+    public function isReauthenticationRequired(): bool
     {
         return false;
     }
@@ -101,7 +101,7 @@ final readonly class CertificationActivitySource implements ActivitySource
      * @param  int  $limit  The most lines to give.
      */
     #[\Override]
-    public function lines(Person $person, MergedBound $bound, int $limit): array
+    public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
         $grants = self::grants($person)
             ->select(['certification_grants.*', 'certifications.public_id as certification_public_id', 'certifications.name as certification_name'])

@@ -97,7 +97,7 @@ final readonly class FirstTermGiveBacks
      */
     public function giveBack(Membership $membership, InvoiceLine $line, ActedBy $by): array
     {
-        if ($this->underWay->heldOf($line) > 0) {
+        if ($this->underWay->getHeld($line) > 0) {
             throw new FirstTermRefused(new Refusal(
                 RefusalCode::RefundUnderWay,
                 'A refund of your membership is still going through, so it can\'t be canceled yet. Try again once it has.',

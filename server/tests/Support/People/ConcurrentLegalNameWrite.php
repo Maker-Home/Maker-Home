@@ -79,10 +79,10 @@ final class ConcurrentLegalNameWrite
                 $app->make(LegalNameAcceptance::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($checker), null);
                 fwrite(STDOUT, "recorded\n");
                 fflush(STDOUT);
-                if (! $locks->takeForSession($values[2], 60.0)) {
+                if (! $locks->acquireForSession($values[2], 60.0)) {
                     throw new \RuntimeException('The gate did not open.');
                 }
-                $locks->releaseSession($values[2]);
+                $locks->releaseForSession($values[2]);
             });
             fwrite(STDOUT, 'committed');
 

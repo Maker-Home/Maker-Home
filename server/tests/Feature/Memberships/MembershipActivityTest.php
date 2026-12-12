@@ -223,7 +223,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $seen = [];
         $bound = MergedBound::newest();
         for ($page = 0; $page < 10; $page++) {
-            $lines = $this->source()->lines($person, $bound, 1);
+            $lines = $this->source()->listLines($person, $bound, 1);
             if ($lines === []) {
                 break;
             }
@@ -281,10 +281,10 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', ActedBy::person($this->people->person())));
 
         $counted = function (Person $person): int {
-            $this->source()->lines($person, MergedBound::newest(), 50);
+            $this->source()->listLines($person, MergedBound::newest(), 50);
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $this->source()->lines($person, MergedBound::newest(), 50);
+            $this->source()->listLines($person, MergedBound::newest(), 50);
             $count = count(DB::getQueryLog());
             DB::disableQueryLog();
 
@@ -330,7 +330,7 @@ final class MembershipActivityTest extends MembershipsTestCase
      */
     private function lines(Person $person): array
     {
-        return $this->source()->lines($person, MergedBound::newest(), 50);
+        return $this->source()->listLines($person, MergedBound::newest(), 50);
     }
 
     /**

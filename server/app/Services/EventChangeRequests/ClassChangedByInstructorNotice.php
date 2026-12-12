@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventChangeRequests;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
@@ -61,7 +61,7 @@ final readonly class ClassChangedByInstructorNotice
      * @param  Notifier  $notifier  Sends them.
      * @param  EventBook  $events  The class's meetings.
      * @param  EventRules  $rules  The class's title.
-     * @param  AreaBook  $areas  The area's name.
+     * @param  AreaRepository  $areas  The area's name.
      * @param  EventDays  $days  The organization's time of a moment.
      * @param  SettingsReader  $settings  The frontend's address.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
@@ -73,7 +73,7 @@ final readonly class ClassChangedByInstructorNotice
         private Notifier $notifier,
         private EventBook $events,
         private EventRules $rules,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private EventDays $days,
         private SettingsReader $settings,
         private LoggerInterface $log,
@@ -123,7 +123,7 @@ final readonly class ClassChangedByInstructorNotice
             $lastEnd = $lastEnd === null || $meeting->ends_at > $lastEnd ? $meeting->ends_at : $lastEnd;
         }
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
-        $area = $areaKey === null ? null : ($this->areas->byKeys([$areaKey])[$areaKey] ?? null);
+        $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
         $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,

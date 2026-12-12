@@ -81,7 +81,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(InstalledPlugin $plugin): array
+    public function listDetails(InstalledPlugin $plugin): array
     {
         $current = $plugin->recordId === null ? null : $this->runs->currentRun($plugin->recordId);
         // A whole run nobody works any more reads as the failed run it is, before the next start records it so.
@@ -114,7 +114,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function section(InstalledPlugin $plugin, Caller $caller): PluginSection
+    public function getSection(InstalledPlugin $plugin, Caller $caller): PluginSection
     {
         $finished = $plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId, true);
 

@@ -17,7 +17,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
@@ -53,8 +53,8 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $answer = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/classScheduling', headers: $as)->assertStatus(200);
 
         $expected = [$first, $second];
-        usort($expected, static fn (CourseFacts $one, CourseFacts $other): int => [$one->name, $one->key] <=> [$other->name, $other->key]);
-        $this->assertSame(array_map(static fn (CourseFacts $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($answer->json('courses')));
+        usort($expected, static fn (CourseDetails $one, CourseDetails $other): int => [$one->name, $one->key] <=> [$other->name, $other->key]);
+        $this->assertSame(array_map(static fn (CourseDetails $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($answer->json('courses')));
         $this->assertContains(['id' => $shop->id, 'name' => $shop->name], ApiTestCase::withoutTags($answer->json('areas')));
         $this->assertNotContains('Old room', array_column((array) $answer->json('areas'), 'name'));
         $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
@@ -127,10 +127,10 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
     /**
      * Put a person on a course's list of instructors.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  Person  $person  The person.
      */
-    private function onTheList(CourseFacts $course, Person $person): void
+    private function onTheList(CourseDetails $course, Person $person): void
     {
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->courseRecord($course), $person));
     }

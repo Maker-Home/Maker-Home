@@ -20,5 +20,5 @@ interface NewlyCertified
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $personKey  The person's row key.
      */
-    public function certified(int $certificationKey, int $personKey): void;
+    public function handleCertified(int $certificationKey, int $personKey): void;
 }

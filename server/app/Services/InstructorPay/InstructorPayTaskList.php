@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Support\PublicId;
 use App\Support\Tasks\PersonEarningFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -42,16 +42,16 @@ final readonly class InstructorPayTaskList implements TaskListReader
     /**
      * Every line of pay that waits or is owed, the oldest first.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         if (! $this->tables->earningsAreThere()) {
             return [];
         }
         $facts = $this->factsOf(array_values($this->ofPay()->get()->all()));
-        usort($facts, static fn (TaskFact $one, TaskFact $other): int => $one->since <=> $other->since);
+        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
         return $facts;
     }
@@ -71,7 +71,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
      * @param  PublicId  $recordId  The line's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         if (! $this->tables->earningsAreThere()) {
             return null;
@@ -95,7 +95,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
      * The items of some lines, each about its instructor, with its class, its amount and its status.
      *
      * @param  list<PersonEarning>  $lines  The lines, each waiting or owed.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $lines): array
     {
@@ -127,7 +127,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
             $approved = $approvedAt[$line->id] ?? null;
             $status = $approved === null ? PersonEarningStatus::Waiting : PersonEarningStatus::Approved;
             $since = $approved ?? $line->created_at;
-            $facts[] = new TaskFact(
+            $facts[] = new TaskDetails(
                 TaskRecordType::PersonEarning,
                 $line->publicId(),
                 $person,

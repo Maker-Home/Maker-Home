@@ -108,7 +108,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
             }
             $left = array_diff(array_unique($held), $counting) !== [];
             if ($left) {
-                $listed ??= $this->instructors->listedOn($person->id);
+                $listed ??= $this->instructors->listCourses($person->id);
                 $left = ! in_array($courseKey, $listed, true);
             }
             if (! $left) {
@@ -268,7 +268,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
         }
         sort($left);
 
-        return array_values(array_diff($left, $this->instructors->instructorsAmong($course->id, $left)));
+        return array_values(array_diff($left, $this->instructors->listInstructors($course->id, $left)));
     }
 
     /**

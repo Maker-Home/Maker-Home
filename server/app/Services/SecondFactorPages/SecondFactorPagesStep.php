@@ -214,7 +214,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     #[\Override]
     public function getSetUpStep(Person $person): ?string
     {
-        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->isInstructor($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
 
     /**

@@ -93,7 +93,7 @@ final readonly class RegistrationAddressConfirmations
         return $this->connections->connection()->transaction(function () use ($purchase, $eventPurchase): AddressConfirmed {
             $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
             $email = $buyer === null ? null : $this->people->getEmail($buyer)?->value;
-            if ($email !== null && ! $this->locks->takeForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if ($email !== null && ! $this->locks->acquireForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another change of this address did not finish in time.');
             }
             $stored = EventPurchase::query()->whereKey($eventPurchase->id)->lockForUpdate()->firstOrFail();

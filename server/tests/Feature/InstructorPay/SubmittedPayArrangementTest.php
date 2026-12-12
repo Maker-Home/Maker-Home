@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\EventGround\ClassEnding;
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\ClassEnding;
+use App\Contracts\Events\TimedClasses;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -23,7 +23,7 @@ use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
-use App\Support\EventGround\ClassEndings;
+use App\Support\Events\ClassEndings;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\People\PersonMerge;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -64,7 +64,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $classes = $this->app->make(TimedClasses::class);
         $this->assertTrue($classes->isTimed($this->fresh($timed)), 'Timed as it was submitted.');
         $this->assertFalse($classes->isTimed($this->fresh($flat)), 'Not timed, as it was submitted.');
-        $this->assertSame([$timed->id], $classes->timedOf([$this->fresh($timed), $this->fresh($flat)]));
+        $this->assertSame([$timed->id], $classes->listTimed([$this->fresh($timed), $this->fresh($flat)]));
         $this->setEvent($timed, ['type' => 'none'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->clearEvent($timed, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
     }
@@ -223,7 +223,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $reader->ofEvents($three);
 
         $this->assertSame($this->statementsOf(static fn (): array => $reader->ofEvents($three)), $this->statementsOf(static fn (): array => $reader->ofEvents($nine)));
-        $this->assertSame($this->statementsOf(static fn (): array => $timed->timedOf($three)), $this->statementsOf(static fn (): array => $timed->timedOf($nine)));
+        $this->assertSame($this->statementsOf(static fn (): array => $timed->listTimed($three)), $this->statementsOf(static fn (): array => $timed->listTimed($nine)));
         $this->assertCount(2, $reader->ofEvents($nine)[$nine[8]->id]->shares);
     }
 
@@ -344,7 +344,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             $tables = new PayArrangementTables($this->app->make(ConnectionResolverInterface::class));
             $reader = new PayArrangementReader($tables, $this->app->make(EventInstructors::class));
 
-            (new PayAtSubmission($tables, $reader))->ending($locked, new \DateTimeImmutable);
+            (new PayAtSubmission($tables, $reader))->recordEnding($locked, new \DateTimeImmutable);
             $this->assertFalse(Schema::hasTable('event_submitted_pay_arrangements'), 'Nothing asked of a table that is not there.');
             $this->assertSame('hourly', $reader->ofEvents([$locked])[$event->id]->type?->value);
             (new PayShareReferenceHolder($tables))->moveReferences(new PersonMerge($teacher, $this->people->person(), null));

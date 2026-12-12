@@ -227,7 +227,7 @@ final readonly class OrganizationLogos
      */
     private function lock(): void
     {
-        if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new OrganizationLogoRefused(StandardRefusals::busy());
         }
     }

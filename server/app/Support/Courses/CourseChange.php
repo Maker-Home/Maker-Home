@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Courses;
 
 use App\Enums\Courses\RosterScope;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
-use App\Support\EventGround\StatedTerms;
 use App\Support\Events\PricingLevelInput;
+use App\Support\Events\StatedTerms;
 
 /**
  * A change of a course (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): only what was sent changes. A default

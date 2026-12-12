@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay\Reports;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -298,7 +298,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
                 $timed[$event->id] = array_keys($teachers[$event->id] ?? []);
             }
         }
-        $taught = $this->times->secondsTaughtOf($timed);
+        $taught = $this->times->getSecondsTaughtByClass($timed);
         $heads = $this->figures->headCounts($events, $query->at);
         [$withMaterials, $without] = [[], []];
         foreach ($events as $event) {

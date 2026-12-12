@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\PersonAges;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\PaymentMethod;

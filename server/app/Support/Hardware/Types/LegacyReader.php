@@ -12,7 +12,7 @@ use App\Enums\Hardware\HardwareKeyDelivery;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Hardware\HardwareSettingType;
 use App\Support\Hardware\HardwareSetting;
-use App\Support\HardwareReleases\ReleaseFacts;
+use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
  * A reader in place at a door that cannot speak HTTPS (docs/design.md ACC-21, SEC-68, HW-17): legacy
@@ -91,7 +91,7 @@ final readonly class LegacyReader implements HardwareTypeDefinition
      * Whether a piece may call over plain HTTP.
      */
     #[\Override]
-    public function plainHttp(): bool
+    public function canUsePlainHttp(): bool
     {
         return true;
     }
@@ -100,7 +100,7 @@ final readonly class LegacyReader implements HardwareTypeDefinition
      * Whether a piece holds a latch.
      */
     #[\Override]
-    public function holdsLatch(): bool
+    public function hasLatch(): bool
     {
         return true;
     }
@@ -109,7 +109,7 @@ final readonly class LegacyReader implements HardwareTypeDefinition
      * Whether a piece is pointed at one event.
      */
     #[\Override]
-    public function pointsAtAnEvent(): bool
+    public function isPointedAtEvent(): bool
     {
         return false;
     }
@@ -129,7 +129,7 @@ final readonly class LegacyReader implements HardwareTypeDefinition
      * What its releases say.
      */
     #[\Override]
-    public function releases(): ?ReleaseFacts
+    public function releases(): ?ReleaseDetails
     {
         return null;
     }

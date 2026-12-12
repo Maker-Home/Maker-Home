@@ -19,5 +19,5 @@ interface AccessImports
      *
      * @param  Person  $person  The person.
      */
-    public function cameFromImport(Person $person): bool;
+    public function isImported(Person $person): bool;
 }

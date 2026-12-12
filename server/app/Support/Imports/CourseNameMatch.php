@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Imports;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 
 /**
  * Which course an imported event is a class of, worked out from its title alone (docs/design.md MIG-6,
@@ -33,9 +33,9 @@ final readonly class CourseNameMatch
     private const string SEPARATORS = '/\s[-\x{2013}\x{2014}]|[-\x{2013}\x{2014}]\s|[:|\[\]\(\),]/u';
 
     /**
-     * @param  CourseBook  $courses  The courses in use, by name.
+     * @param  CourseRepository  $courses  The courses in use, by name.
      */
-    public function __construct(private CourseBook $courses) {}
+    public function __construct(private CourseRepository $courses) {}
 
     /**
      * The courses in use an event's title matches, by the rule above.
@@ -61,7 +61,7 @@ final readonly class CourseNameMatch
     {
         $byName = [];
         if ($titles !== []) {
-            foreach ($this->courses->namesInUse() as $id => $name) {
+            foreach ($this->courses->listNamesInUse() as $id => $name) {
                 $normal = self::normalized($name);
                 if ($normal !== '') {
                     $byName[$normal][$id] = $name;

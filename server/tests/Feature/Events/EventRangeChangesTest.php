@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\EventGround\MeetingAttendance;
+use App\Contracts\Events\MeetingAttendance;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -216,7 +216,7 @@ final class EventRangeChangesTest extends EventsTestCase
              * @return list<int>
              */
             #[\Override]
-            public function holdingAttendance(array $meetingKeys): array
+            public function listWithAttendance(array $meetingKeys): array
             {
                 return array_values(array_intersect($meetingKeys, $this->held));
             }

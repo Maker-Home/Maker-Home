@@ -156,7 +156,7 @@ final readonly class ResolveInputIds
                 continue;
             }
             // A field judged here is counted as the path's refusals are, an id of none and a record not reached alike (SEC-28).
-            $this->refusals->refusedPermission(Caller::of($request)->logName());
+            $this->refusals->countPermissionRefusal(Caller::of($request)->logName());
 
             return new RefusalResponse(self::unknown($path));
         }
@@ -194,7 +194,7 @@ final readonly class ResolveInputIds
         }
         foreach ($listed as $path => [, , $value]) {
             if (! PracticeCall::names($value) && $value !== $own) {
-                $this->refusals->refusedPermission($caller->logName());
+                $this->refusals->countPermissionRefusal($caller->logName());
 
                 return new RefusalResponse(self::unknown($path));
             }

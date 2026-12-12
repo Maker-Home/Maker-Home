@@ -114,10 +114,10 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $source = $this->source(SearchGroup::Certifications);
         $callers = $this->app->make(CallerFixture::class);
 
-        $this->assertNull($source->ask($callers->caller($member), 'drill', 10, 0), 'No ask is made for a caller the list refuses.');
-        $this->assertSame([], $source->lines($callers->caller($member), [new SearchHit($id)]), 'No line is drawn for a caller the list refuses, whatever the engine found.');
-        $this->assertNotNull($source->ask($callers->caller($keeper), 'drill', 10, 0));
-        $this->assertSame([$id], array_map(static fn (SearchResult $line): string => $line->id, $source->lines($callers->caller($keeper), [new SearchHit($id)])));
+        $this->assertNull($source->getQuery($callers->caller($member), 'drill', 10, 0), 'No ask is made for a caller the list refuses.');
+        $this->assertSame([], $source->listLines($callers->caller($member), [new SearchHit($id)]), 'No line is drawn for a caller the list refuses, whatever the engine found.');
+        $this->assertNotNull($source->getQuery($callers->caller($keeper), 'drill', 10, 0));
+        $this->assertSame([$id], array_map(static fn (SearchResult $line): string => $line->id, $source->listLines($callers->caller($keeper), [new SearchHit($id)])));
     }
 
     public function test_a_deleted_certification_is_past_and_drawn_greyed(): void

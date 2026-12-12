@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -364,7 +364,7 @@ final readonly class EventSamples implements SampleChapter
         if ($colour !== null && $event->course_id === null) {
             $this->pictures->set($event, self::flat($colour));
         } elseif ($colour !== null && $this->coursePictures->of([$event->course_id]) === []) {
-            $course = $this->courses->record(($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.'))->id);
+            $course = $this->courses->record(($this->courses->getByKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course on record.'))->id);
             if ($course !== null) {
                 $this->coursePictures->set($course, self::flat($colour));
             }
@@ -393,7 +393,7 @@ final readonly class EventSamples implements SampleChapter
             return;
         }
         $teacher = $context->people[self::CLASS_INSTRUCTOR] ?? throw new \LogicException('The sample set has no class instructor.');
-        $facts = $this->courses->byKeys([$event->course_id])[$event->course_id] ?? null;
+        $facts = $this->courses->getByKeys([$event->course_id])[$event->course_id] ?? null;
         $course = $facts === null ? null : $this->courses->record($facts->id);
         $listed = $course === null ? null : $this->courseInstructors->add(null, $course, $teacher);
         $named = $listed instanceof Refusal ? $listed : $this->instructors->set($event, [$teacher]);

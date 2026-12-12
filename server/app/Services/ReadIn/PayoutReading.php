@@ -71,7 +71,7 @@ final readonly class PayoutReading
      */
     public function readAll(): ?array
     {
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run of the payout reading is at work, so this one reads nothing');
 
             return null;
@@ -86,7 +86,7 @@ final readonly class PayoutReading
 
             return $read;
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

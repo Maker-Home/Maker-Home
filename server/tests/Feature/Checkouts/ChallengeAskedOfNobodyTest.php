@@ -109,7 +109,7 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
         }
         $guard = $this->app->make(CheckoutGuard::class);
         for ($i = 0; $i < CheckoutGuardSettings::DEFAULT_CHALLENGE_DECLINES; $i++) {
-            $guard->noteOutcome('declined-'.bin2hex(random_bytes(6)), new CheckoutAttempt('198.51.100.'.($i + 1)), null, false);
+            $guard->recordResult('declined-'.bin2hex(random_bytes(6)), new CheckoutAttempt('198.51.100.'.($i + 1)), null, false);
         }
 
         return $plugin;

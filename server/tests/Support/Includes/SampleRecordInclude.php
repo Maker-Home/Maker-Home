@@ -88,7 +88,7 @@ final class SampleRecordInclude implements RecordInclude
      * The private class of the person it was made with; null for none.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return $this->namesClass;
     }
@@ -106,7 +106,7 @@ final class SampleRecordInclude implements RecordInclude
      * The list that goes on from it.
      */
     #[\Override]
-    public function continuedBy(): ?string
+    public function getListOperationId(): ?string
     {
         return $this->continuedBy;
     }
@@ -138,7 +138,7 @@ final class SampleRecordInclude implements RecordInclude
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): object
+    public function resolve(object $record, Caller $caller): object
     {
         $this->given++;
 

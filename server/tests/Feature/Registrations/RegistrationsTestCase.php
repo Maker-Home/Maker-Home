@@ -8,7 +8,7 @@ use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -27,7 +27,7 @@ use App\Services\Registrations\PricingLevelChanges;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\Registrations;
 use App\Support\Agreements\RecordSignatureRequest;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
@@ -70,7 +70,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
 
     protected Document $placeAgreement;
 
-    protected EventCategoryFacts $category;
+    protected EventCategoryDetails $category;
 
     /** The day the test started, at its start in UTC. */
     protected CarbonImmutable $today;

@@ -27,5 +27,5 @@ interface AccessHours
      * @param  ?AreaChain  $chain  The chain already read where the caller has it: the tool's area and every area above it, empty for a tool in no area, or the area and every area above it. Null reads it.
      * @return list<AreaHoursInForce> Nearest first; empty where no area of the chain has hours.
      */
-    public function inForceAt(Tool|Area $place, ?AreaChain $chain = null): array;
+    public function listHours(Tool|Area $place, ?AreaChain $chain = null): array;
 }

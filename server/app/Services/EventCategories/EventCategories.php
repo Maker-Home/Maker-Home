@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\EventCategories;
 
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Models\EventCategories\EventCategory;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The categories of event (docs/design.md EVT-29, OPS-9): the one place a category is made, renamed,
- * retired, found and listed, and the parts of events' book of categories ({@see EventCategoryBook}). Who
+ * retired, found and listed, and the parts of events' book of categories ({@see EventCategoryRepository}). Who
  * may do so is the permission function's; each change is audited.
  *
  * A category is a name the organization enters: no name is held here. It knows nothing of the events
@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * renamed, for the same reason. A change takes the category's row for update, so two changes of one
  * category take turns.
  */
-final readonly class EventCategories implements EventCategoryBook
+final readonly class EventCategories implements EventCategoryRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
@@ -126,10 +126,10 @@ final readonly class EventCategories implements EventCategoryBook
      * A category by its public id, retired or not, as the parts of events read it.
      *
      * @param  string  $eventCategoryId  The public id as it arrived.
-     * @return ?EventCategoryFacts Null only for an id that names no category.
+     * @return ?EventCategoryDetails Null only for an id that names no category.
      */
     #[\Override]
-    public function find(string $eventCategoryId): ?EventCategoryFacts
+    public function find(string $eventCategoryId): ?EventCategoryDetails
     {
         $category = $this->record($eventCategoryId);
 
@@ -140,10 +140,10 @@ final readonly class EventCategories implements EventCategoryBook
      * The categories of some row keys, retired ones included, as the parts of events read them.
      *
      * @param  list<int>  $keys  The row keys.
-     * @return array<int, EventCategoryFacts> By row key; a key that names no category is left out.
+     * @return array<int, EventCategoryDetails> By row key; a key that names no category is left out.
      */
     #[\Override]
-    public function byKeys(array $keys): array
+    public function getByKeys(array $keys): array
     {
         if ($keys === []) {
             return [];
@@ -161,8 +161,8 @@ final readonly class EventCategories implements EventCategoryBook
      *
      * @param  EventCategory  $category  The category, saved.
      */
-    public static function facts(EventCategory $category): EventCategoryFacts
+    public static function facts(EventCategory $category): EventCategoryDetails
     {
-        return new EventCategoryFacts($category->id, $category->public_id, $category->name, $category->retired_at !== null);
+        return new EventCategoryDetails($category->id, $category->public_id, $category->name, $category->retired_at !== null);
     }
 }

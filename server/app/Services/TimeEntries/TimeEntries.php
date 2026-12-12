@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;

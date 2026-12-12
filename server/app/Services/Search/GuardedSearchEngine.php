@@ -6,14 +6,14 @@ namespace App\Services\Search;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchQuery;
+use App\Support\Search\SearchWriteResult;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -55,9 +55,9 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * Whether the engine answers, guarded.
      */
     #[\Override]
-    public function answers(): true|Refusal
+    public function checkAvailable(): true|Refusal
     {
-        return $this->call('answers', fn (): true|Refusal => $this->inner->answers(), static fn (mixed $answer): bool => $answer === true);
+        return $this->call('answers', fn (): true|Refusal => $this->inner->checkAvailable(), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
@@ -66,9 +66,9 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function fit(SearchCollection $collection): SearchFitOutcome|Refusal
+    public function configure(SearchCollection $collection): SearchConfigureResult|Refusal
     {
-        return $this->call('fit', fn (): SearchFitOutcome|Refusal => $this->inner->fit($collection), static fn (mixed $answer): bool => $answer instanceof SearchFitOutcome);
+        return $this->call('fit', fn (): SearchConfigureResult|Refusal => $this->inner->configure($collection), static fn (mixed $answer): bool => $answer instanceof SearchConfigureResult);
     }
 
     /**
@@ -80,7 +80,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @throws \InvalidArgumentException When a document's id is given twice, which no caller does.
      */
     #[\Override]
-    public function write(SearchCollection $collection, array $documents): SearchWritten|Refusal
+    public function write(SearchCollection $collection, array $documents): SearchWriteResult|Refusal
     {
         $ids = array_map(static fn (SearchDocument $document): string => $document->id, $documents);
         if (count($ids) !== count(array_unique($ids))) {
@@ -89,8 +89,8 @@ final readonly class GuardedSearchEngine implements SearchEngine
 
         return $this->call(
             'write',
-            fn (): SearchWritten|Refusal => $this->inner->write($collection, $documents),
-            static fn (mixed $answer): bool => $answer instanceof SearchWritten && array_diff(array_map(strval(...), array_keys($answer->refused)), $ids) === [],
+            fn (): SearchWriteResult|Refusal => $this->inner->write($collection, $documents),
+            static fn (mixed $answer): bool => $answer instanceof SearchWriteResult && array_diff(array_map(strval(...), array_keys($answer->refused)), $ids) === [],
         );
     }
 
@@ -101,9 +101,9 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @param  list<string>  $ids  The ids.
      */
     #[\Override]
-    public function remove(SearchCollection $collection, array $ids): true|Refusal
+    public function delete(SearchCollection $collection, array $ids): true|Refusal
     {
-        return $this->call('remove', fn (): true|Refusal => $this->inner->remove($collection, $ids), static fn (mixed $answer): bool => $answer === true);
+        return $this->call('remove', fn (): true|Refusal => $this->inner->delete($collection, $ids), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
@@ -115,11 +115,11 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @return list<SearchHeld>|Refusal
      */
     #[\Override]
-    public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal
+    public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal
     {
         return $this->call(
             'held',
-            fn (): array|Refusal => $this->inner->held($collection, $after, $limit),
+            fn (): array|Refusal => $this->inner->list($collection, $after, $limit),
             static fn (mixed $answer): bool => is_array($answer) && self::inOrder($answer, $after, $limit),
         );
     }
@@ -130,9 +130,9 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function size(SearchCollection $collection): int|Refusal
+    public function count(SearchCollection $collection): int|Refusal
     {
-        return $this->call('size', fn (): int|Refusal => $this->inner->size($collection), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
+        return $this->call('size', fn (): int|Refusal => $this->inner->count($collection), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
     }
 
     /**
@@ -141,22 +141,22 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * @param  list<string>  $kept  The names of the collections declared now.
      */
     #[\Override]
-    public function removeOthers(array $kept): int|Refusal
+    public function deleteOthers(array $kept): int|Refusal
     {
-        return $this->call('removeOthers', fn (): int|Refusal => $this->inner->removeOthers($kept), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
+        return $this->call('removeOthers', fn (): int|Refusal => $this->inner->deleteOthers($kept), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
     }
 
     /**
      * Answer asks, guarded: one answer for each ask, each found ask no
      * longer than its limit.
      *
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      * @return list<SearchFound|Refusal>|Refusal
      *
      * @throws \InvalidArgumentException When no ask is given, which no caller does.
      */
     #[\Override]
-    public function find(array $asks): array|Refusal
+    public function search(array $asks): array|Refusal
     {
         if ($asks === []) {
             throw new \InvalidArgumentException('A find gives at least one ask.');
@@ -164,7 +164,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
 
         return $this->call(
             'find',
-            fn (): array|Refusal => $this->inner->find($asks),
+            fn (): array|Refusal => $this->inner->search($asks),
             static fn (mixed $answer): bool => is_array($answer) && self::fitsAsks($answer, $asks),
         );
     }
@@ -198,7 +198,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * longer than its limit.
      *
      * @param  array<mixed>  $answer  What the engine answered.
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      */
     private static function fitsAsks(array $answer, array $asks): bool
     {

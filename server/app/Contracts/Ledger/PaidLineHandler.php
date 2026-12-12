@@ -31,5 +31,5 @@ interface PaidLineHandler
      *
      * @param  PaidLine  $paid  The line paid in full, its invoice and the payment that paid it in full, where one did.
      */
-    public function paid(PaidLine $paid): void;
+    public function handlePaid(PaidLine $paid): void;
 }

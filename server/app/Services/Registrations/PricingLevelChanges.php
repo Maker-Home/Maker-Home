@@ -216,7 +216,7 @@ final readonly class PricingLevelChanges
 
     /**
      * Take the new level a paid purchase of a change bought, in the transaction that completes it, and give
-     * back what costs less, priced again now. Asked by {@see PricingLevelChangePurchaseType::placed()}.
+     * back what costs less, priced again now. Asked by {@see PricingLevelChangePurchaseType::afterPlaced()}.
      *
      * @param  PricingLevelChangePurchase  $change  The change the purchase paid for.
      * @param  ?Person  $changedBy  Who opened the purchase; null for a key alone.

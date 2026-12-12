@@ -22,5 +22,5 @@ interface PayableLines
      * @param  list<InvoiceLine>  $lines  The lines.
      * @return list<InvoiceLine>
      */
-    public function payableAmong(array $lines): array;
+    public function listPayable(array $lines): array;
 }

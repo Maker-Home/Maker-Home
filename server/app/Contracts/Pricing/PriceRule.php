@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Pricing;
 
 use App\Support\Ledger\DueItem;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 
 /**
  * A rule inside the price quote that changes a line's price before tax (docs/design.md INT-10, PAY-17): a

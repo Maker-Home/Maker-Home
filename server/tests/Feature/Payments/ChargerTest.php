@@ -301,7 +301,7 @@ final class ChargerTest extends PaymentsTestCase
              * @throws \RuntimeException Always.
              */
             #[\Override]
-            public function paid(PaidLine $paid): void
+            public function handlePaid(PaidLine $paid): void
             {
                 throw new \RuntimeException('The handler failed.');
             }

@@ -15,7 +15,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseNotGiven;
 use App\Support\Refusal;
 
@@ -79,10 +79,10 @@ final class TestPurchaseType implements PurchaseType
     /**
      * The refusal a test set.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    public function checkAvailable(PurchaseContext $purchase): ?Refusal
     {
         return $this->refusal;
     }
@@ -90,11 +90,11 @@ final class TestPurchaseType implements PurchaseType
     /**
      * The agreements a test set.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
-    public function agreementsAsked(PurchaseFacts $purchase): array
+    public function listRequiredAgreements(PurchaseContext $purchase): array
     {
         return array_map(static fn (array $asked): AskedAgreement => new AskedAgreement($asked[0], $asked[1], $asked[2]), $this->agreements);
     }
@@ -102,10 +102,10 @@ final class TestPurchaseType implements PurchaseType
     /**
      * None: the test type gives no sign-in.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function givesSignIn(PurchaseFacts $purchase): bool
+    public function grantsSignIn(PurchaseContext $purchase): bool
     {
         return false;
     }
@@ -113,10 +113,10 @@ final class TestPurchaseType implements PurchaseType
     /**
      * Count the locks taken.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function lockForPlacing(PurchaseFacts $purchase): void
+    public function lockForPlacing(PurchaseContext $purchase): void
     {
         $this->locks++;
     }
@@ -125,18 +125,18 @@ final class TestPurchaseType implements PurchaseType
      * Place it: take the two locks in turn on the first try, throw, answer that it cannot be given, or put
      * the buyer on record, and a second person where a test asks, and bill each line.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \RuntimeException When a lock is not given in its wait.
      */
     #[\Override]
-    public function place(PurchaseFacts $purchase): PlacedPurchase|PurchaseNotGiven
+    public function place(PurchaseContext $purchase): PlacedPurchase|PurchaseNotGiven
     {
         $this->tries++;
         if ($this->locksInTurn !== null && $this->namedLocks !== null) {
             [$first, $second] = $this->locksInTurn;
             $this->locksInTurn = null;
-            if (! $this->namedLocks->takeForTransaction($first, 30.0) || ! $this->namedLocks->takeForTransaction($second, 30.0)) {
+            if (! $this->namedLocks->acquireForTransaction($first, 30.0) || ! $this->namedLocks->acquireForTransaction($second, 30.0)) {
                 throw new \RuntimeException('A lock of the test type was not given in its wait.');
             }
         }
@@ -166,12 +166,12 @@ final class TestPurchaseType implements PurchaseType
     /**
      * Count what it was told, or throw as many times as a test asks first.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \RuntimeException While a test asks it to.
      */
     #[\Override]
-    public function placed(PurchaseFacts $purchase): void
+    public function afterPlaced(PurchaseContext $purchase): void
     {
         if ($this->placedThrowsTimes > 0) {
             $this->placedThrowsTimes--;
@@ -184,10 +184,10 @@ final class TestPurchaseType implements PurchaseType
     /**
      * The event a test set.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function eventIdOf(PurchaseFacts $purchase): ?string
+    public function getEventId(PurchaseContext $purchase): ?string
     {
         return $this->eventId;
     }
@@ -195,10 +195,10 @@ final class TestPurchaseType implements PurchaseType
     /**
      * What the statement says.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function description(PurchaseFacts $purchase): string
+    public function description(PurchaseContext $purchase): string
     {
         return 'A test purchase';
     }

@@ -13,7 +13,7 @@ use App\Models\People\Person;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\PublicId;
 use App\Support\Tasks\SourceRollWriteFacts;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -40,10 +40,10 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
     /**
      * Every person out of step.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values(Membership::query()->where('billed_by', MembershipBiller::Here->value)->orderBy('id')->get()->all()), null);
     }
@@ -54,7 +54,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -64,7 +64,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      * @param  PublicId  $recordId  The person's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $person = Person::query()->where('public_id', $recordId->value)->whereNull('merged_into_person_id')->first();
         if ($person === null) {
@@ -87,7 +87,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      *
      * @param  list<Membership>  $memberships  The memberships, billed here.
      * @param  ?int  $personKey  The one person asked about; null for everyone.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $memberships, ?int $personKey): array
     {
@@ -99,7 +99,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
         }
         $last = $this->writes->lastOf(array_keys($entries));
 
-        return array_values(array_map(static fn (SourceRollEntry $entry): TaskFact => self::factOf($entry, $last[$entry->person->id] ?? null), $entries));
+        return array_values(array_map(static fn (SourceRollEntry $entry): TaskDetails => self::factOf($entry, $last[$entry->person->id] ?? null), $entries));
     }
 
     /**
@@ -108,8 +108,8 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      * @param  SourceRollEntry  $entry  Where they stand against the roll.
      * @param  ?SourceRollWriteFacts  $lastWrite  What the hourly write of the roll last did for them; null for nothing.
      */
-    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteFacts $lastWrite): TaskFact
+    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteFacts $lastWrite): TaskDetails
     {
-        return new TaskFact(TaskRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts->withLastWrite($lastWrite));
+        return new TaskDetails(TaskRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts->withLastWrite($lastWrite));
     }
 }

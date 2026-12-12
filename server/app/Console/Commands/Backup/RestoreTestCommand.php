@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Backup;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
 use App\Services\Backups\RestoreTester;
@@ -45,10 +45,10 @@ final class RestoreTestCommand extends BackupCommand
      *
      * @param  RestoreTester  $tester  Tests it.
      * @param  RandomSource  $random  The given master keys' keyring's random source.
-     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  OperatorDetails  $operator  Where the command was run from.
      * @param  LoggerInterface  $log  The log.
      */
-    public function handle(RestoreTester $tester, RandomSource $random, OperatorFacts $operator, LoggerInterface $log): int
+    public function handle(RestoreTester $tester, RandomSource $random, OperatorDetails $operator, LoggerInterface $log): int
     {
         if (! $this->ranBy($operator, $log, 'Restore test')) {
             return self::FAILURE;

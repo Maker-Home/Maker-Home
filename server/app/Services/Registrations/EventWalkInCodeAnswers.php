@@ -27,7 +27,7 @@ use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
-use App\Support\EventGround\RegistrationOther;
+use App\Support\Events\RegistrationOther;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -56,7 +56,7 @@ final readonly class EventWalkInCodeAnswers
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
      * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and the reader's credit to spend.
-     * @param  RegistrationFactsReader  $facts  The other people a reader may register with the code.
+     * @param  RegistrationDetailsReader  $facts  The other people a reader may register with the code.
      * @param  VisibleClassesOfMany  $visible  What the reader sees of those people's names, read for them all at once.
      */
     public function __construct(
@@ -70,7 +70,7 @@ final readonly class EventWalkInCodeAnswers
         private PriceQuotes $quotes,
         private MembershipDays $days,
         private LedgerReader $ledger,
-        private RegistrationFactsReader $facts,
+        private RegistrationDetailsReader $facts,
         private VisibleClassesOfMany $visible,
     ) {}
 
@@ -173,7 +173,7 @@ final readonly class EventWalkInCodeAnswers
             default => $this->checks->firstRefusal($event, [$person], $person, walkIn: true),
         };
         $toSign = $this->checks->toSign($event, $person);
-        $others = $this->facts->othersOf($person, $event, walkIn: true);
+        $others = $this->facts->listOthers($person, $event, walkIn: true);
         $seen = $others === [] ? [] : $this->visible->listVisibleClasses($caller, array_map(static fn (RegistrationOther $other): Person => $other->person, $others));
 
         return new EventWalkInCodeYours(

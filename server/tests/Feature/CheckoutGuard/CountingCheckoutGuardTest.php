@@ -38,7 +38,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
     public function test_the_application_binds_the_counting_guard_in_place_of_the_default_that_pauses(): void
     {
         $this->assertInstanceOf(CountingCheckoutGuard::class, $this->guard());
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null));
     }
 
     public function test_a_tester_at_one_address_is_refused_at_the_number_for_one_source_and_an_honest_payer_beside_them_is_not(): void
@@ -47,22 +47,22 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $address = $this->ownAddress();
         $honest = $this->checkoutAttempt($this->ownEmail());
         $this->decline(4, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(null, $address));
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($address), null), 'Four declines are under the number for one source.');
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($address), null), 'Four declines are under the number for one source.');
 
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(null, $address));
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($address), null)));
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($address, $this->ownEmail()), null)), 'A new email typed from the address is still the address.');
-        $this->assertTrue($this->guard()->mayStart($honest, null), 'Nobody else is touched.');
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($address), null)));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($address, $this->ownEmail()), null)), 'A new email typed from the address is still the address.');
+        $this->assertTrue($this->guard()->checkStart($honest, null), 'Nobody else is touched.');
         $this->assertSame(CheckoutGuardState::Open, $this->conditions()->now()->state, 'Five of every public form is under the challenge\'s number.');
         $this->assertSame([], $this->alerts->posted, 'A source held at its own number posts nothing.');
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(null, $address));
         $this->assertCount(1, array_filter($this->log->messages('warning'), static fn (string $message): bool => $message === 'A checkout source reached its own number of declines'), 'It is logged once in the window.');
 
         $this->travel(59)->minutes();
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($address), null)), 'Held until the window passes.');
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($address), null)), 'Held until the window passes.');
         $this->travel(1)->minutes();
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($address), null));
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($address), null));
     }
 
     public function test_a_tester_typing_one_email_from_rotating_addresses_is_refused_by_that_email_alone(): void
@@ -71,9 +71,9 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->decline(4, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($email));
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(strtoupper($email)));
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt($email), null)));
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(strtoupper($email)), null)));
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt($email), null)));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt(strtoupper($email)), null)));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null));
         $this->assertSame(0, DB::table('checkout_attempt_counts')->where('source_key', 'like', '%example.org%')->count(), 'An email address is counted only by its fingerprint.');
     }
 
@@ -82,9 +82,9 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $linkId = $this->ids->next()->value;
         $this->decline(5, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail(), null, null, $linkId));
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail(), null, null, $linkId), null)));
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail(), null, null, $this->ids->next()->value), null));
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail(), null, null, $linkId), null)));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail(), null, null, $this->ids->next()->value), null));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null));
     }
 
     public function test_two_addresses_in_one_ipv6_64_are_one_source(): void
@@ -93,8 +93,8 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->decline(3, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(null, $prefix.':1'));
         $this->decline(2, fn (int $i): CheckoutAttempt => $this->checkoutAttempt(null, $prefix.'ffff:ffff:ffff:ffff'));
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($prefix.':abcd'), null)));
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($this->ownIpv6Prefix().':1'), null));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($prefix.':abcd'), null)));
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($this->ownIpv6Prefix().':1'), null));
     }
 
     public function test_a_tester_spreading_declines_over_many_sources_puts_the_challenge_then_the_pause_on_everybody(): void
@@ -116,9 +116,9 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertStringContainsString('10 declines in 60 minutes across every public form', $text);
         $this->assertStringNotContainsString('example.org', $text);
         $this->assertStringNotContainsString('198.18.', $text);
-        $this->assertSame(RefusalCode::ChallengeNeeded, $this->refusalOf($this->guard()->mayStart($honest, null)));
-        $this->assertTrue($this->guard()->mayStart($honest, $this->passingAnswer($this->challenge())), 'An honest payer pays with one more step.');
-        $this->assertTrue($this->guard()->mayStart($payer, null), 'A signed-in payer is asked nothing.');
+        $this->assertSame(RefusalCode::ChallengeNeeded, $this->refusalOf($this->guard()->checkStart($honest, null)));
+        $this->assertTrue($this->guard()->checkStart($honest, $this->passingAnswer($this->challenge())), 'An honest payer pays with one more step.');
+        $this->assertTrue($this->guard()->checkStart($payer, null), 'A signed-in payer is asked nothing.');
 
         $this->decline(19, $spread, $card);
         $this->assertSame(CheckoutGuardState::Challenged, $this->conditions()->now()->state, 'Twenty-nine is under the pause\'s number.');
@@ -134,8 +134,8 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertSame('system', $entry->actor_type);
         $this->assertCount(2, $this->alerts->posted, 'One alert for each change for everybody, and none for any source.');
         $this->assertStringContainsString('Public checkout has paused itself', $this->alerts->posted[1]['text']);
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($honest, $this->passingAnswer($this->challengeIdOf()))));
-        $this->assertTrue($this->guard()->mayStart($payer, null), 'A signed-in payer paying their own invoice is not paused.');
+        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->checkStart($honest, $this->passingAnswer($this->challengeIdOf()))));
+        $this->assertTrue($this->guard()->checkStart($payer, null), 'A signed-in payer paying their own invoice is not paused.');
     }
 
     public function test_a_challenge_is_asked_before_the_pause_and_the_pause_holds_until_an_admin_resumes_it(): void
@@ -193,7 +193,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $payer = $this->payerAttempt($this->ids->next());
 
         $this->decline(1, $spread);
-        $this->assertTrue($this->guard()->mayStart($honest, null));
+        $this->assertTrue($this->guard()->checkStart($honest, null));
         $this->decline(1, $spread);
 
         $closed = $this->conditions()->now();
@@ -202,13 +202,13 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertSame(CheckoutGuardPauseCause::NoChallenge, $closed->pause->cause);
         $this->assertCount(1, $this->alerts->posted);
         $this->assertStringContainsString('Public checkout has closed itself: 2 declines in 60 minutes across every public form reached the number at which a challenge is asked, and no challenge plugin can be had', $this->alerts->posted[0]['text']);
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($honest, null)));
-        $this->assertTrue($this->guard()->mayStart($payer, null));
+        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->checkStart($honest, null)));
+        $this->assertTrue($this->guard()->checkStart($payer, null));
         $this->callOperation('GET', '/api/v1/checkoutState')->assertStatus(200)->assertJsonPath('state', 'paused')->assertJsonPath('pauseCause', 'noChallenge');
 
         $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
         $this->assertSame(CheckoutGuardState::Open, $this->conditions()->now()->state, 'The admin\'s one step opens checkout.');
-        $this->assertTrue($this->guard()->mayStart($honest, null));
+        $this->assertTrue($this->guard()->checkStart($honest, null));
 
         $this->travel(1)->minutes();
         $this->decline(2, $spread);
@@ -227,13 +227,13 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
 
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_PLUGIN, $this->ids->next()->value);
 
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null)));
+        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null)));
         $pause = $this->conditions()->now()->pause;
         $this->assertInstanceOf(CheckoutPause::class, $pause);
         $this->assertSame(CheckoutGuardPauseCause::NoChallenge, $pause->cause);
         $this->assertStringContainsString('closed itself', $this->alerts->posted[1]['text']);
         $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null));
     }
 
     public function test_a_signed_in_payer_is_held_by_their_own_count_alone_and_never_challenged_or_paused(): void
@@ -251,19 +251,19 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
             }, fn (int $i): string => 'card-'.$this->ids->next()->value);
         };
         $declines(4);
-        $this->assertTrue($this->guard()->mayStart($this->payerAttempt($payerId), null));
+        $this->assertTrue($this->guard()->checkStart($this->payerAttempt($payerId), null));
 
         $declines(1);
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart($this->payerAttempt($payerId), null)), 'Rotating addresses and cards does not help them.');
-        $this->assertTrue($this->guard()->mayStart($otherPayer, null));
-        $this->assertTrue($this->guard()->mayStart($honest, null));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart($this->payerAttempt($payerId), null)), 'Rotating addresses and cards does not help them.');
+        $this->assertTrue($this->guard()->checkStart($otherPayer, null));
+        $this->assertTrue($this->guard()->checkStart($honest, null));
         $this->assertSame(0, $this->conditions()->allDeclines($this->conditions()->windowStart(CarbonImmutable::now())), 'A payer\'s declines are on no public form.');
         $this->assertSame(0, DB::table('checkout_attempt_counts')->where('source_type', 'address')->whereIn('source_key', $addresses)->count(), 'Nor are they counted against the addresses they came from.');
 
         $this->asAdmin(fn (): mixed => $this->app->make(CheckoutPauses::class)->pauseByHand('Testing.'));
-        $this->assertTrue($this->guard()->mayStart($otherPayer, null), 'A pause holds no payer.');
-        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->mayStart($honest, null)));
+        $this->assertTrue($this->guard()->checkStart($otherPayer, null), 'A pause holds no payer.');
+        $this->assertSame(RefusalCode::CheckoutPaused, $this->refusalOf($this->guard()->checkStart($honest, null)));
     }
 
     public function test_starts_are_counted_so_one_source_is_held_to_its_number_before_any_outcome(): void
@@ -271,16 +271,16 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->settings->set(CheckoutGuardSettings::SOURCE_STARTS, 3);
         $address = $this->ownAddress();
         for ($i = 0; $i < 3; $i++) {
-            $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($address, $this->ownEmail()), null));
+            $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($address, $this->ownEmail()), null));
         }
 
-        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->mayStart(new CheckoutAttempt($address, $this->ownEmail()), null)), 'Three in flight hold the address with no outcome known.');
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($this->ownEmail()), null));
+        $this->assertSame(RefusalCode::OverLimit, $this->refusalOf($this->guard()->checkStart(new CheckoutAttempt($address, $this->ownEmail()), null)), 'Three in flight hold the address with no outcome known.');
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($this->ownEmail()), null));
         $this->assertSame(3, $this->startsOf($address), 'A refused start is not counted.');
 
         $inTransaction = $this->ownAddress();
         DB::beginTransaction();
-        $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($inTransaction), null));
+        $this->assertTrue($this->guard()->checkStart(new CheckoutAttempt($inTransaction), null));
         $this->assertSame(0, $this->startsOf($inTransaction), 'Nothing is written while a transaction is open.');
         DB::rollBack();
         $this->assertSame(1, $this->startsOf($inTransaction), 'A start asked in a call that rolled back still counts.');
@@ -292,8 +292,8 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $attemptId = $this->ids->next()->value;
         $allBefore = $this->allDeclinesNow();
 
-        $this->guard()->noteOutcome($attemptId, new CheckoutAttempt($address), null, false);
-        $this->guard()->noteOutcome($attemptId, new CheckoutAttempt($address), null, false);
+        $this->guard()->recordResult($attemptId, new CheckoutAttempt($address), null, false);
+        $this->guard()->recordResult($attemptId, new CheckoutAttempt($address), null, false);
 
         $this->assertSame(1, $this->declinesOf($address));
         $this->assertSame($allBefore + 1, $this->allDeclinesNow());
@@ -301,13 +301,13 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $retried = $this->ids->next()->value;
         $guard = $this->guard();
         DB::beginTransaction();
-        DB::transaction(static fn (): null => $guard->noteOutcome($retried, new CheckoutAttempt($address), null, false));
+        DB::transaction(static fn (): null => $guard->recordResult($retried, new CheckoutAttempt($address), null, false));
         DB::rollBack();
-        DB::transaction(static fn (): null => $guard->noteOutcome($retried, new CheckoutAttempt($address), null, false));
+        DB::transaction(static fn (): null => $guard->recordResult($retried, new CheckoutAttempt($address), null, false));
         $this->assertSame(2, $this->declinesOf($address), 'A job that rolled back and is tried again counts its decline once.');
 
         $this->expectException(\InvalidArgumentException::class);
-        $guard->noteOutcome(' ', new CheckoutAttempt($address), null, false);
+        $guard->recordResult(' ', new CheckoutAttempt($address), null, false);
     }
 
     public function test_a_decline_noted_inside_a_transaction_that_rolls_back_is_still_counted_once(): void
@@ -316,12 +316,12 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $guard = $this->guard();
 
         DB::beginTransaction();
-        DB::transaction(fn (): null => $guard->noteOutcome($this->ids->next()->value, new CheckoutAttempt($address), null, false));
+        DB::transaction(fn (): null => $guard->recordResult($this->ids->next()->value, new CheckoutAttempt($address), null, false));
         $this->assertSame(0, $this->declinesOf($address), 'Nothing is written while a transaction is open.');
         DB::rollBack();
         $this->assertSame(1, $this->declinesOf($address));
 
-        DB::transaction(fn (): null => $guard->noteOutcome($this->ids->next()->value, new CheckoutAttempt($address), null, false));
+        DB::transaction(fn (): null => $guard->recordResult($this->ids->next()->value, new CheckoutAttempt($address), null, false));
         $this->assertSame(2, $this->declinesOf($address), 'A committed one is counted once too.');
     }
 
@@ -362,10 +362,10 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
     {
         $email = $this->ownEmail();
         for ($i = 0; $i < 12; $i++) {
-            $this->guard()->noteOutcome($this->ids->next()->value, $this->checkoutAttempt($email), null, true);
+            $this->guard()->recordResult($this->ids->next()->value, $this->checkoutAttempt($email), null, true);
         }
 
-        $this->assertTrue($this->guard()->mayStart($this->checkoutAttempt($email), null));
+        $this->assertTrue($this->guard()->checkStart($this->checkoutAttempt($email), null));
         $this->assertSame(CheckoutGuardState::Open, $this->conditions()->now()->state);
         $this->assertSame(12, (int) DB::table('checkout_attempt_counts')->where('source_type', 'emailAddress')->where('minute_start', '>=', now()->startOfMinute())->sum('attempts'));
     }
@@ -393,7 +393,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $challenge = $this->challenge();
 
         foreach ([$challenge.'.wrong', 'no-full-stop', '.response', $challenge.'.', '!!.response'] as $answer) {
-            $refused = $this->guard()->mayStart($this->checkoutAttempt(), $answer);
+            $refused = $this->guard()->checkStart($this->checkoutAttempt(), $answer);
             $this->assertInstanceOf(Refusal::class, $refused, $answer);
             $this->assertSame(RefusalCode::ChallengeNeeded, $refused->code, $answer);
             $this->assertSame(['challengeAnswer'], array_keys($refused->fields));
@@ -417,7 +417,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
 
         $refused = [];
         for ($i = 0; $i < 2; $i++) {
-            $refused[] = $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
+            $refused[] = $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
         }
         $this->assertSame([RefusalCode::CheckoutPaused, RefusalCode::CheckoutPaused], $refused);
         $this->assertNull($this->app->make(CheckoutPauses::class)->current(), 'A plugin that cannot answer now records no pause: it lifts when the plugin answers.');
@@ -425,7 +425,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->assertSame([1], $events(SecurityEventType::ChallengeNotChecked->value), 'One security event of its own type, written once in the minute however many refusals it holds.');
         $this->assertSame($limits, DB::table('security_events')->where('type', SecurityEventType::FailureLimitReached->value)->count(), 'Nothing is written as a failure limit reached.');
         $this->travel(1)->minutes();
-        $this->refusalOf($this->guard()->mayStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
+        $this->refusalOf($this->guard()->checkStart($this->checkoutAttempt(), $this->passingAnswer($challenge)));
         $this->assertSame([1], DB::table('security_events')->where('type', SecurityEventType::ChallengeNotChecked->value)->where('subject', CheckoutChallenges::FORM)
             ->where('window_ends_at', $minute->addMinute())->pluck('count')->all(), 'The next minute it lasts is written once more.');
     }
@@ -458,7 +458,7 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
     {
         $address = $this->ownAddress();
         $attemptId = $this->ids->next()->value;
-        $this->guard()->noteOutcome($attemptId, new CheckoutAttempt($address), null, false);
+        $this->guard()->recordResult($attemptId, new CheckoutAttempt($address), null, false);
         $now = CarbonImmutable::now()->utc();
 
         $this->purgeAt($now->addHours(24));

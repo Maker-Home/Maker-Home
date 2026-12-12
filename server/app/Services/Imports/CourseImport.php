@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
@@ -21,8 +21,8 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\People\PersonAgeService;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\CourseFacts;
 use App\Support\Events\AgeWords;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\GeneralEventMarks;
@@ -76,7 +76,7 @@ final readonly class CourseImport
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a course is made in. Its default connection is asked at each call.
      * @param  CourseNameMatch  $match  The courses in use an event's title names.
-     * @param  CourseBook  $book  The facts of the course found or made.
+     * @param  CourseRepository  $book  The facts of the course found or made.
      * @param  Courses  $courses  Makes the course.
      * @param  CourseInstructors  $instructors  Adds its first instructors.
      * @param  Certifications  $certifications  Sets the certification its classes grant.
@@ -89,7 +89,7 @@ final readonly class CourseImport
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CourseNameMatch $match,
-        private CourseBook $book,
+        private CourseRepository $book,
         private Courses $courses,
         private CourseInstructors $instructors,
         private Certifications $certifications,
@@ -109,10 +109,10 @@ final readonly class CourseImport
      * @param  array{title: ?string, description: string, audience: EventAudience, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, tags: list<string>}  $wanted  What was read of the event.
      * @param  list<Person>  $hosts  The people here its hosts are, in the source's order.
      * @param  ImportTally  $tally  What the run has done.
-     * @return CourseFacts|string|null The course; the reason none can be, listed on the event; null where
-     *                                 the event is a general event after all.
+     * @return CourseDetails|string|null The course; the reason none can be, listed on the event; null where
+     *                                   the event is a general event after all.
      */
-    public function courseFor(int $pluginId, string $sourceName, string $outsideId, array $wanted, array $hosts, ImportTally $tally): CourseFacts|string|null
+    public function courseFor(int $pluginId, string $sourceName, string $outsideId, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string|null
     {
         $title = $wanted['title'];
         if ($title === null || CourseNameMatch::normalized($title) === '') {
@@ -131,7 +131,7 @@ final readonly class CourseImport
         }
         $link = $this->links->find($pluginId, ImportLinkType::Course, CourseNameMatch::normalized($title));
         if ($link !== null) {
-            return $this->book->byKeys([$link->localId()])[$link->localId()] ?? null;
+            return $this->book->getByKeys([$link->localId()])[$link->localId()] ?? null;
         }
 
         return $this->make($pluginId, $sourceName, $outsideId, $title, $wanted, $hosts, $tally);
@@ -147,7 +147,7 @@ final readonly class CourseImport
      * @param  string  $title  The title.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function amongSeveral(int $pluginId, array $whole, string $title, ImportTally $tally): ?CourseFacts
+    private function amongSeveral(int $pluginId, array $whole, string $title, ImportTally $tally): ?CourseDetails
     {
         $ownIds = $this->personMade($pluginId, array_map(strval(...), array_keys($whole)));
         if (count($ownIds) !== 1) {
@@ -186,7 +186,7 @@ final readonly class CourseImport
      * @param  list<Person>  $hosts  The people here its hosts are.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function make(int $pluginId, string $sourceName, string $outsideId, string $title, array $wanted, array $hosts, ImportTally $tally): CourseFacts|string
+    private function make(int $pluginId, string $sourceName, string $outsideId, string $title, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string
     {
         $name = mb_substr(trim($title), 0, CourseFields::NAME_MAX);
         $rules = CourseFields::rules(true);

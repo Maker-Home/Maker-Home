@@ -34,7 +34,7 @@ final readonly class OutsideDoors implements AccessDoors
      * @param  \DateTimeImmutable  $at  The moment asked about.
      */
     #[\Override]
-    public function isOutsideDoor(Area $area, \DateTimeImmutable $at): bool
+    public function isExteriorDoor(Area $area, \DateTimeImmutable $at): bool
     {
         $above = array_map(static fn (Area $one): int => $one->id, array_slice($area->chain()->areas, 1));
         if ($above === []) {
@@ -52,7 +52,7 @@ final readonly class OutsideDoors implements AccessDoors
      * @return ?Area Null where none has one.
      */
     #[\Override]
-    public function nearestWithReader(array $areas, \DateTimeImmutable $at): ?Area
+    public function findNearestWithReader(array $areas, \DateTimeImmutable $at): ?Area
     {
         if ($areas === []) {
             return null;

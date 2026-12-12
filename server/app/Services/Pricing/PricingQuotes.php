@@ -17,7 +17,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Pricing\PricingRules;
 use App\Support\Refusal;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 

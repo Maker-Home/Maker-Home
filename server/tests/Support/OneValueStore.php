@@ -34,9 +34,9 @@ final readonly class OneValueStore implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
-        foreach ($this->store->underOldKeys() as $secret) {
+        foreach ($this->store->listUnderOldKeys() as $secret) {
             if (in_array($secret->id, $this->ids, true)) {
                 yield $secret;
             }
@@ -49,9 +49,9 @@ final readonly class OneValueStore implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
-        return $this->store->reaches();
+        return $this->store->listColumns();
     }
 
     /**

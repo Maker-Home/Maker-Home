@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\EventGround\TimedClasses;
+use App\Contracts\Events\TimedClasses;
 
 /**
  * Whether a class is timed, as the events part asks it (docs/design.md INS-2, INS-3): only where the
@@ -57,9 +57,9 @@ final class TimedClassesTest extends InstructorPayTestCase
         $two = $make(2);
         $ten = $make(10);
         $timed = $this->app->make(TimedClasses::class);
-        $timed->timedOf($two);
+        $timed->listTimed($two);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $timed->timedOf($two)), $this->statementsOf(static fn (): array => $timed->timedOf($ten)));
-        $this->assertSame([$ten[0]->id, $ten[2]->id, $ten[4]->id, $ten[6]->id, $ten[8]->id], $timed->timedOf($ten));
+        $this->assertSame($this->statementsOf(static fn (): array => $timed->listTimed($two)), $this->statementsOf(static fn (): array => $timed->listTimed($ten)));
+        $this->assertSame([$ten[0]->id, $ten[2]->id, $ten[4]->id, $ten[6]->id, $ten[8]->id], $timed->listTimed($ten));
     }
 }

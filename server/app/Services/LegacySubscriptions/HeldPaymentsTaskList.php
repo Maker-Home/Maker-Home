@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -22,10 +22,10 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
     /**
      * Every payment held.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return array_values(array_map(self::factOf(...), $this->held()->orderBy('id')->get()->all()));
     }
@@ -45,7 +45,7 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
      * @param  PublicId  $recordId  The held payment's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $held = $this->held()->where('public_id', $recordId->value)->first();
 
@@ -67,8 +67,8 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
      *
      * @param  HeldPayment  $held  The held payment.
      */
-    private static function factOf(HeldPayment $held): TaskFact
+    private static function factOf(HeldPayment $held): TaskDetails
     {
-        return new TaskFact(TaskRecordType::HeldPayment, $held->publicId(), null, $held->received_at);
+        return new TaskDetails(TaskRecordType::HeldPayment, $held->publicId(), null, $held->received_at);
     }
 }

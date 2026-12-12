@@ -137,7 +137,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $token = $this->exchanged($this->secretIn($sentence, RegistrationLinks::CONFIRM_ADDRESS_PATH));
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress';
         $reader = $this->app->make(AccessRegistrations::class);
-        $this->assertFalse($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? true, 'Not before the press.');
+        $this->assertFalse($reader->listConfirmed($person, $this->at(10))[0]->addressProven ?? true, 'Not before the press.');
 
         $first = $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('account', 'notLinked');
 
@@ -145,7 +145,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertInstanceOf(Registration::class, $proven);
         $this->assertNotNull($proven->address_confirmed_at, 'The press proves it, with no purchase.');
         $this->assertSame($proven->address_confirmed_at->format('Y-m-d\\TH:i:s'), substr((string) $first->json('confirmedAt'), 0, 19));
-        $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false);
+        $this->assertTrue($reader->listConfirmed($person, $this->at(10))[0]->addressProven ?? false);
         $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person())->public_id.'/confirmAddress', null, $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::REGISTERED, $registration->public_id, 'again'));

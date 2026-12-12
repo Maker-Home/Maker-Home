@@ -51,7 +51,7 @@ final readonly class BuildingRoster
         /** @var array<int, RosterEntry> $latest By the person's row key. */
         $latest = [];
         foreach ((new Area)->newQuery()->whereNull('parent_id')->whereNull('retired_at')->orderBy('id')->get()->all() as $area) {
-            foreach ($this->presence->presentAt($area, $seconds, $at) as $present) {
+            foreach ($this->presence->listEveryonePresent($area, $seconds, $at) as $present) {
                 $known = $latest[$present->person->id] ?? null;
                 if ($known === null || $present->lastCheckAt > $known->lastCheckAt) {
                     $latest[$present->person->id] = new RosterEntry($present->person, $area, $present->lastCheckAt);

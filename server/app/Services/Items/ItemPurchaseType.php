@@ -22,7 +22,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
@@ -78,12 +78,12 @@ final readonly class ItemPurchaseType implements PurchaseType
      * purchase opened before the item was taken off offer, or before the address came on file, is charged
      * nothing, and of two such purchases paid at once only the first is charged.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal A refusal with code `itemNotOffered`, `accountExists` or `paymentUnderWay`; null where
      *                  it can be sold.
      */
     #[\Override]
-    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    public function checkAvailable(PurchaseContext $purchase): ?Refusal
     {
         $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first();
         $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
@@ -108,11 +108,11 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * None: an item asks no agreement.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<AskedAgreement>
      */
     #[\Override]
-    public function agreementsAsked(PurchaseFacts $purchase): array
+    public function listRequiredAgreements(PurchaseContext $purchase): array
     {
         return [];
     }
@@ -123,14 +123,14 @@ final readonly class ItemPurchaseType implements PurchaseType
      * record, since an item bought so holds no unit and two of its purchases take nothing else from each
      * other.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \RuntimeException When another purchase holds the lock for longer than the wait.
      */
     #[\Override]
-    public function lockForPlacing(PurchaseFacts $purchase): void
+    public function lockForPlacing(PurchaseContext $purchase): void
     {
-        if ($this->givesSignIn($purchase)) {
+        if ($this->grantsSignIn($purchase)) {
             $this->signInGiving->lock($purchase);
         }
     }
@@ -138,10 +138,10 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * Whether a purchase is a visitor's at a recurring price, which gives the address typed a sign-in.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function givesSignIn(PurchaseFacts $purchase): bool
+    public function grantsSignIn(PurchaseContext $purchase): bool
     {
         if ($purchase->buyer !== null || $purchase->purchase->buyer_person_id !== null) {
             return false;
@@ -156,13 +156,13 @@ final readonly class ItemPurchaseType implements PurchaseType
      * Put a visitor on record, and make the recurring item for a recurring price, giving a visitor who buys at
      * one their first sign-in address and set-up link.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, with what was typed.
+     * @param  PurchaseContext  $purchase  The purchase, with what was typed.
      *
      * @throws \LogicException When the purchase names no price, holds not one line, or a visitor's holds no
      *                         name; the purchases part then keeps the payment as a credit awaiting a decision.
      */
     #[\Override]
-    public function place(PurchaseFacts $purchase): PlacedPurchase
+    public function place(PurchaseContext $purchase): PlacedPurchase
     {
         $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first() ?? throw new \LogicException('A purchase of an item names its price.');
         $price = ItemPrice::query()->whereKey($record->item_price_id)->firstOrFail();
@@ -193,18 +193,18 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * Nothing more: the paid line records the recurring item's first span and sends what follows it.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
-    public function placed(PurchaseFacts $purchase): void {}
+    public function afterPlaced(PurchaseContext $purchase): void {}
 
     /**
      * None: an item is bought at no event.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function eventIdOf(PurchaseFacts $purchase): ?string
+    public function getEventId(PurchaseContext $purchase): ?string
     {
         return null;
     }
@@ -212,10 +212,10 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * What the statement says: the item's name as it was when the purchase was started.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function description(PurchaseFacts $purchase): string
+    public function description(PurchaseContext $purchase): string
     {
         return mb_substr($purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
     }
@@ -237,10 +237,10 @@ final readonly class ItemPurchaseType implements PurchaseType
      * address, and push their set-up link; where another record signs in with that address, it is theirs
      * for messages alone and no link is sent. A purchase that holds no email gives nothing.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @param  Person  $person  The visitor, on record with no sign-in.
      */
-    private function giveSignIn(PurchaseFacts $purchase, Person $person): void
+    private function giveSignIn(PurchaseContext $purchase, Person $person): void
     {
         $email = $purchase->details?->email;
         if ($email === null || trim($email) === '') {
@@ -259,11 +259,11 @@ final readonly class ItemPurchaseType implements PurchaseType
     /**
      * Put a visitor on record from the name and email typed, with no sign-in.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When it holds no name.
      */
-    private function newPerson(PurchaseFacts $purchase): Person
+    private function newPerson(PurchaseContext $purchase): Person
     {
         $name = $purchase->details?->name;
         if ($name === null || trim($name) === '') {

@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Enums\People\PersonInclude;
 use App\Enums\Registrations\RegistrationSort;
 use App\Http\Resources\Registrations\RegistrationList;
@@ -115,7 +115,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
      * None: the list names no private class of the person.
      */
     #[\Override]
-    public function namesClass(): ?VisibilityClass
+    public function getVisibilityClass(): ?VisibilityClass
     {
         return null;
     }
@@ -138,7 +138,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
      * The list that goes on from its cursor.
      */
     #[\Override]
-    public function continuedBy(): string
+    public function getListOperationId(): string
     {
         return 'listPersonEventRegistrations';
     }
@@ -170,7 +170,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): RegistrationList|Refusal
+    public function resolve(object $record, Caller $caller): RegistrationList|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The registrations are an include of a person.');

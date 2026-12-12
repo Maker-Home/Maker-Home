@@ -21,7 +21,7 @@ use App\Models\Events\EventMeetingArea;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Support\Courses\CourseChange;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;

@@ -124,7 +124,7 @@ final readonly class RecurringItemList
             $everyone = $this->permissions->checkAllRecords($caller, $class->seenWith());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
                 });
 
                 return $everyone;

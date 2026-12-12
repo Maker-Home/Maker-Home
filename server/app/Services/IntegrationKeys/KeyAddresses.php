@@ -122,7 +122,7 @@ final readonly class KeyAddresses
                 }
                 // Another new address of the key, written in a transaction not yet committed, is not seen
                 // here: held one after the other, the later reads the earlier's row once it commits.
-                if (! $this->locks->takeForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+                if (! $this->locks->acquireForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                     $this->log->warning('A new address of an integration key was judged while another was still being judged', ['integrationKeyId' => $key->public_id, 'address' => $address]);
                 }
                 $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);

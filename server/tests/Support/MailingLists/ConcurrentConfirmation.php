@@ -61,10 +61,10 @@ final class ConcurrentConfirmation
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $confirmed = $subscriptions->confirm($request);
         fwrite(STDOUT, $confirmed instanceof ListSubscription ? $confirmed->public_id : $confirmed->code->value);
     }

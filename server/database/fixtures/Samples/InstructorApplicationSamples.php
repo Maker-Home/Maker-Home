@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
@@ -144,11 +144,11 @@ final readonly class InstructorApplicationSamples implements SampleChapter
      */
     private function teacher(array $inUse, ?Person $person, bool $active): int
     {
-        if ($person === null || $this->lists->listedOn($person->id) !== []) {
+        if ($person === null || $this->lists->listCourses($person->id) !== []) {
             return 0;
         }
         foreach ($inUse as $course) {
-            if ($this->lists->activeInstructorsOf($course->id) !== [] || $this->lists->instructorsAmong($course->id, [$person->id]) !== []) {
+            if ($this->lists->listActiveInstructors($course->id) !== [] || $this->lists->listInstructors($course->id, [$person->id]) !== []) {
                 continue;
             }
             if ($this->courseInstructors->add(null, $course, $person) !== true) {

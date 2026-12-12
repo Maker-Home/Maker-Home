@@ -156,10 +156,10 @@ final readonly class PersonCourseFilters
             hasComingRegistration: $filter->hasComingRegistration,
             among: $among,
             firstTermWaits: $filter->firstTermWaits,
-            registered: $registeredFor === null ? null : $this->students->registeredFor($registeredFor->id),
+            registered: $registeredFor === null ? null : $this->students->queryRegistered($registeredFor->id),
             // Nobody completed a course of the key 0, which no row has, so the filter keeps nobody.
-            completed: $none ? $this->students->completed(self::NO_COURSE) : ($completed === null ? null : $this->students->completed($completed->id)),
-            notCompleted: $notCompleted === null ? null : $this->students->completed($notCompleted->id),
+            completed: $none ? $this->students->queryCompleted(self::NO_COURSE) : ($completed === null ? null : $this->students->queryCompleted($completed->id)),
+            notCompleted: $notCompleted === null ? null : $this->students->queryCompleted($notCompleted->id),
         );
     }
 }

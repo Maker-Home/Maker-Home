@@ -98,7 +98,7 @@ final class ConcurrentCheckoutGuardWork
         $app->instance(PluginFolders::class, new PluginFolders([$pluginFolders], $app->make(LoggerInterface::class)));
         $guard = $app->make(CheckoutGuard::class);
         self::await($app, $gate);
-        $guard->noteOutcome($attemptId, new CheckoutAttempt($address), null, false);
+        $guard->recordResult($attemptId, new CheckoutAttempt($address), null, false);
         fwrite(STDOUT, json_encode(array_column($alerts->posted, 'text'), JSON_THROW_ON_ERROR));
     }
 
@@ -120,10 +120,10 @@ final class ConcurrentCheckoutGuardWork
         $app->make(Dispatcher::class)->listen('eloquent.creating: '.CheckoutPause::class, static function () use ($locks, $readGate): void {
             fwrite(STDOUT, "read\n");
             fflush(STDOUT);
-            if (! $locks->takeForSession($readGate, 60.0)) {
+            if (! $locks->acquireForSession($readGate, 60.0)) {
                 throw new \RuntimeException('The second gate did not open.');
             }
-            $locks->releaseSession($readGate);
+            $locks->releaseForSession($readGate);
         });
         $pauses = $app->make(CheckoutPauses::class);
         $database = $app->make(ConnectionInterface::class);
@@ -181,9 +181,9 @@ final class ConcurrentCheckoutGuardWork
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
     }
 }

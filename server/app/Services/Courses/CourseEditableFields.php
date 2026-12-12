@@ -80,7 +80,7 @@ final class CourseEditableFields implements CourseFieldLists, RetiredProfileFiel
      * @return array<int, list<EditableFieldItem>> By the course's row key; a course that lists none is left out.
      */
     #[\Override]
-    public function listsOf(array $courseKeys): array
+    public function getListsByCourse(array $courseKeys): array
     {
         if ($courseKeys === [] || ! $this->isThere()) {
             return [];

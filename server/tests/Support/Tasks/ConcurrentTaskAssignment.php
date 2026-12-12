@@ -56,10 +56,10 @@ final class ConcurrentTaskAssignment
         $gatekeeper = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $gatekeeper->takeForSession($gate, 60.0)) {
+        if (! $gatekeeper->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $gatekeeper->releaseSession($gate);
+        $gatekeeper->releaseForSession($gate);
         $request = Request::create('http://localhost'.$uri, 'PUT', [], [], [], $server, json_encode((object) $body, JSON_THROW_ON_ERROR));
         $response = $kernel->handle($request);
         $kernel->terminate($request, $response);

@@ -70,10 +70,10 @@ final class ConcurrentGrant
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $app->make(ConnectionInterface::class)->transaction(static function () use ($certifications, $holdings, $person, $certificationId): string {
             $certification = $certifications->inUseForUpdate($certificationId) ?? throw new \RuntimeException('The certification is not there.');
             $holding = $holdings->grant($person, $certification, GrantMethod::Hand, ActedBy::system(), 'Granted at the same moment.');

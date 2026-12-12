@@ -7,7 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;

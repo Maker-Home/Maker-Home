@@ -23,7 +23,7 @@ use App\Services\Courses\Courses;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -331,9 +331,9 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
     /**
      * The certification a course's teachers hold.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    private function certificationOf(CourseFacts $course): Certification
+    private function certificationOf(CourseDetails $course): Certification
     {
         return $this->stored(Certification::class)->whereKey($this->courseRecord($course)->instructor_certification_id)->firstOrFail();
     }

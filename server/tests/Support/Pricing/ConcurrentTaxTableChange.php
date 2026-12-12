@@ -56,10 +56,10 @@ final class ConcurrentTaxTableChange
         $class = $type === '' ? null : ($table->findClass($classKey) ?? throw new \RuntimeException('The class is not there.'));
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $class === null
             ? $table->setClass($classKey, 'Sample class', false, null)
             : $table->putTypeInClass(InvoiceLineType::from($type), $class, null);

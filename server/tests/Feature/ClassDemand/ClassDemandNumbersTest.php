@@ -12,7 +12,7 @@ use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassDemand\ClassDemandTaskList;
 use App\Services\Events\EventBook;
 use App\Support\ClassDemand\ClassDemandSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -65,7 +65,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $demand = $this->demandOf($course);
 
         $this->assertSame([2, 3, 4, true], [$demand['requestCount'], $demand['expiringCount'], $demand['total'], $demand['needsTeacher']], 'Two asked; the holder who also asked, one due and one expired are expiring; four people want it.');
-        $this->assertInstanceOf(TaskFact::class, $taskList->find($course->publicId()));
+        $this->assertInstanceOf(TaskDetails::class, $taskList->find($course->publicId()));
         $this->classIn($course, 48);
         $demand = $this->demandOf($course);
         $this->assertSame([0, $demand['requestCount']], [$demand['expiringCount'], $demand['total']], 'While a class is coming, the holders are not counted.');

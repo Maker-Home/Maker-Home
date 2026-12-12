@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\CalendarFeeds;
 
-use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\Events\EventCategoryRepository;
+use App\Contracts\Events\RegistrationDetails;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -64,8 +64,8 @@ final readonly class CalendarFeedFiles
      * @param  EventAnswers  $answers  Each event as the calendar answers it.
      * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  EventDays  $days  The organization's days.
-     * @param  EventCategoryBook  $categories  A category's name.
-     * @param  RegistrationFacts  $registrations  The events a person holds a registration for.
+     * @param  EventCategoryRepository  $categories  A category's name.
+     * @param  RegistrationDetails  $registrations  The events a person holds a registration for.
      * @param  EventInstructors  $instructors  The events a person is named on as an instructor.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      */
@@ -74,8 +74,8 @@ final readonly class CalendarFeedFiles
         private EventAnswers $answers,
         private EventAudiences $audiences,
         private EventDays $days,
-        private EventCategoryBook $categories,
-        private RegistrationFacts $registrations,
+        private EventCategoryRepository $categories,
+        private RegistrationDetails $registrations,
         private EventInstructors $instructors,
         private SettingsReader $settings,
     ) {}
@@ -112,7 +112,7 @@ final readonly class CalendarFeedFiles
     public function personFeed(Person $person): CalendarFile
     {
         $name = $this->settings->text(SystemSettings::ORGANIZATION_NAME).': my events';
-        $held = array_values(array_unique([...$this->registrations->heldEventKeys($person), ...$this->instructors->taughtEventKeys($person)]));
+        $held = array_values(array_unique([...$this->registrations->listRegisteredEventKeys($person), ...$this->instructors->taughtEventKeys($person)]));
         $entries = [];
         if ($held !== []) {
             foreach ($this->events(null, true, $held) as [$event, $answer]) {

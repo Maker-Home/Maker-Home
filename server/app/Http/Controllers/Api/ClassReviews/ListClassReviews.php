@@ -59,7 +59,7 @@ final readonly class ListClassReviews
             if ($sees !== true) {
                 $caller = Caller::of($request);
                 $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
                 });
 
                 return $sees;

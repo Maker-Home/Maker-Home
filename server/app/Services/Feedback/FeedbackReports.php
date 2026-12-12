@@ -93,7 +93,7 @@ final readonly class FeedbackReports
         }
         try {
             return $this->connections->connection()->transaction(function () use ($sender, $report, $screenshot, $video): array {
-                if (! $this->locks->takeForTransaction(self::PERSON_LOCK.$sender->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+                if (! $this->locks->acquireForTransaction(self::PERSON_LOCK.$sender->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                     throw new \RuntimeException('Another feedback report of the person did not finish in time.');
                 }
                 $stored = FeedbackReport::query()->where('person_id', $sender->id)->where('report_uuid', $report->id)->first();

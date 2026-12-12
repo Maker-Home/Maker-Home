@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\HouseholdRepository;
@@ -113,8 +113,8 @@ final readonly class ReadCurrentToken
             $factors,
             $browser ? $powersUntil !== null : $live,
             $powersUntil,
-            $this->teaching->teaches($person),
-            $this->courseInstructors->teachesAny($person->id),
+            $this->teaching->isInstructor($person),
+            $this->courseInstructors->hasSchedulableCourse($person->id),
             $this->households->findMember($person) !== null,
             $this->standings->getStatusNow($person)->standing?->isMember() ?? false,
             $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),

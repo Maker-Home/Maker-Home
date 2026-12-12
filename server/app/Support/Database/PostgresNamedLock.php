@@ -36,7 +36,7 @@ final readonly class PostgresNamedLock implements NamedLock
      * @throws \LogicException When no transaction is open.
      */
     #[\Override]
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
     {
         $connection ??= $this->connections->connection();
         if ($connection->transactionLevel() === 0) {
@@ -53,7 +53,7 @@ final readonly class PostgresNamedLock implements NamedLock
      * @param  float  $waitSeconds  How long to wait, 0 for not at all.
      */
     #[\Override]
-    public function takeForSession(string $name, float $waitSeconds): bool
+    public function acquireForSession(string $name, float $waitSeconds): bool
     {
         return $this->take($this->connections->connection(), $name, $waitSeconds, 'pg_advisory_lock', 'pg_try_advisory_lock');
     }
@@ -64,7 +64,7 @@ final readonly class PostgresNamedLock implements NamedLock
      * @param  string  $name  The lock's name.
      */
     #[\Override]
-    public function releaseSession(string $name): bool
+    public function releaseForSession(string $name): bool
     {
         $answer = $this->connections->connection()->selectOne('SELECT pg_advisory_unlock(hashtextextended(?, 0)) AS released', [$name]);
 

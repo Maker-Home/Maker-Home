@@ -12,7 +12,7 @@ use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Support\Access\RuleVerdict;
 use App\Support\Integrations\IntegrationSettings;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -60,7 +60,7 @@ final readonly class PluginAccessRules implements AccessRules
      * @return list<RuleVerdict>
      */
     #[\Override]
-    public function verdictsFor(AccessRuleRequest $request): array
+    public function listVerdicts(AccessRuleRequest $request): array
     {
         if (! $this->hasRules()) {
             return [];
@@ -93,7 +93,7 @@ final readonly class PluginAccessRules implements AccessRules
 
     /**
      * Whether any plugin folder declares a rule, read from the folders alone, with no statement. A plugin
-     * that declares one and is off is asked nothing by {@see verdictsFor()}.
+     * that declares one and is off is asked nothing by {@see listVerdicts()}.
      */
     #[\Override]
     public function hasRules(): bool

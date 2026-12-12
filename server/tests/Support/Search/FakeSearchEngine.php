@@ -6,16 +6,16 @@ namespace Tests\Support\Search;
 
 use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Search\SearchFitOutcome;
+use App\Enums\Search\SearchConfigureResult;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
 use App\Support\Search\SearchHit;
-use App\Support\Search\SearchWritten;
+use App\Support\Search\SearchQuery;
+use App\Support\Search\SearchWriteResult;
 
 /**
  * A working search engine in memory (docs/design.md ADM-13), kept in a {@see FakeSearchEngineState}: it
@@ -50,7 +50,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * It answers while the engine is up.
      */
     #[\Override]
-    public function answers(): true
+    public function checkAvailable(): true
     {
         $this->engine->call();
 
@@ -63,11 +63,11 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function fit(SearchCollection $collection): SearchFitOutcome
+    public function configure(SearchCollection $collection): SearchConfigureResult
     {
         $this->engine->call();
 
-        return SearchFitOutcome::from($this->engine->fit($collection));
+        return SearchConfigureResult::from($this->engine->fit($collection));
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @param  list<SearchDocument>  $documents  The documents.
      */
     #[\Override]
-    public function write(SearchCollection $collection, array $documents): SearchWritten|Refusal
+    public function write(SearchCollection $collection, array $documents): SearchWriteResult|Refusal
     {
         $this->engine->call();
         if (! $this->engine->fitted($collection)) {
@@ -94,7 +94,7 @@ final readonly class FakeSearchEngine implements SearchEngine
             $this->engine->put($collection->name, $document);
         }
 
-        return new SearchWritten($refused);
+        return new SearchWriteResult($refused);
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @param  list<string>  $ids  The ids.
      */
     #[\Override]
-    public function remove(SearchCollection $collection, array $ids): true|Refusal
+    public function delete(SearchCollection $collection, array $ids): true|Refusal
     {
         $this->engine->call();
         if (! $this->engine->fitted($collection)) {
@@ -124,7 +124,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @return list<SearchHeld>|Refusal
      */
     #[\Override]
-    public function held(SearchCollection $collection, ?string $after, int $limit): array|Refusal
+    public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal
     {
         $this->engine->call();
         if (! $this->engine->fitted($collection)) {
@@ -148,7 +148,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @param  SearchCollection  $collection  The collection.
      */
     #[\Override]
-    public function size(SearchCollection $collection): int|Refusal
+    public function count(SearchCollection $collection): int|Refusal
     {
         $this->engine->call();
         if (! $this->engine->fitted($collection)) {
@@ -164,7 +164,7 @@ final readonly class FakeSearchEngine implements SearchEngine
      * @param  list<string>  $kept  The names of the collections declared now.
      */
     #[\Override]
-    public function removeOthers(array $kept): int
+    public function deleteOthers(array $kept): int
     {
         $this->engine->call();
 
@@ -174,11 +174,11 @@ final readonly class FakeSearchEngine implements SearchEngine
     /**
      * Answer each ask, alone.
      *
-     * @param  list<SearchAsk>  $asks  The asks.
+     * @param  list<SearchQuery>  $asks  The asks.
      * @return list<SearchFound|Refusal>
      */
     #[\Override]
-    public function find(array $asks): array
+    public function search(array $asks): array
     {
         $this->engine->call();
 
@@ -199,9 +199,9 @@ final readonly class FakeSearchEngine implements SearchEngine
     /**
      * Answer one ask.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      */
-    private function findOne(SearchAsk $ask): SearchFound|Refusal
+    private function findOne(SearchQuery $ask): SearchFound|Refusal
     {
         if (! $this->engine->fitted($ask->collection) || $this->engine->asksFail($ask->collection->name, $ask->offset)) {
             return new Refusal(RefusalCode::Unavailable, 'That search could not be answered.', 'The fake engine answers no ask of a collection not fitted, or of one a test made fail.');
@@ -229,10 +229,10 @@ final readonly class FakeSearchEngine implements SearchEngine
     /**
      * Whether a document meets every condition of an ask.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      * @param  SearchDocument  $document  The document.
      */
-    private static function meetsAll(SearchAsk $ask, SearchDocument $document): bool
+    private static function meetsAll(SearchQuery $ask, SearchDocument $document): bool
     {
         foreach ($ask->conditions as $condition) {
             if (! $condition->metBy($document->fields[$condition->field] ?? null)) {
@@ -247,12 +247,12 @@ final readonly class FakeSearchEngine implements SearchEngine
      * How well a document matches every word typed, and the words of each field that matched: no score
      * when some word typed is in no field asked.
      *
-     * @param  SearchAsk  $ask  The ask.
+     * @param  SearchQuery  $ask  The ask.
      * @param  SearchDocument  $document  The document.
      * @param  list<string>  $typed  The words typed.
      * @return array{0: int, 1: array<string, list<string>>}
      */
-    private static function matching(SearchAsk $ask, SearchDocument $document, array $typed): array
+    private static function matching(SearchQuery $ask, SearchDocument $document, array $typed): array
     {
         $score = 0;
         $matched = [];

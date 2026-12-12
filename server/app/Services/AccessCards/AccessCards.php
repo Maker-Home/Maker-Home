@@ -127,7 +127,7 @@ final readonly class AccessCards
         $withAssigner = $this->assignedBy->isThere();
 
         return $this->connections->connection()->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner, $importLinkId, $importField): AccessCard|Refusal {
-            if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another access card is still being assigned.');
             }
             $assigned = AccessCard::query()->where('number_digest', $digest)->whereNull('unassigned_at')->lockForUpdate()->first();

@@ -24,8 +24,8 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\EventGround\AgeLine;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\AgeLine;
+use App\Enums\Events\RegistrationState;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Memberships\Standing;
 use App\Models\Areas\Area;
@@ -49,7 +49,7 @@ use App\Support\Access\RuleVerdict;
 use App\Support\Access\UnlockCandidate;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Areas\AreaChain;
-use App\Support\EventGround\HeldParts;
+use App\Support\Events\HeldParts;
 use App\Support\Events\MeetingSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\PersonStatus;
@@ -140,7 +140,7 @@ use App\Support\Memberships\PersonStatus;
  * refuses an unknown age (AGE-1). A line not at all refuses `ageLimit`, naming the age the youngest older
  * band starts at whose line lets it in. A line with a guardian lets the person in where one of their
  * guardians on record ({@see GuardianshipRepository::getGuardians()}) was present at the area the place is (for a
- * tool, the nearest area up its chain with a reader, {@see AccessDoors::nearestWithReader()}), the tool
+ * tool, the nearest area up its chain with a reader, {@see AccessDoors::findNearestWithReader()}), the tool
  * itself where it is in no area, within the setting {@see AccessSettings::GUARDIAN_PRESENCE_SECONDS} up to
  * the moment, as {@see AccessPresence} answers it; otherwise `guardianRequired`, saying where none is on
  * record. No certification, role or registration lifts a line (AGE-10, PRM-10). The band is
@@ -325,7 +325,7 @@ final readonly class AccessDecision
                 }
             }
             $spans = [];
-            foreach ($this->unlocks->candidatesAt(array_values(array_unique($areaKeys)), $first->at, array_values(array_unique($toolKeys))) as $candidate) {
+            foreach ($this->unlocks->listCandidatesAt(array_values(array_unique($areaKeys)), $first->at, array_values(array_unique($toolKeys))) as $candidate) {
                 if (self::unlocks($candidate)) {
                     $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->eventKey, null];
                 }
@@ -358,7 +358,7 @@ final readonly class AccessDecision
     {
         $limit = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
         $spans = [];
-        foreach ($this->unlocks->candidatesBetween($from, $to) as $candidate) {
+        foreach ($this->unlocks->listCandidatesBetween($from, $to) as $candidate) {
             if (self::unlocks($candidate)) {
                 $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds')];
             }
@@ -475,12 +475,12 @@ final readonly class AccessDecision
         if ($question->place === null) {
             return [[], false, null];
         }
-        $asked = $this->certifications->askedAt($question->place);
+        $asked = $this->certifications->listRequiredAt($question->place);
         $keys = $asked->keys();
         if ($keys === []) {
             return [[], false, null];
         }
-        [$shortfalls, $due] = self::lacking($asked, $this->certifications->standingsOf($person, $keys, $question->at));
+        [$shortfalls, $due] = self::lacking($asked, $this->certifications->getStatuses($person, $keys, $question->at));
         if ($shortfalls === [] || ! $membershipAllowed) {
             return [$shortfalls, $due, null];
         }
@@ -505,7 +505,7 @@ final readonly class AccessDecision
      */
     public function certifiedAmong(Tool|Area $place, array $people, \DateTimeImmutable $at): array
     {
-        return $this->certifiedAt([$this->certifications->askedAt($place)], $people, $at)[0];
+        return $this->certifiedAt([$this->certifications->listRequiredAt($place)], $people, $at)[0];
     }
 
     /**
@@ -513,7 +513,7 @@ final readonly class AccessDecision
      * holdings of everything any of them asks read once for them all: a reader that asks of many places
      * reads each place once.
      *
-     * @param  array<array-key, PlaceCertifications>  $asked  What each place asks, as {@see AccessCertifications::askedAt()} reads it.
+     * @param  array<array-key, PlaceCertifications>  $asked  What each place asks, as {@see AccessCertifications::listRequiredAt()} reads it.
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<array-key, list<int>> By the place's key in `$asked`, the row keys of those who lack nothing, in the order given.
@@ -525,7 +525,7 @@ final readonly class AccessDecision
             array_push($keys, ...$place->keys());
         }
         $keys = array_values(array_unique($keys));
-        $standings = $keys === [] ? [] : $this->certifications->standingsOfEach($people, $keys, $at);
+        $standings = $keys === [] ? [] : $this->certifications->getStatusesByPerson($people, $keys, $at);
         $certified = [];
         foreach ($asked as $index => $place) {
             $certified[$index] = [];
@@ -609,7 +609,7 @@ final readonly class AccessDecision
     {
         $place = $question->place;
         $chain = $question->chain ?? ($place === null ? new AreaChain([]) : self::chainOf($place));
-        $missing = $this->agreements->notCurrentIn($person, $chain, $question->at);
+        $missing = $this->agreements->listNotCurrent($person, $chain, $question->at);
         if ($missing === []) {
             return null;
         }
@@ -630,7 +630,7 @@ final readonly class AccessDecision
     {
         $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM);
 
-        return $from !== '' && $standing === Standing::Good && $this->days->dayOf($at) < $from && $this->imports->cameFromImport($person);
+        return $from !== '' && $standing === Standing::Good && $this->days->dayOf($at) < $from && $this->imports->isImported($person);
     }
 
     /**
@@ -647,7 +647,7 @@ final readonly class AccessDecision
         if ($place === null) {
             return null;
         }
-        $lines = $this->ageLines->inForceAt($place, $question->chain);
+        $lines = $this->ageLines->listLines($place, $question->chain);
         if (array_filter($lines, static fn (AgeLineInForce $line): bool => $line->inForce !== AgeLine::Alone) === []) {
             return null;
         }
@@ -709,13 +709,13 @@ final readonly class AccessDecision
         $noReader = false;
         if ($place instanceof Tool) {
             $chain = $question->chain ?? ($place->area_id === null || $place->area === null ? new AreaChain([]) : $place->area->chain());
-            $nearest = $chain->areas === [] ? null : $this->doors->nearestWithReader($chain->areas, $question->at);
+            $nearest = $chain->areas === [] ? null : $this->doors->findNearestWithReader($chain->areas, $question->at);
             $noReader = $chain->areas !== [] && $nearest === null;
             $where = $chain->areas === [] ? $place : ($nearest ?? $chain->areas[0]);
         }
         $seconds = $this->settings->integer(AccessSettings::GUARDIAN_PRESENCE_SECONDS);
 
-        return $this->presence->presentAmong($guardians, $where, $seconds, $question->at) === [] ? AccessAnswer::guardianRequired(false, $noReader) : null;
+        return $this->presence->listPresent($guardians, $where, $seconds, $question->at) === [] ? AccessAnswer::guardianRequired(false, $noReader) : null;
     }
 
     /**
@@ -777,7 +777,7 @@ final readonly class AccessDecision
      */
     private function byPlan(PersonStatus $standing, AccessQuestion $question): AccessAnswer
     {
-        $grants = $this->plans->grantsAt($standing, $question->at);
+        $grants = $this->plans->listGrants($standing, $question->at);
         if ($grants === []) {
             return AccessAnswer::refused(AccessReason::NoMembership);
         }
@@ -790,7 +790,7 @@ final readonly class AccessDecision
         if ($covering === []) {
             return AccessAnswer::refused(AccessReason::PlanNotValidHere);
         }
-        $areaHours = $place === null ? [] : array_map(static fn (AreaHoursInForce $inForce): WeeklyHours => $inForce->hours, $this->hours->inForceAt($place, $chain));
+        $areaHours = $place === null ? [] : array_map(static fn (AreaHoursInForce $inForce): WeeklyHours => $inForce->hours, $this->hours->listHours($place, $chain));
         $zone = $this->days->zone();
         $grace = false;
         foreach ($covering as $grant) {
@@ -867,7 +867,7 @@ final readonly class AccessDecision
      */
     private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $standing): AccessAnswer
     {
-        $registration = $this->registrations->ofClassPass($classPassKey);
+        $registration = $this->registrations->findByClassPass($classPassKey);
         if ($registration === null || $question->person === null) {
             return AccessAnswer::refused(AccessReason::CredentialUnknown);
         }
@@ -893,7 +893,7 @@ final readonly class AccessDecision
         $place = $question->place;
         $chain = $place === null ? [] : ($question->chain ?? self::chainOf($place))->areas;
 
-        return $this->rules->verdictsFor(new AccessRuleRequest(
+        return $this->rules->listVerdicts(new AccessRuleRequest(
             $person->public_id,
             match (true) {
                 $place instanceof Tool => HardwareLocationType::Tool,
@@ -955,7 +955,7 @@ final readonly class AccessDecision
                 $answers[$index] = AccessAnswer::refused(AccessReason::AddressNotConfirmed);
             } elseif ($place instanceof Tool && ($registration->access->tools[$place->id] ?? false) && ! self::checkedInByInstructor($registration, $spans, $question->at)) {
                 $waiting[$index] = $opens;
-            } elseif ($place instanceof Area && $registration->access->instructorFirstAtOutsideDoors && ($outside ??= $this->doors->isOutsideDoor($place, $question->at))) {
+            } elseif ($place instanceof Area && $registration->access->instructorFirstAtOutsideDoors && ($outside ??= $this->doors->isExteriorDoor($place, $question->at))) {
                 $waiting[$index] = $opens;
             }
         }
@@ -984,7 +984,7 @@ final readonly class AccessDecision
     private function byRegistration(Person $person, AccessQuestion $question, AccessAnswer $membership): AccessAnswer
     {
         $stopped = [];
-        foreach ($this->registrationSteps($this->registrations->confirmedAround($person, $question->at), $question) as $answer) {
+        foreach ($this->registrationSteps($this->registrations->listConfirmed($person, $question->at), $question) as $answer) {
             if ($answer->allowed) {
                 return AccessAnswer::allowed();
             }
@@ -1148,7 +1148,7 @@ final readonly class AccessDecision
         }
         $first = min($opens);
         $seconds = intdiv((int) $at->format('Uu') - (int) $first->format('Uu'), 1_000_000);
-        $last = $this->presence->lastPresentAmong(array_values($people), $place, $seconds, $at);
+        $last = $this->presence->listLastPresent(array_values($people), $place, $seconds, $at);
 
         return array_map(static fn (RegistrationAccess $registration, \DateTimeImmutable $opened): bool => array_filter(
             $registration->instructors,

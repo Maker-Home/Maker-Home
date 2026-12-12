@@ -74,7 +74,7 @@ final readonly class ListAuditEntries
             $this->ranges,
             $about === null ? [] : $this->people->getMergedIds($about),
             $actor === null ? [] : $this->people->getMergedIds($actor),
-            $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->getMergedIds($recordId) : [],
+            $recordId !== null && $recordType === (new Person)->getAuditRecordType() ? $this->people->getMergedIds($recordId) : [],
         );
         $caller = Caller::of($request);
         $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $page);

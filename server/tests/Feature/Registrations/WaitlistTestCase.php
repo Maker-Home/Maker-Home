@@ -11,7 +11,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\Waitlists;
-use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\WaitlistSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;

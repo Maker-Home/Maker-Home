@@ -205,7 +205,7 @@ final readonly class Checkouts
             if ($payments instanceof Refusal) {
                 return $payments;
             }
-            $allowed = $this->guard->mayStart($beginning->attempt, $beginning->challengeAnswer);
+            $allowed = $this->guard->checkStart($beginning->attempt, $beginning->challengeAnswer);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }
@@ -265,7 +265,7 @@ final readonly class Checkouts
      *                              off; `notFound` too where an invoice it pays has another
      *                              payer now; `checkoutExpired` past the time the payment company gave it;
      *                              `overLimit` where its own sources have reached the number of declines
-     *                              ({@see CheckoutGuard::mayComplete()}).
+     *                              ({@see CheckoutGuard::checkComplete()}).
      */
     public function complete(Checkout $checkout, #[\SensitiveParameter] array $entry): CheckoutView|Refusal
     {
@@ -291,7 +291,7 @@ final readonly class Checkouts
             if ($fresh->purchase_id === null && $this->payerMoved($fresh)) {
                 return StandardRefusals::notFound();
             }
-            $allowed = $this->guard->mayComplete($this->attemptOf($fresh));
+            $allowed = $this->guard->checkComplete($this->attemptOf($fresh));
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }
@@ -370,7 +370,7 @@ final readonly class Checkouts
             if ($payments instanceof Refusal) {
                 return $payments;
             }
-            $allowed = $this->guard->mayStart($this->attemptOf($fresh)->byCaller($callerIsSomebody), $challengeAnswer);
+            $allowed = $this->guard->checkStart($this->attemptOf($fresh)->withCaller($callerIsSomebody), $challengeAnswer);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }

@@ -357,7 +357,7 @@ final readonly class AccessCheck
         if (self::unlockWritten($entry, $until)) {
             return;
         }
-        if (! $this->locks->takeForTransaction(self::UNLOCK_LOCK.$key->id, 0.0, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::UNLOCK_LOCK.$key->id, 0.0, $this->connections->connection())) {
             $this->log->info('A place kept unlocked is recorded by another read of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
 
             return;

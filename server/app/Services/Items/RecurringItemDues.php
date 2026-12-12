@@ -58,15 +58,15 @@ final readonly class RecurringItemDues implements DueItemSource
     /**
      * The payers with a holding due on a day.
      *
-     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the holdings asked about.
      * @return list<string>
      */
     #[\Override]
-    public function payersDue(string $onDay, MembershipBiller $biller): array
+    public function listPayersDue(string $date, MembershipBiller $biller): array
     {
         $payers = [];
-        foreach ($this->due($this->running()->where('billed_by', $biller->value), $onDay, $biller) as $view) {
+        foreach ($this->due($this->running()->where('billed_by', $biller->value), $date, $biller) as $view) {
             $payers[$view->payer->public_id] = true;
         }
 
@@ -74,7 +74,7 @@ final readonly class RecurringItemDues implements DueItemSource
     }
 
     /**
-     * What of a payer's holdings falls due on a day: what {@see itemsDueOf()} answers for that payer and day.
+     * What of a payer's holdings falls due on a day: what {@see listItemsDueByPayer()} answers for that payer and day.
      *
      * @param  string  $payerPersonId  The payer's public id.
      * @param  string  $onDay  The day, `Y-m-d`.
@@ -83,7 +83,7 @@ final readonly class RecurringItemDues implements DueItemSource
      */
     public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
     {
-        return $this->itemsDueOf([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
+        return $this->listItemsDueByPayer([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
     }
 
     /**
@@ -96,7 +96,7 @@ final readonly class RecurringItemDues implements DueItemSource
      * @return array<string, array<string, list<DueItem>>> By the payer's public id, then the day; a payer or a day with nothing due is left out.
      */
     #[\Override]
-    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
+    public function listItemsDueByPayer(array $daysByPayer, MembershipBiller $biller): array
     {
         $payers = $this->payersAmong(array_map(strval(...), array_keys($daysByPayer)));
         if ($payers === []) {
@@ -122,7 +122,7 @@ final readonly class RecurringItemDues implements DueItemSource
 
     /**
      * Every holding a payer pays for that has not ended, for the account page: what
-     * {@see billedThingsOf()} answers for that payer.
+     * {@see listBilledThingsByPayer()} answers for that payer.
      *
      * @param  string  $payerPersonId  The payer's public id.
      * @param  string  $onDay  The day, `Y-m-d`.
@@ -130,7 +130,7 @@ final readonly class RecurringItemDues implements DueItemSource
      */
     public function billedThings(string $payerPersonId, string $onDay): array
     {
-        return $this->billedThingsOf([$payerPersonId], $onDay)[$payerPersonId] ?? [];
+        return $this->listBilledThingsByPayer([$payerPersonId], $onDay)[$payerPersonId] ?? [];
     }
 
     /**
@@ -138,11 +138,11 @@ final readonly class RecurringItemDues implements DueItemSource
      * expected, their holdings read once for them all.
      *
      * @param  list<string>  $payerPersonIds  The payers' public ids.
-     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return array<string, list<BilledThing>> By the payer's public id; a payer with none is left out.
      */
     #[\Override]
-    public function billedThingsOf(array $payerPersonIds, string $onDay): array
+    public function listBilledThingsByPayer(array $payerPersonIds, string $date): array
     {
         $payers = $this->payersAmong($payerPersonIds);
         if ($payers === []) {
@@ -150,7 +150,7 @@ final readonly class RecurringItemDues implements DueItemSource
         }
         $things = [];
         foreach ($this->views($this->held()->whereIn('payer_person_id', array_keys($payers))) as $view) {
-            $state = $view->stateOn($onDay);
+            $state = $view->stateOn($date);
             if ($state === RecurringItemState::Ended) {
                 continue;
             }

@@ -14,7 +14,7 @@ use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Database\Fixtures\Samples\ChapterCount;
 use Database\Fixtures\Samples\SamplePerson;
@@ -103,13 +103,13 @@ final class SampleSetWholeTest extends TestCase
             TaskListKey::Unreachable->value => 3,
         ];
         foreach ($expected as $key => $count) {
-            $items = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::from($key))?->reader()->items() ?? [];
-            $about = array_filter($items, static fn (TaskFact $fact): bool => in_array($fact->person?->id, $samples, false));
+            $items = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::from($key))?->reader()->list() ?? [];
+            $about = array_filter($items, static fn (TaskDetails $fact): bool => in_array($fact->person?->id, $samples, false));
             $this->assertCount($count, $about, $key);
         }
-        $quiet = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GoneQuiet)?->reader()->items() ?? [];
+        $quiet = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GoneQuiet)?->reader()->list() ?? [];
         $this->assertCount(2 + 1, $quiet, 'The two quiet keys, and the sample reader\'s, which expects a call every half minute and no reader makes in a load.');
-        $security = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents)?->reader()->items() ?? [];
+        $security = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents)?->reader()->list() ?? [];
         $this->assertCount(2, $security, 'The two runs of wrong passwords.');
     }
 

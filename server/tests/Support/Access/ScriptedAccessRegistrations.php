@@ -37,7 +37,7 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
      * @param  int  $classPassKey  The pass's row key.
      */
     #[\Override]
-    public function ofClassPass(int $classPassKey): ?RegistrationAccess
+    public function findByClassPass(int $classPassKey): ?RegistrationAccess
     {
         $this->asked[] = 'ofClassPass';
 
@@ -52,7 +52,7 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
      * @return list<RegistrationAccess>
      */
     #[\Override]
-    public function confirmedAround(Person $person, \DateTimeImmutable $at): array
+    public function listConfirmed(Person $person, \DateTimeImmutable $at): array
     {
         $this->asked[] = 'confirmedAround';
 
@@ -66,7 +66,7 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
      * @return list<int>
      */
     #[\Override]
-    public function classPassKeysOfEvent(int $eventKey): array
+    public function listClassPassKeys(int $eventKey): array
     {
         $this->asked[] = 'classPassKeysOfEvent';
 
@@ -80,7 +80,7 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
      * @return array<int, PublicId>
      */
     #[\Override]
-    public function registrationIdsOf(array $classPassKeys): array
+    public function getRegistrationIdsByClassPass(array $classPassKeys): array
     {
         $this->asked[] = 'registrationIdsOf';
 

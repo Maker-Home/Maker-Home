@@ -9,13 +9,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\WaitlistMode;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\EventGround\WaitlistModes;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Events\WaitlistModes;
 use App\Services\Memberships\MembershipDays;
-use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
+use App\Support\Events\WaitlistSettings;
 use App\Support\Refusal;
 
 /**

@@ -139,7 +139,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         config(['database.connections.otherDoor' => config('database.connections.'.config('database.default'))]);
         $otherDoor = DB::connection('otherDoor');
         $otherDoor->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(IncomingWebhookLocks::arrival((int) $plugin->recordId, $this->recordKey('contended')), 0, $otherDoor));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(IncomingWebhookLocks::arrival((int) $plugin->recordId, $this->recordKey('contended')), 0, $otherDoor));
 
         $blocked = $this->signed($plugin, ['record' => 'contended', 'id' => 'second']);
         $other = $this->signed($plugin, ['record' => 'free', 'id' => 'other']);
@@ -177,7 +177,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $otherChange = DB::connection('otherChange');
         $otherChange->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
 
         $call = $this->signed($plugin, ['record' => 'held', 'id' => 'held']);
         $change = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($plugin->name()), PluginState::Off)));

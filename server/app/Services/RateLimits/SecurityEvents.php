@@ -148,7 +148,7 @@ final readonly class SecurityEvents implements RefusedPermissions
      * @param  string  $caller  The caller as the log names it.
      */
     #[\Override]
-    public function refusedPermission(string $caller): void
+    public function countPermissionRefusal(string $caller): void
     {
         $this->countRefusal(SecurityEventType::PermissionRefused, $caller);
     }

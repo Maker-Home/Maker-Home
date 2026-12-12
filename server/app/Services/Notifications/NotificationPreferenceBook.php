@@ -221,7 +221,7 @@ final readonly class NotificationPreferenceBook
      */
     public function lock(Person $person): void
     {
-        if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of the person\'s notification choices held its lock.');
         }
     }

@@ -9,7 +9,7 @@ use App\Contracts\OwnServiceHttp;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\HttpMethod;
 use App\Services\Hooks\CheckedOutboundHttp;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
@@ -82,10 +82,10 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
      * @param  array<string, string>  $headers  The headers.
      * @param  ?string  $body  The body; null for none.
      * @param  int  $timeoutSeconds  The time limit, from 1.
-     * @return OwnServiceAnswer|Refusal A refusal with code `addressRefused`.
+     * @return OwnServiceResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceAnswer|Refusal
+    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
     {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
@@ -100,16 +100,16 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
             $response = $request->send($method->value, $address);
         } catch (HttpClientException|GuzzleException) {
             // A call cut off, refused or not answered in time is an answer of its own and never an exception.
-            return new OwnServiceAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
+            return new OwnServiceResponse(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
         if (count($tooLarge) > 0) {
-            return new OwnServiceAnswer($response->status(), 'tooLarge');
+            return new OwnServiceResponse($response->status(), 'tooLarge');
         }
         if ($response->status() >= 300 && $response->status() < 400) {
             return self::refused('The service answered with a redirect, which is not followed.');
         }
 
-        return new OwnServiceAnswer($response->status(), null, $response->body());
+        return new OwnServiceResponse($response->status(), null, $response->body());
     }
 
     /**
@@ -176,7 +176,7 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
         if (! $named) {
             return self::refused('The address\'s host, on that port, is not one the environment names as a service of the system\'s own.');
         }
-        $resolved = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : $this->resolver->addresses($host);
+        $resolved = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : $this->resolver->resolveAddresses($host);
         if ($resolved === []) {
             return self::refused('The address\'s host does not resolve.');
         }

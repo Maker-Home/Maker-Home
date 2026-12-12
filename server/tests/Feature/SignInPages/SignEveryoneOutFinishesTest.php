@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\NamedLock;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -30,7 +30,7 @@ use Illuminate\Database\DeadlockException;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Badges\PhoneKey;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -51,7 +51,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
     }
 
     public function test_a_link_made_ahead_of_the_clock_is_used_up_at_its_own_moment_and_opens_nothing(): void
@@ -219,9 +219,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  ?ConnectionInterface  $connection  The connection whose transaction holds it.
              */
             #[\Override]
-            public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+            public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
             {
-                return $this->real->takeForTransaction($name, min($waitSeconds, 0.2), $connection);
+                return $this->real->acquireForTransaction($name, min($waitSeconds, 0.2), $connection);
             }
 
             /**
@@ -231,9 +231,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  float  $waitSeconds  How long to wait.
              */
             #[\Override]
-            public function takeForSession(string $name, float $waitSeconds): bool
+            public function acquireForSession(string $name, float $waitSeconds): bool
             {
-                return $this->real->takeForSession($name, $waitSeconds);
+                return $this->real->acquireForSession($name, $waitSeconds);
             }
 
             /**
@@ -242,9 +242,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  string  $name  The lock's name.
              */
             #[\Override]
-            public function releaseSession(string $name): bool
+            public function releaseForSession(string $name): bool
             {
-                return $this->real->releaseSession($name);
+                return $this->real->releaseForSession($name);
             }
 
             /**

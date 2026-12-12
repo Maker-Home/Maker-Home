@@ -17,7 +17,7 @@ use App\Services\Events\EventSeats;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\DueItem;
 use App\Support\Purchases\PlacedPurchase;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -60,12 +60,12 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
      * level it held, and the new level is still offered and has room for the seat the purchase holds.
      * Asked under the event's lock.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return ?Refusal What the one rule refuses; `registrationNotValid` for a registration changed meanwhile;
      *                  `unknownReference` for a level no longer offered; `pricingLevelSoldOut`.
      */
     #[\Override]
-    public function refusalNow(PurchaseFacts $purchase): ?Refusal
+    public function checkAvailable(PurchaseContext $purchase): ?Refusal
     {
         $change = $this->changeOf($purchase);
         $registration = Registration::query()->whereKey($change->event_registration_id)->firstOrFail();
@@ -93,11 +93,11 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * None: what the registration asks to be signed was asked when it was made.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      * @return list<never>
      */
     #[\Override]
-    public function agreementsAsked(PurchaseFacts $purchase): array
+    public function listRequiredAgreements(PurchaseContext $purchase): array
     {
         return [];
     }
@@ -105,10 +105,10 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * None: the buyer is on record.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function givesSignIn(PurchaseFacts $purchase): bool
+    public function grantsSignIn(PurchaseContext $purchase): bool
     {
         return false;
     }
@@ -116,24 +116,24 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * Lock its event's row, before any payer's lock: the order every path that takes a seat keeps.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function lockForPlacing(PurchaseFacts $purchase): void
+    public function lockForPlacing(PurchaseContext $purchase): void
     {
         $this->purchases->lockEventOf($purchase->purchase);
     }
 
     /**
      * Bill each line of the difference to the registration. The registration takes its new level once the
-     * payment is recorded ({@see placed()}).
+     * payment is recorded ({@see afterPlaced()}).
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException Where its buyer is not on record, which a purchase of a change always names.
      */
     #[\Override]
-    public function place(PurchaseFacts $purchase): PlacedPurchase
+    public function place(PurchaseContext $purchase): PlacedPurchase
     {
         $change = $this->changeOf($purchase);
         $registration = Registration::query()->whereKey($change->event_registration_id)->firstOrFail();
@@ -150,10 +150,10 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
      * Once paid, in that transaction: the registration takes the new level, what costs less is given back,
      * and the person is told where an admin or an instructor changed it.
      *
-     * @param  PurchaseFacts  $purchase  The purchase, completed.
+     * @param  PurchaseContext  $purchase  The purchase, completed.
      */
     #[\Override]
-    public function placed(PurchaseFacts $purchase): void
+    public function afterPlaced(PurchaseContext $purchase): void
     {
         $change = $this->changeOf($purchase);
         $changedBy = $purchase->purchase->started_by_person_id === null ? null : Person::query()->whereKey($purchase->purchase->started_by_person_id)->first();
@@ -164,12 +164,12 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * The event's public id, which the checkout guard counts by.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      *
      * @throws \LogicException When the purchase names no event, which a purchase of a change always does.
      */
     #[\Override]
-    public function eventIdOf(PurchaseFacts $purchase): string
+    public function getEventId(PurchaseContext $purchase): string
     {
         return $purchase->purchase->subject_reference ?? throw new \LogicException('A purchase of a change names its event.');
     }
@@ -177,10 +177,10 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * What the payer's statement says: a change of option and the event's title.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function description(PurchaseFacts $purchase): string
+    public function description(PurchaseContext $purchase): string
     {
         return mb_substr('Change of option for '.$purchase->purchase->subject_name, 0, self::DESCRIPTION_LENGTH);
     }
@@ -188,9 +188,9 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * The change a purchase pays for.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
-    private function changeOf(PurchaseFacts $purchase): PricingLevelChangePurchase
+    private function changeOf(PurchaseContext $purchase): PricingLevelChangePurchase
     {
         return PricingLevelChangePurchase::query()->where('purchase_id', $purchase->purchase->id)->firstOrFail();
     }
@@ -198,9 +198,9 @@ final readonly class PricingLevelChangePurchaseType implements PurchaseType
     /**
      * Whether an admin or an instructor opened it, as the purchase keeps it; false once its details are deleted.
      *
-     * @param  PurchaseFacts  $purchase  The purchase.
+     * @param  PurchaseContext  $purchase  The purchase.
      */
-    private static function byStaff(PurchaseFacts $purchase): bool
+    private static function byStaff(PurchaseContext $purchase): bool
     {
         return ($purchase->typed()[PricingLevelChanges::BY_STAFF] ?? false) === true;
     }

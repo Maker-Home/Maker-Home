@@ -7,7 +7,7 @@ namespace Tests\Feature\Backups;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Integrations\BackupType;
@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 
 /**
  * What the restore test checks in the restored database and at the destination (docs/design.md OPS-30,
@@ -131,7 +131,7 @@ final class RestoreChecksTest extends BackupsTestCase
     public function test_the_command_takes_the_keys_from_a_file_or_asks_for_them(): void
     {
         $this->app->make(BackupMaker::class)->run();
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $master = config('app.keyring.master_key');
         $this->assertIsString($master);
         $file = sys_get_temp_dir().'/keys-'.bin2hex(random_bytes(6));

@@ -317,7 +317,7 @@ final readonly class Charger
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
         }
-        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {
+        if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($payer->id), 10.0)) {
             throw new \RuntimeException('Another order of this payer\'s charges took too long.');
         }
         $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();

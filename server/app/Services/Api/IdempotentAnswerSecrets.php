@@ -52,7 +52,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         foreach ($this->working->table(WorkingTable::IdempotencyKeys)->select(['id', 'body'])->lazyById(self::CHUNK, 'id') as $row) {
             /** @var object{id: int|string, body: string} $row */
@@ -68,7 +68,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [WorkingTable::IdempotencyKeys->value.'.body'];
     }
@@ -86,7 +86,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * How one kept answer reads with the keys this process holds, and the operation it answered. Read
      * locked, its row is read for update, so what it says holds until the caller's transaction ends.
      *
-     * @param  string  $id  The row, as {@see underOldKeys()} names it.
+     * @param  string  $id  The row, as {@see listUnderOldKeys()} names it.
      * @param  bool  $locked  Whether to read it for update, inside the caller's transaction.
      * @return ?KeptValueReading Null when there is no such row.
      */
@@ -117,7 +117,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
     /**
      * Remove one kept answer: its key is then free, as one past `idempotencyKeyHours` is.
      *
-     * @param  string  $id  The row, as {@see underOldKeys()} names it.
+     * @param  string  $id  The row, as {@see listUnderOldKeys()} names it.
      * @return bool Whether it was there.
      */
     public function remove(string $id): bool
@@ -131,7 +131,7 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * Encrypt one kept answer again, read under its row's lock, so a new first answer written to the
      * same row meanwhile is not overwritten.
      *
-     * @param  StoredSecret  $secret  A row {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A row {@see listUnderOldKeys()} named.
      * @return bool False when the row is gone or already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

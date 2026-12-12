@@ -13,10 +13,10 @@ use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 use Illuminate\Support\Facades\DB;
@@ -221,9 +221,9 @@ final class SearchNeighborsTest extends SearchTestCase
              * @return list<string>
              */
             #[\Override]
-            public function fedBy(ChangedRecord $record): array
+            public function listFedBy(ChangedRecord $record): array
             {
-                return $this->source->fedBy($record);
+                return $this->source->listFedBy($record);
             }
 
             /**
@@ -234,9 +234,9 @@ final class SearchNeighborsTest extends SearchTestCase
              * @return list<string>
              */
             #[\Override]
-            public function ids(?string $after, int $limit): array
+            public function listIds(?string $after, int $limit): array
             {
-                return $this->source->ids($after, $limit);
+                return $this->source->listIds($after, $limit);
             }
 
             /**
@@ -246,9 +246,9 @@ final class SearchNeighborsTest extends SearchTestCase
              * @return list<SearchDocument>
              */
             #[\Override]
-            public function documents(array $ids): array
+            public function getDocuments(array $ids): array
             {
-                return $this->source->documents($ids);
+                return $this->source->getDocuments($ids);
             }
 
             /**
@@ -260,9 +260,9 @@ final class SearchNeighborsTest extends SearchTestCase
              * @param  int  $offset  The place to start from.
              */
             #[\Override]
-            public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+            public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
             {
-                return $this->source->ask($caller, $words, $limit, $offset);
+                return $this->source->getQuery($caller, $words, $limit, $offset);
             }
 
             /**
@@ -273,12 +273,12 @@ final class SearchNeighborsTest extends SearchTestCase
              * @return list<SearchResult>
              */
             #[\Override]
-            public function lines(Caller $caller, array $hits): array
+            public function listLines(Caller $caller, array $hits): array
             {
                 $this->reads++;
                 $this->read[] = count($hits);
 
-                return $this->source->lines($caller, $hits);
+                return $this->source->listLines($caller, $hits);
             }
         };
         $few = $this->events(3, 'Mill night');

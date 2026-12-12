@@ -1006,7 +1006,7 @@ final readonly class DocumentBook
      */
     private function refusedToSteward(Caller $caller): Refusal
     {
-        $this->refused->refusedPermission($caller->logName());
+        $this->refused->countPermissionRefusal($caller->logName());
 
         return StandardRefusals::recordRefused(Permission::MessagesDocumentEdit);
     }

@@ -218,7 +218,7 @@ final readonly class ItemWaitlistReader
         /** @var list<ItemUnit> $live */
         $live = array_values(ItemUnit::query()->where('item_id', $item->id)->whereNull('retired_at')->orderBy('id')->get()->all());
 
-        return count($live) - count($this->occupancy->heldOf($live));
+        return count($live) - count($this->occupancy->getOccupancy($live));
     }
 
     /**

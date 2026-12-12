@@ -200,7 +200,7 @@ final readonly class CertificationHoldings
                 $holding->touch();
             }
             if (! $renewal) {
-                $this->newlyCertified->certified($certification->id, $person->id);
+                $this->newlyCertified->handleCertified($certification->id, $person->id);
             }
             $this->hooks->announce(HookName::CertificationGranted, [
                 'personId' => $person->public_id,
@@ -267,7 +267,7 @@ final readonly class CertificationHoldings
                 'granted_at' => $now,
                 'period_starts_on' => $periodStartsOn,
             ]))->save();
-            $this->newlyCertified->certified($certification->id, $person->id);
+            $this->newlyCertified->handleCertified($certification->id, $person->id);
             $this->grantsCache->forget();
 
             return true;

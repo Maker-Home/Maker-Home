@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Enums\EventGround\CompletionStatus;
+use App\Enums\Events\CompletionStatus;
 use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
 use App\Http\Resources\Registrations\Registrant;
 use App\Models\Registrations\Registration;

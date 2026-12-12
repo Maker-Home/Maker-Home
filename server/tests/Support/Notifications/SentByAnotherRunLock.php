@@ -38,9 +38,9 @@ final readonly class SentByAnotherRunLock implements NamedLock
      * @param  ?ConnectionInterface  $connection  The connection.
      */
     #[\Override]
-    public function takeForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
+    public function acquireForTransaction(string $name, float $waitSeconds, ?ConnectionInterface $connection = null): bool
     {
-        return $this->locks->takeForTransaction($name, $waitSeconds, $connection);
+        return $this->locks->acquireForTransaction($name, $waitSeconds, $connection);
     }
 
     /**
@@ -50,7 +50,7 @@ final readonly class SentByAnotherRunLock implements NamedLock
      * @param  float  $waitSeconds  How long to wait.
      */
     #[\Override]
-    public function takeForSession(string $name, float $waitSeconds): bool
+    public function acquireForSession(string $name, float $waitSeconds): bool
     {
         if (str_starts_with($name, MessageDelivery::LOCK)) {
             $message = $this->records->find(substr($name, strlen(MessageDelivery::LOCK)));
@@ -59,7 +59,7 @@ final readonly class SentByAnotherRunLock implements NamedLock
             }
         }
 
-        return $this->locks->takeForSession($name, $waitSeconds);
+        return $this->locks->acquireForSession($name, $waitSeconds);
     }
 
     /**
@@ -68,9 +68,9 @@ final readonly class SentByAnotherRunLock implements NamedLock
      * @param  string  $name  The lock's name.
      */
     #[\Override]
-    public function releaseSession(string $name): bool
+    public function releaseForSession(string $name): bool
     {
-        return $this->locks->releaseSession($name);
+        return $this->locks->releaseForSession($name);
     }
 
     /**

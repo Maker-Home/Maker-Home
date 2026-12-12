@@ -224,7 +224,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         ['person' => $person, 'membership' => $membership, 'email' => $email, 'today' => $today] = $this->member();
         $this->savedFake($person, $this->plugin);
         $this->send($this->paymentReport('I-SUB-MOVED', 'PAY-MOVED', 2500, $email, $this->now()->modify('-1 hour')));
-        $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]));
+        $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]));
         $steps = DB::table('notification_step_sends')->count();
 
         $at = $this->now();
@@ -233,7 +233,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
 
         $subscription = $this->subscription('I-SUB-MOVED');
         $this->assertSame([LegacySubscriptionStatus::Ended, $at->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()], 'It ended at the company\'s own time, the first report of it.');
-        $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
+        $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent to a payer whose method can be charged.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
     }
@@ -252,7 +252,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), providerStatus: 'subscr_cancel'));
 
         $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-NONE')->status());
-        $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
+        $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
         $this->assertSame($told, count($this->notifier->sent), 'No notice is sent at the end.');
@@ -269,7 +269,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-LATE-END', $this->now()->modify('-2 days'), providerStatus: 'subscr_cancel'));
 
         $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-LATE-END')->status());
-        $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]));
+        $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->getReasons([['membership' => $membership, 'onDay' => $today]]));
     }
 
     public function test_while_the_import_source_bills_each_report_writes_a_shadow_row_and_nothing_to_the_ledger(): void

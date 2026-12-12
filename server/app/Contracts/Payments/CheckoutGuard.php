@@ -30,19 +30,19 @@ interface CheckoutGuard
      *                      payer is never asked a challenge or paused, and is refused `unavailable` only
      *                      where the guard cannot read its counts.
      */
-    public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal;
+    public function checkStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal;
 
     /**
      * Whether a checkout begun may be completed, which is where a card is tried: refused while one of the
      * attempt's own sources has reached the number of declines for one source in the window, so checkouts
      * begun in a row and completed one by one try no more cards than one source may. Nothing is counted.
      *
-     * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::mayStart()}.
+     * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::checkStart()}.
      * @return true|Refusal True to complete. Refused with `overLimit` at that number; with `checkoutPaused`
      *                      for a public attempt, or `unavailable` for a signed-in payer, where the guard
      *                      cannot read its counts.
      */
-    public function mayComplete(CheckoutAttempt $attempt): true|Refusal;
+    public function checkComplete(CheckoutAttempt $attempt): true|Refusal;
 
     /**
      * Note how a checkout ended, once for the attempt: an outcome noted again under the same id, as a
@@ -50,7 +50,7 @@ interface CheckoutGuard
      *
      * @param  string  $attemptId  The public id that names the attempt once: its charge's, or the
      *                             checkout's own where nothing is charged.
-     * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::mayStart()}.
+     * @param  CheckoutAttempt  $attempt  Who started it, as given to {@see self::checkStart()}.
      * @param  ?string  $methodFingerprint  The payment company's fingerprint of the payment method used, which
      *                                      names a card without being one; null where the plugin gives
      *                                      none.
@@ -58,5 +58,5 @@ interface CheckoutGuard
      *
      * @throws \InvalidArgumentException When the attempt's id is empty.
      */
-    public function noteOutcome(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void;
+    public function recordResult(string $attemptId, CheckoutAttempt $attempt, ?string $methodFingerprint, bool $paid): void;
 }

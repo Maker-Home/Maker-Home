@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
@@ -55,7 +55,7 @@ use Illuminate\Support\ServiceProvider;
  * The courses part (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the reusable definitions of classes, with
  * their defaults and their lines for the age bands.
  *
- * It answers the courses to the other parts through {@see CourseBook}, and who may teach each through
+ * It answers the courses to the other parts through {@see CourseRepository}, and who may teach each through
  * {@see CourseInstructorList}, whom their instructors see through {@see CourseStudents}, makes a person newly
  * certified to teach a course active for it ({@see NewlyCertified}), and resolves the path parameters
  * `courseId`, which names its record, with its answer for the check of a write's `If-Match`
@@ -72,7 +72,7 @@ final class CoursesServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(CourseBook::class, Courses::class);
+        $this->app->singleton(CourseRepository::class, Courses::class);
         $this->app->singleton(CourseInstructorList::class, CourseInstructorCheck::class);
         $this->app->singleton(CourseActiveInstructorsTable::class);
         $this->app->singleton(NewlyCertified::class, CourseActiveInstructors::class);

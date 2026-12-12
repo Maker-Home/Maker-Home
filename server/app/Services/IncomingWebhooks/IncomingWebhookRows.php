@@ -6,7 +6,7 @@ namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
-use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\IncomingWebhooks\WebhookEventIds;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
  * outlives the master key ({@see recordKeyOf()}), never the key itself, which can be a token; a call given a record of its own
  * when it is replayed is named by its own id. A proven call keeps the sender's own id for it where its
  * plugin reads one, unique for the plugin, so a second arrival of it is known; while the migration of
- * that column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body
+ * that column is pending, nothing of it is written or read ({@see WebhookEventIds}). A list reads no body
  * and no headers: only one call read, and the worker, read them.
  *
  * Calls that are done with, refused or processed, are purged by age, from the moment they were done with:
@@ -70,7 +70,7 @@ final readonly class IncomingWebhookRows
      * @param  PublicIdGenerator  $ids  Each row's id.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
-     * @param  SenderCallIds  $senderIds  Whether the sender's id is kept yet.
+     * @param  WebhookEventIds  $senderIds  Whether the sender's id is kept yet.
      * @param  Keyring  $keyring  Encrypts what is kept of a body.
      * @param  IncomingWebhookDigestKey  $digestKey  The key a record's key is digested under.
      */
@@ -80,7 +80,7 @@ final readonly class IncomingWebhookRows
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private CursorPager $pager,
-        private SenderCallIds $senderIds,
+        private WebhookEventIds $senderIds,
         private Keyring $keyring,
         private IncomingWebhookDigestKey $digestKey,
     ) {}

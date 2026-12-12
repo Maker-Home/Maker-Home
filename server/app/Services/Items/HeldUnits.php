@@ -27,7 +27,7 @@ final readonly class HeldUnits implements UnitOccupancy
      * @return list<int> The row keys of those held, in the order given.
      */
     #[\Override]
-    public function heldOf(array $units): array
+    public function getOccupancy(array $units): array
     {
         $held = $this->holdings->heldUnitKeys(array_map(static fn (ItemUnit $unit): int => $unit->id, $units));
 

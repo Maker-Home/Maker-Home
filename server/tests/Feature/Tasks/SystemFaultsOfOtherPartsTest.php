@@ -13,7 +13,7 @@ use App\Services\JobQueue\QueuePayloads;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Hooks\HooksTestCase;
@@ -104,9 +104,9 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
     {
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
-        $records = array_map(static fn (TaskFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
+        $records = array_map(static fn (TaskDetails $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->list());
 
-        return $titles ? array_combine($records, array_map(static fn (TaskFact $fact): ?string => $fact->title, $reader->items())) : $records;
+        return $titles ? array_combine($records, array_map(static fn (TaskDetails $fact): ?string => $fact->title, $reader->list())) : $records;
     }
 
     /**

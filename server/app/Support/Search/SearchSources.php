@@ -10,7 +10,7 @@ use App\Enums\Catalogue\SearchGroup;
 /**
  * The registry of what can be searched (docs/design.md ADM-13, INT-1): each part that offers a type adds
  * its source here once, from its own service provider's `boot()`, under the group the source answers. A
- * source is made the first time it is asked for, so a part's services are not built at boot. `mh seams
+ * source is made the first time it is asked for, so a part's services are not built at boot. `mh stubs
  * waiting` names each group no part has added a source for; a registry with one source still lacks the
  * others.
  */

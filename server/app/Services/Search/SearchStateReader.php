@@ -45,12 +45,12 @@ final readonly class SearchStateReader
     public function now(): SearchStateView
     {
         $setUp = $this->engine->isSetUp();
-        $working = $setUp && $this->engine->answers() === true;
+        $working = $setUp && $this->engine->checkAvailable() === true;
         $groups = [];
         foreach ($this->sources->all() as $source) {
             $documents = null;
             if ($working) {
-                $size = $this->engine->size($source->collection());
+                $size = $this->engine->count($source->collection());
                 // A collection not fitted yet holds no document.
                 $documents = $size instanceof Refusal ? ($size->code === RefusalCode::NotFound ? 0 : null) : $size;
             }
@@ -70,7 +70,7 @@ final readonly class SearchStateReader
         $count = 0;
         $after = null;
         do {
-            $page = $source->ids($after, self::COUNT_BATCH);
+            $page = $source->listIds($after, self::COUNT_BATCH);
             $count += count($page);
             $after = $page === [] ? null : $page[count($page) - 1];
         } while (count($page) === self::COUNT_BATCH);

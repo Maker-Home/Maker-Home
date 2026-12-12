@@ -12,7 +12,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
-use App\Enums\EventGround\CompletionStatus;
+use App\Enums\Events\CompletionStatus;
 use App\Enums\Files\StoredFileType;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Enums\Registrations\SignatureRequestDelivery;

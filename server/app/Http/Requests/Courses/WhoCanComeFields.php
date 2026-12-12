@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Courses;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use Illuminate\Validation\Rule;

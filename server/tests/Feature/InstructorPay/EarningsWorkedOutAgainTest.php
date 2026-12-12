@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Ledger\InvoiceLineType;
@@ -226,7 +226,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
              * @return array<int, int>
              */
             #[\Override]
-            public function secondsTaught(Event $event, array $personKeys): array
+            public function getSecondsTaught(Event $event, array $personKeys): array
             {
                 return array_fill_keys($personKeys, -3600);
             }
@@ -238,7 +238,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
              * @return array<int, array<int, int>>
              */
             #[\Override]
-            public function secondsTaughtOf(array $personKeys): array
+            public function getSecondsTaughtByClass(array $personKeys): array
             {
                 return array_map(static fn (array $people): array => array_fill_keys($people, -3600), $personKeys);
             }
@@ -250,7 +250,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
              * @return array<int, list<int>>
              */
             #[\Override]
-            public function notRecordedOf(array $personKeys): array
+            public function listNotRecordedByMeeting(array $personKeys): array
             {
                 return [];
             }

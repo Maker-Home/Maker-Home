@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Enums\Ledger;
 
 use App\Contracts\Billing\RenewalHold;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 
 /**
  * Each reason the billing schedule does not renew a membership by itself (docs/design.md PAY-33, PAY-59):
  * the part that owns a reason registers its {@see RenewalHold} under it in {@see RenewalHolds}, once. So
- * what must be held is named here, and `mh seams waiting` names a reason no part has registered, since a
+ * what must be held is named here, and `mh stubs waiting` names a reason no part has registered, since a
  * missing hold renews what must not be renewed and nothing else would say so.
  */
 enum RenewalHoldReason: string

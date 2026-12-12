@@ -82,10 +82,10 @@ final class ConcurrentPartSigning
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $signed = $database->transaction(static fn (): object => $agreements->recordSignature(new RecordSignatureRequest($version, $person, 'Sample Signer', AgreementSigningPlace::Portal, $guardian)));
         if ($signed instanceof Refusal) {
             fwrite(STDOUT, $signed->code->value);

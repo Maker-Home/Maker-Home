@@ -46,9 +46,9 @@ final readonly class AccessCertificationReader implements AccessCertifications
      * @param  Tool|Area  $place  The tool or the area.
      */
     #[\Override]
-    public function askedAt(Tool|Area $place): PlaceCertifications
+    public function listRequiredAt(Tool|Area $place): PlaceCertifications
     {
-        return $this->askedAtEach([$place])[0];
+        return $this->listRequiredByPlace([$place])[0];
     }
 
     /**
@@ -60,7 +60,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
      * @return list<PlaceCertifications> One for each place, in the order given.
      */
     #[\Override]
-    public function askedAtEach(array $places): array
+    public function listRequiredByPlace(array $places): array
     {
         if ($places === []) {
             return [];
@@ -159,9 +159,9 @@ final readonly class AccessCertificationReader implements AccessCertifications
      * @return array<int, CertificationState> By the certification's row key.
      */
     #[\Override]
-    public function standingsOf(Person $person, array $certificationKeys, \DateTimeImmutable $at): array
+    public function getStatuses(Person $person, array $certificationKeys, \DateTimeImmutable $at): array
     {
-        return $this->standingsOfEach([$person], $certificationKeys, $at)[$person->id] ?? [];
+        return $this->getStatusesByPerson([$person], $certificationKeys, $at)[$person->id] ?? [];
     }
 
     /**
@@ -174,7 +174,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
      * @return array<int, array<int, CertificationState>> By the person's row key, then the certification's.
      */
     #[\Override]
-    public function standingsOfEach(array $people, array $certificationKeys, \DateTimeImmutable $at): array
+    public function getStatusesByPerson(array $people, array $certificationKeys, \DateTimeImmutable $at): array
     {
         if ($people === [] || $certificationKeys === []) {
             return [];

@@ -153,7 +153,7 @@ final readonly class MessageDelivery
             return;
         }
         $lock = self::LOCK.$message->public_id;
-        if (! $this->locks->takeForSession($lock, 0)) {
+        if (! $this->locks->acquireForSession($lock, 0)) {
             $this->log->info('Another run is handing the message over', ['messageId' => $message->public_id, 'notificationKey' => $entry->key, 'channel' => $channel->value]);
             if ($notification->isTest || self::failsAtOnce($entry)) {
                 return;
@@ -163,7 +163,7 @@ final readonly class MessageDelivery
         try {
             $this->handOver($message, $channel, $recipient, $notification, $destination, $values);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -266,7 +266,7 @@ final readonly class MessageDelivery
                 continue;
             }
             $lock = self::LOCK.$waiting->public_id;
-            if (! $this->locks->takeForSession($lock, 0)) {
+            if (! $this->locks->acquireForSession($lock, 0)) {
                 continue;
             }
             try {
@@ -277,7 +277,7 @@ final readonly class MessageDelivery
                     $settled++;
                 }
             } finally {
-                $this->locks->releaseSession($lock);
+                $this->locks->releaseForSession($lock);
             }
         }
 

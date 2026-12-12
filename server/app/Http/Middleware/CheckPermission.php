@@ -222,7 +222,7 @@ final readonly class CheckPermission
         }
         $answer = $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)]));
         if ($answer instanceof Refusal) {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
 
             return new RefusalResponse($answer);
         }

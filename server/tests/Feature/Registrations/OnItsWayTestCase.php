@@ -20,7 +20,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      * @param  ?Certification  $requires  What it requires; null for nothing.
      * @param  ?int  $seats  Its seats, where the course's twelve are changed.
      */
-    protected function course(int $price = 0, ?Certification $requires = null, ?int $seats = null): CourseFacts
+    protected function course(int $price = 0, ?Certification $requires = null, ?int $seats = null): CourseDetails
     {
         $facts = $this->ground->twoPriceCourse($this->money($price), $this->money($price), $this->money(0));
         $course = $this->courseRecord($facts);
@@ -61,10 +61,10 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     /**
      * A certification a course grants.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  ?int  $validityDays  How many days a grant of it is current; null for always.
      */
-    protected function grants(CourseFacts $course, ?int $validityDays = null): Certification
+    protected function grants(CourseDetails $course, ?int $validityDays = null): Certification
     {
         return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null));
     }
@@ -85,11 +85,11 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     /**
      * A published class of a course, one meeting of two hours, starting some days from now.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  int  $days  How many days from now it starts.
      * @param  int  $hour  The hour it starts, in UTC.
      */
-    protected function classOf(CourseFacts $course, int $days, int $hour = 16): Event
+    protected function classOf(CourseDetails $course, int $days, int $hour = 16): Event
     {
         return $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at($days, $hour));
     }
@@ -158,9 +158,9 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     /**
      * The record of a course.
      *
-     * @param  CourseFacts  $facts  The course.
+     * @param  CourseDetails  $facts  The course.
      */
-    private function courseRecord(CourseFacts $facts): Course
+    private function courseRecord(CourseDetails $facts): Course
     {
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);

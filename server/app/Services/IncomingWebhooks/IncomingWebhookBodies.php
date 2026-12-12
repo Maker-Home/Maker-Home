@@ -49,7 +49,7 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         foreach ($this->working->table(WorkingTable::IncomingWebhooks)->whereNotNull('kept_body')->select(['id', 'kept_body'])->lazyById(self::CHUNK, 'id') as $row) {
             /** @var object{id: int|string, kept_body: string} $row */
@@ -65,7 +65,7 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [WorkingTable::IncomingWebhooks->value.'.kept_body'];
     }
@@ -83,7 +83,7 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
      * Encrypt what is kept of one call again, read under its row's lock, so a purge that clears it
      * meanwhile is not undone.
      *
-     * @param  StoredSecret  $secret  A row {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A row {@see listUnderOldKeys()} named.
      * @return bool False when nothing of the call is kept now, or it is already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

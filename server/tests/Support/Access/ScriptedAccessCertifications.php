@@ -40,7 +40,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
      * @param  Tool|Area  $place  The place.
      */
     #[\Override]
-    public function askedAt(Tool|Area $place): PlaceCertifications
+    public function listRequiredAt(Tool|Area $place): PlaceCertifications
     {
         $this->questions[] = 'askedAt';
 
@@ -54,7 +54,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
      * @return list<PlaceCertifications>
      */
     #[\Override]
-    public function askedAtEach(array $places): array
+    public function listRequiredByPlace(array $places): array
     {
         $this->questions[] = 'askedAtEach';
 
@@ -70,7 +70,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
      * @return array<int, CertificationState>
      */
     #[\Override]
-    public function standingsOf(Person $person, array $certificationKeys, \DateTimeImmutable $at): array
+    public function getStatuses(Person $person, array $certificationKeys, \DateTimeImmutable $at): array
     {
         $this->questions[] = 'standingsOf';
 
@@ -86,7 +86,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
      * @return array<int, array<int, CertificationState>>
      */
     #[\Override]
-    public function standingsOfEach(array $people, array $certificationKeys, \DateTimeImmutable $at): array
+    public function getStatusesByPerson(array $people, array $certificationKeys, \DateTimeImmutable $at): array
     {
         $this->questions[] = 'standingsOfEach';
         $standings = array_intersect_key($this->standings, array_flip($certificationKeys));

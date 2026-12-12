@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\Permission;
@@ -21,7 +21,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\OneValueStore;
 use Tests\Support\Settings\RunningProcesses;
 use Tests\Support\Settings\SystemAdminFor;
@@ -72,7 +72,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
 
         $this->assertSame('Settings', $names[0]);
         $this->assertTrue($secrets->canReencrypt());
-        $this->assertNotContains($rowId, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($secrets->underOldKeys(), false)), 'A secret under the current keys needs nothing.');
+        $this->assertNotContains($rowId, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($secrets->listUnderOldKeys(), false)), 'A secret under the current keys needs nothing.');
         $this->assertFalse($this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $secrets->reencrypt(new StoredSecret($rowId, '')))));
     }
 
@@ -91,7 +91,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $stores = new ReencryptableStores;
         $stores->add('pluginSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(PluginSecrets::class), [(string) $row->public_id]));
         $this->swap(ReencryptableStores::class, $stores);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $this->resetArtisan();
         $forPerson = SystemAdminFor::make($this->app);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));

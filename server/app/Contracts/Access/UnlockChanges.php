@@ -19,5 +19,5 @@ interface UnlockChanges
      * @param  list<int>  $areaKeys  The areas, by row key.
      * @param  list<int>  $toolKeys  The tools, by row key.
      */
-    public function placesChanged(array $areaKeys, array $toolKeys): void;
+    public function handleChange(array $areaKeys, array $toolKeys): void;
 }

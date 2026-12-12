@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventCategories;
 
-use App\Contracts\EventGround\ComingEventCounts;
+use App\Contracts\Events\ComingEventCounts;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\EventCategories\EventCategoryHeading;
 use App\Http\Resources\EventCategories\EventCategoryHeadingList;
@@ -40,7 +40,7 @@ final readonly class ListEventCategories
             return $page;
         }
 
-        $counts = $this->counts->byCategory(array_map(static fn (EventCategoryRecord $category): int => $category->id, $page->items));
+        $counts = $this->counts->countByCategory(array_map(static fn (EventCategoryRecord $category): int => $category->id, $page->items));
 
         return new EventCategoryHeadingList(array_map(static fn (EventCategoryRecord $category): EventCategoryHeading => EventCategoryHeading::of($category, $counts[$category->id] ?? 0), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }

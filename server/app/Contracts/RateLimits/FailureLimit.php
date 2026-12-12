@@ -31,11 +31,11 @@ use Illuminate\Http\Request;
  * The class whose failures its operation counts ({@see RateLimitClass::countsFailuresInItsOperation()}),
  * the webhook door's, is asked and counted by its call's address alone, the only source a call with no
  * proven caller has: the door proves a call first, stores a proven call whatever the count, and asks
- * only for a call it could not prove whether the address is past the number ({@see overLimit()}),
+ * only for a call it could not prove whether the address is past the number ({@see checkOverLimit()}),
  * answering such a call `overLimit` with no row; below it, it counts each call it refuses
- * ({@see refusedCredential()}), and each call to be asked back that carries no signature that verified
+ * ({@see countRefusedCredential()}), and each call to be asked back that carries no signature that verified
  * as it is stored, before anything checks it ({@see countUnproven()}), a count the webhook queue's job
- * takes back once the call's sender proves it ({@see takeBack()}) (SEC-20, SEC-26, R204).
+ * takes back once the call's sender proves it ({@see decrementUnproven()}) (SEC-20, SEC-26, R204).
  */
 interface FailureLimit
 {
@@ -68,7 +68,7 @@ interface FailureLimit
      *                          class's failure number, nothing counted; null once the failure is counted,
      *                          when the credential's own refusal is the answer.
      */
-    public function refusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
+    public function countRefusedCredential(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
 
     /**
      * Write a secret or a code that an operation refused as a `badCredential` security event against the
@@ -87,7 +87,7 @@ interface FailureLimit
      * @return ?RefusalResponse The refusal `overLimit`, with `Retry-After`, the seconds to the minute's
      *                          end, when it is past the number; null when it is not.
      */
-    public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
+    public function checkOverLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse;
 
     /**
      * Count one failure of the class against an address for a call nobody has proven yet, as a guess is
@@ -106,5 +106,5 @@ interface FailureLimit
      * @param  RateLimitClass  $class  The class.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
      */
-    public function takeBack(RateLimitClass $class, string $callerAddress): void;
+    public function decrementUnproven(RateLimitClass $class, string $callerAddress): void;
 }

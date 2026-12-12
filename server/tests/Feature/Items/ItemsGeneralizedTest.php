@@ -160,7 +160,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $next = MembershipFacts::addDays($whole->lastDay, 1);
         $this->assertTrue((new BillingDay($today))->isOn($next), 'It falls due again on the day it was given.');
         $dues = $this->app->make(RecurringItemDues::class);
-        $this->assertNotContains($giver->public_id, $dues->payersDue($today, MembershipBiller::Here));
+        $this->assertNotContains($giver->public_id, $dues->listPayersDue($today, MembershipBiller::Here));
         $items = $dues->itemsDue($giver->public_id, $next, MembershipBiller::Here);
         $this->assertSame([[InvoiceLineType::Donation, $holding->public_id, 700, $next]], array_map(static fn (DueItem $item): array => [$item->type, $item->forId, $item->amount->amount, $item->term?->startsOn], $items));
 

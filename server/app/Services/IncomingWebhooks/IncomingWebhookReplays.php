@@ -81,7 +81,7 @@ final readonly class IncomingWebhookReplays
         if ($row->body === null) {
             return self::notKept($row);
         }
-        if (! $this->locks->takeForTransaction(PluginAdministration::storingCallsLock($row->pluginRecordId), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(PluginAdministration::storingCallsLock($row->pluginRecordId), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be retried just now. Try again shortly.', 'The plugin\'s state was still being changed.');
         }
         if ($this->records->stateNow($row->pluginRecordId) !== PluginState::InUse) {

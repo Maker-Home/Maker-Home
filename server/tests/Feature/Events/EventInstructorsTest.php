@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -243,10 +243,10 @@ final class EventInstructorsTest extends EventsTestCase
      * A published class open to everyone, on a day from now, that nobody teaches: its instructor is taken
      * off once it is published.
      *
-     * @param  ?EventCategoryFacts  $category  Its category; a new one when null.
+     * @param  ?EventCategoryDetails  $category  Its category; a new one when null.
      * @param  int  $days  How many days from now it starts.
      */
-    private function aClass(?EventCategoryFacts $category = null, int $days = 3): Event
+    private function aClass(?EventCategoryDetails $category = null, int $days = 3): Event
     {
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
 

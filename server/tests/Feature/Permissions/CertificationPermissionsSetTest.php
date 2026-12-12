@@ -26,7 +26,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationPermissionSet;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\RoleDefinition;
@@ -472,7 +472,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function area(string $stem = 'Area one', ?Area $inside = null): Area
     {
-        $facts = $inside === null ? null : new AreaFacts($inside->id, $inside->public_id, $inside->name, false, null);
+        $facts = $inside === null ? null : new AreaDetails($inside->id, $inside->public_id, $inside->name, false, null);
         $made = $this->app->make(AreaFixture::class)->area($stem, $facts);
 
         return $this->app->make(Areas::class)->record($made->id) ?? throw new \LogicException('The area is on record.');

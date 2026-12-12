@@ -30,7 +30,7 @@ final class PersonFieldRecords
             if ($model::auditPersonFields() === null) {
                 throw new \LogicException("{$model} declares no person fields.");
             }
-            $type = (new \ReflectionClass($model))->newInstanceWithoutConstructor()->auditRecordType();
+            $type = (new \ReflectionClass($model))->newInstanceWithoutConstructor()->getAuditRecordType();
             if (isset($this->models[$type])) {
                 throw new \LogicException("The record type {$type} is registered twice for its person fields.");
             }

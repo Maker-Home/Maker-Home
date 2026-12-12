@@ -125,7 +125,7 @@ final readonly class ItemUnits
         return $this->connections->connection()->transaction(function () use ($unit): ItemUnit|Refusal {
             $stored = ItemUnit::query()->whereKey($unit->id)->lockForUpdate()->firstOrFail();
             if (! $stored->isRetired()) {
-                if ($this->occupancy->heldOf([$stored]) !== []) {
+                if ($this->occupancy->getOccupancy([$stored]) !== []) {
                     return new Refusal(RefusalCode::UnitHeld, 'This unit is held, so it is deleted only once it is given up and found empty.', 'The unit is held.');
                 }
                 $stored->setAttribute('retired_at', $this->days->now());
@@ -209,7 +209,7 @@ final readonly class ItemUnits
     {
         /** @var list<ItemUnit> $live */
         $live = array_values(ItemUnit::query()->where('item_id', $item->id)->whereNull('retired_at')->orderBy('id')->get()->all());
-        $held = $this->occupancy->heldOf($live);
+        $held = $this->occupancy->getOccupancy($live);
 
         return array_values(array_filter($live, static fn (ItemUnit $unit): bool => ! in_array($unit->id, $held, true)));
     }
@@ -236,7 +236,7 @@ final readonly class ItemUnits
         }
         /** @var list<ItemUnit> $live */
         $live = array_values(ItemUnit::query()->whereIn('item_id', $numbered)->whereNull('retired_at')->orderBy('id')->get()->all());
-        $held = $this->occupancy->heldOf($live);
+        $held = $this->occupancy->getOccupancy($live);
         foreach ($live as $unit) {
             $count = $counts[$unit->item_id] ?? ['units' => 0, 'free' => 0];
             $count['units']++;
@@ -257,7 +257,7 @@ final readonly class ItemUnits
      */
     public function heldOf(array $units): array
     {
-        return $this->occupancy->heldOf($units);
+        return $this->occupancy->getOccupancy($units);
     }
 
     /**

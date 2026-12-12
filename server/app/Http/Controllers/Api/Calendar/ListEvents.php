@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\Authorizer;
-use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\Events\RegistrationDetails;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
@@ -57,7 +57,7 @@ final readonly class ListEvents
      * @param  EventAnswers  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
-     * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
+     * @param  RegistrationDetails  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  Authorizer  $permissions  Whether the caller reads every event, as the filter by run asks.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
@@ -69,7 +69,7 @@ final readonly class ListEvents
         private EventAnswers $answers,
         private EventAudiences $audiences,
         private PersonRepository $people,
-        private RegistrationFacts $registrations,
+        private RegistrationDetails $registrations,
         private DayRanges $ranges,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
@@ -93,7 +93,7 @@ final readonly class ListEvents
             $held = $this->permissions->checkAllRecords($caller, Permission::EventsEventView);
             if ($held !== true) {
                 $this->after->run(function () use ($caller): void {
-                    $this->refusals->refusedPermission($caller->logName());
+                    $this->refusals->countPermissionRefusal($caller->logName());
                 });
 
                 return $held;
@@ -103,7 +103,7 @@ final readonly class ListEvents
         $everyEvent = $this->audiences->readsEveryEvent($caller);
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
-        $own = $filter->mine && $person !== null ? $this->registrations->heldEventKeys($person) : [];
+        $own = $filter->mine && $person !== null ? $this->registrations->listRegisteredEventKeys($person) : [];
         $page = $this->lists->calendar($filter, $viewer->isMember(), $request->page(), $own, $everyEvent);
         if ($page instanceof Refusal) {
             return $page;

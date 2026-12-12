@@ -6,7 +6,7 @@ namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\HardwareType;
@@ -27,7 +27,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\OneValueStore;
@@ -74,7 +74,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $stores = new ReencryptableStores;
         $stores->add('webhookSigningSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(WebhookSigningSecrets::class), [$first, $second, $readers]));
         $this->swap(ReencryptableStores::class, $stores);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $this->resetArtisan();
 
         $forPerson = SystemAdminFor::make($this->app);

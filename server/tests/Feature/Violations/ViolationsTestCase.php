@@ -15,7 +15,7 @@ use App\Services\Tools\Tools;
 use App\Services\Violations\Violations;
 use App\Services\Violations\ViolationTypes;
 use App\Support\ActedBy;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use App\Support\Violations\ViolationPlace;
 use App\Support\Violations\ViolationText;
 use App\Support\Violations\ViolationTypeFields;
@@ -97,7 +97,7 @@ abstract class ViolationsTestCase extends PeopleOperationsTestCase
     protected function area(?Area $inside = null): Area
     {
         $fixture = $this->app->make(AreaFixture::class);
-        $facts = $this->asSomeone(fn (): AreaFacts => $fixture->area('Shop', $inside === null ? null : new AreaFacts($inside->id, $inside->public_id, $inside->name, false, null)));
+        $facts = $this->asSomeone(fn (): AreaDetails => $fixture->area('Shop', $inside === null ? null : new AreaDetails($inside->id, $inside->public_id, $inside->name, false, null)));
 
         return $this->stored(Area::class)->where('public_id', $facts->id)->sole();
     }

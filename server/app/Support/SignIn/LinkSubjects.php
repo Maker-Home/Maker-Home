@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignIn;
 
 use App\Enums\SignIn\SinglePurposeLinkSubject;
-use App\Support\Seams\SinglePurposeLinkTypes;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
  * The record behind each type of subject a single-purpose link is issued for (docs/design.md SEC-32,

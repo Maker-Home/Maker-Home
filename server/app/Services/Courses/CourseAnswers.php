@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Contracts\Authorizer;
-use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
@@ -27,15 +27,15 @@ use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\ClassReviews\ClassReviewAnswers;
 use App\Services\Documents\AttachedDocumentAnswers;
-use App\Services\EventGround\AgeLineCheck;
-use App\Services\EventGround\EventAccessPlaces;
+use App\Services\Events\AgeLineCheck;
+use App\Services\Events\EventAccessPlaces;
 use App\Services\Events\PricingLevels;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Items\ListedItems;
 use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
 use App\Support\Files\PictureAddresses;
@@ -69,7 +69,7 @@ final readonly class CourseAnswers
     /**
      * @param  Courses  $courses  The lines set on each course.
      * @param  AgeLineCheck  $ageLines  A line for every band.
-     * @param  EventCategoryBook  $categories  The categories' names.
+     * @param  EventCategoryRepository  $categories  The categories' names.
      * @param  EventAccessPlaces  $places  What each course's classes' registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each grants, refreshes and requires, and the certification it names for its teachers.
      * @param  NextClasses  $next  Each one's next class.
@@ -96,7 +96,7 @@ final readonly class CourseAnswers
     public function __construct(
         private Courses $courses,
         private AgeLineCheck $ageLines,
-        private EventCategoryBook $categories,
+        private EventCategoryRepository $categories,
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
         private NextClasses $next,
@@ -138,9 +138,9 @@ final readonly class CourseAnswers
         $visitor = $caller->signedInPersonId() === null && ! $everyCourse;
         $toAnyone = $everyCourse ? null : [$this->certifications->grantedOf($keys), $this->certifications->requiredOf($keys)];
         $lines = $this->courses->linesOf($courses);
-        $editable = $this->editable->listsOf($keys);
+        $editable = $this->editable->getListsByCourse($keys);
         $categoryKeys = $this->courses->categoryKeysOf($courses);
-        $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
+        $categories = $this->categories->getByKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $stored = $this->courses->accessOf($courses);
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
@@ -275,7 +275,7 @@ final readonly class CourseAnswers
             return null;
         }
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $taught = $person === null ? [] : $this->instructors->taughtBy($person->id);
+        $taught = $person === null ? [] : $this->instructors->listSchedulableCourses($person->id);
 
         return $taught;
     }

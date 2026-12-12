@@ -96,7 +96,7 @@ final class ViolationsTaskListTest extends ViolationsTestCase
     private function tasksOf(Person $person): array
     {
         $ids = [];
-        foreach ($this->app->make(ViolationsTaskList::class)->items() as $fact) {
+        foreach ($this->app->make(ViolationsTaskList::class)->list() as $fact) {
             if ($fact->person?->id === $person->id) {
                 $ids[] = $fact->recordId->value;
             }

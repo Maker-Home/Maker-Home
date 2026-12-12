@@ -9,14 +9,14 @@ use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventListings\EventListingChoices;
+use App\Services\Events\EventAccessPlaces;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRanges;
 use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 

@@ -28,7 +28,7 @@ use App\Support\People\NewPerson;
 use App\Support\Purchases\CreditChanged;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PlacingFailed;
-use App\Support\Purchases\PurchaseFacts;
+use App\Support\Purchases\PurchaseContext;
 use App\Support\Purchases\PurchaseMadeItem;
 use App\Support\Purchases\PurchaseNotGiven;
 use App\Support\Purchases\PurchaseTypes;
@@ -324,7 +324,7 @@ final readonly class PurchasePlacing
      */
     private function afterPlaced(Purchase $purchase): void
     {
-        $this->types->of($purchase->type)->placed($this->purchases->facts($purchase));
+        $this->types->of($purchase->type)->afterPlaced($this->purchases->facts($purchase));
         $this->details->delete($purchase);
     }
 
@@ -334,7 +334,7 @@ final readonly class PurchasePlacing
      * back. Where any of it throws, the savepoint is rolled back and the failure said at error; on a try
      * that is not the last it is thrown on, so the whole transaction is rolled back.
      *
-     * @param  PurchaseFacts  $facts  The purchase, locked.
+     * @param  PurchaseContext  $facts  The purchase, locked.
      * @param  ?Charge  $charge  The charge that pays it, locked; null for one with nothing to pay.
      * @param  int  $try  Which try this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a throw is answered as not given.
@@ -342,7 +342,7 @@ final readonly class PurchasePlacing
      *
      * @throws PlacingFailed When it throws on a try that is not the last.
      */
-    private function tryPlacing(PurchaseFacts $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseNotGiven
+    private function tryPlacing(PurchaseContext $facts, ?Charge $charge, int $try, bool $last): Person|PurchaseNotGiven
     {
         try {
             return $this->connections->connection()->transaction(function () use ($facts, $charge): Person|PurchaseNotGiven {
@@ -402,7 +402,7 @@ final readonly class PurchasePlacing
      * the donation added, as each was priced, the credit it held spent on it, the charge's lines for what is
      * left, what it made, and its claim of a code given its payer.
      *
-     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PurchaseContext  $facts  The purchase.
      * @param  PlacedPurchase  $placed  What the type made.
      * @param  ?Charge  $charge  The charge that pays it; null for none.
      *
@@ -410,7 +410,7 @@ final readonly class PurchasePlacing
      * @throws \RuntimeException When a signature the purchase requires is refused or names no version.
      * @throws CreditChanged When less of the credit it held could be spent than it held.
      */
-    private function complete(PurchaseFacts $facts, PlacedPurchase $placed, ?Charge $charge): void
+    private function complete(PurchaseContext $facts, PlacedPurchase $placed, ?Charge $charge): void
     {
         $purchase = $facts->purchase;
         if (count($placed->items) !== count($facts->lines)) {
@@ -465,15 +465,15 @@ final readonly class PurchasePlacing
      * purchase asks as required that is refused, that names no version, or whose person was not made
      * throws, so placing fails; any other such signature is said at error and left out.
      *
-     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PurchaseContext  $facts  The purchase.
      * @param  PlacedPurchase  $placed  What the type made.
      *
      * @throws \RuntimeException When a required signature is not recorded.
      */
-    private function recordSignatures(PurchaseFacts $facts, PlacedPurchase $placed): void
+    private function recordSignatures(PurchaseContext $facts, PlacedPurchase $placed): void
     {
         $required = [];
-        foreach ($this->types->of($facts->purchase->type)->agreementsAsked($facts) as $asked) {
+        foreach ($this->types->of($facts->purchase->type)->listRequiredAgreements($facts) as $asked) {
             if ($asked->required) {
                 $required[$this->book->agreementOf($asked->version)->public_id.':'.$asked->attendee] = true;
             }
@@ -521,10 +521,10 @@ final readonly class PurchasePlacing
      * unfulfilled with its reason, and what was typed deleted. The ledger tells the buyer, with that reason,
      * when it records the payment.
      *
-     * @param  PurchaseFacts  $facts  The purchase.
+     * @param  PurchaseContext  $facts  The purchase.
      * @param  PurchaseNotGiven  $notGiven  Why.
      */
-    private function lastResort(PurchaseFacts $facts, PurchaseNotGiven $notGiven): Person
+    private function lastResort(PurchaseContext $facts, PurchaseNotGiven $notGiven): Person
     {
         $purchase = $facts->purchase;
         $buyer = $notGiven->buyer ?? $facts->buyer;

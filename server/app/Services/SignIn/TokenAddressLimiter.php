@@ -143,10 +143,10 @@ final readonly class TokenAddressLimiter
         $vouchedGrant = $error === self::INVALID_GRANT && $facts->vouchedBy === AddressVoucher::FrontendKey;
         if ($limited instanceof RefusalResponse && ! $vouchedGrant) {
             // Past the limits nothing more is counted, but a refused credential is still written.
-            return $refusedClient ? ($this->failures->refusedCredential(RateLimitClass::SignIn, $address) ?? $limited) : $limited;
+            return $refusedClient ? ($this->failures->countRefusedCredential(RateLimitClass::SignIn, $address) ?? $limited) : $limited;
         }
         if ($refusedClient) {
-            return $this->failures->refusedCredential(RateLimitClass::SignIn, $address) ?? $answer;
+            return $this->failures->countRefusedCredential(RateLimitClass::SignIn, $address) ?? $answer;
         }
         if ($status >= 400 && $status < 500 && $status !== 429) {
             $this->failures->countFailure(RateLimitClass::SignIn, $request);
@@ -168,7 +168,7 @@ final readonly class TokenAddressLimiter
         }
         $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), $connection->callerAddress(), $request->headers->get('User-Agent'));
         if ($key === null) {
-            return $this->failures->refusedCredential(RateLimitClass::SignIn, $connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
+            return $this->failures->countRefusedCredential(RateLimitClass::SignIn, $connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
         }
         $facts = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 

@@ -109,7 +109,7 @@ final readonly class PlaceAnswers
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $yours = $person === null ? null : ToolYours::of($this->decision->decide(AccessQuestion::atPlace($person, $now, $tool, $chain, $holder)));
 
-        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
+        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->listLines($tool, $chain)));
     }
 
     /**
@@ -145,7 +145,7 @@ final readonly class PlaceAnswers
             }
         }
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), $this->listed($chain, $area->id), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), $this->listed($chain, $area->id), PlaceAgeLine::list($this->ageLines->listLines($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
     }
 
     /**

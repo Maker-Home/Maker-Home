@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Billing;
 
 use App\Models\Memberships\Membership;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 
 /**
  * A reason the billing schedule does not renew a membership by itself on a day (docs/design.md PAY-33,
@@ -23,5 +23,5 @@ interface RenewalHold
      * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, `Y-m-d` in the organization's time zone.
      * @return array<int, string> The reason, in words for an admin, by the position of what was asked; one this hold does not apply to is left out.
      */
-    public function reasons(array $asked): array;
+    public function getReasons(array $asked): array;
 }

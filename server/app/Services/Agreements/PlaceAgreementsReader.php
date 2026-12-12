@@ -45,7 +45,7 @@ final readonly class PlaceAgreementsReader implements AccessAgreements
      * @return list<AgreementNotCurrent>
      */
     #[\Override]
-    public function notCurrentIn(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
+    public function listNotCurrent(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
     {
         $required = $this->asked->of($person, $this->requirements->agreementsAt($chain), $at);
         if ($required === []) {

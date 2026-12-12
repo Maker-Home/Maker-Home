@@ -10,7 +10,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The tasks of the list Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): each open case of a
@@ -46,10 +46,10 @@ final readonly class PaymentsToRecover implements TaskListReader
     /**
      * Every case that needs a personal contact now.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         $items = [];
         $after = 0;
@@ -70,7 +70,7 @@ final readonly class PaymentsToRecover implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class PaymentsToRecover implements TaskListReader
      * @param  PublicId  $recordId  The case's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $case = $this->reader->find($recordId->value);
 
@@ -90,7 +90,7 @@ final readonly class PaymentsToRecover implements TaskListReader
      * The items of those of some cases that need a personal contact.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function caseFacts(array $cases): array
     {
@@ -105,7 +105,7 @@ final readonly class PaymentsToRecover implements TaskListReader
         $items = [];
         foreach ($withAdmins as $case) {
             if ($this->notes->contactOwed($case, $contacted[$case->id] ?? null)) {
-                $items[] = new TaskFact(TaskRecordType::RecoveryCase, $case->publicId(), $payers[$case->id], $this->days->momentOf($this->reader->needsContactOn($case)));
+                $items[] = new TaskDetails(TaskRecordType::RecoveryCase, $case->publicId(), $payers[$case->id], $this->days->momentOf($this->reader->needsContactOn($case)));
             }
         }
 

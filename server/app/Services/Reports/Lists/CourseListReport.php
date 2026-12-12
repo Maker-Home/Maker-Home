@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
@@ -62,7 +62,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
      * @param  PersonRepository  $people  The person a filter names.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      * @param  PricingLevels  $levels  Each course's pricing levels.
-     * @param  EventCategoryBook  $categories  The category a filter names.
+     * @param  EventCategoryRepository  $categories  The category a filter names.
      */
     public function __construct(
         private Courses $courses,
@@ -72,7 +72,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
         private PersonRepository $people,
         private ListFilters $filters,
         private PricingLevels $levels,
-        private EventCategoryBook $categories,
+        private EventCategoryRepository $categories,
     ) {}
 
     /**

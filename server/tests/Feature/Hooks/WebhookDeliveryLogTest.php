@@ -7,7 +7,7 @@ namespace Tests\Feature\Hooks;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Hooks\FakeOutboundHttp;
@@ -39,7 +39,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
     {
         [$one] = $this->subscribe($this->adminId, $this->admin, [HookName::MessageBounced, HookName::MessageComplained]);
         [$two] = $this->subscribe($this->adminId, $this->admin, [HookName::MessageBounced], address: $this->otherListener);
-        $this->calls->answer($this->otherListener, new OutboundAnswer(500));
+        $this->calls->answer($this->otherListener, new OutboundResponse(500));
         $bounced = $this->announce(HookName::MessageBounced, ['messageId' => $this->ids->next()->value]);
         $this->workAll();
         $complained = $this->announce(HookName::MessageComplained, ['messageId' => $this->ids->next()->value]);
@@ -76,7 +76,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
     public function test_a_waiting_delivery_replayed_is_not_sent_twice(): void
     {
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorRemoved]);
-        $this->calls->answer($this->listener, new OutboundAnswer(500));
+        $this->calls->answer($this->listener, new OutboundResponse(500));
         $this->announce(HookName::SecondFactorRemoved, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $deliveryId = $this->deliveryOf($subscriptionId);

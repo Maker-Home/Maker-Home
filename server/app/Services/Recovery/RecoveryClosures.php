@@ -62,7 +62,7 @@ final readonly class RecoveryClosures
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A case is closed inside a transaction.');
         }
-        if (! $this->locks->takeForTransaction(RecoveryHolds::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(RecoveryHolds::caseLock($case->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another change of this case took too long.');
         }
         $closed = $this->reader->closureOf($case);

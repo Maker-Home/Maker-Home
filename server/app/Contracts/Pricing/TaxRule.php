@@ -6,7 +6,7 @@ namespace App\Contracts\Pricing;
 
 use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
-use App\Support\Seams\RuleCalls;
+use App\Support\Stubs\RuleCalls;
 
 /**
  * A rule inside the price quote that puts taxes on a line, after every price rule has run (docs/design.md

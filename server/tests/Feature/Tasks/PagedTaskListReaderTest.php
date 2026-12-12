@@ -9,7 +9,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Tasks\TaskRecordType;
 use App\Services\Tasks\Tasks;
 use App\Support\PublicIdGenerator;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TaskListPosting;
@@ -26,8 +26,8 @@ final class PagedTaskListReaderTest extends TestCase
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $at = new \DateTimeImmutable('-3 days', new \DateTimeZone('UTC'));
-        $newest = new TaskFact(TaskRecordType::IntegrationKey, $ids->next(), null, $at->modify('+2 days'));
-        $oldest = new TaskFact(TaskRecordType::IntegrationKey, $ids->next(), null, $at);
+        $newest = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, $at->modify('+2 days'));
+        $oldest = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, $at);
         $reader = new PagedListedFacts([$newest, $oldest]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
@@ -44,7 +44,7 @@ final class PagedTaskListReaderTest extends TestCase
         $this->assertSame(1, $reader->paged, 'An empty task list is not asked for its query.');
 
         $reader->facts = [$newest, $oldest];
-        $given = $items->summary($taskList, static fn (array $facts): array => array_values(array_filter($facts, static fn (TaskFact $fact): bool => $fact !== $oldest)));
+        $given = $items->summary($taskList, static fn (array $facts): array => array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact !== $oldest)));
         $this->assertSame($newest->since, $given->oldestSince, 'Where only some items are given, the reader is read whole and those are kept.');
         $this->assertSame(1, $reader->asked);
     }

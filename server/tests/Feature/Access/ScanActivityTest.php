@@ -233,7 +233,7 @@ final class ScanActivityTest extends AreasTestCase
         $offered = $this->activity($person, $steward['headers'])->assertStatus(200);
         $stewardCaller = $this->callers->caller($steward['person']);
         $source = new ScanActivitySource($this->app->make(AccessRecords::class), $this->app->make(Authorizer::class), fn (): Caller => $stewardCaller);
-        $lines = $source->lines($person, MergedBound::newest(), 10);
+        $lines = $source->listLines($person, MergedBound::newest(), 10);
 
         // A holding limited to areas reaches no person, so the list does not offer the scans to a steward.
         $this->assertNotContains('scan', (array) $offered->json('offeredTypes'));
@@ -263,7 +263,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $this->assertInstanceOf(ScanActivitySource::class, $source);
         $this->assertInstanceOf(ActivitySource::class, $source);
-        $this->assertSame([[Permission::AccessAccessRecordView], true], [$source->permissions(), $source->asksReauthentication()]);
+        $this->assertSame([[Permission::AccessAccessRecordView], true], [$source->permissions(), $source->isReauthenticationRequired()]);
     }
 
     /**

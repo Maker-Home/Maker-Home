@@ -22,7 +22,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListInPath;
@@ -236,7 +236,7 @@ final readonly class TaskListSettings
             if (in_array($place->pluginId->value."\n".$place->place, $known, true)) {
                 continue;
             }
-            $origins ??= array_map(static fn (TaskFact $fact): string => CountedTasks::itemOrigin($taskList->declaration->key, $fact), $this->items->facts($taskList));
+            $origins ??= array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin($taskList->declaration->key, $fact), $this->items->facts($taskList));
             $this->counted->record($taskList->declaration->key, $place, $origins, null);
         }
     }
@@ -269,7 +269,7 @@ final readonly class TaskListSettings
     public function makeStarting(): int
     {
         return $this->connections->connection()->transaction(function (): int {
-            if (! $this->locks->takeForTransaction(self::STARTING_LOCK, self::STARTING_LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(self::STARTING_LOCK, self::STARTING_LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another process making the starting task lists held the lock past the wait.');
             }
             $made = 0;

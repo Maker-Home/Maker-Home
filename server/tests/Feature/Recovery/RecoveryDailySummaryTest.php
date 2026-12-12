@@ -25,7 +25,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListPosting;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +142,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
      */
     private function valuesToday(): ?array
     {
-        return $this->app->make(RecoveryDailySummary::class)->values($this->app->make(MembershipDays::class)->today());
+        return $this->app->make(RecoveryDailySummary::class)->getValues($this->app->make(MembershipDays::class)->today());
     }
 
     /**
@@ -150,7 +150,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
      */
     private function casesNeedingContact(): int
     {
-        return count(array_filter($this->app->make(PaymentsToRecover::class)->items(), static fn (TaskFact $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
+        return count(array_filter($this->app->make(PaymentsToRecover::class)->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
     }
 
     /**

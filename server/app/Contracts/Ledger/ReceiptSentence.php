@@ -22,5 +22,5 @@ interface ReceiptSentence
      * @param  InvoiceLine  $line  The line.
      * @param  Person  $payer  Whom the receipt goes to.
      */
-    public function forLine(InvoiceLine $line, Person $payer): string;
+    public function getSentence(InvoiceLine $line, Person $payer): string;
 }

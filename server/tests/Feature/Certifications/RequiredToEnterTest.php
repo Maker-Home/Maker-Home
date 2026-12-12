@@ -83,7 +83,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
             $this->assertEqualsCanonicalizing(array_map($id, ['current', 'due', 'notYet']), $holds, 'Current, due for renewal and a period not started yet each count.');
             $this->assertEqualsCanonicalizing(array_map($id, ['expired', 'revoked', 'none', 'lapsedLacking']), $lacks);
             foreach ($people as $case => $person) {
-                $states = $this->app->make(AccessCertifications::class)->standingsOf($person, $required, new \DateTimeImmutable);
+                $states = $this->app->make(AccessCertifications::class)->getStatuses($person, $required, new \DateTimeImmutable);
                 $counts = count(array_filter($required, static fn (int $key): bool => in_array($states[$key] ?? null, [CertificationState::Current, CertificationState::DueForRenewal], true))) === count($required);
                 $this->assertSame($counts, in_array($person->public_id, $holds, true), "{$case}: the filter agrees with what the access decision reads.");
             }

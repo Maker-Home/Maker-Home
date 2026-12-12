@@ -78,12 +78,12 @@ final readonly class SearchCopy
         }
         $engine = $this->engine;
         $collection = $source->collection();
-        $documents = $source->documents(array_values(array_unique($ids)));
+        $documents = $source->getDocuments(array_values(array_unique($ids)));
         $given = array_map(static fn (SearchDocument $document): string => $document->id, $documents);
         $gone = array_values(array_diff(array_unique($ids), $given));
         $done = $this->written($engine, $group, $collection, $documents);
         if ($done instanceof Refusal && $done->code === RefusalCode::NotFound) {
-            $fitted = $engine->fit($collection);
+            $fitted = $engine->configure($collection);
             if ($fitted instanceof Refusal) {
                 return $fitted;
             }
@@ -92,7 +92,7 @@ final readonly class SearchCopy
         if ($done instanceof Refusal) {
             return $done;
         }
-        $removed = $gone === [] ? true : $engine->remove($collection, $gone);
+        $removed = $gone === [] ? true : $engine->delete($collection, $gone);
 
         // A collection not fitted holds no document to remove.
         return $removed instanceof Refusal && $removed->code !== RefusalCode::NotFound ? $removed : true;
@@ -137,7 +137,7 @@ final readonly class SearchCopy
             return $engine;
         }
 
-        return $engine->removeOthers(array_map(static fn (SearchSource $source): string => $source->collection()->name, $this->sources->all()));
+        return $engine->deleteOthers(array_map(static fn (SearchSource $source): string => $source->collection()->name, $this->sources->all()));
     }
 
     /**
@@ -160,7 +160,7 @@ final readonly class SearchCopy
      */
     public function answers(): true|Refusal
     {
-        return $this->engine->answers();
+        return $this->engine->checkAvailable();
     }
 
     /**
@@ -185,7 +185,7 @@ final readonly class SearchCopy
         if ($engine instanceof Refusal) {
             return $engine;
         }
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run that keeps the search copy is at work, so this one does nothing');
 
             return null;
@@ -193,7 +193,7 @@ final readonly class SearchCopy
         try {
             return $work($engine);
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 
@@ -236,7 +236,7 @@ final readonly class SearchCopy
         $collection = $source->collection();
         $fit = null;
         if ($write) {
-            $fit = $engine->fit($collection);
+            $fit = $engine->configure($collection);
             if ($fit instanceof Refusal) {
                 return $fit;
             }
@@ -249,7 +249,7 @@ final readonly class SearchCopy
         $ids = [];
         $after = null;
         do {
-            $page = $source->ids($after, self::BATCH);
+            $page = $source->listIds($after, self::BATCH);
             foreach ($page as $id) {
                 $ids[$id] = true;
             }
@@ -257,7 +257,7 @@ final readonly class SearchCopy
         } while (count($page) === self::BATCH);
         $missing = $different = $extra = $written = $removed = $failed = 0;
         foreach (array_chunk(array_map(strval(...), array_keys($ids)), self::BATCH) as $batch) {
-            $documents = $source->documents($batch);
+            $documents = $source->getDocuments($batch);
             $toWrite = [];
             $given = [];
             foreach ($documents as $document) {
@@ -317,7 +317,7 @@ final readonly class SearchCopy
         $held = [];
         $after = null;
         do {
-            $page = $engine->held($collection, $after, self::BATCH);
+            $page = $engine->list($collection, $after, self::BATCH);
             if ($page instanceof Refusal) {
                 return $page->code === RefusalCode::NotFound ? [] : $page;
             }
@@ -368,7 +368,7 @@ final readonly class SearchCopy
     private function removed(SearchEngine $engine, SearchCollection $collection, array $ids): int|Refusal
     {
         foreach (array_chunk($ids, self::BATCH) as $batch) {
-            $done = $engine->remove($collection, $batch);
+            $done = $engine->delete($collection, $batch);
             if ($done instanceof Refusal) {
                 return $done;
             }

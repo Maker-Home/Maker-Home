@@ -37,7 +37,7 @@ final readonly class CheckoutEntryStore implements ReencryptableStore
      * @return iterable<StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): iterable
+    public function listUnderOldKeys(): iterable
     {
         foreach (Checkout::query()->whereNotNull('encrypted_entry')->orderBy('id')->lazyById() as $checkout) {
             $stored = (string) $checkout->encrypted_entry;
@@ -53,7 +53,7 @@ final readonly class CheckoutEntryStore implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return ['checkouts.encrypted_entry'];
     }
@@ -71,7 +71,7 @@ final readonly class CheckoutEntryStore implements ReencryptableStore
      * Encrypt one entry again, read under its row's lock. The caller is inside a transaction, with its
      * actor set.
      *
-     * @param  StoredSecret  $secret  An entry {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  An entry {@see listUnderOldKeys()} named.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      */

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -21,12 +21,12 @@ use Illuminate\Log\Context\Repository;
 final readonly class CommandLineActors
 {
     /**
-     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  OperatorDetails  $operator  Where the command was run from.
      * @param  \Closure(): Repository  $context  Laravel's context as it stands now, which holds the command
      *                                           run's request id; the framework makes it again for each job.
      */
     public function __construct(
-        private OperatorFacts $operator,
+        private OperatorDetails $operator,
         private \Closure $context,
     ) {}
 

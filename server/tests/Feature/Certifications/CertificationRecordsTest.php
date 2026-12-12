@@ -131,14 +131,14 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
-        $lines = $source->lines($person, MergedBound::newest(), 10);
+        $lines = $source->listLines($person, MergedBound::newest(), 10);
 
         $this->assertSame([CertificationActivity::Revoked, CertificationActivity::Renewed, CertificationActivity::Granted], array_map(static fn (ActivityLine $line): \BackedEnum => $line->what, $lines));
         $this->assertSame([$first->json('id'), $renewal->json('lastGrant.id'), $first->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], ApiTestCase::withoutTags($lines[2]->facts));
-        $after = $source->lines($person, MergedBound::afterLine($lines[0]->at, $lines[0]->recordId->value), 1);
+        $after = $source->listLines($person, MergedBound::afterLine($lines[0]->at, $lines[0]->recordId->value), 1);
         $this->assertSame([$renewal->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $after));
-        $this->assertSame([], $source->lines($this->people->person(), MergedBound::newest(), 10));
+        $this->assertSame([], $source->listLines($this->people->person(), MergedBound::newest(), 10));
         $this->assertStringNotContainsString('Revoked for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->facts, $lines), JSON_THROW_ON_ERROR), 'A line never carries the reason.');
     }
 
@@ -152,8 +152,8 @@ final class CertificationRecordsTest extends CertificationsTestCase
         usort($grants, static fn (string $one, string $other): int => strcmp($other, $one));
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
-        $first = $source->lines($person, MergedBound::newest(), 1);
-        $after = $source->lines($person, MergedBound::afterLine($first[0]->at, $first[0]->recordId->value), 1);
+        $first = $source->listLines($person, MergedBound::newest(), 1);
+        $after = $source->listLines($person, MergedBound::afterLine($first[0]->at, $first[0]->recordId->value), 1);
 
         $this->assertSame($grants, array_map(static fn (ActivityLine $line): string => $line->recordId->value, [...$first, ...$after]));
 

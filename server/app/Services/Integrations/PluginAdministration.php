@@ -171,8 +171,8 @@ final readonly class PluginAdministration
      */
     public function changeState(InstalledPlugin $plugin, PluginState $state): InstalledPlugin|Refusal
     {
-        if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
-            || ($plugin->recordId !== null && ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS))) {
+        if (! $this->locks->acquireForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
+            || ($plugin->recordId !== null && ! $this->locks->acquireForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS))) {
             return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
         }
         if ($plugin->recordId !== null) {
@@ -228,8 +228,8 @@ final readonly class PluginAdministration
      */
     public function disableMissing(MissingPlugin $plugin): MissingPlugin|Refusal
     {
-        if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
-            || ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
+            || ! $this->locks->acquireForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
         }
         $this->records->lockForStateChange($plugin->recordId);

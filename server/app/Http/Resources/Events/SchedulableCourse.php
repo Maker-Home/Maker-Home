@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Events;
 
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\PublicId;
 
 /**
@@ -27,11 +27,11 @@ final readonly class SchedulableCourse
     /**
      * The course, as the form offers it.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      *
      * @throws \LogicException When the course's public id is not one.
      */
-    public static function of(CourseFacts $course): self
+    public static function of(CourseDetails $course): self
     {
         $id = PublicId::fromText($course->id);
         if (! $id instanceof PublicId) {

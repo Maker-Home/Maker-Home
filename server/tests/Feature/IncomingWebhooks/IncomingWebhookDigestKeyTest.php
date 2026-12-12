@@ -48,10 +48,10 @@ final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
         try {
             $this->useKeyring(new Keyring($current, [$retired], $random));
             $store = $this->app->make(IncomingWebhookDigestKey::class);
-            $listed = $store->underOldKeys();
+            $listed = $store->listUnderOldKeys();
             $this->assertCount(1, $listed, 'The key under the retired master key is listed to be encrypted again.');
             $this->assertTrue($store->reencrypt($listed[0]));
-            $this->assertSame([], $store->underOldKeys());
+            $this->assertSame([], $store->listUnderOldKeys());
             $this->assertStringStartsWith('{enc:'.$current->version.'.1}', (string) DB::table(WorkingTable::IncomingWebhookDigestKeys->value)->value('encrypted_key'));
             $this->useKeyring(new Keyring($current, [], $random));
             $rows = $this->app->make(IncomingWebhookRows::class);

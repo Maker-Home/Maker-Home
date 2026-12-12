@@ -128,7 +128,7 @@ final readonly class OutsideSales
     private function write(int $pluginKey, ExternalPayment $payment): array
     {
         return $this->connections->connection()->transaction(function () use ($pluginKey, $payment): array {
-            if (! $this->locks->takeForTransaction('readIn.outsideSale.'.$pluginKey.'.'.hash('sha256', $payment->providerReference), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction('readIn.outsideSale.'.$pluginKey.'.'.hash('sha256', $payment->providerReference), self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this sale is still at work.');
             }
             $sale = $this->find($pluginKey, $payment->providerReference);

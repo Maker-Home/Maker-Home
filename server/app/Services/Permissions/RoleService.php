@@ -358,7 +358,7 @@ final readonly class RoleService
      */
     public function lock(): void
     {
-        if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT)) {
+        if (! $this->locks->acquireForTransaction(self::LOCK, self::LOCK_WAIT)) {
             throw new \RuntimeException('Another change of roles held the lock past the wait.');
         }
     }

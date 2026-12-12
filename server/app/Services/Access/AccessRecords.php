@@ -257,8 +257,8 @@ final readonly class AccessRecords
         $keys = self::byKey(IntegrationKey::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_integration_key_id, $records)]);
         $hardware = self::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $seesRegistrations = $this->permissions->checkOperation($caller, Permission::EventsEventRegistrationView) === true;
-        $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
-        $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
+        $registrationIds = $this->registrations->getRegistrationIdsByClassPass(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
+        $events = $this->unlocks->listSummaries(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $answers = [];
         foreach ($records as $record) {
             $person = self::named($record->person_id, $people);

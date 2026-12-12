@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
@@ -104,7 +104,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
             $this->assertSame($reads, in_array($document->public_id, $this->listed($headers), true), "{$case}: the list.");
             $caller = $this->callers->caller($person);
             $this->assertSame($reads, in_array('certificationHolders/'.$certification->public_id, $this->audiencesAsked($search, $caller), true), "{$case}: the search asks the audience.");
-            $this->assertSame($reads ? [$document->public_id] : [], array_map(static fn (SearchResult $line): string => $line->id, $search->lines($caller, [new SearchHit($document->public_id)])), "{$case}: the search's lines.");
+            $this->assertSame($reads ? [$document->public_id] : [], array_map(static fn (SearchResult $line): string => $line->id, $search->listLines($caller, [new SearchHit($document->public_id)])), "{$case}: the search's lines.");
         }
     }
 
@@ -320,8 +320,8 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
      */
     private function grant(Person $person, Certification $certification): void
     {
-        $grants = $this->app->make(CertificationGrants::class);
-        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification)));
+        $grants = $this->app->make(CertificationRepository::class);
+        $this->assertTrue(DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($certification->id) ?? $certification)));
     }
 
     /**
@@ -333,7 +333,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
      */
     private function audiencesAsked(DocumentSearchSource $search, Caller $caller): array
     {
-        $ask = $search->ask($caller, 'procedure', 10, 0);
+        $ask = $search->getQuery($caller, 'procedure', 10, 0);
         $this->assertNotNull($ask);
         foreach ($ask->conditions as $condition) {
             if ($condition->field === 'audience') {

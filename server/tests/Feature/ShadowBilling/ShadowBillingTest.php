@@ -31,8 +31,8 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
-use App\Support\Seams\RenewalHolds;
 use App\Support\ShadowBilling\ComparedCharge;
+use App\Support\Stubs\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
@@ -164,7 +164,7 @@ final class ShadowBillingTest extends BillingTestCase
         $pluginKey = $this->plugin->recordId;
         $this->assertNotNull($pluginKey);
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($pluginKey, $held, $heldMembership): LegacySubscription {
-            $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(LegacySubscriptions::personLock($held->id), 0));
+            $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(LegacySubscriptions::personLock($held->id), 0));
 
             return $this->app->make(LegacySubscriptions::class)->recordFromImport($pluginKey, $held, $heldMembership, 'sub-'.$this->ids->next()->value, null);
         }));

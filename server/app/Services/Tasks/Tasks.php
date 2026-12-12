@@ -20,7 +20,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskInPath;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TaskNoteView;
@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
  * A task is what the task list's reader says now and is never stored; nobody ticks one off where its fact can
  * change. The task list's own records are the notes, the assignments and the resolutions, each kept by the
  * task list, the type of record the task's fact is about and the task's reference: the record's id, or on a
- * task list that counts repeats the fingerprint its occurrences share ({@see TaskFact::reference()}). An
+ * task list that counts repeats the fingerprint its occurrences share ({@see TaskDetails::reference()}). An
  * assignment counts only while both of these hold, read when the task is read: its task is in the task list and
  * was assigned since the task's fact began; and its assignee still holds one of the task list's roles and is not
  * suspended. So it falls away by itself when the task leaves and when its assignee can no longer work the
@@ -94,18 +94,18 @@ final readonly class Tasks
      * it is asked its count and its first task; any other reader is read whole, once.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @param  ?\Closure(list<TaskFact>): list<TaskFact>  $given  Of some tasks, those the caller is given; null for every task.
+     * @param  ?\Closure(list<TaskDetails>): list<TaskDetails>  $given  Of some tasks, those the caller is given; null for every task.
      */
     public function summary(TaskListInPath $taskList, ?\Closure $given = null): TasksSummary
     {
         $reader = $taskList->declaration->reader();
         if ($given === null && $reader instanceof PagedTaskListReader) {
             $count = $reader->count();
-            $first = $count === 0 ? [] : $reader->factsOf(array_values($reader->ordered()->limit(1)->get()->all()));
+            $first = $count === 0 ? [] : $reader->getTasksFromRows(array_values($reader->getOrderedQuery()->limit(1)->get()->all()));
 
             return new TasksSummary($count, $first === [] ? null : $first[0]->since);
         }
-        $facts = $reader->items();
+        $facts = $reader->list();
         if ($given !== null) {
             $facts = $given($facts);
         }
@@ -123,12 +123,12 @@ final readonly class Tasks
      * Every task of the task list now, the oldest first.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     public function facts(TaskListInPath $taskList): array
     {
-        $facts = $taskList->declaration->reader()->items();
-        usort($facts, static fn (TaskFact $one, TaskFact $other): int => self::position($one) <=> self::position($other));
+        $facts = $taskList->declaration->reader()->list();
+        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => self::position($one) <=> self::position($other));
 
         return $facts;
     }
@@ -157,7 +157,7 @@ final readonly class Tasks
      * @param  ?string  $assignee  Only the tasks assigned to the person of this id, or to nobody for {@see UNASSIGNED}; null for every task.
      * @param  bool  $newestFirst  Whether the newest come first.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?\Closure(list<TaskFact>): list<TaskFact>  $given  Of some tasks, those the caller is given; null for every task.
+     * @param  ?\Closure(list<TaskDetails>): list<TaskDetails>  $given  Of some tasks, those the caller is given; null for every task.
      * @return Page<TaskState>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(TaskListInPath $taskList, ?string $assignee, bool $newestFirst, PageRequest $page, ?\Closure $given = null): Page|Refusal
@@ -166,13 +166,13 @@ final readonly class Tasks
         if ($reader instanceof PagedTaskListReader && $given === null && $assignee === null && ! $newestFirst) {
             // The reader pages itself: one page is read in the database.
             /** @var EloquentBuilder<Model>|QueryBuilder $ordered The pager takes any model's query. */
-            $ordered = $reader->ordered();
+            $ordered = $reader->getOrderedQuery();
             $paged = $this->pager->page($ordered, $page);
             if ($paged instanceof Refusal) {
                 return $paged;
             }
 
-            return $paged->withItems($this->states($taskList, $reader->factsOf($paged->items)));
+            return $paged->withItems($this->states($taskList, $reader->getTasksFromRows($paged->items)));
         }
         // The whole task list as this caller is given it under the filter, in order, then the page.
         $facts = $this->facts($taskList);
@@ -185,7 +185,7 @@ final readonly class Tasks
         if ($assignee !== null) {
             $counting = $this->countingAssignments($taskList, $facts, $this->assignmentsOf($taskList, self::references($facts)));
             $wanted = $assignee === self::UNASSIGNED ? null : Person::query()->where('public_id', $assignee)->value('id');
-            $facts = $assignee !== self::UNASSIGNED && $wanted === null ? [] : array_values(array_filter($facts, static function (TaskFact $fact) use ($counting, $wanted): bool {
+            $facts = $assignee !== self::UNASSIGNED && $wanted === null ? [] : array_values(array_filter($facts, static function (TaskDetails $fact) use ($counting, $wanted): bool {
                 $assigned = $counting[self::itemKey($fact)] ?? null;
 
                 return $wanted === null ? $assigned === null : $assigned?->person_id === (int) $wanted;
@@ -321,7 +321,7 @@ final readonly class Tasks
      * The tasks with their assignments and notes, in the order given.
      *
      * @param  TaskListInPath  $taskList  Their task list.
-     * @param  list<TaskFact>  $facts  The tasks.
+     * @param  list<TaskDetails>  $facts  The tasks.
      * @return list<TaskState>
      */
     private function states(TaskListInPath $taskList, array $facts): array
@@ -383,19 +383,19 @@ final readonly class Tasks
     /**
      * The references of some tasks, each once.
      *
-     * @param  list<TaskFact>  $facts  The tasks.
+     * @param  list<TaskDetails>  $facts  The tasks.
      * @return list<string>
      */
     private static function references(array $facts): array
     {
-        return array_values(array_unique(array_map(static fn (TaskFact $fact): string => $fact->reference(), $facts)));
+        return array_values(array_unique(array_map(static fn (TaskDetails $fact): string => $fact->reference(), $facts)));
     }
 
     /**
      * Of some assignment rows, those that count for the tasks given, by the task's key.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @param  list<TaskFact>  $facts  The tasks.
+     * @param  list<TaskDetails>  $facts  The tasks.
      * @param  list<TaskAssignment>  $assignments  The assignment rows.
      * @return array<string, TaskAssignment>
      */
@@ -468,9 +468,9 @@ final readonly class Tasks
     /**
      * A task's key among its task list's assignments and notes: the type of its record and its reference.
      *
-     * @param  TaskFact  $fact  The task.
+     * @param  TaskDetails  $fact  The task.
      */
-    private static function itemKey(TaskFact $fact): string
+    private static function itemKey(TaskDetails $fact): string
     {
         return $fact->type->value.':'.$fact->reference();
     }
@@ -478,9 +478,9 @@ final readonly class Tasks
     /**
      * A task's key in a cursor: the type of its record and its id within the task list.
      *
-     * @param  TaskFact  $fact  The task.
+     * @param  TaskDetails  $fact  The task.
      */
-    private static function cursorKey(TaskFact $fact): string
+    private static function cursorKey(TaskDetails $fact): string
     {
         return $fact->type->value.':'.$fact->itemId()->value;
     }
@@ -496,7 +496,7 @@ final readonly class Tasks
     public function lock(TaskInPath $item): void
     {
         $name = 'tasks.task:'.$item->taskList->declaration->key->value.':'.$item->fact->type->value.':'.$item->fact->reference();
-        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction($name, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of the task held its lock past the wait.');
         }
     }
@@ -505,10 +505,10 @@ final readonly class Tasks
      * A task's place in the order of the list: when its fact began, in UTC to the microsecond, then its
      * id.
      *
-     * @param  TaskFact  $fact  The task.
+     * @param  TaskDetails  $fact  The task.
      * @return array{0: string, 1: string}
      */
-    private static function position(TaskFact $fact): array
+    private static function position(TaskDetails $fact): array
     {
         return [CarbonImmutable::instance($fact->since)->utc()->format('Y-m-d\TH:i:s.u'), $fact->itemId()->value];
     }

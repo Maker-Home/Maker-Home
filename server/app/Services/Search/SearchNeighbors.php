@@ -15,9 +15,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
 use Illuminate\Http\Request;
@@ -89,14 +89,14 @@ final readonly class SearchNeighbors
             return RecordPermissions::notPermitted($request, $source->permissions()[0]);
         }
         $asks = [];
-        for ($offset = 0; $offset < SearchAnswers::DEEPEST; $offset += SearchAsk::MOST_LIMIT) {
-            $ask = $source->ask($caller, $words, min(SearchAsk::MOST_LIMIT, SearchAnswers::DEEPEST - $offset), $offset);
+        for ($offset = 0; $offset < SearchAnswers::DEEPEST; $offset += SearchQuery::MOST_LIMIT) {
+            $ask = $source->getQuery($caller, $words, min(SearchQuery::MOST_LIMIT, SearchAnswers::DEEPEST - $offset), $offset);
             if ($ask === null) {
                 return RecordPermissions::notPermitted($request, $source->permissions()[0]);
             }
             $asks[] = $ask;
         }
-        $found = $this->engine->find($asks);
+        $found = $this->engine->search($asks);
         if ($found instanceof Refusal) {
             return self::notWorking();
         }
@@ -119,7 +119,7 @@ final readonly class SearchNeighbors
         }
         $lines = [];
         $record = null;
-        foreach ($source->lines($caller, array_values($hits)) as $line) {
+        foreach ($source->listLines($caller, array_values($hits)) as $line) {
             if ($line->id === $resultId->value) {
                 $record = $line;
             }

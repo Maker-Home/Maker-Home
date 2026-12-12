@@ -146,7 +146,7 @@ final readonly class StartEventPurchase
         }
         $email = $request->email();
         if ($buyer === null && $email !== null) {
-            $over = $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            $over = $this->targets->countTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
             if ($over !== null) {
                 return $over->refusal;
             }

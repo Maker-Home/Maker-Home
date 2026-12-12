@@ -6,8 +6,8 @@ namespace Tests\Unit\Hooks;
 
 use App\Contracts\SettingsReader;
 use App\Services\Hooks\CheckedOutboundHttp;
-use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
 use GuzzleHttp\Exception\ConnectException;
@@ -106,7 +106,7 @@ final class CheckedOutboundHttpTest extends TestCase
 
         $answer = $this->http()->post('https://listener.example.org/hooks', '{"id":"x"}', ['Content-Type' => 'application/json', 'MH-Signature' => 'abc']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
         $this->assertSame(202, $answer->status);
         $this->assertTrue($answer->succeeded());
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'https://listener.example.org/hooks' && $request->method() === 'POST'
@@ -147,7 +147,7 @@ final class CheckedOutboundHttpTest extends TestCase
 
         $answer = $this->http()->post('https://listener.example.org/hooks', '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
         $this->assertSame(302, $answer->status);
         $this->assertFalse($answer->succeeded(), 'A redirect is a failure, not a delivery.');
         Http::assertSentCount(1);
@@ -193,8 +193,8 @@ final class CheckedOutboundHttpTest extends TestCase
         $large = $this->http()->post('https://listener.example.org/hooks', str_repeat('x', 4096), []);
         $late = $this->http()->post('https://listener.example.org/hooks', '{}', []);
 
-        $this->assertEquals(new OutboundAnswer(null, 'bodyTooLarge'), $large);
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $late);
+        $this->assertEquals(new OutboundResponse(null, 'bodyTooLarge'), $large);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $late);
         Http::assertSentCount(1);
     }
 

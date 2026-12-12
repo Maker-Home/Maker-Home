@@ -9,7 +9,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -23,7 +23,7 @@ abstract class ClassSchedulingTestCase extends EventsTestCase
     /**
      * A course for everyone, three hours long.
      */
-    protected function course(): CourseFacts
+    protected function course(): CourseDetails
     {
         return $this->ground->twoPriceCourse($this->money(2000), $this->money(3500), $this->money(0));
     }
@@ -32,10 +32,10 @@ abstract class ClassSchedulingTestCase extends EventsTestCase
      * A person put on a course's list of instructors, as the courses part adds them, signed in with a
      * second factor just proven.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
-    protected function instructorOf(CourseFacts $course): array
+    protected function instructorOf(CourseDetails $course): array
     {
         $person = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->courseRecord($course), $person));
@@ -60,9 +60,9 @@ abstract class ClassSchedulingTestCase extends EventsTestCase
     /**
      * The stored record of a course.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      */
-    protected function courseRecord(CourseFacts $course): Course
+    protected function courseRecord(CourseDetails $course): Course
     {
         return $this->stored(Course::class)->whereKey($course->key)->firstOrFail();
     }
@@ -70,12 +70,12 @@ abstract class ClassSchedulingTestCase extends EventsTestCase
     /**
      * Schedule a class of a course, with a key of its own.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  array<string, mixed>  $body  The body.
      * @param  array<string, string>  $headers  Who calls.
      * @return TestResponse<Response>
      */
-    protected function schedule(CourseFacts $course, array $body, array $headers): TestResponse
+    protected function schedule(CourseDetails $course, array $body, array $headers): TestResponse
     {
         return $this->callOperationFromRead('POST', '/api/v1/courses/'.$course->id.'/classes', $body, [...$headers, 'Idempotency-Key' => 'class-'.$this->unknownId()->value]);
     }

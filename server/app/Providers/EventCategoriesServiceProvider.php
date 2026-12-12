@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\EventGround\ComingEventCounts;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\ComingEventCounts;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\EventCategories\ListEventCategories;
@@ -22,7 +22,7 @@ use Illuminate\Support\ServiceProvider;
  * The categories of event part (docs/design.md EVT-29): the organization's own categories, each a name it
  * enters, which the calendar is filtered by.
  *
- * It fulfils the parts of events' book of categories, {@see EventCategoryBook}, with
+ * It fulfils the parts of events' book of categories, {@see EventCategoryRepository}, with
  * {@see EventCategories}, and resolves the path parameter `eventCategoryId`. No column of its table refers
  * to a person, so it holds nothing a merge moves.
  */
@@ -34,7 +34,7 @@ final class EventCategoriesServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(EventCategoryBook::class, EventCategories::class);
+        $this->app->singleton(EventCategoryRepository::class, EventCategories::class);
         $this->app->singleton(EventCategories::class);
         $this->app->singleton(EventCategoryPathResolver::class);
     }
@@ -47,6 +47,6 @@ final class EventCategoriesServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('eventCategoryId', fn (): PathRecordResolver => $this->app->make(EventCategoryPathResolver::class));
         // A category has no read of one: its tag is its row's in the list of the categories in use, which a
         // retired one has left.
-        $this->app->make(PathRecords::class)->registerResource('eventCategoryId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventCategoryId', EventCategory::class, ListEventCategories::class, fn (EventCategory $category): ?EventCategoryHeading => $category->retired_at === null ? EventCategoryHeading::of($category, $this->app->make(ComingEventCounts::class)->byCategory([$category->id])[$category->id] ?? 0) : null));
+        $this->app->make(PathRecords::class)->registerResource('eventCategoryId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventCategoryId', EventCategory::class, ListEventCategories::class, fn (EventCategory $category): ?EventCategoryHeading => $category->retired_at === null ? EventCategoryHeading::of($category, $this->app->make(ComingEventCounts::class)->countByCategory([$category->id])[$category->id] ?? 0) : null));
     }
 }

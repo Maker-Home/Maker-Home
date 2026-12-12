@@ -9,9 +9,9 @@ use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Services\Courses\Courses;
 use App\Support\Courses\CourseChange;
-use App\Support\EventGround\AreaFacts;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\AreaDetails;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -42,7 +42,7 @@ final readonly class SetUpForEvents
      * @param  CourseFixture  $courseFixture  The courses' shapes.
      * @param  Courses  $courses  The courses part, which answers a course's facts and changes one.
      * @param  ?SignedAgreementFixture  $signedAgreements  Lists agreements on an area; null for a plain copy.
-     * @param  ?AreaFacts  $inside  The area that lists the agreements, which every area made sits inside; null for a plain copy.
+     * @param  ?AreaDetails  $inside  The area that lists the agreements, which every area made sits inside; null for a plain copy.
      */
     public function __construct(
         private AreaFixture $areas,
@@ -50,7 +50,7 @@ final readonly class SetUpForEvents
         private CourseFixture $courseFixture,
         private Courses $courses,
         private ?SignedAgreementFixture $signedAgreements = null,
-        private ?AreaFacts $inside = null,
+        private ?AreaDetails $inside = null,
     ) {}
 
     /**
@@ -89,7 +89,7 @@ final readonly class SetUpForEvents
      * @param  string  $name  The start of its name.
      * @param  bool  $retired  Whether it is retired.
      */
-    public function area(string $name = 'Area one', bool $retired = false): AreaFacts
+    public function area(string $name = 'Area one', bool $retired = false): AreaDetails
     {
         if ($this->inside === null) {
             return $retired ? $this->areas->retiredArea($name) : $this->areas->area($name);
@@ -105,7 +105,7 @@ final readonly class SetUpForEvents
      * @param  string  $name  The start of its name.
      * @param  bool  $retired  Whether it is retired.
      */
-    public function category(string $name = 'Sample category', bool $retired = false): EventCategoryFacts
+    public function category(string $name = 'Sample category', bool $retired = false): EventCategoryDetails
     {
         return $retired ? $this->categories->retiredCategory($name) : $this->categories->category($name);
     }
@@ -118,7 +118,7 @@ final readonly class SetUpForEvents
      * @param  int  $seats  Its seats.
      * @param  bool  $retired  Whether it is retired.
      */
-    public function membersCourse(Money $memberPrice, int $seats = 6, bool $retired = false): CourseFacts
+    public function membersCourse(Money $memberPrice, int $seats = 6, bool $retired = false): CourseDetails
     {
         $course = $this->courseFixture->forMembers($seats, $memberPrice->amount);
         if ($retired) {
@@ -135,7 +135,7 @@ final readonly class SetUpForEvents
      * @param  Money  $nonmemberPrice  The nonmember's price.
      * @param  Money  $materialsFee  The materials fee.
      */
-    public function twoPriceCourse(Money $memberPrice, Money $nonmemberPrice, Money $materialsFee): CourseFacts
+    public function twoPriceCourse(Money $memberPrice, Money $nonmemberPrice, Money $materialsFee): CourseDetails
     {
         return $this->facts($this->courseFixture->withTwoPrices($memberPrice->amount, $nonmemberPrice->amount, $materialsFee->amount));
     }
@@ -144,14 +144,14 @@ final readonly class SetUpForEvents
      * A course changed after classes of it were made: its description, its member's price and its seats,
      * through the courses part.
      *
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  string  $description  Its new description.
      * @param  ?Money  $memberPrice  Its new member's price.
      * @param  ?int  $seats  Its new seats.
      *
      * @throws \LogicException When the course is not on record, or the change is refused.
      */
-    public function changeCourse(CourseFacts $course, string $description, ?Money $memberPrice, ?int $seats): CourseFacts
+    public function changeCourse(CourseDetails $course, string $description, ?Money $memberPrice, ?int $seats): CourseDetails
     {
         $record = $this->courses->record($course->id) ?? throw new \LogicException('The sample course is not on record.');
         $first = $course->pricingLevels[0];
@@ -170,7 +170,7 @@ final readonly class SetUpForEvents
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         return $this->courses->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

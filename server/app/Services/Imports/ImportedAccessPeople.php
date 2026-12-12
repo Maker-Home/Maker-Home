@@ -26,7 +26,7 @@ final readonly class ImportedAccessPeople implements AccessImports
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function cameFromImport(Person $person): bool
+    public function isImported(Person $person): bool
     {
         return $this->links->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->where('person_id', $person->id)->exists();
     }

@@ -44,7 +44,7 @@ final readonly class MembershipAccessPlans implements AccessPlans
      * @return list<PlanGrant>
      */
     #[\Override]
-    public function grantsAt(PersonStatus $standing, \DateTimeImmutable $at): array
+    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array
     {
         $covering = array_values(array_filter(
             $standing->covering,

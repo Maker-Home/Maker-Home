@@ -6,7 +6,7 @@ namespace Tests\Support\Hooks;
 
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\RefusalCode;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 
 /**
@@ -22,10 +22,10 @@ final class FakeOutboundHttp implements OutboundHttp
     /** @var list<string> Every address fetched, in order. */
     public array $fetched = [];
 
-    /** @var array<string, OutboundAnswer> What a fetch of each address is answered with. */
+    /** @var array<string, OutboundResponse> What a fetch of each address is answered with. */
     private array $served = [];
 
-    /** @var array<string, list<OutboundAnswer>> The answers still to give, by address, in order. */
+    /** @var array<string, list<OutboundResponse>> The answers still to give, by address, in order. */
     private array $answers = [];
 
     /** @var list<string> The addresses refused. */
@@ -38,9 +38,9 @@ final class FakeOutboundHttp implements OutboundHttp
      * Answer the next calls to an address with these, in order.
      *
      * @param  string  $address  The address.
-     * @param  OutboundAnswer  ...$answers  The answers.
+     * @param  OutboundResponse  ...$answers  The answers.
      */
-    public function answer(string $address, OutboundAnswer ...$answers): void
+    public function answer(string $address, OutboundResponse ...$answers): void
     {
         $this->answers[$address] = [...$this->answers[$address] ?? [], ...array_values($answers)];
     }
@@ -54,7 +54,7 @@ final class FakeOutboundHttp implements OutboundHttp
      */
     public function serve(string $address, string $body, int $status = 200): void
     {
-        $this->served[$address] = new OutboundAnswer($status, null, $body);
+        $this->served[$address] = new OutboundResponse($status, null, $body);
     }
 
     /**
@@ -62,9 +62,9 @@ final class FakeOutboundHttp implements OutboundHttp
      * on.
      *
      * @param  string  $address  The address.
-     * @param  OutboundAnswer  $answer  The answer.
+     * @param  OutboundResponse  $answer  The answer.
      */
-    public function serveAnswer(string $address, OutboundAnswer $answer): void
+    public function serveAnswer(string $address, OutboundResponse $answer): void
     {
         $this->served[$address] = $answer;
     }
@@ -129,7 +129,7 @@ final class FakeOutboundHttp implements OutboundHttp
      * @throws \Throwable What the test said a call to the address throws.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    public function post(string $address, string $body, array $headers): OutboundResponse|Refusal
     {
         $checked = $this->check($address);
         if ($checked instanceof Refusal) {
@@ -144,7 +144,7 @@ final class FakeOutboundHttp implements OutboundHttp
         $answer = array_shift($answers);
         $this->answers[$address] = $answers;
 
-        return $answer ?? new OutboundAnswer(204);
+        return $answer ?? new OutboundResponse(204);
     }
 
     /**
@@ -156,7 +156,7 @@ final class FakeOutboundHttp implements OutboundHttp
      * @throws \Throwable What the test said a call to the address throws.
      */
     #[\Override]
-    public function get(string $address, array $headers = []): OutboundAnswer|Refusal
+    public function get(string $address, array $headers = []): OutboundResponse|Refusal
     {
         $checked = $this->check($address);
         if ($checked instanceof Refusal) {
@@ -167,6 +167,6 @@ final class FakeOutboundHttp implements OutboundHttp
             throw $this->throws[$address];
         }
 
-        return $this->served[$address] ?? new OutboundAnswer(404, null, '');
+        return $this->served[$address] ?? new OutboundResponse(404, null, '');
     }
 }

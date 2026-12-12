@@ -174,7 +174,7 @@ final readonly class PluginRecords
         if ($plugin->recordId !== null) {
             return PluginRecord::query()->findOrFail($plugin->recordId);
         }
-        if (! $this->locks->takeForTransaction('plugins.record:'.$plugin->name(), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('plugins.record:'.$plugin->name(), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, "Another change of the {$plugin->name()} plugin is still being made. Try again shortly.", 'Another first change of the plugin held its record past the wait.');
         }
         $record = PluginRecord::query()->where('name', $plugin->name())->first();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventChangeRequests;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
@@ -51,13 +51,13 @@ final readonly class EventChangeRequestNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  EventRules  $rules  The class's title.
-     * @param  AreaBook  $areas  The area a move asks.
+     * @param  AreaRepository  $areas  The area a move asks.
      * @param  EventDays  $days  The organization's time of a moment.
      */
     public function __construct(
         private Notifier $notifier,
         private EventRules $rules,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private EventDays $days,
     ) {}
 

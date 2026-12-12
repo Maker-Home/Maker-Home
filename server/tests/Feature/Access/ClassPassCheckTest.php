@@ -48,7 +48,7 @@ use App\Support\Access\AccessSettings;
 use App\Support\Access\RosterEntry;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentChange;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;

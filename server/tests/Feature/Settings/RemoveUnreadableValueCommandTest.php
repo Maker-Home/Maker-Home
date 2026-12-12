@@ -6,7 +6,7 @@ namespace Tests\Feature\Settings;
 
 use App\Console\Commands\OneOff\RemoveUnreadableValueCommand;
 use App\Contracts\ActorContext;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
@@ -31,7 +31,7 @@ use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
@@ -58,7 +58,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $made = $this->app->make(Keyring::class);
         $madeVersion = $made->currentMasterVersion();
         $next = MasterKey::fromText(($madeVersion + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $retiredText = config('app.keyring.master_key');
         $this->assertIsString($retiredText);
@@ -111,7 +111,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
             $this->keeper($lost)->keep($claim, new Response('{"secret":"shown once"}', 201));
         });
         $row = (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->value('id');
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $log = new MemoryLogger;
         $this->app->when(RemoveUnreadableValueCommand::class)->needs(LoggerInterface::class)->give(static fn (): LoggerInterface => $log);

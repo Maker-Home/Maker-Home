@@ -61,7 +61,7 @@ final readonly class PayerListSight
             return null;
         }
         $this->after->run(function () use ($caller): void {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         });
 
         return $everyone;

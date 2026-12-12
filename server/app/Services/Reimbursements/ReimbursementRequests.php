@@ -98,7 +98,7 @@ final readonly class ReimbursementRequests
     public function create(Person $person, ?string $eventId, Money $amount, string $description, ReimbursementMethod $method, array $receipts): ReimbursementRequest|Refusal
     {
         $event = $eventId === null ? null : Event::query()->where('public_id', $eventId)->first();
-        if ($eventId !== null && ($event === null || ! $this->teaching->namedOn($person->id, $event->id))) {
+        if ($eventId !== null && ($event === null || ! $this->teaching->isNamedInstructor($person->id, $event->id))) {
             return new Refusal(RefusalCode::UnknownReference, 'You can name only a class you teach.', 'The class named does not name the person as an instructor.', ['eventId' => 'Name a class you teach, or none.']);
         }
         $sizes = [];

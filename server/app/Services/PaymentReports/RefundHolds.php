@@ -27,7 +27,7 @@ final readonly class RefundHolds implements RefundsUnderWay
      * @param  InvoiceLine  $line  The line.
      */
     #[\Override]
-    public function heldOf(InvoiceLine $line): int
+    public function getHeld(InvoiceLine $line): int
     {
         return (int) RefundOrderLine::query()->where('invoice_line_id', $line->id)
             ->whereIn('refund_order_id', RefundOrder::query()->select('id')->whereIn('state', self::underWay()))->sum('amount');
@@ -40,7 +40,7 @@ final readonly class RefundHolds implements RefundsUnderWay
      * @param  InvoiceLine  $line  The line.
      */
     #[\Override]
-    public function heldOfPaymentLine(Payment $payment, InvoiceLine $line): int
+    public function getHeldForPayment(Payment $payment, InvoiceLine $line): int
     {
         return (int) RefundOrderLine::query()->where('invoice_line_id', $line->id)
             ->whereIn('refund_order_id', RefundOrder::query()->select('id')->where('payment_id', $payment->id)->whereIn('state', self::underWay()))->sum('amount');
@@ -48,7 +48,7 @@ final readonly class RefundHolds implements RefundsUnderWay
 
     /**
      * What refunds confirmed and not yet settled hold of each of some lines, of any payment, in one
-     * statement, as {@see heldOf()} answers for one.
+     * statement, as {@see getHeld()} answers for one.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
      * @return array<int, int> In minor units, by the line's row key; a line nothing holds is left out.
@@ -74,7 +74,7 @@ final readonly class RefundHolds implements RefundsUnderWay
      * @param  Payment  $payment  The payment.
      */
     #[\Override]
-    public function creditHeldOf(Payment $payment): int
+    public function getCreditHeld(Payment $payment): int
     {
         return (int) RefundOrder::query()->where('payment_id', $payment->id)->whereNull('credit_id')->whereIn('state', self::underWay())->sum('credit_amount');
     }
@@ -86,7 +86,7 @@ final readonly class RefundHolds implements RefundsUnderWay
      * @return array<int, int> In minor units, by the credit's row key; a credit nothing holds is left out.
      */
     #[\Override]
-    public function creditsHeld(array $creditKeys): array
+    public function getCreditHeldByCredit(array $creditKeys): array
     {
         if ($creditKeys === []) {
             return [];
@@ -106,7 +106,7 @@ final readonly class RefundHolds implements RefundsUnderWay
      * @param  Payment  $payment  The payment.
      */
     #[\Override]
-    public function creditRefundedBySystem(Payment $payment): bool
+    public function isCreditRefundedBySystem(Payment $payment): bool
     {
         return AutomaticRefunds::constrainToAtOnce(RefundOrder::query()->where('payment_id', $payment->id))
             ->whereIn('state', [...self::underWay(), PaymentReportsRefundState::Succeeded->value])->exists();

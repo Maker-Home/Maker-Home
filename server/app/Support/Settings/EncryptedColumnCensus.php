@@ -55,7 +55,7 @@ final readonly class EncryptedColumnCensus implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         $rows = $this->connections->connection()->table($this->table)->whereNotNull($this->column)->select([$this->idColumn, $this->column])->lazyById(self::CHUNK, $this->idColumn);
         foreach ($rows as $row) {
@@ -73,7 +73,7 @@ final readonly class EncryptedColumnCensus implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [$this->table.'.'.$this->column];
     }

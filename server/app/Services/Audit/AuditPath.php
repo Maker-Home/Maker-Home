@@ -287,7 +287,7 @@ final readonly class AuditPath
             $action,
             $actor,
             $this->now(),
-            $record->auditRecordType(),
+            $record->getAuditRecordType(),
             (string) AuditValue::of(($stored ?? $attributes)['public_id'] ?? null),
             $table,
             [...$changes, ...$reached],
@@ -335,7 +335,7 @@ final readonly class AuditPath
             AuditAction::Updated,
             $actor,
             $this->now(),
-            $record->auditRecordType(),
+            $record->getAuditRecordType(),
             $publicId,
             $this->tableOf($model),
             [...$changes, ...self::facts($this->reach->factsFor($actor))],
@@ -403,7 +403,7 @@ final readonly class AuditPath
             throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
         }
         $actor = $this->requireContext($connection);
-        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($recordType, $recordPublicId), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+        if (! $this->locks->acquireForTransaction(self::keptApartValuesLock($recordType, $recordPublicId), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
         }
 
@@ -469,7 +469,7 @@ final readonly class AuditPath
         if ($named === null) {
             return false;
         }
-        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($named->record_type, $named->record_public_id), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+        if (! $this->locks->acquireForTransaction(self::keptApartValuesLock($named->record_type, $named->record_public_id), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
             throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
         }
         $recordTable = $connection->table(WriteGuard::AUDIT_ENTRIES)
@@ -532,7 +532,7 @@ final readonly class AuditPath
             AuditAction::Updated,
             $actor,
             $this->now(),
-            $record->auditRecordType(),
+            $record->getAuditRecordType(),
             $publicId,
             $this->tableOf($model),
             [
@@ -574,7 +574,7 @@ final readonly class AuditPath
             AuditAction::Updated,
             $actor,
             $this->now(),
-            $record->auditRecordType(),
+            $record->getAuditRecordType(),
             $publicId,
             $this->tableOf($model),
             $changes,

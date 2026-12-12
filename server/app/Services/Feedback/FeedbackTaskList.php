@@ -9,7 +9,7 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Models\Feedback\FeedbackReport;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The Feedback task list (docs/design.md ADM-19, QUE-2, QUE-3): each report while it is new, about the person who
@@ -27,10 +27,10 @@ final readonly class FeedbackTaskList implements TaskListReader
     /**
      * Every new report.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->reader->new()->get()->all()));
     }
@@ -50,7 +50,7 @@ final readonly class FeedbackTaskList implements TaskListReader
      * @param  PublicId  $recordId  The report's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->reader->new()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -59,7 +59,7 @@ final readonly class FeedbackTaskList implements TaskListReader
      * The items of some reports, with their senders read in one statement.
      *
      * @param  list<FeedbackReport>  $reports  The reports.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $reports): array
     {
@@ -70,7 +70,7 @@ final readonly class FeedbackTaskList implements TaskListReader
         $items = [];
         foreach ($reports as $report) {
             $person = $people->get($report->person_id);
-            $items[] = new TaskFact(TaskRecordType::FeedbackReport, $report->publicId(), $person instanceof Person ? $person : null, $report->created_at->toDateTimeImmutable());
+            $items[] = new TaskDetails(TaskRecordType::FeedbackReport, $report->publicId(), $person instanceof Person ? $person : null, $report->created_at->toDateTimeImmutable());
         }
 
         return $items;

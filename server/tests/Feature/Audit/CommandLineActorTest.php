@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Models\People\Person;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
@@ -14,7 +14,7 @@ use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\HeedlessRecordOneOff;
 use Tests\Support\Audit\SampleRecordOneOff;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\TestCase;
 
 /**
@@ -32,7 +32,7 @@ final class CommandLineActorTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $this->app->make(Kernel::class)->registerCommand($this->app->make(SampleRecordOneOff::class));
         $this->app->make(Kernel::class)->registerCommand($this->app->make(HeedlessRecordOneOff::class));
         $this->person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person())->public_id;

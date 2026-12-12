@@ -215,7 +215,7 @@ final readonly class ChatAccountMatches
      */
     public function matchSome(): ?int
     {
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             $this->log->info('Another run of the chat account matches is at work, so this one asks nobody');
 
             return null;
@@ -223,7 +223,7 @@ final readonly class ChatAccountMatches
         try {
             return $this->runTurns();
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRepository;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Models\People\Person;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;

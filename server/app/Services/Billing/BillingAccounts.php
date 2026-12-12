@@ -46,7 +46,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Seams\RenewalHolds;
+use App\Support\Stubs\RenewalHolds;
 
 /**
  * What the billing schedule answers about accounts, for the operations that read it (docs/design.md

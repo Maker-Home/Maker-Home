@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\EventGround\ClassEnding;
-use App\Contracts\EventGround\ClassTimes;
-use App\Contracts\EventGround\MeetingRemoval;
+use App\Contracts\Events\ClassEnding;
+use App\Contracts\Events\ClassTimes;
+use App\Contracts\Events\MeetingRemoval;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Services\TimeEntries\TimeEntries;
@@ -18,7 +18,7 @@ use App\Services\TimeEntries\TimeEntryRecordAnswer;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Services\TimeEntries\TimeEntrySeconds;
 use App\Support\Api\PathRecords;
-use App\Support\EventGround\ClassEndings;
+use App\Support\Events\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 

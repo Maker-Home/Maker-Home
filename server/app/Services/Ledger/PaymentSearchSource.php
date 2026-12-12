@@ -19,11 +19,11 @@ use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\PaymentSummary;
 use App\Support\Memberships\Money;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,7 +98,7 @@ final readonly class PaymentSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Payment)->auditRecordType(), (new Charge)->auditRecordType(), (new ImportedPaymentDetail)->auditRecordType()];
+        return [(new Payment)->getAuditRecordType(), (new Charge)->getAuditRecordType(), (new ImportedPaymentDetail)->getAuditRecordType()];
     }
 
     /**
@@ -109,12 +109,12 @@ final readonly class PaymentSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return match ($record->type) {
-            (new Payment)->auditRecordType() => [$record->publicId],
-            (new Charge)->auditRecordType() => $this->idsOf(Payment::query()->where('reference', $record->publicId)),
-            (new ImportedPaymentDetail)->auditRecordType() => $this->idsOf(Payment::query()->whereIn('id', ImportedPaymentDetail::query()->where('public_id', $record->publicId)->select('payment_id'))),
+            (new Payment)->getAuditRecordType() => [$record->publicId],
+            (new Charge)->getAuditRecordType() => $this->idsOf(Payment::query()->where('reference', $record->publicId)),
+            (new ImportedPaymentDetail)->getAuditRecordType() => $this->idsOf(Payment::query()->whereIn('id', ImportedPaymentDetail::query()->where('public_id', $record->publicId)->select('payment_id'))),
             default => [],
         };
     }
@@ -127,7 +127,7 @@ final readonly class PaymentSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $query = Payment::query()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
@@ -145,7 +145,7 @@ final readonly class PaymentSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         if ($ids === []) {
             return [];
@@ -176,13 +176,13 @@ final readonly class PaymentSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if (! $this->mayList($caller)) {
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('reference'), new SearchWeight('providerReference')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('reference'), new SearchWeight('providerReference')], [], $limit, $offset);
     }
 
     /**
@@ -194,7 +194,7 @@ final readonly class PaymentSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === [] || ! $this->mayList($caller)) {
             return [];

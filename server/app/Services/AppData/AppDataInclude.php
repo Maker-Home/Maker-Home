@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AppData;
 
-use App\Contracts\Includes\GivenToSome;
+use App\Contracts\Includes\GrantedToSome;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -27,7 +27,7 @@ use Illuminate\Routing\Router;
  * through no app, a personal token, calls through none: it is not given the include, which is left out of
  * everything with no fault ({@see isGrantedTo()}), and readAppData, which names its app, reads it instead.
  */
-final readonly class AppDataInclude implements GivenToSome, RecordInclude
+final readonly class AppDataInclude implements GrantedToSome, RecordInclude
 {
     /** The statements it reads in: the app, and its row for the person. */
     private const int STATEMENTS = 2;
@@ -87,7 +87,7 @@ final readonly class AppDataInclude implements GivenToSome, RecordInclude
      * The person's profile class, which readAppData names of the person its path names.
      */
     #[\Override]
-    public function namesClass(): VisibilityClass
+    public function getVisibilityClass(): VisibilityClass
     {
         return VisibilityClass::Profile;
     }
@@ -105,7 +105,7 @@ final readonly class AppDataInclude implements GivenToSome, RecordInclude
      * None: it is an object.
      */
     #[\Override]
-    public function continuedBy(): ?string
+    public function getListOperationId(): ?string
     {
         return null;
     }
@@ -152,7 +152,7 @@ final readonly class AppDataInclude implements GivenToSome, RecordInclude
      * @throws \LogicException When the record is not a person.
      */
     #[\Override]
-    public function give(object $record, Caller $caller): AppData|Refusal
+    public function resolve(object $record, Caller $caller): AppData|Refusal
     {
         if (! $record instanceof Person) {
             throw new \LogicException('The app data is an include of who is calling, a person.');

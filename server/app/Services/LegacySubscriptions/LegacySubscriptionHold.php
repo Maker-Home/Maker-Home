@@ -30,7 +30,7 @@ final readonly class LegacySubscriptionHold implements RenewalHold
      * @return array<int, string> The reason, in words for an admin, by the position of what was asked; one no such subscription pays for is left out.
      */
     #[\Override]
-    public function reasons(array $asked): array
+    public function getReasons(array $asked): array
     {
         $held = array_flip($this->subscriptions->heldAmong(array_values(array_unique(array_map(static fn (array $one): int => $one['membership']->id, $asked)))));
         $reasons = [];

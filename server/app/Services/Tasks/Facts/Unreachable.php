@@ -13,7 +13,7 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -37,10 +37,10 @@ final readonly class Unreachable implements TaskListReader
     /**
      * Every person who cannot be reached.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->itemsOf(null);
     }
@@ -51,7 +51,7 @@ final readonly class Unreachable implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -60,7 +60,7 @@ final readonly class Unreachable implements TaskListReader
      * @param  PublicId  $recordId  The person's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->itemsOf($recordId)[0] ?? null;
     }
@@ -69,7 +69,7 @@ final readonly class Unreachable implements TaskListReader
      * The people who cannot be reached, or the one named.
      *
      * @param  ?PublicId  $only  The one person to read; null for everyone.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function itemsOf(?PublicId $only): array
     {
@@ -116,7 +116,7 @@ final readonly class Unreachable implements TaskListReader
         $items = [];
         foreach ($people as $person) {
             if (! in_array(true, array_column($reached, $person->id), true)) {
-                $items[] = new TaskFact(TaskRecordType::Person, $person->publicId(), $person, CarbonImmutable::parse($listedAt[$person->id])->toDateTimeImmutable());
+                $items[] = new TaskDetails(TaskRecordType::Person, $person->publicId(), $person, CarbonImmutable::parse($listedAt[$person->id])->toDateTimeImmutable());
             }
         }
 

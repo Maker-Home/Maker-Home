@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Resources\Calendar\AreaBusyTime;
 use App\Http\Resources\Reference;
@@ -38,13 +38,13 @@ final readonly class AreaBusyTimes
      * @param  ConnectionResolverInterface  $connections  The records. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  EventDays  $days  The organization's days.
-     * @param  AreaBook  $areas  The areas a page names.
+     * @param  AreaRepository  $areas  The areas a page names.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private EventDays $days,
-        private AreaBook $areas,
+        private AreaRepository $areas,
     ) {}
 
     /**
@@ -81,7 +81,7 @@ final readonly class AreaBusyTimes
             /** @var object{row_key: int, starts_at: string, ends_at: string, area_key: int} $row */
             $rows[] = $row;
         }
-        $areas = $this->areas->byKeys(array_values(array_unique(array_map(static fn (object $row): int => (int) $row->area_key, $rows))));
+        $areas = $this->areas->getByKeys(array_values(array_unique(array_map(static fn (object $row): int => (int) $row->area_key, $rows))));
         $items = [];
         foreach ($rows as $row) {
             $area = $areas[(int) $row->area_key] ?? throw new \LogicException('A busy time is listed only for an area on record.');

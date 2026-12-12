@@ -12,11 +12,11 @@ use App\Models\Certifications\Certification;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
@@ -83,7 +83,7 @@ final readonly class CertificationsSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Certification)->auditRecordType()];
+        return [(new Certification)->getAuditRecordType()];
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class CertificationsSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return [$record->publicId];
     }
@@ -106,7 +106,7 @@ final readonly class CertificationsSearchSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $query = Certification::query()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
@@ -123,7 +123,7 @@ final readonly class CertificationsSearchSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         if ($ids === []) {
             return [];
@@ -145,13 +145,13 @@ final readonly class CertificationsSearchSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if (! $this->lists($caller)) {
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('description')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('description')], [], $limit, $offset);
     }
 
     /**
@@ -162,7 +162,7 @@ final readonly class CertificationsSearchSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         if ($hits === [] || ! $this->lists($caller)) {
             return [];

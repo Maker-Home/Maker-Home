@@ -44,7 +44,7 @@ final readonly class ClassGrants implements ClassCertifications
      * @return list<ClassCertification>
      */
     #[\Override]
-    public function grantedBy(int $courseKey): array
+    public function listGrantedByCourse(int $courseKey): array
     {
         return self::answers(array_values(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
     }
@@ -56,7 +56,7 @@ final readonly class ClassGrants implements ClassCertifications
      * @return list<ClassCertification>
      */
     #[\Override]
-    public function refreshedBy(int $courseKey): array
+    public function listRefreshedByCourse(int $courseKey): array
     {
         return self::answers(array_values(Certification::query()->where('refresher_course_id', $courseKey)->where('renews_by_refresher_course', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
     }
@@ -68,7 +68,7 @@ final readonly class ClassGrants implements ClassCertifications
      * @return array<int, ClassCertification>
      */
     #[\Override]
-    public function byKeys(array $keys): array
+    public function getByKeys(array $keys): array
     {
         $found = [];
         foreach ($keys === [] ? [] : self::answers(array_values(Certification::query()->whereKey(array_values(array_unique($keys)))->orderBy('name')->orderBy('id')->get()->all())) as $answer) {
@@ -137,7 +137,7 @@ final readonly class ClassGrants implements ClassCertifications
      * @return ?Refusal A refusal with code `requirementsNotMet`.
      */
     #[\Override]
-    public function requirementsRefusal(Person $person, array $certificationKeys): ?Refusal
+    public function checkRequirements(Person $person, array $certificationKeys): ?Refusal
     {
         $certifications = $certificationKeys === [] ? [] : array_values(Certification::query()->whereKey(array_values(array_unique($certificationKeys)))->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
         $lacking = $this->holdings->lackingRequirements([$person], $certifications)[$person->id] ?? [];
@@ -170,7 +170,7 @@ final readonly class ClassGrants implements ClassCertifications
      * @return list<int> The row keys of those lacking a requirement, in the order given.
      */
     #[\Override]
-    public function lackingRequirements(int $courseKey, array $personKeys): array
+    public function listLackingRequirements(int $courseKey, array $personKeys): array
     {
         if ($personKeys === []) {
             return [];

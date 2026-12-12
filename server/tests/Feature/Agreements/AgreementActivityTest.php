@@ -115,7 +115,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $signature = $this->sign($this->agreement(), $merged);
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, null));
 
-        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement)->lines($kept, MergedBound::newest(), 10);
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement)->listLines($kept, MergedBound::newest(), 10);
 
         $this->assertSame([$signature->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
         $this->assertSame(AgreementActivity::Signed, $lines[0]->what);
@@ -137,7 +137,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $statements = [];
         foreach ([2, 6] as $limit) {
             $before = $count;
-            $this->assertCount($limit, $source->lines($person, MergedBound::newest(), $limit));
+            $this->assertCount($limit, $source->listLines($person, MergedBound::newest(), $limit));
             $statements[] = $count - $before;
         }
 

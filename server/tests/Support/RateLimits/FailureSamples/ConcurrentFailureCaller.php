@@ -100,9 +100,9 @@ final class ConcurrentFailureCaller
      */
     private static function pass(NamedLock $locks, string $gate): void
     {
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
     }
 }

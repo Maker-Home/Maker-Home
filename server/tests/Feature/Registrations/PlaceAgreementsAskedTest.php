@@ -24,7 +24,7 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Access\AccessQuestion;
 use App\Support\Documents\DocumentChange;
-use App\Support\EventGround\AreaFacts;
+use App\Support\Events\AreaDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Requirements\RequirementToSet;
@@ -387,10 +387,10 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
     /**
      * List some agreements on an area the test made.
      *
-     * @param  AreaFacts  $area  The area.
+     * @param  AreaDetails  $area  The area.
      * @param  Document  ...$agreements  The agreements.
      */
-    private function list(AreaFacts $area, Document ...$agreements): void
+    private function list(AreaDetails $area, Document ...$agreements): void
     {
         $this->app->make(SignedAgreementFixture::class)->requireOn((new Area)->newQuery()->whereKey($area->key)->firstOrFail(), ...$agreements);
     }

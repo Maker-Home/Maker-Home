@@ -36,15 +36,15 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
-use App\Support\Seams\DueItemSources;
+use App\Support\Stubs\DueItemSources;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Seams\FakeRecoveryCaseRepository;
-use Tests\Support\Seams\SampleDueItemSource;
+use Tests\Support\Stubs\FakeRecoveryCaseRepository;
+use Tests\Support\Stubs\SampleDueItemSource;
 
 /**
  * The base of the billing schedule's tests, on the payments part's base: real people, memberships, ledger,

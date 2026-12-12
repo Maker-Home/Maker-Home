@@ -9,9 +9,9 @@ use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
  * The public quotePrice with a single-purpose link's token (docs/design.md SEC-32, API-24, PAY-70): a

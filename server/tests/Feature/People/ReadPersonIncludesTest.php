@@ -251,11 +251,11 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->messages($person, 10);
         $this->agreements(10);
         $this->identityChecks($person, 10);
-        $few = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
+        $few = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->resolve($person, $caller)), $includes);
         $this->messages($person, 190);
         $this->agreements(50);
         $this->identityChecks($person, 60);
-        $many = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->give($person, $caller)), $includes);
+        $many = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->resolve($person, $caller)), $includes);
 
         $this->assertSame($few, $many, 'Ten records and two hundred cost the same.');
         foreach ($includes as $name => $include) {

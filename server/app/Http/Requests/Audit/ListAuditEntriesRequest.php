@@ -170,7 +170,7 @@ final class ListAuditEntriesRequest extends ApiRequest
      */
     public static function settingNamed(?string $key): ?array
     {
-        return $key === null ? null : ['type' => (new Setting)->auditRecordType(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
+        return $key === null ? null : ['type' => (new Setting)->getAuditRecordType(), 'field' => Str::camel(Setting::NAMING_FIELD), 'value' => $key];
     }
 
     /**

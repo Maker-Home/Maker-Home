@@ -14,8 +14,8 @@ use App\Services\People\PersonListSight;
 use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCopy;
 use App\Support\PublicId;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchDocument;
+use App\Support\Search\SearchQuery;
 use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
 use Tests\Support\Search\PeopleTestSource;
@@ -114,7 +114,7 @@ final class SearchGroupsTest extends SearchTestCase
         $suspended = $this->people->suspended();
         $this->peopleSource->offer($suspended);
         $this->rebuilt();
-        $email = $this->peopleSource->documents([$suspended->public_id])[0]->fields['email'] ?? null;
+        $email = $this->peopleSource->getDocuments([$suspended->public_id])[0]->fields['email'] ?? null;
         $this->assertIsString($email);
         $this->assertStringEndsWith('@example.org', $email);
 
@@ -248,11 +248,11 @@ final class SearchGroupsTest extends SearchTestCase
     public function test_a_group_whose_second_ask_fails_is_refused_as_unavailable_and_gives_no_part_of_its_lines(): void
     {
         [, $member] = $this->signedIn();
-        foreach (range(1, SearchAsk::MOST_LIMIT + 10) as $n) {
+        foreach (range(1, SearchQuery::MOST_LIMIT + 10) as $n) {
             $this->eventsSource->write(sprintf('evtPlane%03d', $n), "Plane night {$n}");
         }
         $this->rebuilt();
-        $this->engine->failAsksOf($this->eventsSource->collection()->name, SearchAsk::MOST_LIMIT);
+        $this->engine->failAsksOf($this->eventsSource->collection()->name, SearchQuery::MOST_LIMIT);
 
         $refused = $this->lines(SearchGroup::Events, 'plane', $member)->assertStatus(503);
 

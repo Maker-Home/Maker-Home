@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Events\Event;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The events role's task list of attendance due (docs/design.md EVT-24, QUE-2, QUE-3): each event whose
@@ -26,10 +26,10 @@ final readonly class AttendanceDueTaskList implements TaskListReader
     /**
      * Every event whose attendance is due, the one due longest first.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return array_map($this->factOf(...), array_values($this->due->events()->get()->all()));
     }
@@ -49,7 +49,7 @@ final readonly class AttendanceDueTaskList implements TaskListReader
      * @param  PublicId  $recordId  The event's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $event = $this->due->events()->where('events.public_id', $recordId->value)->first();
 
@@ -61,8 +61,8 @@ final readonly class AttendanceDueTaskList implements TaskListReader
      *
      * @param  Event  $event  The event, read by {@see AttendanceDue::events()}.
      */
-    private function factOf(Event $event): TaskFact
+    private function factOf(Event $event): TaskDetails
     {
-        return new TaskFact(TaskRecordType::Event, $event->publicId(), null, $this->due->dueAt($event));
+        return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, $this->due->dueAt($event));
     }
 }

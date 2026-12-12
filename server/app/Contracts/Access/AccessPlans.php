@@ -29,5 +29,5 @@ interface AccessPlans
      * @return list<PlanGrant> In the order of the memberships' row keys; empty where none covers them in
      *                         good standing or grace.
      */
-    public function grantsAt(PersonStatus $standing, \DateTimeImmutable $at): array;
+    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array;
 }

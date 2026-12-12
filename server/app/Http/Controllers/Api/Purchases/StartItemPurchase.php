@@ -129,7 +129,7 @@ final readonly class StartItemPurchase
             if ($earlier instanceof Refusal) {
                 return $earlier;
             }
-            $over = $email === null ? null : $this->targets->limitTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
+            $over = $email === null ? null : $this->targets->countTarget(RateLimitClass::PublicWriting, RateLimitTarget::typedAddress($email, $this->fingerprints));
             if ($over !== null) {
                 return $over->refusal;
             }

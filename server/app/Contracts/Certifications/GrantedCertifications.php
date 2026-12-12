@@ -22,11 +22,11 @@ interface GrantedCertifications
      *
      * @param  Person  $person  The person.
      * @param  list<int>  $certificationKeys  The certifications asked about, by their row keys.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return array<int, ?string> By the certification's row key, the last day it is valid, `Y-m-d`; null
      *                             for one that never expires. One that does not count is left out.
      */
-    public function countingOn(Person $person, array $certificationKeys, string $day): array;
+    public function listCounting(Person $person, array $certificationKeys, string $date): array;
 
     /**
      * The certifications not deleted among some public ids.
@@ -34,7 +34,7 @@ interface GrantedCertifications
      * @param  list<string>  $publicIds  The ids as they arrived.
      * @return array<string, Certification> By the public id; an id of none, or of one deleted, is left out.
      */
-    public function inUse(array $publicIds): array;
+    public function listInUse(array $publicIds): array;
 
     /**
      * Some certifications by their row keys, deleted ones included.
@@ -42,5 +42,5 @@ interface GrantedCertifications
      * @param  list<int>  $keys  The row keys.
      * @return array<int, Certification> By the row key.
      */
-    public function byKeys(array $keys): array;
+    public function getByKeys(array $keys): array;
 }

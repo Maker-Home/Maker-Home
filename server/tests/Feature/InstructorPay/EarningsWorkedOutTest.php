@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\Events\ClassEnding;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
@@ -30,7 +30,7 @@ use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\ClassEndings;
+use App\Support\Events\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;

@@ -119,7 +119,7 @@ final readonly class AnnouncementList
         }
         if ($retired || ($status !== null && $status !== AnnouncementStatus::Current)) {
             $this->after->run(function () use ($caller): void {
-                $this->refusals->refusedPermission($caller->logName());
+                $this->refusals->countPermissionRefusal($caller->logName());
             });
 
             return StandardRefusals::permissionMissing(Permission::MessagesBroadcastView);

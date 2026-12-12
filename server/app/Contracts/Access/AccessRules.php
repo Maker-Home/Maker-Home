@@ -19,7 +19,7 @@ interface AccessRules
 {
     /**
      * Whether any rule may be asked now, answered with no statement: false where no plugin brings one,
-     * when {@see verdictsFor()} would answer none, so the decision builds no request and costs nothing more.
+     * when {@see listVerdicts()} would answer none, so the decision builds no request and costs nothing more.
      */
     public function hasRules(): bool;
 
@@ -29,5 +29,5 @@ interface AccessRules
      * @param  AccessRuleRequest  $request  Who, where, when and by what, in public ids alone.
      * @return list<RuleVerdict> One for each rule asked, in the order of the plugins' names; empty where no plugin that brings a rule is on.
      */
-    public function verdictsFor(AccessRuleRequest $request): array;
+    public function listVerdicts(AccessRuleRequest $request): array;
 }

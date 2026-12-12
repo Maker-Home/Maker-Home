@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Access;
 
 use App\Contracts\Access\AccessRegistrations;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\MeetingSpan;
 
 /**

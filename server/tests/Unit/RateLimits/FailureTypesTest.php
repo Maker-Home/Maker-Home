@@ -36,6 +36,6 @@ final class FailureTypesTest extends TestCase
         $none = new NoFailureLimit;
 
         $none->countFailure(RateLimitClass::SignIn, Request::create('/api/v1/anything'));
-        $this->assertNull($none->refusedCredential(RateLimitClass::SignIn, '198.51.100.1'));
+        $this->assertNull($none->countRefusedCredential(RateLimitClass::SignIn, '198.51.100.1'));
     }
 }

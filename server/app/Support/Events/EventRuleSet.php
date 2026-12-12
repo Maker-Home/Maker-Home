@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Events;
 
 use App\Enums\Events\EventPriceFor;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\WhoCanCome;
 
 /**
  * What an event is, who can come and what it costs, as it is read at this moment (docs/design.md EVT-1,
@@ -26,7 +24,7 @@ final readonly class EventRuleSet
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come.
      * @param  bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way): its course's for a class, its own for a general event.
-     * @param  ?CourseFacts  $course  A class's course; null for a general event.
+     * @param  ?CourseDetails  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  list<PricingLevelFacts>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
@@ -39,7 +37,7 @@ final readonly class EventRuleSet
         public array $categoryKeys,
         public WhoCanCome $whoCanCome,
         public bool $agreementsAsked,
-        public ?CourseFacts $course,
+        public ?CourseDetails $course,
         public ?int $seats,
         public array $pricingLevels,
         public ?int $lengthSeconds,

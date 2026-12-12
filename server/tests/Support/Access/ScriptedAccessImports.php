@@ -25,7 +25,7 @@ final class ScriptedAccessImports implements AccessImports
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function cameFromImport(Person $person): bool
+    public function isImported(Person $person): bool
     {
         $this->asked[] = $person->id;
 

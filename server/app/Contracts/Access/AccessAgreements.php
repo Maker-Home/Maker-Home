@@ -28,5 +28,5 @@ interface AccessAgreements
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<AgreementNotCurrent> Empty where they are current in all, or the place requires none.
      */
-    public function notCurrentIn(Person $person, AreaChain $chain, \DateTimeImmutable $at): array;
+    public function listNotCurrent(Person $person, AreaChain $chain, \DateTimeImmutable $at): array;
 }

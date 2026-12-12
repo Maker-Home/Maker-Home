@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Tasks;
 
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
@@ -23,9 +23,9 @@ interface TaskListReader
     /**
      * Every task of the task list now, in any order.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
-    public function items(): array;
+    public function list(): array;
 
     /**
      * How many tasks the task list has now.
@@ -36,7 +36,7 @@ interface TaskListReader
      * The task about one record, while that record is in the task list.
      *
      * @param  PublicId  $recordId  The record's id, as a task gives it.
-     * @return ?TaskFact Null when no task of the task list is about that record now.
+     * @return ?TaskDetails Null when no task of the task list is about that record now.
      */
-    public function find(PublicId $recordId): ?TaskFact;
+    public function find(PublicId $recordId): ?TaskDetails;
 }

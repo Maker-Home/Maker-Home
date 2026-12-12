@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\Certifications\GrantedCertifications;
 use App\Contracts\Includes\RecordInclude;
@@ -80,7 +80,7 @@ use Illuminate\Support\ServiceProvider;
  * each holding stands, worked out from its grants.
  *
  * It answers another part that keeps a list of one certification's holders through
- * {@see CertificationGrants}, as a course keeps its instructors (CERT-11). It resolves the path
+ * {@see CertificationRepository}, as a course keeps its instructors (CERT-11). It resolves the path
  * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a course, since a limit to a course is what reaches the certifications a
  * course grants or refreshes; registers its holder of references to people, so a merge moves a person's
  * holdings; adds the include `certificationHoldings` to a person's read; gives the certification lines of a person's activity; declares the notices of a grant, a
@@ -101,7 +101,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(CertificationGrants::class, HandGrants::class);
+        $this->app->singleton(CertificationRepository::class, HandGrants::class);
         $this->app->singleton(ClassCertifications::class, ClassGrants::class);
         $this->app->singleton(GrantedCertifications::class, GrantedCertificationReader::class);
         // Made at its first use, not when artisan lists its commands: the permissions part's holdings take it, and

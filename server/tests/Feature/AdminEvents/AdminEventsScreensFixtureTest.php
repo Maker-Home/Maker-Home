@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\AdminEvents;
 
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use Carbon\CarbonImmutable;
@@ -25,9 +25,9 @@ final class AdminEventsScreensFixtureTest extends EventsTestCase
     {
         $ground = $this->app->make(AdminEventsScreensFixture::class)->ground();
 
-        $area = $this->app->make(AreaBook::class)->find($ground['area']['publicId']);
-        $category = $this->app->make(EventCategoryBook::class)->find($ground['category']['publicId']);
-        $course = $this->app->make(CourseBook::class)->find($ground['course']['publicId']);
+        $area = $this->app->make(AreaRepository::class)->find($ground['area']['publicId']);
+        $category = $this->app->make(EventCategoryRepository::class)->find($ground['category']['publicId']);
+        $course = $this->app->make(CourseRepository::class)->find($ground['course']['publicId']);
         $this->assertSame([$ground['area']['name'], false], [$area?->name, $area?->retired]);
         $this->assertSame([$ground['category']['name'], false], [$category?->name, $category?->retired]);
         $this->assertNotNull($course);

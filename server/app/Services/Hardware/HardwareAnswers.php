@@ -222,7 +222,7 @@ final readonly class HardwareAnswers
                 $eventKeys[] = $unlock->eventKey;
             }
         }
-        $unlockedFor = $this->events->summariesFor($eventKeys, $caller);
+        $unlockedFor = $this->events->listSummaries($eventKeys, $caller);
         $starters = [];
         $starterIds = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->unlock_started_by_person_id : null, $hardware), static fn (?int $id): bool => $id !== null)));
         foreach ($starterIds === [] ? [] : Person::query()->whereKey($starterIds)->get() as $person) {

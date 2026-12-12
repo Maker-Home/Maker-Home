@@ -22,7 +22,7 @@ use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\Events\EventInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EventListings\HeldNamedLock;
@@ -148,7 +148,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->assertStringContainsString('Post it by hand', (string) $view->listing->failure);
         $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::ListingsToPost)?->reader();
         $this->assertNotNull($taskList);
-        $this->assertContains($listing->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $taskList->items()));
+        $this->assertContains($listing->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $taskList->list()));
     }
 
     public function test_an_event_that_is_over_is_posted_nowhere(): void

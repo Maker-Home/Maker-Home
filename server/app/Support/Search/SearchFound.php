@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Search\SearchEngine;
 
 /**
- * What one ask found ({@see SearchEngine::find()}): the documents, best first, and whether there are
+ * What one ask found ({@see SearchEngine::search()}): the documents, best first, and whether there are
  * more beyond them. It carries no count, which the core never answers.
  */
 final readonly class SearchFound

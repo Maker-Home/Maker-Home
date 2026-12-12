@@ -39,8 +39,8 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\StatusConditions;
 use App\Support\Refusal;
-use App\Support\Seams\WaitingSeams;
-use App\Support\Tasks\TaskFact;
+use App\Support\Stubs\WaitingStubs;
+use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -67,7 +67,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $this->assertSame('Out of step with the source', $declared->name);
         $this->assertSame(['Membership'], $declared->startingRoles);
         $this->assertInstanceOf(SourceOutOfStepTaskList::class, $declared->reader());
-        $this->assertNotContains('No part declares the task list sourceOutOfStep, so what belongs on it reaches nobody.', $this->app->make(WaitingSeams::class)->waiting());
+        $this->assertNotContains('No part declares the task list sourceOutOfStep, so what belongs on it reaches nobody.', $this->app->make(WaitingStubs::class)->waiting());
     }
 
     public function test_a_membership_good_or_in_grace_is_an_item_while_the_source_has_it_not_in_force_and_none_where_it_agrees(): void
@@ -264,8 +264,8 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $this->switchedHousehold($household, $payer, $adult, $minor, MembershipTermDays::after($today, 10));
         $reader = $this->reader();
-        $reader->items();
-        $one = $this->statementsOf(static fn (): int => count($reader->items()));
+        $reader->list();
+        $one = $this->statementsOf(static fn (): int => count($reader->list()));
         $findOne = $this->statementsOf(fn (): int => $reader->find($holder->publicId()) === null ? 0 : 1);
         $findMember = $this->statementsOf(fn (): int => $reader->find($minor->publicId()) === null ? 0 : 1);
 
@@ -276,9 +276,9 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
             $this->switchedHousehold($household, $payer, $adult, $minor, MembershipTermDays::after($today, 10 + $more));
         }
         $reader = $this->reader();
-        $reader->items();
+        $reader->list();
 
-        $this->assertSame($one, $this->statementsOf(static fn (): int => count($reader->items())));
+        $this->assertSame($one, $this->statementsOf(static fn (): int => count($reader->list())));
         $this->assertSame($findOne, $this->statementsOf(fn (): int => $reader->find($holder->publicId()) === null ? 0 : 1));
         $this->assertSame($findMember, $this->statementsOf(fn (): int => $reader->find($minor->publicId()) === null ? 0 : 1));
     }
@@ -405,7 +405,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
      */
     private function itemIds(): array
     {
-        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->reader()->items());
+        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->reader()->list());
     }
 
     /**
@@ -414,7 +414,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
      * @param  Membership  $membership  The membership.
      * @param  ?Person  $person  The person; its holder when null.
      */
-    private function itemOf(Membership $membership, ?Person $person = null): ?TaskFact
+    private function itemOf(Membership $membership, ?Person $person = null): ?TaskDetails
     {
         return $this->reader()->find(($person ?? $this->holderOf($membership))->publicId());
     }

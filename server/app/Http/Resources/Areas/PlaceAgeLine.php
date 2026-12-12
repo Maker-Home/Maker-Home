@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Areas;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Http\Resources\Reference;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Contract\Derived;

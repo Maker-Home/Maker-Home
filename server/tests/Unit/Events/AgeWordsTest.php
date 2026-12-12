@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Events;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Support\Events\AgeWords;
 use App\Support\People\AgeBand;
 use PHPUnit\Framework\TestCase;

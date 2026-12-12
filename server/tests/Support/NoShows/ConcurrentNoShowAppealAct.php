@@ -73,10 +73,10 @@ final class ConcurrentNoShowAppealAct
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         [$done, $word] = match ($act) {
             'appeal' => [$appeals->appeal($registration, 'Called ahead.'), 'appealed'],
             'decline' => [$appeals->decline((new NoShowAppeal)->newQuery()->where('event_registration_id', $registration->id)->first() ?? throw new \RuntimeException('The appeal is not there.'), ActedBy::person($admin), 'Nothing backs it.'), 'declined'],

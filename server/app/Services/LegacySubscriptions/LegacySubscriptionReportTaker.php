@@ -87,7 +87,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
         }
 
         return $this->connections->connection()->transaction(function () use ($plugin, $pluginKey, $report): true|Refusal {
-            if (! $this->locks->takeForTransaction(self::lockOf($pluginKey, $report->subscriptionKey), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction(self::lockOf($pluginKey, $report->subscriptionKey), self::LOCK_WAIT_SECONDS)) {
                 return new Refusal(RefusalCode::Unavailable, 'This subscription\'s report cannot be taken now. It is tried again.', 'Another report of the same subscription held its lock past the wait.');
             }
             if ($this->kept($pluginKey, $report)) {

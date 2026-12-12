@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\SettingsReader;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;

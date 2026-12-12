@@ -97,7 +97,7 @@ final readonly class ActivityReader
             if ($types !== null && ! in_array($type, $types, true)) {
                 continue;
             }
-            if ($source->asksReauthentication()) {
+            if ($source->isReauthenticationRequired()) {
                 $proven ??= $this->reauthentications->hasReauthentication($caller, Reauthentication::Recent, self::OPERATION_ID, [$person->public_id]);
                 if (! $proven) {
                     $waiting[] = $type;
@@ -180,7 +180,7 @@ final readonly class ActivityReader
         $before = $this->connections->connection()->transactionLevel();
         $this->connections->connection()->beginTransaction();
         try {
-            $lines = $source->lines($person, $bound, $limit);
+            $lines = $source->listLines($person, $bound, $limit);
         } catch (\Throwable $fault) {
             $this->rollBackTo($before);
             $this->log->error('An activity source failed and its lines are left out', ['type' => $source->type()->value, 'fault' => $fault::class]);

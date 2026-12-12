@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Contracts\SettingsReader;
 use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
@@ -90,7 +90,7 @@ final readonly class EarningFigures
         foreach ($meetings as $meeting) {
             $scheduled += max(0, $meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp());
         }
-        $taught = $this->times->secondsTaught($event, array_map(static fn (array $share): int => $share[0]->id, $shares));
+        $taught = $this->times->getSecondsTaught($event, array_map(static fn (array $share): int => $share[0]->id, $shares));
         $heads = $this->headCounts([$event])[$event->id];
         $fees = $this->feesCollected([$event], $terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true)[$event->id];
         $currency = $terms->amount->currency ?? $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Support\EventGround\AgeLines;
 use App\Support\Memberships\Money;
 
 /**

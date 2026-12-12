@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\EventGround\CourseBook;
+use App\Contracts\Events\CourseRepository;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\Events\ClassRecords;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -50,12 +50,12 @@ final class ClassRecordedOnlyWhenOverTest extends EventsTestCase
      * The course of a class, as the record reads it.
      *
      * @param  Event  $class  The class.
-     * @return CourseFacts Its course, as it stands.
+     * @return CourseDetails Its course, as it stands.
      */
-    private function factsOf(Event $class): CourseFacts
+    private function factsOf(Event $class): CourseDetails
     {
         $key = (int) $class->course_id;
 
-        return $this->app->make(CourseBook::class)->byKeys([$key])[$key];
+        return $this->app->make(CourseRepository::class)->getByKeys([$key])[$key];
     }
 }

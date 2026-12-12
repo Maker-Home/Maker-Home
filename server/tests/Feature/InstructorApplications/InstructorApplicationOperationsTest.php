@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorApplications;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Enums\Catalogue\HookName;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -273,6 +273,6 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
      */
     private function activeKeys(Course $course): array
     {
-        return $this->app->make(CourseInstructorList::class)->activeInstructorsOf($course->id);
+        return $this->app->make(CourseInstructorList::class)->listActiveInstructors($course->id);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
@@ -50,7 +50,7 @@ final readonly class InstructorsOfTeacherNeeded implements NotificationReceivers
         }
         [$course, $values] = $found;
         $targets = [];
-        foreach (Person::query()->whereKey($this->courseInstructors->activeInstructorsOf($course->id))->orderBy('id')->get()->all() as $person) {
+        foreach (Person::query()->whereKey($this->courseInstructors->listActiveInstructors($course->id))->orderBy('id')->get()->all() as $person) {
             $targets[] = new NotificationTarget(Recipient::person($person), [...$this->values->of($person, $hook), ...$values]);
         }
 

@@ -127,7 +127,7 @@ final readonly class EventListingBook
         }
 
         return $this->connections->connection()->transaction(function () use ($head): array {
-            if (! $this->locks->takeForTransaction(self::LOCK.'run.'.$head->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            if (! $this->locks->acquireForTransaction(self::LOCK.'run.'.$head->id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new ListingNotPostedYet('Another run is writing the listings of this run.');
             }
             $rows = [];
@@ -454,7 +454,7 @@ final readonly class EventListingBook
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A listing is marked posted inside a transaction.');
         }
-        if (! $this->locks->takeForTransaction(self::LOCK.$listing->public_id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->acquireForTransaction(self::LOCK.$listing->public_id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             return new Refusal(RefusalCode::Unavailable, 'This listing is being sent to its place just now. Try again shortly.', 'The listing\'s job held its lock past the wait.');
         }
         $locked = EventListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();

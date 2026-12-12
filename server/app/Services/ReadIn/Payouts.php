@@ -44,7 +44,7 @@ final readonly class Payouts
     public function record(int $pluginKey, PaymentSettlement $settlement): ?Payout
     {
         return $this->connections->connection()->transaction(function () use ($pluginKey, $settlement): ?Payout {
-            if (! $this->locks->takeForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->providerReference), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->acquireForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->providerReference), self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this payout is still at work.');
             }
             if ($this->find($pluginKey, $settlement->providerReference) !== null) {

@@ -77,10 +77,10 @@ final class ConcurrentEventPurchase
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code, pricingLevelIds: $levelId === null ? [] : [$levelId]));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
     }

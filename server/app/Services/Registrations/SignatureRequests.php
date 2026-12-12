@@ -941,7 +941,7 @@ final readonly class SignatureRequests
                 continue;
             }
             $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsCheckInSignatureRequestCreate);
-            foreach ($everywhere ? $eventKeys : $this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
+            foreach ($everywhere ? $eventKeys : $this->teaching->listTaught($makerKey, $eventKeys) as $eventKey) {
                 $may[$eventKey.':'.$makerKey] = true;
             }
         }

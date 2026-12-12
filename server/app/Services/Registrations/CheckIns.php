@@ -8,7 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;

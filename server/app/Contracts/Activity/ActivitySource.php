@@ -44,7 +44,7 @@ interface ActivitySource
      * Whether its lines are held back from a caller who has not given a recent reauthentication, as the access
      * record's are (SEC-59).
      */
-    public function asksReauthentication(): bool;
+    public function isReauthenticationRequired(): bool;
 
     /**
      * The person's lines that the bound lets through, in its direction, at most the limit.
@@ -54,12 +54,12 @@ interface ActivitySource
      * @param  int  $limit  The most lines to give, at least 1.
      * @return list<ActivityLine>
      */
-    public function lines(Person $person, MergedBound $bound, int $limit): array;
+    public function listLines(Person $person, MergedBound $bound, int $limit): array;
 
     /**
      * How many lines it gives of the person on every page together, for the list's total (API-5): its own
      * queries counted, each to one past the count's limit ({@see CursorPager::cappedCount()}), and the
-     * lines it derives counted as it derives them. It counts the lines {@see lines()} gives this caller.
+     * lines it derives counted as it derives them. It counts the lines {@see listLines()} gives this caller.
      *
      * @param  Person  $person  The person, as the path named them.
      */

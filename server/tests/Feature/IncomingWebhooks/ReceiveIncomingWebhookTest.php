@@ -6,7 +6,7 @@ namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\WebhookResponse;
-use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\IncomingWebhooks\WebhookEventIds;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
@@ -25,7 +25,7 @@ use App\Support\Secrets\MasterKey;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Support\IncomingWebhooks\StatedSenderCallIds;
+use Tests\Support\IncomingWebhooks\StatedWebhookEventIds;
 use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
@@ -105,7 +105,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_while_the_column_for_the_sender_s_id_is_pending_every_proven_call_is_stored_with_none(): void
     {
         $this->assertTrue($this->app->make(SenderCallIdColumn::class)->isKept(), 'The column is there once its migration is applied.');
-        $this->swap(SenderCallIds::class, new StatedSenderCallIds(false));
+        $this->swap(WebhookEventIds::class, new StatedWebhookEventIds(false));
         $plugin = $this->receiver();
         $call = ['record' => 'subscription-8', 'id' => 'call-8', 'senderId' => 'Ev0123PENDING'];
 

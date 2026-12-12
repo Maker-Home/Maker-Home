@@ -73,10 +73,10 @@ final class GrantWhileSetting
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = $app->make(ConnectionInterface::class)->transaction(static function () use ($holdings, $person, $granter, $certification): string {
             $holding = $holdings->grant($person, $certification, GrantMethod::Hand, ActedBy::person($granter), 'Granted while it was being set.');
 

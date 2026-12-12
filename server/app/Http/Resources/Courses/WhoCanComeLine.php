@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Courses;
 
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Support\People\AgeBand;
 
 /**

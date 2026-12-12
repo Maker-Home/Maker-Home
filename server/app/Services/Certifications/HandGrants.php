@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Certifications\CertificationGrants;
+use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
@@ -35,7 +35,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * may not grant it here either. Who holds one is read from the holdings each time, a holding current or
  * due for renewal counting (CERT-6).
  */
-final readonly class HandGrants implements CertificationGrants
+final readonly class HandGrants implements CertificationRepository
 {
     /**
      * @param  Certifications  $certifications  Defines a certification and finds one.
@@ -64,7 +64,7 @@ final readonly class HandGrants implements CertificationGrants
      * @return true|Refusal A refusal with code `permissionMissing`, or `secondFactorNeeded`.
      */
     #[\Override]
-    public function mayDefineAndGrant(Caller $caller): true|Refusal
+    public function checkCreateAndGrant(Caller $caller): true|Refusal
     {
         foreach ([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate] as $permission) {
             $may = $this->permissions->checkAllRecords($caller, $permission);
@@ -82,7 +82,7 @@ final readonly class HandGrants implements CertificationGrants
      * @param  string  $name  Its name.
      */
     #[\Override]
-    public function define(string $name): Certification
+    public function create(string $name): Certification
     {
         return $this->certifications->create(new CertificationFacts($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
     }
@@ -93,7 +93,7 @@ final readonly class HandGrants implements CertificationGrants
      * @param  int  $key  Its row key.
      */
     #[\Override]
-    public function inUseForUpdate(int $key): ?Certification
+    public function findForUpdate(int $key): ?Certification
     {
         $certification = $this->certifications->byKeys([$key])[$key] ?? null;
 
@@ -148,7 +148,7 @@ final readonly class HandGrants implements CertificationGrants
     public function revoke(Caller $caller, Person $person, Certification $certification, string $reason): bool|Refusal
     {
         $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
-        if ($holding === null || $this->holdersAmong($certification->id, [$person->id]) === []) {
+        if ($holding === null || $this->listHolders($certification->id, [$person->id]) === []) {
             return false;
         }
         $may = $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingRevoke, $holding);
@@ -176,7 +176,7 @@ final readonly class HandGrants implements CertificationGrants
      * @return list<int>
      */
     #[\Override]
-    public function holdersAmong(int $certificationKey, array $personKeys): array
+    public function listHolders(int $certificationKey, array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
@@ -195,7 +195,7 @@ final readonly class HandGrants implements CertificationGrants
      * @return Page<Person>|Refusal
      */
     #[\Override]
-    public function holdersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal
+    public function listHoldersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal
     {
         $holders = Person::query()->whereIn('id', $this->counting($certificationKey)->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
         $kept = array_map(static fn (Person $person): int => $person->id, $shown(array_values($holders)));
@@ -213,7 +213,7 @@ final readonly class HandGrants implements CertificationGrants
      * @return array<int, list<Person>>
      */
     #[\Override]
-    public function holdersOfEach(array $certificationKeys): array
+    public function listHoldersByCertification(array $certificationKeys): array
     {
         if ($certificationKeys === []) {
             return [];
@@ -241,7 +241,7 @@ final readonly class HandGrants implements CertificationGrants
      * @return array<int, Certification>
      */
     #[\Override]
-    public function byKeys(array $keys): array
+    public function getByKeys(array $keys): array
     {
         return $this->certifications->byKeys($keys);
     }

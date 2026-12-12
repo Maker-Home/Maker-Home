@@ -163,10 +163,10 @@ final class ConcurrentPersonWrite
 
         $locks = $app->make(NamedLock::class);
         $wait = static function (string $gate) use ($locks): void {
-            if (! $locks->takeForSession($gate, 60.0)) {
+            if (! $locks->acquireForSession($gate, 60.0)) {
                 throw new \RuntimeException('The gate did not open.');
             }
-            $locks->releaseSession($gate);
+            $locks->releaseForSession($gate);
         };
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);

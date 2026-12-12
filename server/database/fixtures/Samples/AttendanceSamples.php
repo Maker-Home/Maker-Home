@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventType;
+use App\Enums\Events\RegistrationState;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -148,7 +148,7 @@ final readonly class AttendanceSamples implements SampleChapter
         }
         [$class, $confirmed, $meeting] = $chosen;
         if ($this->namesNobodyYet($context, $class)) {
-            $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
+            $facts = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
             $course = $facts === null ? null : $this->courses->record($facts->id);
             $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $teacher);
             $named = $listed instanceof Refusal ? $listed : $this->instructors->set($class, [$teacher]);
@@ -243,7 +243,7 @@ final readonly class AttendanceSamples implements SampleChapter
             return false;
         }
 
-        return ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null)?->retired === true;
+        return ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null)?->retired === true;
     }
 
     /**

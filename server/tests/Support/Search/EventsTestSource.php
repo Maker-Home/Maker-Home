@@ -12,12 +12,12 @@ use App\Enums\Search\SearchFieldType;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Search\MarkedText;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 use Psr\Clock\ClockInterface;
@@ -117,7 +117,7 @@ final class EventsTestSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function fedBy(ChangedRecord $record): array
+    public function listFedBy(ChangedRecord $record): array
     {
         return [];
     }
@@ -130,7 +130,7 @@ final class EventsTestSource implements SearchSource
      * @return list<string>
      */
     #[\Override]
-    public function ids(?string $after, int $limit): array
+    public function listIds(?string $after, int $limit): array
     {
         $ids = array_map(strval(...), array_keys($this->events));
         usort($ids, strcmp(...));
@@ -145,7 +145,7 @@ final class EventsTestSource implements SearchSource
      * @return list<SearchDocument>
      */
     #[\Override]
-    public function documents(array $ids): array
+    public function getDocuments(array $ids): array
     {
         $documents = [];
         foreach ($ids as $id) {
@@ -167,16 +167,16 @@ final class EventsTestSource implements SearchSource
      * @param  int  $offset  The place to start from.
      */
     #[\Override]
-    public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
+    public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
         if ($this->seesAll($caller)) {
-            return new SearchAsk($this->collection(), $words, [new SearchWeight('title')], [], $limit, $offset);
+            return new SearchQuery($this->collection(), $words, [new SearchWeight('title')], [], $limit, $offset);
         }
         if ($caller->personId === null) {
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('title')], [
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('title')], [
             SearchCondition::equals('published', true),
             SearchCondition::equals('private', false),
             SearchCondition::above('endsAt', $this->clock->now()->getTimestamp()),
@@ -192,7 +192,7 @@ final class EventsTestSource implements SearchSource
      * @return list<SearchResult>
      */
     #[\Override]
-    public function lines(Caller $caller, array $hits): array
+    public function listLines(Caller $caller, array $hits): array
     {
         $all = $this->seesAll($caller);
         $now = $this->clock->now()->getTimestamp();

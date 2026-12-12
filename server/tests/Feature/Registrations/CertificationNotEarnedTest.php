@@ -21,7 +21,7 @@ use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
@@ -232,7 +232,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $taskList = $this->app->make(CertificationNotEarnedTaskList::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $taskList->items();
+        $taskList->list();
         $taskList->count();
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
@@ -263,7 +263,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
      *
      * @param  Registration  $registration  The registration.
      */
-    private function item(Registration $registration): ?TaskFact
+    private function item(Registration $registration): ?TaskDetails
     {
         return $this->app->make(CertificationNotEarnedTaskList::class)->find($registration->publicId());
     }

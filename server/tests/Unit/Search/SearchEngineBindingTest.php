@@ -11,13 +11,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\HttpMethod;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\NoSearchEngine;
-use App\Support\Integrations\OwnServiceAnswer;
+use App\Support\Integrations\OwnServiceResponse;
 use App\Support\Refusal;
-use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchEngineConfiguration;
 use App\Support\Search\SearchField;
+use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchSettings;
 use App\Support\Search\SearchWeight;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,18 +62,18 @@ final class SearchEngineBindingTest extends TestCase
 
         $this->assertInstanceOf(GuardedSearchEngine::class, $engine);
         $this->assertTrue($engine->isSetUp());
-        $this->assertTrue($engine->answers());
+        $this->assertTrue($engine->checkAvailable());
         $this->assertSame(['http://engine.test:9100/health', 'http://engine.test:9100/collections/mh_selfTest'], array_column($this->http->calls, 'address'));
         $this->assertSame(self::KEY, $this->http->calls[1]['headers']['X-TYPESENSE-API-KEY']);
     }
 
     public function test_the_bound_engine_shares_one_circuit_breaker_so_a_hundred_searches_of_an_engine_that_hangs_call_it_the_first_few_times(): void
     {
-        $this->http->answer(HttpMethod::Post, '/multi_search', new OwnServiceAnswer(null, 'noAnswer'));
+        $this->http->answer(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
         $collection = new SearchCollection('binding', [SearchField::searchedText('name')]);
 
         foreach (range(1, 100) as $ignored) {
-            $answer = $this->bound('engine.test', '9100', self::KEY)->find([new SearchAsk($collection, 'lathe', [new SearchWeight('name')], [], 5)]);
+            $answer = $this->bound('engine.test', '9100', self::KEY)->search([new SearchQuery($collection, 'lathe', [new SearchWeight('name')], [], 5)]);
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
@@ -106,17 +106,17 @@ final class SearchEngineBindingTest extends TestCase
         $this->assertFalse($engine->isSetUp());
         $this->assertNull(SearchEngineConfiguration::fromValues($hostname, $port, $key));
         foreach ([
-            $engine->fit($collection),
+            $engine->configure($collection),
             $engine->write($collection, [new SearchDocument('one', ['name' => 'Lathe'])]),
-            $engine->remove($collection, ['one']),
-            $engine->held($collection, null, 10),
-            $engine->size($collection),
-            $engine->find([new SearchAsk($collection, 'lathe', [new SearchWeight('name')], [], 5)]),
+            $engine->delete($collection, ['one']),
+            $engine->list($collection, null, 10),
+            $engine->count($collection),
+            $engine->search([new SearchQuery($collection, 'lathe', [new SearchWeight('name')], [], 5)]),
         ] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame([RefusalCode::Unavailable, 'Search is not set up yet.', 'This server has no search engine set up.'], [$answer->code, $answer->message, $answer->devMessage]);
         }
-        $answers = $engine->answers();
+        $answers = $engine->checkAvailable();
         $this->assertSame(RefusalCode::Unavailable, $answers->code);
         $this->assertSame("Search is not set up yet: set {$variable} in the server's environment.", $answers->message, 'It names the variable to set.');
         $this->assertSame([], $this->http->calls, 'Nothing is sent.');

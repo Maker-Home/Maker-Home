@@ -20,7 +20,7 @@ use App\Support\Contract\NotARecord;
 use App\Support\Contract\PartOf;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\EditableFieldItem;
-use App\Support\EventGround\EventAccessInput;
+use App\Support\Events\EventAccessInput;
 use Illuminate\Validation\Validator;
 
 /**

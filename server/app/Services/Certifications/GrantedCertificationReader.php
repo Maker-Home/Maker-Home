@@ -34,16 +34,16 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
      *
      * @param  Person  $person  The person.
      * @param  list<int>  $certificationKeys  The certifications asked about, by their row keys.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return array<int, ?string>
      */
     #[\Override]
-    public function countingOn(Person $person, array $certificationKeys, string $day): array
+    public function listCounting(Person $person, array $certificationKeys, string $date): array
     {
         if ($certificationKeys === []) {
             return [];
         }
-        [$counting, $bindings] = $this->standings->countingCondition($day);
+        [$counting, $bindings] = $this->standings->countingCondition($date);
         $holdings = array_values(CertificationHolding::query()
             ->select('certification_holdings.*')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -59,7 +59,7 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
             $grant = $last[$holding->id] ?? null;
             $certification = $certifications[$holding->certification_id] ?? null;
             if ($grant !== null && $certification !== null) {
-                $counting[$holding->certification_id] = $this->holdings->standingOf($holding, $certification, $grant, $day)->validUntil;
+                $counting[$holding->certification_id] = $this->holdings->standingOf($holding, $certification, $grant, $date)->validUntil;
             }
         }
 
@@ -73,7 +73,7 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
      * @return array<string, Certification>
      */
     #[\Override]
-    public function inUse(array $publicIds): array
+    public function listInUse(array $publicIds): array
     {
         $found = [];
         foreach ($publicIds === [] ? [] : Certification::query()->whereIn('public_id', array_values(array_unique($publicIds)))->whereNull('retired_at')->get() as $certification) {
@@ -90,7 +90,7 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
      * @return array<int, Certification>
      */
     #[\Override]
-    public function byKeys(array $keys): array
+    public function getByKeys(array $keys): array
     {
         return $this->certifications->byKeys($keys);
     }

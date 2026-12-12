@@ -78,7 +78,7 @@ final readonly class ScheduledJobRunner
     public function run(string $publicId): bool
     {
         $lock = self::LOCK_PREFIX.$publicId;
-        if (! $this->locks->takeForSession($lock, 0)) {
+        if (! $this->locks->acquireForSession($lock, 0)) {
             $row = $this->jobs->find($publicId);
             if ($row !== null && $row->schedule !== Schedule::Once) {
                 $this->runs->skipped($row->job, $publicId);
@@ -194,7 +194,7 @@ final readonly class ScheduledJobRunner
     private function release(string $lock): void
     {
         try {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         } catch (\Throwable $failure) {
             $this->log->warning('The lock of a scheduled job\'s run could not be released; its session is gone', ['lock' => $lock, 'error' => DatabaseFailure::describe($failure)]);
         }

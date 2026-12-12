@@ -10,7 +10,7 @@ use App\Enums\Registrations\WaitlistEntryState;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\EventGround\WaitlistModes;
+use App\Services\Events\WaitlistModes;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;

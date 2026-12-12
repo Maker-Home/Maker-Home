@@ -16,7 +16,7 @@ use App\Services\Places\NamedPlaces;
 use App\Services\Tools\Tools;
 use App\Support\Api\PlainHttp;
 use App\Support\Areas\AreaChange;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
@@ -138,10 +138,10 @@ final class ConcurrentAreaRetire
             $waitAtGate = static function () use ($locks, $gate): ?Refusal {
                 fwrite(STDOUT, "listed\n");
                 fflush(STDOUT);
-                if (! $locks->takeForSession($gate, 60.0)) {
+                if (! $locks->acquireForSession($gate, 60.0)) {
                     throw new \RuntimeException('The gate did not open.');
                 }
-                $locks->releaseSession($gate);
+                $locks->releaseForSession($gate);
 
                 return null;
             };

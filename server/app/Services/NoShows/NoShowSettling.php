@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
-use App\Enums\EventGround\Attendance;
+use App\Enums\Events\Attendance;
 use App\Enums\WorkingTable;
 use App\Jobs\NoShows\SendNoShowNotice;
 use App\Models\Events\Event;

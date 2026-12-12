@@ -8,7 +8,7 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Seams\SinglePurposeLinkTypes;
+use App\Support\Stubs\SinglePurposeLinkTypes;
 
 /**
  * Single-purpose links (docs/design.md SEC-32, API-19, API-20): a link of one type for one record, whose

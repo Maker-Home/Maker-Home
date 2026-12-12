@@ -118,7 +118,7 @@ final readonly class BillerSwitches
             return $this->connections->connection()->transaction(function () use ($membership, $to, $reason, $recordedAs): Membership|Refusal {
                 $doing = $to === MembershipBiller::Here ? 'switch this membership' : 'hand this membership back';
                 $payer = $this->dueItems->payerOf($membership);
-                if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
+                if (! $this->locks->acquireForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
                     return new Refusal(RefusalCode::Unavailable, "You can't {$doing} while it is being billed. Try again in a minute.", 'A billing run of the payer held their billing lock past the wait.');
                 }
                 $this->people->hold($payer);
@@ -160,7 +160,7 @@ final readonly class BillerSwitches
     public function holdToSwitch(Membership $membership): ?Membership
     {
         $payer = $this->dueItems->payerOf($membership);
-        if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
             return Membership::query()->whereKey($membership->id)->first();
         }
         $this->people->hold($payer);

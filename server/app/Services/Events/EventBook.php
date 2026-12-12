@@ -6,12 +6,12 @@ namespace App\Services\Events;
 
 use App\Contracts\Access\UnlockChanges;
 use App\Contracts\ActorContext;
-use App\Contracts\EventGround\AreaBook;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\EventGround\MeetingAttendance;
-use App\Contracts\EventGround\MeetingRemoval;
+use App\Contracts\Events\AreaRepository;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\CourseRepository;
+use App\Contracts\Events\EventCategoryRepository;
+use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\MeetingRemoval;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
@@ -32,15 +32,12 @@ use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventChangeRequests\PendingChangeRequests;
-use App\Services\EventGround\AgeLineCheck;
 use App\Services\Items\ListedItems;
 use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
-use App\Support\EventGround\AgeLines;
-use App\Support\EventGround\CourseFacts;
-use App\Support\EventGround\EventAccess;
-use App\Support\EventGround\EventTermsSettings;
-use App\Support\EventGround\WhoCanCome;
+use App\Support\Events\AgeLines;
+use App\Support\Events\CourseDetails;
+use App\Support\Events\EventAccess;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPictureCopy;
@@ -49,6 +46,7 @@ use App\Support\Events\EventPlace;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\GuestRule;
 use App\Support\Events\MeetingArea;
 use App\Support\Events\MeetingInput;
@@ -57,6 +55,7 @@ use App\Support\Events\PlannedMeeting;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\Spans;
+use App\Support\Events\WhoCanCome;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -125,9 +124,9 @@ final readonly class EventBook
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  AreaBook  $areas  The areas events are held in, and the lock on one.
-     * @param  EventCategoryBook  $categories  The categories.
-     * @param  CourseBook  $courses  The courses.
+     * @param  AreaRepository  $areas  The areas events are held in, and the lock on one.
+     * @param  EventCategoryRepository  $categories  The categories.
+     * @param  CourseRepository  $courses  The courses.
      * @param  AgeLineCheck  $ageLines  Checks age lines against the bands.
      * @param  HookAnnouncer  $hooks  Announces a published event's changes.
      * @param  SettingsReader  $settings  The organization's currency.
@@ -149,9 +148,9 @@ final readonly class EventBook
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private AreaBook $areas,
-        private EventCategoryBook $categories,
-        private CourseBook $courses,
+        private AreaRepository $areas,
+        private EventCategoryRepository $categories,
+        private CourseRepository $courses,
         private AgeLineCheck $ageLines,
         private HookAnnouncer $hooks,
         private SettingsReader $settings,
@@ -219,7 +218,7 @@ final readonly class EventBook
         }
         $this->holdNamedAreas($meetings);
         $resolvedPlace = $place !== null ? self::placeOf($place) : ($from !== null ? self::storedPlace($from) : null);
-        $class = $facts->courseKey === null ? null : ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null);
+        $class = $facts->courseKey === null ? null : ($this->courses->getByKeys([$facts->courseKey])[$facts->courseKey] ?? null);
         $spans = $this->spansOf($meetings, $class === null ? $facts->lengthSeconds : $class->lengthSeconds, $class !== null);
         if ($spans instanceof Refusal) {
             return $spans;
@@ -427,12 +426,12 @@ final readonly class EventBook
         if ($named === []) {
             return null;
         }
-        $on = $this->courseInstructors->instructorsAmong($courseKey, array_map(static fn (Person $person): int => $person->id, $named));
+        $on = $this->courseInstructors->listInstructors($courseKey, array_map(static fn (Person $person): int => $person->id, $named));
         $off = array_values(array_filter($named, static fn (Person $person): bool => ! in_array($person->id, $on, true)));
         if ($off === []) {
             return null;
         }
-        $course = $this->courses->byKeys([$courseKey])[$courseKey] ?? throw new \LogicException('A course given to an event is on record.');
+        $course = $this->courses->getByKeys([$courseKey])[$courseKey] ?? throw new \LogicException('A course given to an event is on record.');
         $reachesAll = $reaches !== null && array_filter($off, static fn (Person $person): bool => ! $reaches($person)) === [];
         $names = array_map(static fn (Person $person): string => $person->display_name, $off);
         $last = array_pop($names);
@@ -592,7 +591,7 @@ final readonly class EventBook
             return StandardRefusals::malformed(['meetings' => 'A meeting is sent once.']);
         }
         $dropped = array_values(array_filter($existing, static fn (EventMeeting $meeting): bool => ! in_array($meeting->public_id, $ids, true)));
-        $held = $this->attendance->holdingAttendance(array_map(static fn (EventMeeting $meeting): int => $meeting->id, $dropped));
+        $held = $this->attendance->listWithAttendance(array_map(static fn (EventMeeting $meeting): int => $meeting->id, $dropped));
         if ($held !== []) {
             $kept = array_values(array_filter($dropped, static fn (EventMeeting $meeting): bool => $meeting->id === $held[0]))[0];
             $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
@@ -624,7 +623,7 @@ final readonly class EventBook
         if ($planned instanceof Refusal) {
             return $planned;
         }
-        $heldMoved = $this->attendance->holdingAttendance(array_keys($moved));
+        $heldMoved = $this->attendance->listWithAttendance(array_keys($moved));
         if ($heldMoved !== []) {
             [$kept, $index] = $moved[$heldMoved[0]];
             $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
@@ -837,7 +836,7 @@ final readonly class EventBook
                 if ($locked->course_id === null) {
                     $locked->save();
                 } else {
-                    $this->records->record($locked, $this->courses->byKeys([$locked->course_id])[$locked->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+                    $this->records->record($locked, $this->courses->getByKeys([$locked->course_id])[$locked->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
                 }
                 // A request of its instructor's waiting on it is moot once it is canceled (EVT-11).
                 $this->changeRequests->withdrawOf($locked);
@@ -914,7 +913,7 @@ final readonly class EventBook
         $wantedByArea = array_filter($wantedByArea, static fn (array $wanted): bool => $wanted !== []);
         ksort($wantedByArea);
         foreach (array_keys($wantedByArea) as $areaKey) {
-            if (! $this->areas->hold($areaKey)) {
+            if (! $this->areas->lockForUpdate($areaKey)) {
                 throw new \LogicException('A meeting names an area that is on record.');
             }
         }
@@ -964,7 +963,7 @@ final readonly class EventBook
         }
         $holder = $holders[0] ?? null;
         $hidden = $holder !== null && $readsEveryEvent !== null && ($holder->published_at === null || $holder->private) && ! $readsEveryEvent();
-        $area = $this->areas->byKeys([$areaKey])[$areaKey] ?? null;
+        $area = $this->areas->getByKeys([$areaKey])[$areaKey] ?? null;
         $what = match (true) {
             $hidden => 'another event',
             isset($titles[$other->holder]) => $titles[$other->holder],
@@ -1275,10 +1274,10 @@ final readonly class EventBook
      * read from it.
      *
      * @param  EventFacts  $base  The facts so far.
-     * @param  CourseFacts  $course  The course.
+     * @param  CourseDetails  $course  The course.
      * @param  bool  $takesTerms  Whether the course's terms are copied: for a new class, and not for one started from another, which keeps the terms it copies.
      */
-    private static function fromCourse(EventFacts $base, CourseFacts $course, bool $takesTerms = true): EventFacts
+    private static function fromCourse(EventFacts $base, CourseDetails $course, bool $takesTerms = true): EventFacts
     {
         $terms = $takesTerms ? $course->terms : null;
 
@@ -1317,7 +1316,7 @@ final readonly class EventBook
             return new Refusal(RefusalCode::CourseFixed, 'A class that is over keeps its course.', 'The class is over and keeps what it ran at, so its course is fixed.', ['courseId' => 'It is over, so its course stays as it is.']);
         }
         if ($courseKey !== null) {
-            $course ??= $this->courses->byKeys([$courseKey])[$courseKey] ?? null;
+            $course ??= $this->courses->getByKeys([$courseKey])[$courseKey] ?? null;
             if ($course === null) {
                 return self::unknown('courseId', 'No course in use has that id.');
             }
@@ -1330,7 +1329,7 @@ final readonly class EventBook
         }
         $general = $courseKey === null;
         $wasClass = $base->courseKey !== null;
-        $from = $general && $wasClass ? ($this->courses->byKeys([$base->courseKey])[$base->courseKey] ?? null) : null;
+        $from = $general && $wasClass ? ($this->courses->getByKeys([$base->courseKey])[$base->courseKey] ?? null) : null;
         $title = $input->has('title') ? $input->title : ($from === null ? $base->title : $from->name);
         $description = $input->has('description') ? $input->description : ($from === null ? $base->description : $from->description);
         $whoCanCome = $input->has('whoCanCome') ? null : ($from === null ? $base->whoCanCome : $from->whoCanCome);
@@ -1439,12 +1438,12 @@ final readonly class EventBook
      */
     private function refusalOfRetired(EventFacts $facts): ?Refusal
     {
-        foreach ($this->categories->byKeys($facts->categoryKeys) as $category) {
+        foreach ($this->categories->getByKeys($facts->categoryKeys) as $category) {
             if ($category->retired) {
                 return self::unknown('categoryIds', 'The previous event names a deleted category: send categoryIds.');
             }
         }
-        if ($facts->courseKey !== null && ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
+        if ($facts->courseKey !== null && ($this->courses->getByKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
             return self::unknown('courseId', 'The previous event\'s course is deleted: send courseId.');
         }
 
@@ -1471,7 +1470,7 @@ final readonly class EventBook
         }
         ksort($keys);
         foreach ($keys as $key) {
-            $this->areas->hold($key);
+            $this->areas->lockForUpdate($key);
         }
     }
 
@@ -1651,7 +1650,7 @@ final readonly class EventBook
                 continue;
             }
             if ($meeting->exists && ! $meeting->starts_at->equalTo($start)) {
-                $this->removal->removing($meeting->id);
+                $this->removal->deleteForMeeting($meeting->id);
             }
             $new = ! $meeting->exists;
             $meeting->starts_at = $start;
@@ -1664,7 +1663,7 @@ final readonly class EventBook
         }
         foreach ($existing as $id => $meeting) {
             if (! in_array($id, $kept, true)) {
-                $this->removal->removing($meeting->id);
+                $this->removal->deleteForMeeting($meeting->id);
                 self::writeAreas($meeting, []);
                 $meeting->delete();
                 $changed = true;
@@ -1758,7 +1757,7 @@ final readonly class EventBook
                 $toolKeys[$key] = $key;
             }
         }
-        $this->unlockChanges->placesChanged(array_values($areaKeys), array_values($toolKeys));
+        $this->unlockChanges->handleChange(array_values($areaKeys), array_values($toolKeys));
     }
 
     /**

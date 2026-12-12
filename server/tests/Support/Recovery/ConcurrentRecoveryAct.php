@@ -89,10 +89,10 @@ final class ConcurrentRecoveryAct
         $database = $app->make(ConnectionInterface::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         if ($act === self::PAY) {
             $invoice = $app->make(LedgerReader::class)->invoice($argument) ?? throw new \RuntimeException('No such invoice.');
             $app->make(LedgerFixture::class)->pay($invoice);

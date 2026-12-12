@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonPhotoFiles;
-use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\RegistrationState;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RosterAuthorization;

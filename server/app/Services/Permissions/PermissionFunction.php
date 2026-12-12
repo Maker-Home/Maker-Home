@@ -7,7 +7,7 @@ namespace App\Services\Permissions;
 use App\Contracts\Authorizer;
 use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\HouseholdRepository;
@@ -892,7 +892,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         foreach ($byCourse as $giving) {
             $courseKey = $courses[$giving->limit->recordId] ?? null;
             // Only an instructor on the course's list, counting now, reaches its students by its limit: being named on a class is not enough.
-            if ($courseKey !== null && in_array((int) $courseKey, $listedOn, true) && $this->students->studentsAmong($holder->id, [$personKey], (int) $courseKey) !== []) {
+            if ($courseKey !== null && in_array((int) $courseKey, $listedOn, true) && $this->students->listStudents($holder->id, [$personKey], (int) $courseKey) !== []) {
                 $needed[] = $giving->ref;
                 $through[] = $giving->limit->recordId;
             }
@@ -1040,7 +1040,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      */
     private function settable(Caller $caller, Person $person, Course $course): array
     {
-        $listed = $course->retired_at === null ? ($this->fieldLists->listsOf([$course->id])[$course->id] ?? []) : [];
+        $listed = $course->retired_at === null ? ($this->fieldLists->getListsByCourse([$course->id])[$course->id] ?? []) : [];
         if ($listed === [] || $this->isOwnRecord($caller, $person)) {
             return [CourseFieldAccess::none(), []];
         }
@@ -1159,7 +1159,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         }
         $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGiving $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $listedOn = $this->listedOn($caller);
-        $lists = $this->fieldLists->listsOf(array_values(array_map(intval(...), $courses)));
+        $lists = $this->fieldLists->getListsByCourse(array_values(array_map(intval(...), $courses)));
         $items = [];
         $holdings = [];
         $through = [];
@@ -1167,7 +1167,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             $key = isset($courses[$giving->limit->recordId]) ? (int) $courses[$giving->limit->recordId] : null;
             // Only the course's own list says which fields, and only an instructor on its list reaches its students by its limit.
             if ($key === null || ($courseKey !== null && $key !== $courseKey) || ($lists[$key] ?? []) === [] || ! in_array($key, $listedOn, true)
-                || $this->students->studentsAmong($holder->id, [$person->id], $key) === []) {
+                || $this->students->listStudents($holder->id, [$person->id], $key) === []) {
                 continue;
             }
             foreach ($lists[$key] as $item) {
@@ -1586,7 +1586,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             }
             if ($taught === null) {
                 $person = $this->callerPerson($caller);
-                $taught = $person === null ? [] : $this->teaching->taughtOf($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
+                $taught = $person === null ? [] : $this->teaching->listTaught($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
             }
             $answers[$permission->value] = array_values(array_filter($records, static fn (InstructedRecord $record): bool => in_array($record->instructedEventKey(), $taught, true)));
         }
@@ -1639,7 +1639,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             // Only an instructor on the course's list, counting now, reaches its students by its limit (PRM-5).
             foreach (Course::query()->whereIn('public_id', array_values(array_unique($courses)))->orderBy('id')->pluck('id')->all() as $courseKey) {
                 if (in_array((int) $courseKey, $listedOn, true)) {
-                    $set = $this->students->studentsOf($holder->id, (int) $courseKey);
+                    $set = $this->students->getStudents($holder->id, (int) $courseKey);
                     $people = array_values(Person::query()->whereIn('id', $set->candidates)->where('id', '<>', $holder->id)->orderBy('id')->get()->all());
                     $students[(int) $courseKey] = array_map(static fn (Person $student): int => $student->id, $set->kept($people));
                 }
@@ -2237,8 +2237,8 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         }
 
         return match ($reach) {
-            InstructorReach::Messaging => $this->teaching->messagesAbout($person->id, $record->instructedEventKey()),
-            InstructorReach::Teaching => $this->teaching->teachesEvent($person->id, $record->instructedEventKey()),
+            InstructorReach::Messaging => $this->teaching->canMessage($person->id, $record->instructedEventKey()),
+            InstructorReach::Teaching => $this->teaching->isEventInstructor($person->id, $record->instructedEventKey()),
         };
     }
 
@@ -2261,7 +2261,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             return self::secondFactorNeededForStudents(Permission::MembersPersonListMineView);
         }
 
-        $set = $this->students->studentsOf($person->id, $courseKey);
+        $set = $this->students->getStudents($person->id, $courseKey);
         // A caller is never their own student: they reach their own record as their own.
         $set->candidates->where('student.id', '<>', $person->id);
 
@@ -2306,7 +2306,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
                 return null;
             }
             $person = $this->studentsReachedBy($caller);
-            if ($person === null || (! $this->teaching->teaches($person) && $this->listedOn($caller) === [])) {
+            if ($person === null || (! $this->teaching->isInstructor($person) && $this->listedOn($caller) === [])) {
                 return null;
             }
 
@@ -2345,7 +2345,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         $asked = array_values(array_diff($personKeys, [$instructor->id]));
         $unknown = $this->studentsKept->unknown($caller, $asked);
         if ($unknown !== []) {
-            $this->studentsKept->keep($caller, $unknown, $this->students->studentsAmong($instructor->id, $unknown));
+            $this->studentsKept->keep($caller, $unknown, $this->students->listStudents($instructor->id, $unknown));
         }
 
         return $this->studentsKept->students($caller, $asked);
@@ -2400,7 +2400,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         return $this->courseLists->remember($caller, function () use ($caller): array {
             $person = $this->callerPerson($caller);
 
-            return $person === null ? [] : $this->courseInstructors->listedOn($person->id);
+            return $person === null ? [] : $this->courseInstructors->listCourses($person->id);
         });
     }
 

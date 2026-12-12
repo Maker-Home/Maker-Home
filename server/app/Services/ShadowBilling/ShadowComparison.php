@@ -18,10 +18,10 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Billing\Term;
 use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\Money;
-use App\Support\Seams\RenewalHolds;
 use App\Support\ShadowBilling\ComparedCharge;
 use App\Support\ShadowBilling\ShadowChargeRow;
 use App\Support\ShadowBilling\SourceRenewal;
+use App\Support\Stubs\RenewalHolds;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

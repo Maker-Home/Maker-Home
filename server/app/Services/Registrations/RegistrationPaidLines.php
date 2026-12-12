@@ -33,7 +33,7 @@ final readonly class RegistrationPaidLines implements PaidLineHandler
      * @param  PaidLine  $paid  The line paid in full.
      */
     #[\Override]
-    public function paid(PaidLine $paid): void
+    public function handlePaid(PaidLine $paid): void
     {
         $this->registrations->recordPaid($paid);
         $this->changes->recordPaid($paid);

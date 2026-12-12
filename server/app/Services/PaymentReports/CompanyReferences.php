@@ -104,7 +104,7 @@ final readonly class CompanyReferences
         if (! $plugin instanceof GuardedPaymentPlugin) {
             return new Refusal(RefusalCode::PluginNotOffered, 'The payment company that took this payment cannot be asked about it now.', 'The plugin named for the payment\'s import source is off or does not fit (PAY-50).');
         }
-        if (! $this->locks->takeForTransaction('paymentReports.providerReference.'.hash('sha256', $providerReference), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction('paymentReports.providerReference.'.hash('sha256', $providerReference), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another check of this charge is being made. Try again shortly.', 'Another write of the same id held its lock past the wait.');
         }
         $carried = ImportedPaymentDetail::query()->where('company_reference', $providerReference)->where('payment_id', '!=', $payment->id)->exists()
@@ -122,7 +122,7 @@ final readonly class CompanyReferences
 
             return self::notMatched($mismatch, 'The charge the payment company holds under that id is not this payment\'s: read fields.providerReference.');
         }
-        if (! $this->locks->takeForTransaction(Ledger::payerLock($payment->payer_person_id), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction(Ledger::payerLock($payment->payer_person_id), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another change of this payer\'s money is being made. Try again shortly.', 'The payer\'s ledger lock was held past the wait.');
         }
         $confirmed = RefundOrder::query()->where('payment_id', $payment->id)->whereNotNull('confirmed_at')

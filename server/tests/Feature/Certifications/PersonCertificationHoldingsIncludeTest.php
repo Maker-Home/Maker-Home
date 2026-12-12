@@ -66,7 +66,7 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
         $count = static function () use ($include, $person, $caller): int {
             DB::flushQueryLog();
             DB::enableQueryLog();
-            $include->give($person, $caller);
+            $include->resolve($person, $caller);
             $statements = count(DB::getQueryLog());
             DB::disableQueryLog();
 

@@ -7,7 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
-use App\Support\EventGround\EventCategoryFacts;
+use App\Support\Events\EventCategoryDetails;
 use Carbon\CarbonImmutable;
 
 /**
@@ -53,10 +53,10 @@ final class NeedsTeacherOnTheCalendarTest extends EventsTestCase
      * A published class of a course of its own open to everyone, some days from now, taught by a person
      * made for it.
      *
-     * @param  EventCategoryFacts  $category  Its category.
+     * @param  EventCategoryDetails  $category  Its category.
      * @param  int  $days  How many days from now it starts.
      */
-    private function aClass(EventCategoryFacts $category, int $days): Event
+    private function aClass(EventCategoryDetails $category, int $days): Event
     {
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
 

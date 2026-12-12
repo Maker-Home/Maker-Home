@@ -45,7 +45,7 @@ final class AppDataNeverShownTest extends AppDataTestCase
         $this->assertStringContainsString($person->public_id, $rows, 'The person is in the export.');
         $this->assertStringNotContainsString($marker, $rows, 'The export of the list of people.');
 
-        $documents = json_encode($this->app->make(PeopleSearchSource::class)->documents([$person->public_id]), JSON_THROW_ON_ERROR);
+        $documents = json_encode($this->app->make(PeopleSearchSource::class)->getDocuments([$person->public_id]), JSON_THROW_ON_ERROR);
         $this->assertStringContainsString($person->public_id, $documents);
         $this->assertStringNotContainsString($marker, $documents, 'The person\'s search document.');
 

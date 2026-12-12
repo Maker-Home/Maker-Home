@@ -11,7 +11,7 @@ use App\Services\Courses\Courses;
 use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\Courses\CourseChange;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -112,10 +112,10 @@ final class ClassPricesFollowCourseTest extends WaitlistTestCase
      * @param  Money|false|null  $materialsFee  A new materials fee, null for none; false to leave it.
      * @param  ?int  $seats  New seats; null to leave them.
      */
-    private function changeCourse(Event $event, ?Money $memberPrice = null, Money|false|null $nonmemberPrice = false, Money|false|null $materialsFee = false, ?int $seats = null): CourseFacts
+    private function changeCourse(Event $event, ?Money $memberPrice = null, Money|false|null $nonmemberPrice = false, Money|false|null $materialsFee = false, ?int $seats = null): CourseDetails
     {
         $courses = $this->app->make(Courses::class);
-        $course = $courses->byKeys([(int) $event->course_id])[(int) $event->course_id] ?? null;
+        $course = $courses->getByKeys([(int) $event->course_id])[(int) $event->course_id] ?? null;
         $record = $course === null ? null : $courses->record($course->id);
         $this->assertNotNull($record);
         $first = $course?->pricingLevels[0] ?? null;

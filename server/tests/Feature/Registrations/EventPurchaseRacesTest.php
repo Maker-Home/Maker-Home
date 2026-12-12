@@ -32,7 +32,7 @@ use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Purchases\PurchasePlacing;
 use App\Services\Registrations\Waitlists;
-use App\Support\EventGround\WaitlistSettings;
+use App\Support\Events\WaitlistSettings;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;

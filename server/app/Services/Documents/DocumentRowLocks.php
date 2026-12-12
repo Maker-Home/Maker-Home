@@ -56,7 +56,7 @@ final readonly class DocumentRowLocks implements DocumentLocks
             return $locked;
         }
         if ($answer->code !== RefusalCode::AudienceExcludes) {
-            $this->refusals->refusedPermission($caller->logName());
+            $this->refusals->countPermissionRefusal($caller->logName());
         }
 
         return $answer;

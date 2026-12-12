@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Jobs\Hooks\PurgeHookLog;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Support\Hooks\HookLogSettings;
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -45,7 +45,7 @@ final class PurgeHookLogTest extends HooksTestCase
         $this->travelTo($start);
         [$deliveredTo] = $this->subscribe($adminId, $admin, [HookName::RoleGranted]);
         [$failingTo] = $this->subscribe($adminId, $admin, [HookName::RoleEnded], address: $this->otherListener);
-        $calls->answer($this->otherListener, ...array_fill(0, 10, new OutboundAnswer(500)));
+        $calls->answer($this->otherListener, ...array_fill(0, 10, new OutboundResponse(500)));
         $delivered = $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $this->travelTo($start->copy()->addMinute());

@@ -13,7 +13,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Services\InstructorPay\PayArrangements;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -102,7 +102,7 @@ final readonly class PayArrangementSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        $keys = array_values(array_map(static fn (CourseFacts $facts): int => $facts->key, $context->courses));
+        $keys = array_values(array_map(static fn (CourseDetails $facts): int => $facts->key, $context->courses));
         if ($keys === []) {
             return 0;
         }

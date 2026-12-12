@@ -6,8 +6,8 @@ namespace Tests\Unit\Hooks;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Hooks\CheckedOutboundHttp;
-use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Factory;
 use Tests\Support\Hooks\FixedHostResolver;
@@ -76,7 +76,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{"id":"x"}', ['Content-Type' => 'application/json', 'MH-Signature' => 'abc']);
 
-        $this->assertEquals(new OutboundAnswer(202), $answer);
+        $this->assertEquals(new OutboundResponse(202), $answer);
         $requests = $listener->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('POST /hooks HTTP/1.1', $requests[0]['line']);
@@ -89,7 +89,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
     {
         $answer = $this->http()->post($this->address(TlsListener::closedPort()), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $answer);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $answer);
     }
 
     public function test_a_certificate_from_an_authority_not_trusted_is_refused(): void
@@ -98,7 +98,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $answer);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $answer);
         $this->assertSame([], $listener->requests(), 'Nothing is sent over a connection whose certificate failed.');
     }
 
@@ -108,7 +108,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $answer);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $answer);
         $this->assertSame([], $listener->requests());
     }
 
@@ -118,8 +118,8 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
-        $this->assertEquals(new OutboundAnswer(302), $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
+        $this->assertEquals(new OutboundResponse(302), $answer);
         $this->assertFalse($answer->succeeded());
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
@@ -130,7 +130,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
         $this->assertSame('tooLarge', $answer->failure);
         $this->assertFalse($answer->succeeded());
     }
@@ -141,7 +141,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
         $this->assertSame('tooLarge', $answer->failure);
     }
 
@@ -151,7 +151,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundAnswer::class, $answer);
+        $this->assertInstanceOf(OutboundResponse::class, $answer);
         $this->assertSame('tooLarge', $answer->failure);
     }
 
@@ -162,7 +162,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->post($this->address($listener->port), '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $answer);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $answer);
         $this->assertLessThan(5.0, (hrtime(true) - $started) / 1e9, 'Given up at the time limit, one second.');
         $this->assertCount(1, $listener->requests(), 'The request was sent and no answer came.');
     }
@@ -173,7 +173,7 @@ final class CheckedOutboundHttpTransportTest extends TestCase
 
         $answer = $this->http()->get($this->address($listener->port), ['Accept' => 'application/json']);
 
-        $this->assertEquals(new OutboundAnswer(200, null, '{"certificate":"x"}'), $answer);
+        $this->assertEquals(new OutboundResponse(200, null, '{"certificate":"x"}'), $answer);
         $requests = $listener->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('GET /hooks HTTP/1.1', $requests[0]['line']);
@@ -190,12 +190,12 @@ final class CheckedOutboundHttpTransportTest extends TestCase
         $cut = $this->http()->get($this->address($large->port));
         $refused = $this->http()->get($this->address($untrusted->port));
 
-        $this->assertInstanceOf(OutboundAnswer::class, $redirected);
+        $this->assertInstanceOf(OutboundResponse::class, $redirected);
         $this->assertSame([302, null], [$redirected->status, $redirected->failure]);
         $this->assertCount(1, $redirect->requests(), 'The redirect is not followed.');
-        $this->assertInstanceOf(OutboundAnswer::class, $cut);
+        $this->assertInstanceOf(OutboundResponse::class, $cut);
         $this->assertSame(['tooLarge', null], [$cut->failure, $cut->body], 'An answer past the limit carries no body.');
-        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $refused);
+        $this->assertEquals(new OutboundResponse(null, 'noAnswer'), $refused);
     }
 
     public function test_a_fetch_of_an_address_that_fails_the_checks_is_refused_and_sent_nowhere(): void

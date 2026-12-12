@@ -7,7 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Console\Commands\OneOff\ReencryptSecretsCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\OperatorFacts;
+use App\Contracts\OperatorDetails;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Contracts\SettingsReader;
@@ -57,7 +57,7 @@ use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
-use Tests\Support\FixedOperatorFacts;
+use Tests\Support\FixedOperatorDetails;
 use Tests\Support\OneValueStore;
 use Tests\Support\Settings\AbsentTableConnections;
 use Tests\Support\Settings\HeldByAnotherRunLock;
@@ -131,7 +131,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $setting->name)->value('encrypted_value'));
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $this->onlyStores(['settings' => fn (): ReencryptableStore => $this->onlySetting($setting->name)]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $forPerson = SystemAdminFor::make($this->app);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
@@ -231,7 +231,7 @@ final class ReencryptSecretsCommandTest extends TestCase
             'second' => fn (): ReencryptableStore => $this->onlySetting($second->name),
             'third' => fn (): ReencryptableStore => $this->onlySetting($third->name),
         ]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
         [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
@@ -363,9 +363,9 @@ final class ReencryptSecretsCommandTest extends TestCase
              * @return iterable<StoredSecret>
              */
             #[\Override]
-            public function underOldKeys(): iterable
+            public function listUnderOldKeys(): iterable
             {
-                return $this->store->underOldKeys();
+                return $this->store->listUnderOldKeys();
             }
 
             /**
@@ -374,9 +374,9 @@ final class ReencryptSecretsCommandTest extends TestCase
              * @return list<string>
              */
             #[\Override]
-            public function reaches(): array
+            public function listColumns(): array
             {
-                return $this->store->reaches();
+                return $this->store->listColumns();
             }
 
             /**
@@ -401,7 +401,7 @@ final class ReencryptSecretsCommandTest extends TestCase
                 return $this->store->reencrypt($secret);
             }
         }]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
@@ -417,7 +417,7 @@ final class ReencryptSecretsCommandTest extends TestCase
     {
         $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class)));
         $store = new MemoryStore(['first']);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $this->app->when(ReencryptSecretsCommand::class)->needs(NamedLock::class)->give(fn (): NamedLock => new HeldByAnotherRunLock($this->app->make(NamedLock::class), ReencryptSecretsCommand::RUN_LOCK));
         $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
@@ -435,7 +435,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $store = new MemoryStore(['a', 'b', 'c'], null, false, ['a' => 'lock.c', 'b' => 'lock.a', 'c' => 'lock.b']);
         $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
@@ -449,7 +449,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class)));
         $store = new MemoryStore(['first'], new \RuntimeException('The kept-apart values of a record are being removed for longer than the wait.'));
         $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
@@ -467,7 +467,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $ids = array_map(static fn (int $index): string => sprintf('value%04d', $index), range(1, ReencryptSecretsCommand::BATCH * 2 + 1));
         $store = new MemoryStore($ids);
         $stuck = new MemoryStore(['stuck'], null, true);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
@@ -513,7 +513,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $this->onlyStores(['keptAnswers' => fn (): ReencryptableStore => new OneValueStore($this->app->make(IdempotentAnswerSecrets::class), array_values($ids))]);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
         [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
@@ -555,7 +555,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $connections = $this->app->make(ConnectionResolverInterface::class);
         $store = static fn (NamedLock $lock): ReencryptableStore => new OneValueStore(new AuditSensitiveValueSecrets($connections, $replaced, $lock), array_values($valueIds));
         RunningProcesses::onKeyOf($this->app, $replaced);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $underCurrent = static fn (): int => DB::table('audit_sensitive_values')->whereIn('public_id', $valueIds)->where('encrypted_values', 'like', '{enc:'.$current->version.'.%')->count();
 
@@ -614,7 +614,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringStartsWith('{enc:7.1}', $this->authenticatorSecret($authenticatorId));
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $this->onlyStores(['authenticatorSecrets' => fn (): ReencryptableStore => new OneValueStore($this->app->make(AuthenticatorSecrets::class), [$authenticatorId])]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
@@ -650,7 +650,7 @@ final class ReencryptSecretsCommandTest extends TestCase
             'settings' => fn (): ReencryptableStore => $this->onlySetting($covered->name),
             'sample' => fn (): ReencryptableStore => $this->only($census, $counted->name),
         ]);
-        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorDetails::class, new FixedOperatorDetails('server-host', 'operator'));
         $forPerson = SystemAdminFor::make($this->app);
 
         [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
@@ -823,9 +823,9 @@ final class ReencryptSecretsCommandTest extends TestCase
              * @return \Generator<int, StoredSecret>
              */
             #[\Override]
-            public function underOldKeys(): \Generator
+            public function listUnderOldKeys(): \Generator
             {
-                foreach ($this->store->underOldKeys() as $secret) {
+                foreach ($this->store->listUnderOldKeys() as $secret) {
                     if ($secret->id === $this->id) {
                         yield $secret;
                     }
@@ -838,9 +838,9 @@ final class ReencryptSecretsCommandTest extends TestCase
              * @return list<string>
              */
             #[\Override]
-            public function reaches(): array
+            public function listColumns(): array
             {
-                return $this->store->reaches();
+                return $this->store->listColumns();
             }
 
             /**

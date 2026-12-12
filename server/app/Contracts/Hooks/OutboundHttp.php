@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Hooks;
 
-use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundResponse;
 use App\Support\Refusal;
 
 /**
@@ -34,19 +34,19 @@ interface OutboundHttp
      * @param  string  $address  The address, as it was given.
      * @param  string  $body  The body, exactly as it is to be sent.
      * @param  array<string, string>  $headers  The headers, by name.
-     * @return OutboundAnswer|Refusal How the address answered, or that it gave no answer in time; a refusal
-     *                                with code `addressRefused` for an address it may not call.
+     * @return OutboundResponse|Refusal How the address answered, or that it gave no answer in time; a refusal
+     *                                  with code `addressRefused` for an address it may not call.
      */
-    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal;
+    public function post(string $address, string $body, array $headers): OutboundResponse|Refusal;
 
     /**
      * Fetch by GET, with the same checks and limits as a POST.
      *
      * @param  string  $address  The address, as it was given.
      * @param  array<string, string>  $headers  The headers, by name.
-     * @return OutboundAnswer|Refusal How the address answered, with the body of a whole answer, or that it
-     *                                gave none in time or one past the size limit; a refusal with code
-     *                                `addressRefused` for an address it may not call.
+     * @return OutboundResponse|Refusal How the address answered, with the body of a whole answer, or that it
+     *                                  gave none in time or one past the size limit; a refusal with code
+     *                                  `addressRefused` for an address it may not call.
      */
-    public function get(string $address, array $headers = []): OutboundAnswer|Refusal;
+    public function get(string $address, array $headers = []): OutboundResponse|Refusal;
 }

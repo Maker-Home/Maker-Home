@@ -16,7 +16,7 @@ use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\People\ContactPointType;
 use App\Models\Areas\Area;
@@ -594,7 +594,7 @@ final readonly class AccessBenchFixture
         if ($building === null) {
             return;
         }
-        foreach ($this->ageLines->inForceAt($building) as $line) {
+        foreach ($this->ageLines->listLines($building) as $line) {
             if ($line->own !== AgeLine::Alone) {
                 return;
             }

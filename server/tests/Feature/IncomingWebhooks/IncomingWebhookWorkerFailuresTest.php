@@ -256,7 +256,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         config(['database.connections.otherWorker' => config('database.connections.'.config('database.default'))]);
         $otherWorker = DB::connection('otherWorker');
         $otherWorker->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, $this->recordKey('busy')), 0, $otherWorker));
+        $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, $this->recordKey('busy')), 0, $otherWorker));
         $job = (new WorkIncomingWebhooks($plugin->id->value, $this->recordKey('busy')))->withFakeQueueInteractions();
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->call([$job, 'handle']));
         $otherWorker->rollBack();

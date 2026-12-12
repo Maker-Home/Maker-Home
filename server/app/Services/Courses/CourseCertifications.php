@@ -23,7 +23,7 @@ use App\Support\Courses\CourseCertificationChoice;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
-use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventAccess;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;

@@ -30,7 +30,7 @@ final readonly class AreaAccessHours implements AccessHours
      * @return list<AreaHoursInForce>
      */
     #[\Override]
-    public function inForceAt(Tool|Area $place, ?AreaChain $chain = null): array
+    public function listHours(Tool|Area $place, ?AreaChain $chain = null): array
     {
         $chain ??= match (true) {
             $place instanceof Area => $place->chain(),

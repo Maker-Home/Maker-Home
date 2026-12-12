@@ -12,7 +12,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -124,7 +124,7 @@ final readonly class PublicEventScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseFacts
+    private function facts(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

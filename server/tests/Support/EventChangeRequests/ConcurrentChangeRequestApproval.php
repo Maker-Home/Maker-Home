@@ -78,10 +78,10 @@ final class ConcurrentChangeRequestApproval
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         $answer = match ($act) {
             'approve' => $requests->approve($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), false),
             'decline' => $requests->decline($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), 'Another class holds the area then.'),

@@ -224,7 +224,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): \Generator
+    public function listUnderOldKeys(): \Generator
     {
         foreach ($this->working->table(WorkingTable::PurchaseDetails)->select(['purchase_id', 'encrypted_details'])->lazyById(self::CHUNK, 'purchase_id') as $row) {
             /** @var object{purchase_id: int|string, encrypted_details: string} $row */
@@ -240,7 +240,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      * @return list<string>
      */
     #[\Override]
-    public function reaches(): array
+    public function listColumns(): array
     {
         return [WorkingTable::PurchaseDetails->value.'.encrypted_details'];
     }
@@ -258,7 +258,7 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
      * Encrypt what is kept for one purchase again, read under its row's lock, so a deletion meanwhile is
      * not undone.
      *
-     * @param  StoredSecret  $secret  A row {@see underOldKeys()} named.
+     * @param  StoredSecret  $secret  A row {@see listUnderOldKeys()} named.
      * @return bool False when nothing is kept for it now, or it is already under the current keys.
      *
      * @throws UnreadableSecret When it does not decrypt with the keys this process holds.

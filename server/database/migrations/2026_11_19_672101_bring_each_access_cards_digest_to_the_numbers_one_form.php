@@ -47,7 +47,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (! app(NamedLock::class)->takeForTransaction(AccessCards::LOCK, self::LOCK_WAIT_SECONDS)) {
+        if (! app(NamedLock::class)->acquireForTransaction(AccessCards::LOCK, self::LOCK_WAIT_SECONDS)) {
             throw new RuntimeException('An access card is still being assigned. Nothing was changed. Run the upgrade again.');
         }
         $numbers = app(AccessCardNumbers::class);

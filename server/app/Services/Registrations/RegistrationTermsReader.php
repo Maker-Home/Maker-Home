@@ -8,8 +8,8 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\Registration;
-use App\Services\EventGround\EventTermsReader;
-use App\Support\EventGround\RegistrationTerms;
+use App\Services\Events\EventTermsReader;
+use App\Support\Events\RegistrationTerms;
 
 /**
  * The terms that hold for each registration (docs/design.md EVT-7, EVT-8, P6): the event's own, except that

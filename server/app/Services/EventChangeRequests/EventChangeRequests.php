@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventChangeRequests;
 
-use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\AreaRepository;
 use App\Contracts\Events\Teaching;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Enums\Catalogue\Permission;
@@ -65,7 +65,7 @@ final readonly class EventChangeRequests
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  EventBook  $book  Checks a move, and makes the move or the cancel once approved.
-     * @param  AreaBook  $areas  The area a move names.
+     * @param  AreaRepository  $areas  The area a move names.
      * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
      * @param  Teaching  $teaching  Whether the person who asks teaches the class, asked again under its lock.
      * @param  EventDays  $days  The moment now.
@@ -78,7 +78,7 @@ final readonly class EventChangeRequests
     public function __construct(
         private ConnectionResolverInterface $connections,
         private EventBook $book,
-        private AreaBook $areas,
+        private AreaRepository $areas,
         private ClassScheduling $scheduling,
         private Teaching $teaching,
         private EventDays $days,
@@ -126,7 +126,7 @@ final readonly class EventChangeRequests
             return $this->connections->connection()->transaction(function () use ($event, $by, $ask, $readsEveryEvent): EventChangeRequest|Refusal|RefusalResponse {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 // Asked again under the lock, so a person taken off the class meanwhile asks nothing.
-                if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
+                if (! $this->teaching->isEventInstructor($by->id, $locked->id)) {
                     return StandardRefusals::recordRefused(Permission::EventsEventChangeRequestMineCreate);
                 }
                 // Asked under the lock that signing up takes, so nobody signs up between this and the change.
@@ -180,7 +180,7 @@ final readonly class EventChangeRequests
                     return StandardRefusals::malformed(['reason' => 'Say why the class is canceled: people read it on the calendar.'], 'A cancel gives a reason, as an admin\'s own does.');
                 }
                 if ($atOnce) {
-                    $over = $this->made->limitMade(RateLimitClass::ClassScheduling, $by->publicId());
+                    $over = $this->made->checkMade(RateLimitClass::ClassScheduling, $by->publicId());
                     if ($over !== null) {
                         return $over;
                     }

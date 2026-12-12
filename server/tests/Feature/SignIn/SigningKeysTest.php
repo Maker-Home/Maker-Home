@@ -113,7 +113,7 @@ final class SigningKeysTest extends SignInTestCase
         $made = (new SigningKeys(new Keyring($retired, [], $random), $path))->make();
         $keys = new SigningKeys(new Keyring($current, [$retired], $random), $path);
 
-        $old = $keys->underOldKeys();
+        $old = $keys->listUnderOldKeys();
         $resealed = $keys->reencrypt($old[0] ?? throw new \LogicException('The pair was not counted.'));
 
         $this->assertCount(1, $registered);
@@ -121,7 +121,7 @@ final class SigningKeysTest extends SignInTestCase
         $this->assertSame('{enc:7.1}', $old[0]->keys);
         $this->assertTrue($resealed);
         $this->assertStringStartsWith('{enc:8.1}', (string) file_get_contents($path));
-        $this->assertSame([], $keys->underOldKeys());
+        $this->assertSame([], $keys->listUnderOldKeys());
         $this->assertFalse($keys->reencrypt($old[0]), 'A pair under the current key is left as it is.');
         $this->assertSame($made->privateKey, (new SigningKeys(new Keyring($current, [], $random), $path))->load()?->privateKey, 'The pair opens with the current key alone.');
     }

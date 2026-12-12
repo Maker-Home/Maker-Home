@@ -186,7 +186,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
      */
     private function credentialOf(AuditedThing $thing, array $as): array
     {
-        $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType='.$thing->auditRecordType().'&recordId='.$thing->public_id, headers: $as)->assertStatus(200)->json('items');
+        $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType='.$thing->getAuditRecordType().'&recordId='.$thing->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertCount(1, $items);
 
         /** @var array<string, mixed> */

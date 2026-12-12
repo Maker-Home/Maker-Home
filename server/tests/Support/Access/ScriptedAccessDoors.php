@@ -29,7 +29,7 @@ final class ScriptedAccessDoors implements AccessDoors
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function isOutsideDoor(Area $area, \DateTimeImmutable $at): bool
+    public function isExteriorDoor(Area $area, \DateTimeImmutable $at): bool
     {
         $this->asked[] = $area->id;
 
@@ -43,7 +43,7 @@ final class ScriptedAccessDoors implements AccessDoors
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function nearestWithReader(array $areas, \DateTimeImmutable $at): ?Area
+    public function findNearestWithReader(array $areas, \DateTimeImmutable $at): ?Area
     {
         foreach ($areas as $area) {
             if (in_array($area->id, $this->withReader, true)) {

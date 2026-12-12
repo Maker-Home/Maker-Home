@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Courses\Course;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 
 /**
  * The events role's task list of class demand (docs/design.md EVT-20, REP-10, QUE-2, QUE-3): each course
@@ -27,10 +27,10 @@ final readonly class ClassDemandTaskList implements TaskListReader
     /**
      * Every course in the task list, by name.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return array_map(self::factOf(...), $this->demand->wanting());
     }
@@ -50,7 +50,7 @@ final readonly class ClassDemandTaskList implements TaskListReader
      * @param  PublicId  $recordId  The course's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         $found = $this->demand->wanting($recordId->value);
 
@@ -62,8 +62,8 @@ final readonly class ClassDemandTaskList implements TaskListReader
      *
      * @param  array{course: Course, since: \DateTimeImmutable}  $wanting  The course and since when.
      */
-    private static function factOf(array $wanting): TaskFact
+    private static function factOf(array $wanting): TaskDetails
     {
-        return new TaskFact(TaskRecordType::Course, $wanting['course']->publicId(), null, $wanting['since']);
+        return new TaskDetails(TaskRecordType::Course, $wanting['course']->publicId(), null, $wanting['since']);
     }
 }

@@ -67,7 +67,7 @@ final readonly class ReissueRegistrationPass
         $recipient = $this->notices->recipientOf($eventRegistrationId);
         $address = $recipient === null ? null : $this->notices->addressOf($recipient);
         if ($address !== null) {
-            $over = $this->targets->limitTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($address, $this->fingerprints));
+            $over = $this->targets->countTarget(RateLimitClass::SignedInMember, RateLimitTarget::typedAddress($address, $this->fingerprints));
             if ($over !== null) {
                 return $over->refusal;
             }

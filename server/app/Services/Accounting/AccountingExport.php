@@ -158,7 +158,7 @@ final readonly class AccountingExport
             // is marked for a person meanwhile.
             return null;
         }
-        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+        if (! $this->locks->acquireForSession(self::RUN_LOCK, 0)) {
             return null;
         }
         try {
@@ -184,7 +184,7 @@ final readonly class AccountingExport
 
             return $posted;
         } finally {
-            $this->locks->releaseSession(self::RUN_LOCK);
+            $this->locks->releaseForSession(self::RUN_LOCK);
         }
     }
 

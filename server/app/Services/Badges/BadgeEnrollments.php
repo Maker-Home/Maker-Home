@@ -377,7 +377,7 @@ final readonly class BadgeEnrollments
      */
     private function lock(string $name): void
     {
-        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->acquireForTransaction($name, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another enrollment of this person or this key is still being made.');
         }
     }

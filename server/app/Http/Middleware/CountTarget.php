@@ -136,7 +136,7 @@ final readonly class CountTarget
         }
         $declared = $this->operations->read($route);
         $target = $this->targetOf($request, $route, RateLimitTargetType::from($type), $name);
-        $refused = $this->limit->limitTarget($declared->rateLimitClass, $target);
+        $refused = $this->limit->countTarget($declared->rateLimitClass, $target);
 
         return $refused ?? $next($request);
     }

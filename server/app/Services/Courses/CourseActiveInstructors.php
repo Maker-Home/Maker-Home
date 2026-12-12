@@ -40,7 +40,7 @@ final readonly class CourseActiveInstructors implements NewlyCertified
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function certified(int $certificationKey, int $personKey): void
+    public function handleCertified(int $certificationKey, int $personKey): void
     {
         if (! $this->table->isThere()) {
             return;

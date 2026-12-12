@@ -10,7 +10,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Support\PublicId;
-use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -45,10 +45,10 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
     /**
      * Every registration whose certification on its way was not earned in time.
      *
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     #[\Override]
-    public function items(): array
+    public function list(): array
     {
         return $this->factsOf(array_values($this->taken()->get()->all()));
     }
@@ -59,7 +59,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->items());
+        return count($this->list());
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
      * @param  PublicId  $recordId  The registration's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?TaskFact
+    public function find(PublicId $recordId): ?TaskDetails
     {
         return $this->factsOf(array_values($this->taken()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -93,7 +93,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
      * The items of those of some registrations whose certification was not earned in time.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return list<TaskFact>
+     * @return list<TaskDetails>
      */
     private function factsOf(array $registrations): array
     {
@@ -113,7 +113,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
         foreach ($kept as $registration) {
             $person = $people[$registration->person_id] ?? null;
             if ($person instanceof Person) {
-                $items[] = new TaskFact(TaskRecordType::Registration, $registration->publicId(), $person, $since[$registration->id]);
+                $items[] = new TaskDetails(TaskRecordType::Registration, $registration->publicId(), $person, $since[$registration->id]);
             }
         }
 

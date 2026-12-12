@@ -24,7 +24,7 @@ final readonly class ChargeHolds implements ChargesUnderWay
      * @param  list<InvoiceLine>  $lines  The lines.
      */
     #[\Override]
-    public function paysAnyOf(array $lines): bool
+    public function hasChargeForAny(array $lines): bool
     {
         if ($lines === []) {
             return false;
@@ -44,7 +44,7 @@ final readonly class ChargeHolds implements ChargesUnderWay
      * @param  InvoiceLine  $line  The line.
      */
     #[\Override]
-    public function orderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool
+    public function isOrderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool
     {
         return Charge::query()->where('public_id', $chargeId)->where('person_id', $payerKey)
             ->whereIn('id', ChargeLine::query()->select('charge_id')->where('invoice_line_id', $line->id))

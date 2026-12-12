@@ -10,8 +10,8 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\CalendarFilter;
+use App\Support\Events\EventCategoryDetails;
 use App\Support\Refusal;
 
 /**
@@ -33,7 +33,7 @@ final readonly class SampleEventsFound
     /**
      * The events that name one of some categories, by title, with the start of each one's first meeting.
      *
-     * @param  array<string, EventCategoryFacts>  $categories  The categories.
+     * @param  array<string, EventCategoryDetails>  $categories  The categories.
      * @return array<string, list<array{event: Event, start: \DateTimeImmutable}>>
      */
     public function byTitle(array $categories): array

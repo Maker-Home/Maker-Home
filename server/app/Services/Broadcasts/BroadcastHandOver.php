@@ -106,7 +106,7 @@ final readonly class BroadcastHandOver
     public function handOver(string $messageId): void
     {
         $lock = MessageDelivery::LOCK.$messageId;
-        if (! $this->locks->takeForSession($lock, 0)) {
+        if (! $this->locks->acquireForSession($lock, 0)) {
             $this->log->info('Another run is handing a message of a broadcast over', ['messageId' => $messageId]);
 
             return;
@@ -126,7 +126,7 @@ final readonly class BroadcastHandOver
                 $this->log->warning('A message of a broadcast could not be handed over before its last try, and was marked failed', ['messageId' => $messageId, 'broadcastId' => $broadcast->public_id]);
             }
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
     }
 
@@ -142,13 +142,13 @@ final readonly class BroadcastHandOver
     public function handOverTest(Message $message, Broadcast $broadcast): true|Refusal
     {
         $lock = MessageDelivery::LOCK.$message->public_id;
-        if (! $this->locks->takeForSession($lock, 0)) {
+        if (! $this->locks->acquireForSession($lock, 0)) {
             return new Refusal(RefusalCode::Unavailable, 'The test could not be sent now. Try again shortly.', 'Another run is handing the test over.');
         }
         try {
             $outcome = $this->deliver($message, $broadcast, true);
         } finally {
-            $this->locks->releaseSession($lock);
+            $this->locks->releaseForSession($lock);
         }
         if ($outcome instanceof MessageNotYetSent) {
             return new Refusal(RefusalCode::Unavailable, 'The test could not be sent now. Try again shortly.', 'The message transport could not take the test now.');

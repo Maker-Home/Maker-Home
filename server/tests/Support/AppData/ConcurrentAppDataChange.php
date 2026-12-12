@@ -63,10 +63,10 @@ final class ConcurrentAppDataChange
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($gate, 60.0)) {
+        if (! $locks->acquireForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($gate);
+        $locks->releaseForSession($gate);
         if ($property === 'remove') {
             $app->make(ClientService::class)->remove($client);
             fwrite(STDOUT, 'removed');

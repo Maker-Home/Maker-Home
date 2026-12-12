@@ -6,14 +6,14 @@ namespace App\Services\Imports;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\EventGround\CourseBook;
-use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\CourseInstructorList;
+use App\Contracts\Events\CourseRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
-use App\Enums\EventGround\AgeLine;
+use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -34,7 +34,7 @@ use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
 use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentText;
-use App\Support\EventGround\CourseFacts;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -188,7 +188,7 @@ final readonly class EventImport
      * @param  TellRegistrationsOfMovedEvent  $moves  Tells the people who registered here for an event a run moves.
      * @param  PublicIdGenerator  $ids  Tells one move from another, so each person is told of it once.
      * @param  CourseNameMatch  $match  The course an event's title names.
-     * @param  CourseBook  $courses  That course's facts.
+     * @param  CourseRepository  $courses  That course's facts.
      * @param  CourseInstructorList  $courseInstructors  Which hosts are on that course's list of instructors.
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRules  $rules  The one reader of an event's prices and seats.
@@ -209,7 +209,7 @@ final readonly class EventImport
         private TellRegistrationsOfMovedEvent $moves,
         private PublicIdGenerator $ids,
         private CourseNameMatch $match,
-        private CourseBook $courses,
+        private CourseRepository $courses,
         private CourseInstructorList $courseInstructors,
         private EventInstructors $instructors,
         private EventRules $rules,
@@ -551,11 +551,11 @@ final readonly class EventImport
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportedRecord  $record  The event in full.
      * @param  Wanted  $wanted  What was read.
-     * @param  CourseFacts  $course  Its course.
+     * @param  CourseDetails  $course  Its course.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether it was made.
      */
-    private function bringClass(int $pluginId, ImportedRecord $record, array $wanted, CourseFacts $course, ImportTally $tally): bool
+    private function bringClass(int $pluginId, ImportedRecord $record, array $wanted, CourseDetails $course, ImportTally $tally): bool
     {
         $outsideId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, []);
@@ -607,11 +607,11 @@ final readonly class EventImport
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $hosts  The source's ids for its hosts, in order.
-     * @param  ?CourseFacts  $course  A class's course, whose list a person named newly must be on; null for a general event.
+     * @param  ?CourseDetails  $course  A class's course, whose list a person named newly must be on; null for a general event.
      * @param  list<int>  $named  The row keys of the people named on the event already, who stay without being asked again.
      * @return array{0: list<Person>, 1: list<string>}
      */
-    private function hostsOf(int $pluginId, array $hosts, ?CourseFacts $course, array $named): array
+    private function hostsOf(int $pluginId, array $hosts, ?CourseDetails $course, array $named): array
     {
         $people = [];
         $references = [];
@@ -628,7 +628,7 @@ final readonly class EventImport
             $references[$person->id] ??= $host;
         }
         if ($course !== null) {
-            $listed = $this->courseInstructors->instructorsAmong($course->key, array_keys($people));
+            $listed = $this->courseInstructors->listInstructors($course->key, array_keys($people));
             foreach (array_keys($people) as $key) {
                 if (! in_array($key, $listed, true) && ! in_array($key, $named, true)) {
                     unset($people[$key]);
@@ -651,10 +651,10 @@ final readonly class EventImport
      * import never writes it.
      *
      * @param  Wanted  $wanted  What was read.
-     * @param  CourseFacts  $course  The class's course.
+     * @param  CourseDetails  $course  The class's course.
      * @return list<string>
      */
-    private static function differencesFromCourse(array $wanted, CourseFacts $course): array
+    private static function differencesFromCourse(array $wanted, CourseDetails $course): array
     {
         $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
         $notes = [];
@@ -702,7 +702,7 @@ final readonly class EventImport
     private function change(int $pluginId, ImportLink $link, Event $event, ImportedRecord $record, array $wanted, string $currency, ?EventCategory $untagged, ImportTally $tally): void
     {
         $outsideId = $record->externalId;
-        $course = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
+        $course = $event->course_id === null ? null : ($this->courses->getByKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);
         $wasPublished = $event->published_at !== null;
@@ -809,11 +809,11 @@ final readonly class EventImport
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  Who its hosts are here, as {@see hostsOf()} found them.
      * @param  list<int>  $named  The row keys of those named on it now.
-     * @param  ?CourseFacts  $course  A class's course; null for a general event.
+     * @param  ?CourseDetails  $course  A class's course; null for a general event.
      * @param  list<string>  $notes  The notes listed for it, to which one is added for a class left as it is.
      * @return bool|Refusal Whether they changed; the refusal of setting them.
      */
-    private function taught(Event $event, array $people, array $named, ?CourseFacts $course, array &$notes): bool|Refusal
+    private function taught(Event $event, array $people, array $named, ?CourseDetails $course, array &$notes): bool|Refusal
     {
         $wanted = array_map(static fn (Person $person): int => $person->id, $people);
         $sorted = $wanted;

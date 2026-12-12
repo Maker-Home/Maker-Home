@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Registrations;
 
-use App\Enums\EventGround\CompletionStatus;
+use App\Enums\Events\CompletionStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Certifications\CertificationFields;
 use App\Support\Contract\Describes;

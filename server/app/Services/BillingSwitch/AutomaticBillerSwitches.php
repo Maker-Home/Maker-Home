@@ -89,7 +89,7 @@ final readonly class AutomaticBillerSwitches
         if (! $this->environment->namedProduction() || ! $this->settings->boolean(BillingSwitchSettings::AUTOMATIC_SWITCH_ENABLED)) {
             return null;
         }
-        if (! $this->locks->takeForSession(self::CLAIM, 0.0)) {
+        if (! $this->locks->acquireForSession(self::CLAIM, 0.0)) {
             $this->log->info('The automatic switch was left this hour: another run is at work');
 
             return null;
@@ -97,7 +97,7 @@ final readonly class AutomaticBillerSwitches
         try {
             return $this->workAll();
         } finally {
-            $this->locks->releaseSession(self::CLAIM);
+            $this->locks->releaseForSession(self::CLAIM);
         }
     }
 

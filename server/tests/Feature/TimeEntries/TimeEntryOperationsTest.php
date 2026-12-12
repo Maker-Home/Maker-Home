@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TimeEntries;
 
-use App\Contracts\EventGround\ClassTimes;
+use App\Contracts\Events\ClassTimes;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -264,7 +264,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $this->assertNotNull($stopped);
         $this->assertSame(self::iso($nine->addHours(7)->addMinutes(5)), self::iso($stopped));
         $submitted = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $this->assertSame([$teacher->id => 3 * 3600 + 3 * 3600 + 300], $this->app->make(ClassTimes::class)->secondsTaught($submitted, [$teacher->id]), 'The morning to its scheduled end, the afternoon to the submitting.');
+        $this->assertSame([$teacher->id => 3 * 3600 + 3 * 3600 + 300], $this->app->make(ClassTimes::class)->getSecondsTaught($submitted, [$teacher->id]), 'The morning to its scheduled end, the afternoon to the submitting.');
         $this->travelBack();
     }
 
@@ -323,7 +323,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
             });
             $ending = new TimeEntryClassEnding(new TimeEntriesTable($this->app->make(ConnectionResolverInterface::class)), $this->app->make(TimeEntries::class));
 
-            $ending->ending($locked, new \DateTimeImmutable);
+            $ending->recordEnding($locked, new \DateTimeImmutable);
             $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();

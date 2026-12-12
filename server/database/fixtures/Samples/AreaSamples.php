@@ -8,7 +8,7 @@ use App\Models\Areas\Area;
 use App\Services\Areas\AreaHours;
 use App\Services\Areas\Areas;
 use App\Services\EventCategories\EventCategories;
-use App\Services\EventGround\EventAreas;
+use App\Services\Events\EventAreas;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;

@@ -33,7 +33,7 @@ final readonly class RecurringItemReceiptSentence implements ReceiptSentence
      * @param  Person  $payer  Whom the receipt goes to.
      */
     #[\Override]
-    public function forLine(InvoiceLine $line, Person $payer): string
+    public function getSentence(InvoiceLine $line, Person $payer): string
     {
         $holding = $this->reader->find($line->for_record);
         if ($holding === null || $holding->assigned_by_person_id !== null) {

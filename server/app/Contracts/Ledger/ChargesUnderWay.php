@@ -20,7 +20,7 @@ interface ChargesUnderWay
      *
      * @param  list<InvoiceLine>  $lines  The lines.
      */
-    public function paysAnyOf(array $lines): bool;
+    public function hasChargeForAny(array $lines): bool;
 
     /**
      * Whether a charge, by its public id, is of a payer and pays a line: what the ledger's writer asks of a
@@ -31,5 +31,5 @@ interface ChargesUnderWay
      * @param  int  $payerKey  The payer's row key.
      * @param  InvoiceLine  $line  The line.
      */
-    public function orderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool;
+    public function isOrderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool;
 }

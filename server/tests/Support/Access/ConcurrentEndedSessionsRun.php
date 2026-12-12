@@ -83,10 +83,10 @@ final class ConcurrentEndedSessionsRun
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        if (! $locks->takeForSession($what['gate'], 60.0)) {
+        if (! $locks->acquireForSession($what['gate'], 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
-        $locks->releaseSession($what['gate']);
+        $locks->releaseForSession($what['gate']);
         if ($what['act'] === 'job') {
             fwrite(STDOUT, (string) $app->make(ToolSessionAnnouncements::class)->announceUnended());
 

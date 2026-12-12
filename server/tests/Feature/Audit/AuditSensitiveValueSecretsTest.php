@@ -76,7 +76,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $this->assertNotNull($entry);
         $store = $this->store();
 
-        $listed = array_values(array_filter(iterator_to_array($store->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === $before->public_id));
+        $listed = array_values(array_filter(iterator_to_array($store->listUnderOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === $before->public_id));
         $again = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
         $twice = DB::transaction(static fn (): bool => $store->reencrypt($listed[0]));
 
@@ -90,7 +90,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $alone = new Keyring($this->current, [], $this->app->make(RandomSource::class));
         $this->assertSame(['after' => 'kept-apart@example.org'], ApiTestCase::withoutTags(json_decode($alone->decrypt(AuditChainWriter::sensitiveValuePurpose(), (string) $after->encrypted_values), true)));
         $this->assertEquals($entry, DB::table('audit_entries')->where('id', $before->audit_entry_id)->first());
-        $this->assertNotContains($before->public_id, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->underOldKeys(), false)));
+        $this->assertNotContains($before->public_id, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->listUnderOldKeys(), false)));
 
         $records = new PersonFieldRecords;
         $records->add(AuditedThing::class);
@@ -119,7 +119,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
         $locks = $this->app->make(PostgresNamedLock::class);
         $gate = 'test.gate.'.bin2hex(random_bytes(8));
-        $this->assertTrue($locks->takeForSession($gate, 0));
+        $this->assertTrue($locks->acquireForSession($gate, 0));
         // The store itself, in a process of its own, holds the value taken out and put back, and commits once the gate opens.
         $process = proc_open(
             [PHP_BINARY, '-r', ConcurrentReencryption::command($this->current->version.':'.bin2hex(random_bytes(MasterKey::BYTES)), $valueId, $gate)],
