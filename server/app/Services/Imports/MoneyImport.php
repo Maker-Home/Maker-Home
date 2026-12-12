@@ -213,11 +213,11 @@ final readonly class MoneyImport
         /** @var \ArrayObject<string, string> $companies */
         $companies = new \ArrayObject;
         // From outlines, a voided invoice is handled from its outline alone, and the figures count only what the outlines give.
-        $voided = $fromOutlines ? array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, array_filter($outlines->invoices, ImportedInvoice::voidedIn(...))), true) : [];
-        $invoices = $invoices === null ? null : array_values(array_filter($invoices, static fn (ImportedRecord $record): bool => ! isset($voided[$record->outsideId])));
+        $voided = $fromOutlines ? array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, array_filter($outlines->invoices, ImportedInvoice::voidedIn(...))), true) : [];
+        $invoices = $invoices === null ? null : array_values(array_filter($invoices, static fn (ImportedRecord $record): bool => ! isset($voided[$record->externalId])));
         $outlined = $fromOutlines ? [
-            ImportType::Invoices->value => array_diff_key(array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->invoices), true), $voided),
-            ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->payments), true),
+            ImportType::Invoices->value => array_diff_key(array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, $outlines->invoices), true), $voided),
+            ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, $outlines->payments), true),
         ] : [];
         /** @var \ArrayObject<string, true> $measured */
         $measured = new \ArrayObject;
@@ -237,7 +237,7 @@ final readonly class MoneyImport
                 if ($payer !== null) {
                     $this->connections->connection()->transaction(fn (): bool => $this->keepRead($pluginId, $source, $ofInvoices, $ofPayments));
                 }
-                $ids = static fn (array $records, string $type): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $records), static fn (string $id): bool => isset($outlined[$type][$id])));
+                $ids = static fn (array $records, string $type): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->externalId, $records), static fn (string $id): bool => isset($outlined[$type][$id])));
                 $theirInvoices = $ids($ofInvoices, ImportType::Invoices->value);
                 $theirPayments = $ids($ofPayments, ImportType::Payments->value);
                 foreach ($theirInvoices as $id) {
@@ -262,8 +262,8 @@ final readonly class MoneyImport
         }
         if ($outlines !== null) {
             $read = [
-                ImportType::Invoices->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices ?? []), true),
-                ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments ?? []), true),
+                ImportType::Invoices->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, $invoices ?? []), true),
+                ImportType::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, $payments ?? []), true),
             ];
             $this->placeOutlines($pluginId, $source, $outlines, $read, $tally, $figures);
         }
@@ -277,7 +277,7 @@ final readonly class MoneyImport
         }
         if ($wholeRun) {
             // A list is counted as gone from only where it was shown whole: the outlines always are.
-            $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->outsideId), $records ?? []));
+            $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->externalId), $records ?? []));
             if ($invoices !== null) {
                 $figures->invoicesGone = $this->listGone($source, ImportType::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
             }
@@ -316,7 +316,7 @@ final readonly class MoneyImport
         };
         $type = ImportType::Invoices->value;
         foreach ($outlines->invoices as $record) {
-            $reference = self::referenceOf($record->outsideId);
+            $reference = self::referenceOf($record->externalId);
             if (ImportedInvoice::voidedIn($record)) {
                 $tally->read(ImportType::Invoices, $reference);
                 $figures->voidedInvoices[] = $reference;
@@ -324,7 +324,7 @@ final readonly class MoneyImport
                     // An incremental run lists nothing as gone: an invoice voided after it was brought waits for the full run.
                     continue;
                 }
-                $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->outsideId))->first();
+                $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->externalId))->first();
                 if ($existing === null) {
                     $tally->count(ImportOutcome::Unchanged);
 
@@ -343,7 +343,7 @@ final readonly class MoneyImport
                 $figures->invoiced += $sourceFigures[0];
                 $figures->owed += $sourceFigures[1];
             }
-            if (isset($read[$type][$record->outsideId]) || ! $outlines->waits(ImportType::Invoices, $record->outsideId)) {
+            if (isset($read[$type][$record->externalId]) || ! $outlines->waits(ImportType::Invoices, $record->externalId)) {
                 continue;
             }
             $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
@@ -357,10 +357,10 @@ final readonly class MoneyImport
         }
         $type = ImportType::Payments->value;
         foreach ($outlines->payments as $record) {
-            $reference = self::referenceOf($record->outsideId);
+            $reference = self::referenceOf($record->externalId);
             $figures->payments[] = $reference;
             $this->countSourcePayment($record, $figures);
-            if (ImportedPayment::isDonation($record) || isset($read[$type][$record->outsideId]) || ! $outlines->waits(ImportType::Payments, $record->outsideId)) {
+            if (ImportedPayment::isDonation($record) || isset($read[$type][$record->externalId]) || ! $outlines->waits(ImportType::Payments, $record->externalId)) {
                 continue;
             }
             $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
@@ -412,16 +412,16 @@ final readonly class MoneyImport
      */
     private function keepRead(int $pluginId, string $source, array $invoices, array $payments): bool
     {
-        $keepable = static fn (array $records): array => array_values(array_filter($records, static fn (ImportedRecord $record): bool => self::referenceOf($record->outsideId) !== self::WITHHELD_REFERENCE));
+        $keepable = static fn (array $records): array => array_values(array_filter($records, static fn (ImportedRecord $record): bool => self::referenceOf($record->externalId) !== self::WITHHELD_REFERENCE));
         $invoices = $keepable($invoices);
         $payments = $keepable($payments);
-        $broughtInvoices = array_fill_keys(array_map(static fn (Invoice $invoice): string => (string) $invoice->origin_key, $this->broughtInvoices($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices))), true);
-        $broughtPayments = array_fill_keys(array_map(static fn (Payment $payment): string => $payment->reference, $this->broughtPayments($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments))), true);
+        $broughtInvoices = array_fill_keys(array_map(static fn (Invoice $invoice): string => (string) $invoice->origin_key, $this->broughtInvoices($source, array_map(static fn (ImportedRecord $record): string => $record->externalId, $invoices))), true);
+        $broughtPayments = array_fill_keys(array_map(static fn (Payment $payment): string => $payment->reference, $this->broughtPayments($source, array_map(static fn (ImportedRecord $record): string => $record->externalId, $payments))), true);
         foreach ($invoices as $record) {
-            $this->documents->keep($pluginId, ImportType::Invoices, $record->outsideId, $record->changedAt, isset($broughtInvoices[self::invoiceKey($source, $record->outsideId)]));
+            $this->documents->keep($pluginId, ImportType::Invoices, $record->externalId, $record->changedAt, isset($broughtInvoices[self::invoiceKey($source, $record->externalId)]));
         }
         foreach ($payments as $record) {
-            $this->documents->keep($pluginId, ImportType::Payments, $record->outsideId, $record->changedAt, isset($broughtPayments[self::paymentKey($source, $record->outsideId)]));
+            $this->documents->keep($pluginId, ImportType::Payments, $record->externalId, $record->changedAt, isset($broughtPayments[self::paymentKey($source, $record->externalId)]));
         }
 
         return true;
@@ -544,8 +544,8 @@ final readonly class MoneyImport
     private function placeInvoice(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, bool $countsSource = true): void
     {
         $type = ImportType::Invoices->value;
-        $key = self::invoiceKey($source, $record->outsideId);
-        $reference = self::referenceOf($record->outsideId);
+        $key = self::invoiceKey($source, $record->externalId);
+        $reference = self::referenceOf($record->externalId);
         $tally->read(ImportType::Invoices, $reference);
         $imported = ImportedInvoice::from($record, $currency, $payer === null ? self::NO_PAYER : $payer->public_id);
         if ($imported instanceof ImportRowProblem) {
@@ -620,7 +620,7 @@ final readonly class MoneyImport
     private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $companies, bool $countsSource = true): void
     {
         $type = ImportType::Payments->value;
-        $reference = self::referenceOf($record->outsideId);
+        $reference = self::referenceOf($record->externalId);
         $tally->read(ImportType::Payments, $reference);
         if ($countsSource) {
             $figures->payments[] = $reference;
@@ -641,7 +641,7 @@ final readonly class MoneyImport
 
             return;
         }
-        $key = self::paymentKey($source, $record->outsideId);
+        $key = self::paymentKey($source, $record->externalId);
         $existing = $this->reader->paymentByReference($key);
         if ($existing !== null) {
             $this->compareBrought($source, $existing, $payer, $imported, $reference, $tally);
@@ -798,8 +798,8 @@ final readonly class MoneyImport
     private function measure(string $source, array $invoices, array $payments, ImportedMoneyFigures $figures): void
     {
         $voided = array_fill_keys($figures->voidedInvoices, true);
-        $live = array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices), static fn (string $id): bool => ! isset($voided[self::referenceOf($id)])));
-        $this->measureIds($source, $live, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments), $figures);
+        $live = array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->externalId, $invoices), static fn (string $id): bool => ! isset($voided[self::referenceOf($id)])));
+        $this->measureIds($source, $live, array_map(static fn (ImportedRecord $record): string => $record->externalId, $payments), $figures);
     }
 
     /**

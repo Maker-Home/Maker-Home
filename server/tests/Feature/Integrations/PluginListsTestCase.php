@@ -86,7 +86,7 @@ abstract class PluginListsTestCase extends SignInTestCase
     {
         return $this->placed([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople'],
             'settings' => [],

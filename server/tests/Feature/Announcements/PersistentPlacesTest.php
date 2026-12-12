@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
@@ -233,7 +233,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $place = $this->board('Welcome');
         $id = $this->posted($as, $plugin, $place);
         $this->keepPlaces();
-        $this->outbox->persistentMost = 20;
+        $this->outbox->descriptionMaxLength = 20;
 
         $this->callOperationFromRead('PATCH', '/api/v1/announcements/'.$id, ['title' => 'Changed notice'], $as)->assertStatus(200);
         $this->keepPlaces();
@@ -298,7 +298,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
-        $this->outbox->postPlaces[$plugin->name()] = [new MessagePlace('C0POSTONLY', 'posts-only', false)];
+        $this->outbox->postPlaces[$plugin->name()] = [new MessageDestination('C0POSTONLY', 'posts-only', false)];
         $place = $this->board();
         $before = (new Announcement)->newQuery()->count();
 
@@ -451,7 +451,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $plugin = $this->keeper();
         $place = $this->board('Welcome');
         $id = $this->posted($as, $plugin, $place);
-        $this->outbox->persistentRefusal = new Refusal(RefusalCode::NoWorkingChannel, 'The channel is archived.', 'The recording transport refuses the place.');
+        $this->outbox->persistentRefusal = new Refusal(RefusalCode::ChannelUnsupported, 'The channel is archived.', 'The recording transport refuses the place.');
 
         $this->keepPlaces();
         $this->outbox->persistentRefusal = null;
@@ -468,7 +468,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $plugin = $this->keeper();
         $place = $this->board('Welcome');
         $first = $this->posted($as, $plugin, $place);
-        $this->outbox->persistentRefusal = new Refusal(RefusalCode::NoWorkingChannel, 'The channel is archived.', 'The recording transport refuses the place.');
+        $this->outbox->persistentRefusal = new Refusal(RefusalCode::ChannelUnsupported, 'The channel is archived.', 'The recording transport refuses the place.');
         $this->keepPlaces();
         $this->outbox->persistentRefusal = null;
         $failed = $this->holding($plugin, $place);
@@ -491,7 +491,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $plugin = $this->keeper();
         $place = $this->board('Welcome');
         $first = $this->posted($as, $plugin, $place);
-        $this->outbox->persistentRefusal = new Refusal(RefusalCode::NoWorkingChannel, 'The channel is archived.', 'The recording transport refuses the place.');
+        $this->outbox->persistentRefusal = new Refusal(RefusalCode::ChannelUnsupported, 'The channel is archived.', 'The recording transport refuses the place.');
         $this->keepPlaces();
         $this->outbox->persistentRefusal = null;
         $failed = $this->holding($plugin, $place);

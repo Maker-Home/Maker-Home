@@ -112,7 +112,7 @@ final readonly class CalendarEventBody
             EventRegistration::None => 'Free, no registration needed. Details: ',
         };
         $text = implode('<br>', array_map(self::escaped(...), preg_split('/\r\n|\r|\n/', $listing->text) ?: [$listing->text]));
-        $link = self::escaped($listing->link);
+        $link = self::escaped($listing->url);
 
         return (trim($listing->text) === '' ? '' : $text.'<br><br>').self::escaped($how).'<a href="'.$link.'">'.$link.'</a>';
     }

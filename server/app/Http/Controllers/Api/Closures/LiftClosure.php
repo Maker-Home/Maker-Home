@@ -55,7 +55,7 @@ final readonly class LiftClosure
      *                         announcement asks; the reopening announcement's refusals, each of its fields
      *                         under `announcement.`: `unknownReference` for a place not listed,
      *                         `unavailable` when a plugin cannot list its places, `settingsNeeded`,
-     *                         `noWorkingChannel`; each with nothing changed; `unavailable` for a key while
+     *                         `channelUnsupported`; each with nothing changed; `unavailable` for a key while
      *                         the update that keeps it has not run.
      */
     public function __invoke(LiftClosureRequest $request, ClosureRecord $closureId): Closure|Refusal

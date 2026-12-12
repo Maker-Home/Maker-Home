@@ -49,10 +49,10 @@ final readonly class GreedyTransport implements MessageTransportInterface
     /**
      * It finds no account: it does not declare that it finds one.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }

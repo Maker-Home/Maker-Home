@@ -49,8 +49,8 @@ final class ContractValuesTest extends TestCase
 
     public function test_a_recipient_is_one_person_or_one_place_and_a_test_says_what_it_found(): void
     {
-        $this->assertFalse(MessageRecipient::person('a@example.org')->isPlace());
-        $this->assertTrue(MessageRecipient::place('announcements')->isPlace());
+        $this->assertFalse(MessageRecipient::person('a@example.org')->isDestination());
+        $this->assertTrue(MessageRecipient::destination('announcements')->isDestination());
         $this->expectException(PluginNonsense::class);
 
         new SelfTestOutcome(true, '');

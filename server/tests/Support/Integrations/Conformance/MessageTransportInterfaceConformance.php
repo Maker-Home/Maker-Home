@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\ChatChannelDescription;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembership;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PersistentPlaceKeeper;
-use App\Contracts\Capabilities\PlaceMemberKeeper;
-use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
@@ -23,16 +23,17 @@ use PHPUnit\Framework\TestCase;
 /**
  * The conformance suite of the `messageTransportInterface` contract (docs/design.md INT-5): a transport's own test
  * extends it, and the transport is accepted when it passes. It carries a message on each channel it
- * declares, to a person and, where it declares it, to a shared place; it keeps no answer of its own,
+ * declares, to a person and, where it declares it, to a destination; it keeps no answer of its own,
  * since the core records each one and hands a message over once (R101); where it declares that it finds
  * accounts it finds one by its email address and answers null for an address no account has, and for an
- * address more than one account has, so nothing is tied and an admin ties by hand; where it declares
- * that it keeps a place's members it has those calls and answers a page of places and of members; where
- * it declares that it keeps persistent places it lists one with the most characters it holds, and reads
- * and writes plain text there, a text written answered as a read straight after answers it, and a text
- * read and written back leaving the place as it was, each case putting back what the place held; and
- * its own test answers without throwing; and where it declares that it receives replies it carries a message
- * that carries a reply token, and its receiver's test uses {@see MessageReplyCases}.
+ * address more than one account has, so nothing is linked and an admin links by hand; where it declares
+ * that it manages a chat channel's members it has those calls and answers a page of chat channels and of
+ * members; where it declares that it manages chat channel descriptions it lists one with the most
+ * characters its description holds, and gets and sets plain text there, a text set answered as a get
+ * straight after answers it, and a text got and set back leaving the description as it was, each case
+ * putting back what the description held; and its own test answers without throwing; and where it declares
+ * that it receives replies it carries a message that carries a reply token, and its receiver's test uses
+ * {@see MessageReplyCases}.
  */
 abstract class MessageTransportInterfaceConformance extends TestCase
 {
@@ -67,9 +68,9 @@ abstract class MessageTransportInterfaceConformance extends TestCase
     abstract protected function addressOn(MessageChannel $channel): string;
 
     /**
-     * A shared place the transport carries to, where it declares it does.
+     * A destination the transport carries to, where it declares it does.
      */
-    abstract protected function sharedPlace(): string;
+    abstract protected function destination(): string;
 
     /**
      * The email address of an account the transport finds, where it declares that it finds accounts; null
@@ -90,19 +91,19 @@ abstract class MessageTransportInterfaceConformance extends TestCase
     }
 
     /**
-     * The place whose persistent part the cases read and write, where the transport keeps persistent
-     * places: by default the first it lists with a `persistentMost`; null where it lists none.
+     * The chat channel whose description the cases get and set, where the transport manages chat channel
+     * descriptions: by default the first it lists with a `descriptionMaxLength`; null where it lists none.
      */
-    protected function persistentPlace(): ?string
+    protected function describedChatChannel(): ?string
     {
-        $places = $this->transport();
-        if (! $places instanceof SharedPlacePoster) {
+        $transport = $this->transport();
+        if (! $transport instanceof MessageDestinations) {
             return null;
         }
-        $listed = $places->listPostPlaces();
-        foreach (is_array($listed) ? $listed : [] as $place) {
-            if ($place->persistentMost !== null) {
-                return $place->place;
+        $listed = $transport->listDestinations();
+        foreach (is_array($listed) ? $listed : [] as $destination) {
+            if ($destination->descriptionMaxLength !== null) {
+                return $destination->id;
             }
         }
 
@@ -118,7 +119,7 @@ abstract class MessageTransportInterfaceConformance extends TestCase
             return;
         }
 
-        $this->assertNull($this->transport()->accountFor($email), 'An address more than one account has finds none, so nothing is tied.');
+        $this->assertNull($this->transport()->findAccountByEmail($email), 'An address more than one account has finds none, so nothing is tied.');
     }
 
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
@@ -139,7 +140,7 @@ abstract class MessageTransportInterfaceConformance extends TestCase
             $sent = $transport->send($this->message($channel, MessageRecipient::person($this->addressOn($channel)), 'conformance-'.$channel->value));
 
             $this->assertInstanceOf(SentMessage::class, $sent, "It carries {$channel->value}.");
-            $this->assertNotSame('', $sent->outsideMessageId);
+            $this->assertNotSame('', $sent->externalId);
             $carried++;
         }
         $this->assertGreaterThan(0, $carried, 'A transport carries at least one channel.');
@@ -172,175 +173,175 @@ abstract class MessageTransportInterfaceConformance extends TestCase
         $this->assertNotNull($email, 'A transport that declares it finds accounts names the address of one.');
         $transport = $this->transport();
 
-        $found = $transport->accountFor($email);
-        $none = $transport->accountFor('nobody-'.bin2hex(random_bytes(4)).'@example.org');
+        $found = $transport->findAccountByEmail($email);
+        $none = $transport->findAccountByEmail('nobody-'.bin2hex(random_bytes(4)).'@example.org');
 
         $this->assertIsString($found);
         $this->assertNotSame('', trim($found));
         $this->assertNull($none);
     }
 
-    public function test_a_shared_place_is_carried_to_when_it_declares_it(): void
+    public function test_a_destination_is_carried_to_when_it_declares_it(): void
     {
-        if (! in_array(MessageTransportAbility::ToSharedPlace, $this->abilities(), true)) {
+        if (! in_array(MessageTransportAbility::PostsToDestinations, $this->abilities(), true)) {
             $this->addToAssertionCount(1);
 
             return;
         }
         $channel = $this->firstChannel();
 
-        $sent = $this->transport()->send($this->message($channel, MessageRecipient::place($this->sharedPlace()), 'conformance-place'));
+        $sent = $this->transport()->send($this->message($channel, MessageRecipient::destination($this->destination()), 'conformance-destination'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
     }
 
-    public function test_a_transport_that_posts_to_shared_places_lists_the_places_a_post_may_go_to(): void
+    public function test_a_transport_that_posts_to_destinations_lists_the_destinations_a_post_may_go_to(): void
     {
         $transport = $this->transport();
-        if (! in_array(MessageTransportAbility::ToSharedPlace, $this->abilities(), true)) {
+        if (! in_array(MessageTransportAbility::PostsToDestinations, $this->abilities(), true)) {
             $this->addToAssertionCount(1);
 
             return;
         }
-        $this->assertInstanceOf(SharedPlacePoster::class, $transport, 'A transport that declares it posts to shared places lists them.');
+        $this->assertInstanceOf(MessageDestinations::class, $transport, 'A transport that declares it posts to destinations lists them.');
 
-        $places = $transport->listPostPlaces();
+        $destinations = $transport->listDestinations();
 
-        $this->assertIsArray($places, 'It lists the places, or says why it cannot.');
-        $this->assertLessThanOrEqual(SharedPlacePoster::MOST, count($places));
-        $ids = array_map(static fn (MessagePlace $place): string => $place->place, $places);
-        $this->assertSame(array_values(array_unique($ids)), $ids, 'Each place is listed once.');
+        $this->assertIsArray($destinations, 'It lists the destinations, or says why it cannot.');
+        $this->assertLessThanOrEqual(MessageDestinations::MOST, count($destinations));
+        $ids = array_map(static fn (MessageDestination $destination): string => $destination->id, $destinations);
+        $this->assertSame(array_values(array_unique($ids)), $ids, 'Each destination is listed once.');
     }
 
-    public function test_a_transport_that_keeps_place_members_lists_the_places_it_keeps_and_reads_their_members(): void
+    public function test_a_transport_that_manages_chat_channel_members_lists_its_chat_channels_and_their_members(): void
     {
         $transport = $this->transport();
-        if (! in_array(MessageTransportAbility::KeepsPlaceMembers, $this->abilities(), true)) {
+        if (! in_array(MessageTransportAbility::ManagesChatChannelMembers, $this->abilities(), true)) {
             $this->addToAssertionCount(1);
 
             return;
         }
-        $this->assertInstanceOf(PlaceMemberKeeper::class, $transport, 'A transport that declares it keeps a place\'s members has the calls for it.');
+        $this->assertInstanceOf(ChatChannelMembership::class, $transport, 'A transport that declares it manages a chat channel\'s members has the calls for it.');
 
-        $places = $transport->listPlaces(null);
-        $members = $transport->listPlaceMembers($this->sharedPlace(), null);
+        $channels = $transport->listChatChannels(null);
+        $members = $transport->listMembers($this->destination(), null);
 
-        $this->assertInstanceOf(MessagePlacePage::class, $places);
-        $this->assertInstanceOf(PlaceMemberPage::class, $members);
+        $this->assertInstanceOf(MessageDestinationPage::class, $channels);
+        $this->assertInstanceOf(ChatChannelMemberPage::class, $members);
     }
 
-    public function test_a_transport_lists_a_place_with_a_most_only_where_it_keeps_persistent_places(): void
+    public function test_a_transport_lists_a_description_max_length_only_where_it_manages_chat_channel_descriptions(): void
     {
         $transport = $this->transport();
-        if (in_array(MessageTransportAbility::KeepsPersistentPlaces, $this->abilities(), true)) {
-            $this->assertInstanceOf(PersistentPlaceKeeper::class, $transport, 'A transport that declares it keeps persistent places has the calls for it.');
-            $this->assertNotNull($this->persistentPlace(), 'It lists at least one place with the most characters its persistent part holds.');
+        if (in_array(MessageTransportAbility::ManagesChatChannelDescriptions, $this->abilities(), true)) {
+            $this->assertInstanceOf(ChatChannelDescription::class, $transport, 'A transport that declares it manages chat channel descriptions has the calls for it.');
+            $this->assertNotNull($this->describedChatChannel(), 'It lists at least one chat channel with the most characters its description holds.');
 
             return;
         }
-        if (! in_array(MessageTransportAbility::ToSharedPlace, $this->abilities(), true) || ! $transport instanceof SharedPlacePoster) {
+        if (! in_array(MessageTransportAbility::PostsToDestinations, $this->abilities(), true) || ! $transport instanceof MessageDestinations) {
             $this->addToAssertionCount(1);
 
             return;
         }
 
-        $places = $transport->listPostPlaces();
+        $destinations = $transport->listDestinations();
 
-        $this->assertIsArray($places);
-        $this->assertSame([], array_values(array_filter($places, static fn (MessagePlace $place): bool => $place->persistentMost !== null)), 'A transport that does not keep persistent places lists no place with a most.');
+        $this->assertIsArray($destinations);
+        $this->assertSame([], array_values(array_filter($destinations, static fn (MessageDestination $destination): bool => $destination->descriptionMaxLength !== null)), 'A transport that does not manage chat channel descriptions lists no destination with a most.');
     }
 
     public function test_a_write_answers_the_text_a_read_straight_after_answers(): void
     {
-        $this->withPersistentPlace(function (PersistentPlaceKeeper $keeper, string $place): void {
-            $written = $keeper->writePersistentPlace($place, 'A conformance announcement, shown until it ends.');
+        $this->withDescribedChatChannel(function (ChatChannelDescription $keeper, string $channelId): void {
+            $written = $keeper->setDescription($channelId, 'A conformance announcement, shown until it ends.');
 
             $this->assertIsString($written);
-            $this->assertSame($keeper->readPersistentPlace($place), $written);
+            $this->assertSame($keeper->getDescription($channelId), $written);
         });
     }
 
-    public function test_a_text_read_and_written_back_leaves_the_place_as_it_was(): void
+    public function test_a_text_got_and_set_back_leaves_the_description_as_it_was(): void
     {
-        $this->withPersistentPlace(function (PersistentPlaceKeeper $keeper, string $place): void {
-            $this->assertIsString($keeper->writePersistentPlace($place, 'A conformance announcement to read back.'));
-            $read = $keeper->readPersistentPlace($place);
+        $this->withDescribedChatChannel(function (ChatChannelDescription $keeper, string $channelId): void {
+            $this->assertIsString($keeper->setDescription($channelId, 'A conformance announcement to read back.'));
+            $read = $keeper->getDescription($channelId);
             $this->assertIsString($read);
 
-            $written = $keeper->writePersistentPlace($place, $read);
+            $written = $keeper->setDescription($channelId, $read);
 
             $this->assertSame($read, $written);
-            $this->assertSame($read, $keeper->readPersistentPlace($place));
+            $this->assertSame($read, $keeper->getDescription($channelId));
         });
     }
 
-    public function test_a_persistent_place_takes_and_answers_plain_text_both_ways(): void
+    public function test_a_description_takes_and_answers_plain_text_both_ways(): void
     {
-        $this->withPersistentPlace(function (PersistentPlaceKeeper $keeper, string $place): void {
-            $written = $keeper->writePersistentPlace($place, 'Tom & Jerry <b> > c');
+        $this->withDescribedChatChannel(function (ChatChannelDescription $keeper, string $channelId): void {
+            $written = $keeper->setDescription($channelId, 'Tom & Jerry <b> > c');
 
             $this->assertSame('Tom & Jerry <b> > c', $written);
-            $this->assertSame('Tom & Jerry <b> > c', $keeper->readPersistentPlace($place));
+            $this->assertSame('Tom & Jerry <b> > c', $keeper->getDescription($channelId));
         });
     }
 
-    public function test_a_persistent_place_takes_its_most_characters_of_two_byte_letters(): void
+    public function test_a_description_takes_its_most_characters_of_two_byte_letters(): void
     {
-        $this->withPersistentPlace(function (PersistentPlaceKeeper $keeper, string $place, int $most): void {
+        $this->withDescribedChatChannel(function (ChatChannelDescription $keeper, string $channelId, int $most): void {
             $text = str_repeat('é', $most);
 
-            $this->assertSame($text, $keeper->writePersistentPlace($place, $text));
-            $this->assertSame($text, $keeper->readPersistentPlace($place));
+            $this->assertSame($text, $keeper->setDescription($channelId, $text));
+            $this->assertSame($text, $keeper->getDescription($channelId));
         });
     }
 
-    public function test_a_place_it_does_not_list_is_refused_by_both_calls(): void
+    public function test_a_chat_channel_it_does_not_list_is_refused_by_both_calls(): void
     {
-        $this->withPersistentPlace(function (PersistentPlaceKeeper $keeper): void {
+        $this->withDescribedChatChannel(function (ChatChannelDescription $keeper): void {
             $unlisted = 'C'.strtoupper(bin2hex(random_bytes(5)));
 
-            $read = $keeper->readPersistentPlace($unlisted);
-            $written = $keeper->writePersistentPlace($unlisted, 'Not to be written.');
+            $read = $keeper->getDescription($unlisted);
+            $written = $keeper->setDescription($unlisted, 'Not to be written.');
 
             $this->assertInstanceOf(Refusal::class, $read);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $read->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $read->code);
             $this->assertInstanceOf(Refusal::class, $written);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $written->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $written->code);
         });
     }
 
     /**
-     * Run a case on the persistent place, where the transport keeps persistent places: the place is read
-     * first, and what it held is written back at the end, whatever happened.
+     * Run a case on the described chat channel, where the transport manages chat channel descriptions: the
+     * description is got first, and what it held is set back at the end, whatever happened.
      *
-     * @param  \Closure(PersistentPlaceKeeper, string, int): void  $case  The case, given the transport, the place and its most.
+     * @param  \Closure(ChatChannelDescription, string, int): void  $case  The case, given the transport, the chat channel and its most.
      */
-    private function withPersistentPlace(\Closure $case): void
+    private function withDescribedChatChannel(\Closure $case): void
     {
-        if (! in_array(MessageTransportAbility::KeepsPersistentPlaces, $this->abilities(), true)) {
+        if (! in_array(MessageTransportAbility::ManagesChatChannelDescriptions, $this->abilities(), true)) {
             $this->addToAssertionCount(1);
 
             return;
         }
         $keeper = $this->transport();
-        $this->assertInstanceOf(PersistentPlaceKeeper::class, $keeper);
-        $this->assertInstanceOf(SharedPlacePoster::class, $keeper);
-        $place = $this->persistentPlace();
-        $this->assertNotNull($place, 'A transport that keeps persistent places lists one.');
+        $this->assertInstanceOf(ChatChannelDescription::class, $keeper);
+        $this->assertInstanceOf(MessageDestinations::class, $keeper);
+        $channelId = $this->describedChatChannel();
+        $this->assertNotNull($channelId, 'A transport that manages chat channel descriptions lists one.');
         $most = null;
-        $listed = $keeper->listPostPlaces();
+        $listed = $keeper->listDestinations();
         foreach (is_array($listed) ? $listed : [] as $each) {
-            if ($each->place === $place) {
-                $most = $each->persistentMost;
+            if ($each->id === $channelId) {
+                $most = $each->descriptionMaxLength;
             }
         }
-        $this->assertNotNull($most, 'The place is listed with the most characters it holds.');
-        $before = $keeper->readPersistentPlace($place);
-        $this->assertIsString($before, 'It reads the place.');
+        $this->assertNotNull($most, 'The chat channel is listed with the most characters its description holds.');
+        $before = $keeper->getDescription($channelId);
+        $this->assertIsString($before, 'It gets the description.');
         try {
-            $case($keeper, $place, $most);
+            $case($keeper, $channelId, $most);
         } finally {
-            $keeper->writePersistentPlace($place, $before);
+            $keeper->setDescription($channelId, $before);
         }
     }
 

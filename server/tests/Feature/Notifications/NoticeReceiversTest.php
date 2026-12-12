@@ -478,7 +478,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
     public function test_a_post_reaches_the_shared_places_set_for_it_and_a_notice_to_people_never_reaches_one(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $entry = new NotificationEntry(
             key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: HookName::PersonUpdated,
@@ -500,7 +500,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $posts = $this->outbox->to($place);
         $this->assertCount(1, $posts);
-        $this->assertTrue($posts[0]->to->isPlace());
+        $this->assertTrue($posts[0]->to->isDestination());
         $this->assertStringStartsWith('Something changed at ', $posts[0]->text);
         $this->assertSame(1, (new Message)->newQuery()->where('place', $place)->whereNull('person_id')->count(), 'The post is on record, as nobody\'s.');
         $this->assertSame([], $this->messagesOf($person), 'Nothing of the person is sent.');

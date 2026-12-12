@@ -57,7 +57,7 @@ final class BroadcastsCensusTest extends BroadcastsTestCase
         $this->tick();
         $this->work($broadcast);
 
-        $oneClick = (string) $this->outbox->to($address->address)[0]->unsubscribeAddress;
+        $oneClick = (string) $this->outbox->to($address->address)[0]->unsubscribeUrl;
         $this->assertSame(1, preg_match('#\?secret=([A-Za-z0-9_-]{20,})$#', $oneClick, $found), 'The email carries a secret.');
         $secret = $found[1] ?? '';
         $this->assertStringNotContainsString($secret, json_encode($log->entries(), JSON_THROW_ON_ERROR));

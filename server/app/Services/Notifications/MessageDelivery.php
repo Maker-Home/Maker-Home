@@ -402,6 +402,6 @@ final readonly class MessageDelivery
      */
     private static function recipientOf(Destination $destination): MessageRecipient
     {
-        return $destination->place !== null ? MessageRecipient::place($destination->place) : MessageRecipient::person((string) $destination->address);
+        return $destination->place !== null ? MessageRecipient::destination($destination->place) : MessageRecipient::person((string) $destination->address);
     }
 }

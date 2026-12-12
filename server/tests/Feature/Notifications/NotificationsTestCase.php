@@ -331,14 +331,14 @@ abstract class NotificationsTestCase extends ApiTestCase
     /**
      * Take a delivery report as a transport hands it over, in its webhook job.
      *
-     * @param  string  $outsideMessageId  The transport's id of the message.
+     * @param  string  $externalId  The transport's id of the message.
      * @param  string  $address  The address.
      * @param  DeliveryReportType  $type  What happened.
      * @param  bool  $permanent  Whether it is for good.
      */
-    protected function report(string $outsideMessageId, string $address, DeliveryReportType $type, bool $permanent): void
+    protected function report(string $externalId, string $address, DeliveryReportType $type, bool $permanent): void
     {
-        $report = new DeliveryReport($outsideMessageId, $type, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
+        $report = new DeliveryReport($externalId, $type, $address, $permanent, CarbonImmutable::now()->toDateTimeImmutable());
         $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => $this->app->make(DeliveryReports::class)->record($report));
     }
 

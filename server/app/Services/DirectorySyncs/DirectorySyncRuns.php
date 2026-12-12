@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\DirectorySyncs;
 
-use App\Contracts\Capabilities\PlaceAdditions;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\DirectorySyncs\DirectorySyncChange;
 use App\Enums\DirectorySyncs\DirectorySyncProblem;
-use App\Enums\Integrations\PlaceMemberChange;
+use App\Enums\Integrations\ChatChannelMemberChange;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\DirectorySyncs\SendDirectorySyncNotice;
 use App\Models\DirectorySyncs\DirectorySync;
@@ -154,7 +154,7 @@ final readonly class DirectorySyncRuns
         if ($transport instanceof Refusal) {
             return $transport->code === RefusalCode::Unavailable && $plugin->unfit === null ? DirectorySyncProblem::Unavailable : DirectorySyncProblem::NotKept;
         }
-        if (! $transport->keepsPlaceMembers()) {
+        if (! $transport->managesChatChannelMembers()) {
             return DirectorySyncProblem::NotKept;
         }
         $members = $this->members($transport, $channel->place);
@@ -186,9 +186,9 @@ final readonly class DirectorySyncRuns
         $members = [];
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_MEMBER_PAGES; $pages++) {
-            $page = $transport->listPlaceMembers($place, $cursor);
+            $page = $transport->listMembers($place, $cursor);
             if ($page instanceof Refusal) {
-                return $page->code === RefusalCode::NoWorkingChannel ? DirectorySyncProblem::ChannelUnreadable : DirectorySyncProblem::Unavailable;
+                return $page->code === RefusalCode::ChannelUnsupported ? DirectorySyncProblem::ChannelUnreadable : DirectorySyncProblem::Unavailable;
             }
             array_push($members, ...$page->accounts);
             $cursor = $page->nextCursor;
@@ -242,8 +242,8 @@ final readonly class DirectorySyncRuns
         $this->marks->forgetRefusals($channel->id, DirectorySyncChange::Add, $settled);
         $absent = array_diff_key($new, $present);
         $people = array_flip($absent);
-        foreach (array_chunk(array_values($absent), PlaceAdditions::MOST) as $accounts) {
-            $answer = $transport->addPlaceMembers($channel->place, $accounts);
+        foreach (array_chunk(array_values($absent), ChatChannelMembersAdded::MOST) as $accounts) {
+            $answer = $transport->addMembers($channel->place, $accounts);
             if ($answer instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }
@@ -296,11 +296,11 @@ final readonly class DirectorySyncRuns
                 return DirectorySyncProblem::RemovalsLeftOver;
             }
             $calls++;
-            $answer = $transport->removePlaceMember($channel->place, $account);
+            $answer = $transport->removeMember($channel->place, $account);
             if ($answer instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }
-            if ($answer === PlaceMemberChange::NotAllowed) {
+            if ($answer === ChatChannelMemberChange::NotAllowed) {
                 $this->refused($channel, $plugin, $personKey, DirectorySyncChange::Remove);
 
                 continue;

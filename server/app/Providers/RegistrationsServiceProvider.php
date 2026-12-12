@@ -8,7 +8,7 @@ use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\CredentialResolver;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Capabilities\MessageReplies;
-use App\Contracts\Capabilities\MessageRepliesOfPlugins;
+use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\RegisteredPeople;
@@ -212,9 +212,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
         $this->app->singleton(RegisteredPeople::class, RegisteredPeopleReader::class);
-        // The taker of replies to a message's notice, given to a transport that receives replies (EVT-46).
+        // The handler of replies to a message's notice, given to a transport that receives replies (EVT-46).
         $this->app->singleton(MessageReplies::class, RegistrationReplies::class);
-        $this->app->singleton(MessageRepliesOfPlugins::class, RegistrationReplies::class);
+        $this->app->singleton(MessageReplyHandlers::class, RegistrationReplies::class);
         $this->app->singleton(CheckInCredentialTypeColumn::class);
         $this->app->singleton(CheckInGuestsPresentColumn::class);
         $this->app->singleton(EventWalkInCodeColumns::class);

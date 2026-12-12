@@ -31,7 +31,7 @@ trait MessageReplyCases
     abstract protected function messageReceiver(): WebhookReceiver;
 
     /**
-     * The core's taker of replies the receiver was given.
+     * The core's handler of replies the receiver was given.
      */
     abstract protected function messageReplies(): RecordingMessageReplies;
 
@@ -69,8 +69,8 @@ trait MessageReplyCases
         $processed = $this->messageReplyTaken($this->messageReplyCall($this->answeredMessage(), $this->replySender(), 'Yes, bring your own glasses.', 'message-reply-1'));
 
         $this->assertInstanceOf(WebhookResult::class, $processed);
-        $this->assertCount(1, $this->messageReplies()->taken);
-        $reply = $this->messageReplies()->taken[0];
+        $this->assertCount(1, $this->messageReplies()->received);
+        $reply = $this->messageReplies()->received[0];
         $this->assertSame([$this->answeredMessage(), $this->replySender(), 'Yes, bring your own glasses.', false], [$reply->reference, $reply->from, $reply->text, $reply->automatic]);
     }
 
@@ -79,8 +79,8 @@ trait MessageReplyCases
         $processed = $this->messageReplyTaken($this->messageReplyCall(null, $this->replySender(), 'Is this the right place to ask?', 'message-reply-2'));
 
         $this->assertInstanceOf(WebhookResult::class, $processed);
-        $this->assertCount(1, $this->messageReplies()->taken);
-        $this->assertNull($this->messageReplies()->taken[0]->reference, 'The core answers a reply that names nothing.');
+        $this->assertCount(1, $this->messageReplies()->received);
+        $this->assertNull($this->messageReplies()->received[0]->reference, 'The core answers a reply that names nothing.');
     }
 
     public function test_a_reply_a_program_sent_is_never_handed_as_a_person_s(): void
@@ -88,7 +88,7 @@ trait MessageReplyCases
         $processed = $this->messageReplyTaken($this->automaticReplyCall($this->answeredMessage(), 'message-reply-3'));
 
         $this->assertInstanceOf(WebhookResult::class, $processed);
-        $this->assertSame([], array_values(array_filter($this->messageReplies()->taken, static fn (object $reply): bool => ! $reply->automatic)), 'Nothing a program sent is handed in as a person\'s reply.');
+        $this->assertSame([], array_values(array_filter($this->messageReplies()->received, static fn (object $reply): bool => ! $reply->automatic)), 'Nothing a program sent is handed in as a person\'s reply.');
     }
 
     public function test_a_reply_the_core_cannot_take_now_holds_its_call(): void

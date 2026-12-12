@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventListings;
 
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
@@ -135,20 +135,20 @@ final readonly class EventListingRun
         $outsideReference = $view->listing->outside_reference;
         $request = $prepared->request($key);
         if ($due === EventListingDue::Post) {
-            $answer = $publisher->post($request);
+            $answer = $publisher->publish($request);
         } elseif ($outsideReference === null) {
             $this->book->byHand($view->listing, self::ONLY_BY_HAND);
 
             return;
         } else {
-            $answer = $due === EventListingDue::Change ? $publisher->change($outsideReference, $request) : $publisher->cancel($outsideReference, $request);
+            $answer = $due === EventListingDue::Change ? $publisher->update($outsideReference, $request) : $publisher->unpublish($outsideReference, $request);
         }
         if ($answer instanceof Refusal) {
             $this->refused($view, $answer);
 
             return;
         }
-        $this->book->sent($view->listing, $due, $digest, $answer instanceof PostedEventListing ? $answer : null);
+        $this->book->sent($view->listing, $due, $digest, $answer instanceof PublishedEventListing ? $answer : null);
     }
 
     /**

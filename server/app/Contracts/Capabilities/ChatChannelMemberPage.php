@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * One page of the accounts that are members of a place (docs/design.md SLK-4).
+ * One page of the accounts that are members of a chat channel (docs/design.md SLK-4).
  */
-final readonly class PlaceMemberPage
+final readonly class ChatChannelMemberPage
 {
     /**
      * @param  list<string>  $accounts  The accounts' addresses, as a message to a person names them.
@@ -19,10 +19,10 @@ final readonly class PlaceMemberPage
         public array $accounts,
         public ?string $nextCursor,
     ) {
-        if (! MessagePlace::isIdList($accounts)) {
+        if (! MessageDestination::isIdList($accounts)) {
             throw new PluginNonsense('A page of members holds a list of accounts\' addresses.');
         }
-        if (! MessagePlace::isCursor($nextCursor)) {
+        if (! MessageDestination::isCursor($nextCursor)) {
             throw new PluginNonsense('A page\'s cursor is 1 to 1,000 printable characters with no space.');
         }
     }

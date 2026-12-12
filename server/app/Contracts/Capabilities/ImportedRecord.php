@@ -16,7 +16,7 @@ final readonly class ImportedRecord
 {
     /**
      * @param  ImportType  $type  The type of record.
-     * @param  string  $outsideId  Its id in the other system.
+     * @param  string  $externalId  Its id in the other system.
      * @param  array<string, string|int|float|bool|null>  $fields  Its fields.
      * @param  ?\DateTimeImmutable  $changedAt  When the other system says it last changed, where it says.
      *
@@ -24,11 +24,11 @@ final readonly class ImportedRecord
      */
     public function __construct(
         public ImportType $type,
-        public string $outsideId,
+        public string $externalId,
         #[\SensitiveParameter] public array $fields,
         public ?\DateTimeImmutable $changedAt = null,
     ) {
-        if (trim($outsideId) === '') {
+        if (trim($externalId) === '') {
             throw new PluginNonsense('An imported record has its id in the other system.');
         }
     }
@@ -47,6 +47,6 @@ final readonly class ImportedRecord
             }
         }
 
-        return ['type' => $this->type, 'outsideId' => $this->outsideId, 'fields' => $fields, 'changedAt' => $this->changedAt];
+        return ['type' => $this->type, 'externalId' => $this->externalId, 'fields' => $fields, 'changedAt' => $this->changedAt];
     }
 }

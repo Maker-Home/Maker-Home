@@ -60,7 +60,7 @@ final readonly class DeclareClosure
      *                         in the period; `eventEnded` for one that cannot be canceled; the
      *                         announcement's refusals, each of its fields under `announcement.`:
      *                         `unknownReference` for a place not listed, `unavailable` when a plugin
-     *                         cannot list its places, `settingsNeeded`, `noWorkingChannel`; each with
+     *                         cannot list its places, `settingsNeeded`, `channelUnsupported`; each with
      *                         nothing changed; `unavailable` for a key while the update that keeps it has
      *                         not run.
      */

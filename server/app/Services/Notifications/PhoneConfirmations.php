@@ -109,7 +109,7 @@ final readonly class PhoneConfirmations
      *                                                        or a code asked for, with when it ends; a
      *                                                        refusal with code `noPhoneOnRecord` where the
      *                                                        person has no number for messages;
-     *                                                        `noWorkingChannel` for a number that cannot be
+     *                                                        `channelUnsupported` for a number that cannot be
      *                                                        texted, or while no transport carries texts;
      *                                                        the answer `overLimit`, with `Retry-After`, past
      *                                                        a limit on asking.
@@ -122,13 +122,13 @@ final readonly class PhoneConfirmations
         }
         $number = $this->fullForm($point);
         if ($number === null) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'This number cannot be texted as it is written. Write it in full, starting with a plus and the country code.', 'The number for messages is not a phone number for texts: written with no plus while no country code is set, or not a number.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'This number cannot be texted as it is written. Write it in full, starting with a plus and the country code.', 'The number for messages is not a phone number for texts: written with no plus while no country code is set, or not a number.');
         }
         if ($this->works($point, $number)) {
             return new PhoneConfirmationState($number, true, null);
         }
         if ($this->transports->for(Channel::Text, new Destination($number, null, null, false)) === null) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'Texts cannot be sent now, so no code can be sent. Try again later.', 'No message transport in use carries texts.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'Texts cannot be sent now, so no code can be sent. Try again later.', 'No message transport in use carries texts.');
         }
         $over = $this->limits->over($person, $number, $callerAddress);
         if ($over !== null) {

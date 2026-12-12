@@ -37,7 +37,7 @@ use Symfony\Component\Mime\Address;
  * with the configuration set they name. It carries email to a person and nothing else, and finds no
  * accounts. It keeps no answer of its own: the core records what each send answered, and never hands one
  * message over twice (R101); SES takes no idempotency key. An address that is not one is
- * `noWorkingChannel`, checked before the call, so the core tries the next channel. None of the errors SES
+ * `channelUnsupported`, checked before the call, so the core tries the next channel. None of the errors SES
  * answers a send with is about the recipient alone: each, its rejections of a message among them, which
  * are the account's own (an identity not verified, an account still in SES's sandbox), and settings that
  * are not complete, are `unavailable`, so the message waits and the fault is seen; SES that cannot be
@@ -118,7 +118,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
      * Send one email to one person.
      *
      * @param  OutgoingMessage  $message  The message.
-     * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, a shared
+     * @return SentMessage|Refusal A refusal with code `channelUnsupported` for another channel, a shared
      *                             place or an address that is not one; `unavailable` for settings that
      *                             are not complete or any refusal of SES's.
      *
@@ -130,10 +130,10 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
     {
         $address = $message->to->address;
         if ($message->channel !== MessageChannel::Email || $address === null) {
-            return self::noWorkingChannel('This transport carries email to one person.');
+            return self::channelUnsupported('This transport carries email to one person.');
         }
         if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
-            return self::noWorkingChannel('The recipient\'s address is not an email address.');
+            return self::channelUnsupported('The recipient\'s address is not an email address.');
         }
         $settings = SesSettings::read($this->context->settings);
         $refused = $settings->sendingRefusal();
@@ -153,9 +153,9 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             $sent = $this->clients->mailer($settings)->send($views, static function (Message $mail) use ($message, $address, $from): void {
                 $mail->from($from->getAddress(), $from->getName() === '' ? null : $from->getName())->to($address)->subject($message->subject ?? '');
                 $mail->getHeaders()->addTextHeader('Auto-Submitted', 'auto-generated');
-                if ($message->unsubscribeAddress !== null) {
+                if ($message->unsubscribeUrl !== null) {
                     // A mail application's one-click unsubscribe (RFC 8058), which SES passes on as written.
-                    $mail->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$message->unsubscribeAddress.'>');
+                    $mail->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$message->unsubscribeUrl.'>');
                     $mail->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
                 }
             });
@@ -170,10 +170,10 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
     /**
      * It finds no accounts: email is sent to the address itself, and it does not declare that it finds one.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }
@@ -348,8 +348,8 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
      *
      * @param  string  $why  Why, for the developer.
      */
-    private static function noWorkingChannel(string $why): Refusal
+    private static function channelUnsupported(string $why): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'This email could not be delivered to that address.', $why);
+        return new Refusal(RefusalCode::ChannelUnsupported, 'This email could not be delivered to that address.', $why);
     }
 }

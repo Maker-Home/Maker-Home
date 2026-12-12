@@ -56,8 +56,8 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $this->assertSame(BroadcastFixture::SUBJECT, $email->subject);
         $this->assertStringStartsWith(BroadcastFixture::BODY."\n\n-- \n".BroadcastWords::MANAGE_LINE.' '.self::FRONTEND.SubscriptionLinks::MANAGE_PATH.'?secret=', $email->text);
         $this->assertStringEndsWith("\n".self::POSTAL, $email->text);
-        $this->assertNotNull($email->unsubscribeAddress);
-        $this->assertStringContainsString(SubscriptionLinks::ONE_CLICK_PATH.'?secret=', (string) $email->unsubscribeAddress);
+        $this->assertNotNull($email->unsubscribeUrl);
+        $this->assertStringContainsString(SubscriptionLinks::ONE_CLICK_PATH.'?secret=', (string) $email->unsubscribeUrl);
         $this->assertNull($email->html, 'The words are sent as written, plain text.');
         $messages = $this->messagesOf($broadcast);
         $this->assertSame(['sent'], array_values(array_unique(array_map(static fn (Message $message): string => $message->state->value, $messages))));
@@ -95,7 +95,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $this->assertSame(count(array_unique(array_column($texts, 1))), count($texts), 'Each number is texted once.');
         $text = $this->outbox->to($number)[0];
         $this->assertSame(BroadcastFixture::SHORT."\n\n".BroadcastWords::STOP_LINE, $text->text);
-        $this->assertNull($text->unsubscribeAddress);
+        $this->assertNull($text->unsubscribeUrl);
     }
 
     public function test_a_confirmed_number_without_consent_or_whose_consent_was_withdrawn_is_not_texted(): void
@@ -319,7 +319,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->toImmutable());
         $this->tick();
         $this->work($broadcast);
-        $oneClick = (string) $this->outbox->to($address->address)[0]->unsubscribeAddress;
+        $oneClick = (string) $this->outbox->to($address->address)[0]->unsubscribeUrl;
         $this->assertSame(1, preg_match('#\?secret=([A-Za-z0-9_-]+)$#', $oneClick, $found));
 
         $this->sendForm(SubscriptionLinks::ONE_CLICK_PATH.'?secret='.($found[1] ?? ''))->assertStatus(200);

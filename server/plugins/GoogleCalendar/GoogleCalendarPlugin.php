@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -98,18 +98,18 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     }
 
     /**
-     * Post a listing: one event for each meeting, under ids made from its idempotency key.
+     * Publish a listing: one event for each meeting, under ids made from its idempotency key.
      *
      * @param  EventListingRequest  $listing  What the listing says.
-     * @return PostedEventListing|Refusal The listing's id and the first meeting's address in the calendar; a
-     *                                    refusal as {@see refusalOf()}, or with code `malformed` for a
-     *                                    listing of no meeting or of more than the plugin posts.
+     * @return PublishedEventListing|Refusal The listing's id and the first meeting's url in the calendar; a
+     *                                       refusal as {@see refusalOf()}, or with code `malformed` for a
+     *                                       listing of no meeting or of more than the plugin posts.
      *
      * @throws PluginTimedOut When Google cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function post(EventListingRequest $listing): PostedEventListing|Refusal
+    public function publish(EventListingRequest $listing): PublishedEventListing|Refusal
     {
         $refused = self::meetingsRefusal($listing);
         if ($refused !== null) {
@@ -142,25 +142,25 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
         }
         $this->log->info('A listing was posted to Google Calendar', ['listingId' => $listingId, 'meetings' => count($listing->meetings)]);
 
-        return new PostedEventListing($listingId, $address);
+        return new PublishedEventListing($listingId, $address);
     }
 
     /**
-     * Change a listing it posted: each meeting's event is made to say what the listing now says, one that is
+     * Update a listing it published: each meeting's event is made to say what the listing now says, one that is
      * not there is put back, and the events past the last meeting are deleted.
      *
-     * @param  string  $outsideId  The listing's id, as {@see post()} answered it.
+     * @param  string  $externalId  The listing's id, as {@see publish()} answered it.
      * @param  EventListingRequest  $listing  What the listing now says.
-     * @return true|Refusal True once the calendar has the change; a refusal as {@see post()}, or with code
+     * @return true|Refusal True once the calendar has the change; a refusal as {@see publish()}, or with code
      *                      `notFound` for an id that is not one of the plugin's.
      *
      * @throws PluginTimedOut When Google cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function update(string $externalId, EventListingRequest $listing): true|Refusal
     {
-        $refused = self::idRefusal($outsideId) ?? self::meetingsRefusal($listing);
+        $refused = self::idRefusal($externalId) ?? self::meetingsRefusal($listing);
         if ($refused !== null) {
             return $refused;
         }
@@ -169,13 +169,13 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
         if ($token instanceof Refusal) {
             return $token;
         }
-        $listed = $this->listed($settings, $outsideId, $token);
+        $listed = $this->listed($settings, $externalId, $token);
         if ($listed instanceof Refusal) {
             return $listed;
         }
         foreach (array_keys($listing->meetings) as $index) {
-            $event = CalendarEventBody::of($outsideId, $index, $listing);
-            $answer = $this->api->call('PUT', self::eventPath($settings, CalendarEventBody::eventId($outsideId, $index)), ['sendUpdates' => 'none'], $event, $token);
+            $event = CalendarEventBody::of($externalId, $index, $listing);
+            $answer = $this->api->call('PUT', self::eventPath($settings, CalendarEventBody::eventId($externalId, $index)), ['sendUpdates' => 'none'], $event, $token);
             if ($answer instanceof CalendarAnswer && in_array($answer->status, [404, 410], true)) {
                 // A meeting added, or an event deleted by hand in the calendar: the member system is the source.
                 $answer = $this->api->call('POST', self::eventsPath($settings), ['sendUpdates' => 'none'], $event, $token);
@@ -201,20 +201,20 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     }
 
     /**
-     * Cancel a listing it posted: every event of it is deleted, and one already gone counts as done.
+     * Unpublish a listing it published: every event of it is deleted, and one already gone counts as done.
      *
-     * @param  string  $outsideId  The listing's id, as {@see post()} answered it.
+     * @param  string  $externalId  The listing's id, as {@see publish()} answered it.
      * @param  EventListingRequest  $listing  What the listing says, which a deletion needs nothing of.
      * @return true|Refusal True once the calendar holds none of the listing's events; a refusal as
-     *                      {@see change()}.
+     *                      {@see update()}.
      *
      * @throws PluginTimedOut When Google cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function unpublish(string $externalId, EventListingRequest $listing): true|Refusal
     {
-        $refused = self::idRefusal($outsideId);
+        $refused = self::idRefusal($externalId);
         if ($refused !== null) {
             return $refused;
         }
@@ -223,7 +223,7 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
         if ($token instanceof Refusal) {
             return $token;
         }
-        $listed = $this->listed($settings, $outsideId, $token);
+        $listed = $this->listed($settings, $externalId, $token);
         if ($listed instanceof Refusal) {
             return $listed;
         }
@@ -379,11 +379,11 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
     /**
      * Why an id is not one of the plugin's listings, or null when it is of their form.
      *
-     * @param  string  $outsideId  The id handed back.
+     * @param  string  $externalId  The id handed back.
      */
-    private static function idRefusal(string $outsideId): ?Refusal
+    private static function idRefusal(string $externalId): ?Refusal
     {
-        return preg_match(CalendarEventBody::LISTING_ID, $outsideId) === 1 ? null : new Refusal(RefusalCode::NotFound, 'That was not found.', 'No listing of this plugin has that id.');
+        return preg_match(CalendarEventBody::LISTING_ID, $externalId) === 1 ? null : new Refusal(RefusalCode::NotFound, 'That was not found.', 'No listing of this plugin has that id.');
     }
 
     /**

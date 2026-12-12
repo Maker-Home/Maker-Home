@@ -524,7 +524,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

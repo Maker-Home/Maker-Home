@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventListings;
 
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
@@ -77,7 +77,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): EventListingView|Refusal => $book->markPosted($this->listingOf($event), ActedBy::person($admin), null)));
 
         $this->actors->actingAs(FakeActorContext::job('queuedJob:postEventListing'), static function () use ($book, $before): bool {
-            $book->sent($before->listing, EventListingDue::Post, (string) $before->digest, new PostedEventListing('outside-one', 'https://listings.example.org/outside-one'));
+            $book->sent($before->listing, EventListingDue::Post, (string) $before->digest, new PublishedEventListing('outside-one', 'https://listings.example.org/outside-one'));
 
             return true;
         });

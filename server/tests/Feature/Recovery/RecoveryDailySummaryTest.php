@@ -171,7 +171,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
      */
     private function transport(): InstalledPlugin
     {
-        $abilities = ['carriesChat', 'toSharedPlace'];
+        $abilities = ['carriesChat', 'postsToDestinations'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);

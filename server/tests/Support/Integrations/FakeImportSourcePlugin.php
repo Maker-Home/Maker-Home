@@ -7,8 +7,8 @@ namespace Tests\Support\Integrations;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
@@ -39,7 +39,7 @@ use App\Support\Refusal;
  * its key to write, or have it refuse every write, or those about one person, as a source that refuses or
  * cannot be reached.
  */
-final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInterface, PluginStatus
+final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipRollWriter, PluginStatus
 {
     /** The front of each cursor it gives. */
     private const string CURSOR = 'fake-offset:';
@@ -142,7 +142,7 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
         $records = $this->records;
         foreach ($this->membershipsOf($personReference) as $index) {
             $record = $records[$index];
-            $records[$index] = new ImportedRecord(ImportType::Memberships, $record->outsideId, [...$record->fields, ImportFields::RENEWS_AUTOMATICALLY => $renews], $record->changedAt);
+            $records[$index] = new ImportedRecord(ImportType::Memberships, $record->externalId, [...$record->fields, ImportFields::RENEWS_AUTOMATICALLY => $renews], $record->changedAt);
         }
         $this->records = array_values($records);
     }
@@ -233,7 +233,7 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
                 ? [...$fields, ImportFields::IN_FORCE => true, ImportFields::PAID_THROUGH => $write->paidThrough, ImportFields::STANDING => 'good']
                 : [...$fields, ImportFields::IN_FORCE => false];
             if ($wantedFields !== $fields) {
-                $records[$index] = new ImportedRecord(ImportType::Memberships, $records[$index]->outsideId, $wantedFields, $records[$index]->changedAt);
+                $records[$index] = new ImportedRecord(ImportType::Memberships, $records[$index]->externalId, $wantedFields, $records[$index]->changedAt);
                 $changed = true;
             }
         }
@@ -255,12 +255,12 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     }
 
     /**
-     * Read one page of the records of a type.
+     * Fetch one page of the records of a type.
      *
      * @param  ImportRequest  $request  What to read.
      */
     #[\Override]
-    public function read(ImportRequest $request): ImportPage|Refusal
+    public function fetch(ImportRequest $request): ImportPage|Refusal
     {
         $offset = 0;
         if ($request->cursor !== null) {
@@ -278,9 +278,9 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
         $people = $request->onlyPeople === null ? null : array_fill_keys($request->onlyPeople, true);
         $only = $request->onlyRecords === null ? null : array_fill_keys($request->onlyRecords, true);
         $matching = array_values(array_filter($this->records, static fn (ImportedRecord $record): bool => $record->type === $request->type
-            && ($only === null || isset($only[$record->outsideId]))
+            && ($only === null || isset($only[$record->externalId]))
             && ($request->changedSince === null || ($record->changedAt !== null && $record->changedAt > $request->changedSince))
-            && ($people === null || isset($people[$record->type === ImportType::People ? $record->outsideId : (string) ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE)]))));
+            && ($people === null || isset($people[$record->type === ImportType::People ? $record->externalId : (string) ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE)]))));
         $records = array_slice($matching, $offset, $request->limit);
         if ($request->outline) {
             $records = array_map(self::outlineOf(...), $records);
@@ -301,7 +301,7 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
         $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.')
             && ($record->type !== ImportType::Events || ($name !== ImportFields::DESCRIPTION && ! str_starts_with($name, 'meetings.'))), ARRAY_FILTER_USE_KEY);
 
-        return new ImportedRecord($record->type, $record->outsideId, $fields, $record->changedAt);
+        return new ImportedRecord($record->type, $record->externalId, $fields, $record->changedAt);
     }
 
     /**
@@ -337,8 +337,8 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
         $people = array_values(array_filter($this->records, static fn (ImportedRecord $record): bool => $record->type === ImportType::People));
         if ($write->byLink()) {
             foreach ($people as $record) {
-                if ($record->outsideId === $write->sourcePersonId) {
-                    return $record->outsideId;
+                if ($record->externalId === $write->sourcePersonId) {
+                    return $record->externalId;
                 }
             }
 
@@ -353,7 +353,7 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
             return new Refusal(RefusalCode::Malformed, 'A record at the source has this person\'s email address under another name, so it is not taken for theirs.', 'The fake source holds the address under another name.');
         }
 
-        return $record?->outsideId;
+        return $record?->externalId;
     }
 
     /**
@@ -363,7 +363,7 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
      * @param  RollWrite  $write  The write.
      */
     #[\Override]
-    public function findRecord(RollWrite $write): string|Refusal|null
+    public function findMembership(RollWrite $write): string|Refusal|null
     {
         if (! $this->writeKey) {
             return new Refusal(RefusalCode::Unavailable, 'No key to write the roll is set.', 'The fake source was given no key to write.');

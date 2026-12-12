@@ -75,10 +75,10 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * It reaches no shared place.
+     * It reaches no destination.
      */
     #[\Override]
-    protected function sharedPlace(): string
+    protected function destination(): string
     {
         return '';
     }
@@ -106,7 +106,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-1', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'Your renewal', 'Plain words.', '<p>Plain words.</p>'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertSame('0100018f00000001-1a2b3c4d-5e6f-4a5b-8c9d-0e1f2a3b4c5d-000000', $sent->outsideMessageId);
+        $this->assertSame('0100018f00000001-1a2b3c4d-5e6f-4a5b-8c9d-0e1f2a3b4c5d-000000', $sent->externalId);
         $this->assertSame(1800000000, $sent->sentAt->getTimestamp());
         $requests = $this->harness->amazon->requestsTo('POST', '/v2/email/outbound-emails');
         $this->assertCount(1, $requests);
@@ -208,12 +208,12 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
         $transport = $this->harness->transport();
 
         $chat = $transport->send(new OutgoingMessage('message-7', MessageChannel::Chat, MessageRecipient::person('U0123ABCDEF'), null, 'Text.'));
-        $place = $transport->send(new OutgoingMessage('message-8', MessageChannel::Email, MessageRecipient::place('members-list'), 'A notice', 'Text.'));
+        $place = $transport->send(new OutgoingMessage('message-8', MessageChannel::Email, MessageRecipient::destination('members-list'), 'A notice', 'Text.'));
         $notAnAddress = $transport->send(new OutgoingMessage('message-9', MessageChannel::Email, MessageRecipient::person('not an address'), 'A notice', 'Text.'));
 
         foreach ([$chat, $place, $notAnAddress] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $refused->code);
         }
         $this->assertSame([], $this->harness->amazon->requests);
     }

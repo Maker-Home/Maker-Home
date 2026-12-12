@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 /**
- * What came of adding accounts to a place (docs/design.md SLK-4): each account asked for is either added,
+ * What came of adding accounts to a chat channel (docs/design.md SLK-4): each account asked for is either added,
  * or one the outside system does not allow there.
  */
-final readonly class PlaceAdditions
+final readonly class ChatChannelMembersAdded
 {
     /** The most accounts one call adds. */
     public const int MOST = 1000;
@@ -23,7 +23,7 @@ final readonly class PlaceAdditions
         public array $added,
         public array $notAllowed,
     ) {
-        if (! MessagePlace::isIdList($added) || ! MessagePlace::isIdList($notAllowed)) {
+        if (! MessageDestination::isIdList($added) || ! MessageDestination::isIdList($notAllowed)) {
             throw new PluginNonsense('What came of an addition names accounts by their addresses.');
         }
         $all = [...$added, ...$notAllowed];

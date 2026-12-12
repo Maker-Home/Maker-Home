@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Contracts\Hooks\OutboundHttp;
@@ -145,7 +145,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $transport = $registry->messageTransport($slack);
         $this->assertNotInstanceOf(Refusal::class, $transport);
 
-        $found = $transport->accountFor('member@example.org');
+        $found = $transport->findAccountByEmail('member@example.org');
 
         $this->assertSame('U0123ABCDE', $found);
         $this->assertSame('POST /api/users.lookupByEmail HTTP/1.1', $listener->requests()[0]['line'] ?? null);
@@ -153,7 +153,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $echo = $registry->messageTransport($tiny);
         $this->assertNotInstanceOf(Refusal::class, $echo);
         $this->expectException(\LogicException::class);
-        $echo->accountFor('member@example.org');
+        $echo->findAccountByEmail('member@example.org');
     }
 
     public function test_an_email_is_sent_through_laravel_s_mailer_and_its_bounce_lists_the_address_it_was_sent_to(): void
@@ -161,7 +161,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $amazon = new RecordedAmazon;
         $key = new SigningKey;
         $this->swap(OutboundHttp::class, $key->outbound);
-        $this->app->bind(AmazonClients::class, fn (): AmazonClients => new AmazonClients($this->app->make(Mailers::class), $amazon->handler()));
+        $this->app->bind(AmazonClients::class, fn (): AmazonClients => new AmazonClients($this->app->make(MailerFactory::class), $amazon->handler()));
         $ses = $this->enablePlugin('SesEmail', [
             'region' => 'us-east-1',
             'accessKeyId' => 'AKIAIOSFODNN7EXAMPLE',

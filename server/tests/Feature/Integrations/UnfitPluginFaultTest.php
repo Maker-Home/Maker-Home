@@ -106,7 +106,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();
         $this->lookFor($registry);
         $afterTheClaim = count($this->lines($plugin->name()));
-        $this->updateManifest($plugin->name(), ['contractVersion' => '8']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '7']);
         $registry = $this->registryLogging();
         $this->lookFor($registry);
         $afterANewReason = count($this->lines($plugin->name()));

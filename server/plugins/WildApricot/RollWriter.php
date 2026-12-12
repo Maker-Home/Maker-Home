@@ -83,7 +83,7 @@ final readonly class RollWriter
      * @param  RollWrite  $write  How it is found.
      * @return string|Refusal|null The contact's id; null where none is found; a refusal as {@see write()} gives one in finding it.
      */
-    public function findRecord(RollWrite $write): string|Refusal|null
+    public function findMembership(RollWrite $write): string|Refusal|null
     {
         $ready = $this->ready();
         if ($ready instanceof Refusal) {

@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Support\DirectorySyncs;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\ChatChannelDescription;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
+use App\Contracts\Capabilities\ChatChannelMembership;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PersistentPlaceKeeper;
-use App\Contracts\Capabilities\PlaceAdditions;
-use App\Contracts\Capabilities\PlaceMemberKeeper;
-use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
-use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PlaceNotCreated;
+use App\Enums\Integrations\ChatChannelMemberChange;
+use App\Enums\Integrations\ChatChannelNotCreated;
 use App\Support\Refusal;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
@@ -27,7 +27,7 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
  * registry, and handing every call to the test's {@see FakeMessageTransportPlugin}, which keeps the
  * places, and the text of their persistent parts, in memory.
  */
-final readonly class KeepingTransport implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, SharedPlacePoster
+final readonly class KeepingTransport implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface
 {
     /**
      * @param  PluginContext  $context  Its name and its settings.
@@ -61,46 +61,46 @@ final readonly class KeepingTransport implements MessageTransportInterface, Pers
     /**
      * The account the test named for an email address.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): ?string
+    public function findAccountByEmail(string $email): ?string
     {
-        return $this->fake()->accountFor($emailAddress);
+        return $this->fake()->findAccountByEmail($email);
     }
 
     /**
      * The places a post may go to: those it keeps.
      *
-     * @return list<MessagePlace>|Refusal
+     * @return list<MessageDestination>|Refusal
      */
     #[\Override]
-    public function listPostPlaces(): array|Refusal
+    public function listDestinations(): array|Refusal
     {
-        return $this->fake()->listPostPlaces();
+        return $this->fake()->listDestinations();
     }
 
     /**
      * The text a place's persistent part holds.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      */
     #[\Override]
-    public function readPersistentPlace(string $place): string|Refusal
+    public function getDescription(string $channelId): string|Refusal
     {
-        return $this->fake()->readPersistentPlace($place);
+        return $this->fake()->getDescription($channelId);
     }
 
     /**
      * Write a text in a place's persistent part.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The text.
      */
     #[\Override]
-    public function writePersistentPlace(string $place, string $text): string|Refusal
+    public function setDescription(string $channelId, string $text): string|Refusal
     {
-        return $this->fake()->writePersistentPlace($place, $text);
+        return $this->fake()->setDescription($channelId, $text);
     }
 
     /**
@@ -109,9 +109,9 @@ final readonly class KeepingTransport implements MessageTransportInterface, Pers
      * @param  ?string  $cursor  The page.
      */
     #[\Override]
-    public function listPlaces(?string $cursor): MessagePlacePage|Refusal
+    public function listChatChannels(?string $cursor): MessageDestinationPage|Refusal
     {
-        return $this->fake()->listPlaces($cursor);
+        return $this->fake()->listChatChannels($cursor);
     }
 
     /**
@@ -121,60 +121,60 @@ final readonly class KeepingTransport implements MessageTransportInterface, Pers
      * @param  bool  $private  Whether it is private.
      */
     #[\Override]
-    public function createPlace(string $name, bool $private): MessagePlace|PlaceNotCreated|Refusal
+    public function createChatChannel(string $name, bool $private): MessageDestination|ChatChannelNotCreated|Refusal
     {
-        return $this->fake()->createPlace($name, $private);
+        return $this->fake()->createChatChannel($name, $private);
     }
 
     /**
      * Join a place.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      */
     #[\Override]
-    public function joinPlace(string $place): PlaceMemberChange|Refusal
+    public function joinChatChannel(string $channelId): ChatChannelMemberChange|Refusal
     {
-        return $this->fake()->joinPlace($place);
+        return $this->fake()->joinChatChannel($channelId);
     }
 
     /**
      * A place's members.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  ?string  $cursor  The page.
      */
     #[\Override]
-    public function listPlaceMembers(string $place, ?string $cursor): PlaceMemberPage|Refusal
+    public function listMembers(string $channelId, ?string $cursor): ChatChannelMemberPage|Refusal
     {
-        return $this->fake()->listPlaceMembers($place, $cursor);
+        return $this->fake()->listMembers($channelId, $cursor);
     }
 
     /**
      * Add accounts to a place, counted.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  list<string>  $accounts  The accounts.
      */
     #[\Override]
-    public function addPlaceMembers(string $place, array $accounts): PlaceAdditions|Refusal
+    public function addMembers(string $channelId, array $accounts): ChatChannelMembersAdded|Refusal
     {
         $this->kept->additionCalls++;
 
-        return $this->fake()->addPlaceMembers($place, $accounts);
+        return $this->fake()->addMembers($channelId, $accounts);
     }
 
     /**
      * Remove an account from a place, counted.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  string  $account  The account.
      */
     #[\Override]
-    public function removePlaceMember(string $place, string $account): PlaceMemberChange|Refusal
+    public function removeMember(string $channelId, string $account): ChatChannelMemberChange|Refusal
     {
         $this->kept->removals++;
 
-        return $this->fake()->removePlaceMember($place, $account);
+        return $this->fake()->removeMember($channelId, $account);
     }
 
     /**

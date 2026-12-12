@@ -48,7 +48,7 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
         $this->assertSame("Channel: email\nTo: someone@example.org\nSubject: Your sign-in link\n\nOpen this link to sign in:\nhttps://server.example.org/signIn/link/abc\n", file_get_contents($files[0]));
         $this->assertInstanceOf(SentMessage::class, $first);
         $this->assertInstanceOf(SentMessage::class, $second);
-        $this->assertSame($first->outsideMessageId, $second->outsideMessageId);
+        $this->assertSame($first->externalId, $second->externalId);
     }
 
     public function test_with_no_folder_it_fails_its_test_and_refuses_to_carry(): void
@@ -58,7 +58,7 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
 
-        $sent = $transport->send(new OutgoingMessage('dev-none', MessageChannel::Chat, MessageRecipient::place('general'), null, 'Hello.'));
+        $sent = $transport->send(new OutgoingMessage('dev-none', MessageChannel::Chat, MessageRecipient::destination('general'), null, 'Hello.'));
 
         $this->assertFalse($transport->selfTest()->passed);
         $this->assertInstanceOf(Refusal::class, $sent);
@@ -75,9 +75,9 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
 
-        $before = $transport->readPersistentPlace($board);
-        $written = $transport->writePersistentPlace($board, 'Shop closed Saturday');
-        $unsetRead = $unset->readPersistentPlace($board);
+        $before = $transport->getDescription($board);
+        $written = $transport->setDescription($board, 'Shop closed Saturday');
+        $unsetRead = $unset->getDescription($board);
 
         $this->assertSame('', $before);
         $this->assertSame('Shop closed Saturday', $written);
@@ -106,7 +106,7 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
     #[\Override]
     protected function abilities(): array
     {
-        return [MessageTransportAbility::CarriesEmail, MessageTransportAbility::CarriesText, MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::KeepsPersistentPlaces];
+        return [MessageTransportAbility::CarriesEmail, MessageTransportAbility::CarriesText, MessageTransportAbility::CarriesChat, MessageTransportAbility::PostsToDestinations, MessageTransportAbility::ManagesChatChannelDescriptions];
     }
 
     /**
@@ -128,7 +128,7 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
      * A channel.
      */
     #[\Override]
-    protected function sharedPlace(): string
+    protected function destination(): string
     {
         return 'C0123456789';
     }

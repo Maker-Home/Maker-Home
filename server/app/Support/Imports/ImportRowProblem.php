@@ -45,7 +45,7 @@ final readonly class ImportRowProblem
     public static function holdsCardNumber(ImportedRecord $record): bool
     {
         $check = PaymentCardDigits::payerEntry();
-        if ($check->holds($record->outsideId)) {
+        if ($check->holds($record->externalId)) {
             return true;
         }
         foreach ($record->fields as $value) {

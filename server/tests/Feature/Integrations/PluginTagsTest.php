@@ -64,7 +64,7 @@ final class PluginTagsTest extends IntegrationsTestCase
         $reporter = $this->enable($this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]));
         $source = $this->enable($this->placePlugin([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople'],
             'settings' => [],

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
@@ -30,9 +30,9 @@ final readonly class PostPlaces
      * The places a transport lists now.
      *
      * @param  PublicId  $pluginId  The transport.
-     * @return list<MessagePlace>|Refusal None for a transport that posts to no shared place; a refusal with
-     *                                    code `notFound` for a plugin that is not a message transport that
-     *                                    is on and fits, and `unavailable` when the transport cannot tell now.
+     * @return list<MessageDestination>|Refusal None for a transport that posts to no shared place; a refusal with
+     *                                          code `notFound` for a plugin that is not a message transport that
+     *                                          is on and fits, and `unavailable` when the transport cannot tell now.
      */
     public function of(PublicId $pluginId): array|Refusal
     {
@@ -43,11 +43,11 @@ final readonly class PostPlaces
         if ($plugin === null) {
             return StandardRefusals::notFound();
         }
-        if (! $plugin->can(MessageTransportAbility::ToSharedPlace)) {
+        if (! $plugin->can(MessageTransportAbility::PostsToDestinations)) {
             return [];
         }
         $transport = $this->registry->messageTransport($plugin);
-        $places = $transport instanceof Refusal ? $transport : $transport->listPostPlaces();
+        $places = $transport instanceof Refusal ? $transport : $transport->listDestinations();
         if ($places instanceof Refusal) {
             return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin cannot list its places now.", 'The plugin refused to list its places.');
         }

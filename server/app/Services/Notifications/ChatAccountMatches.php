@@ -409,7 +409,7 @@ final readonly class ChatAccountMatches
     private function ask(InstalledPlugin $plugin, MessageTransportInterface $transport, Person $person, string $email, bool $signsIn, ?ChatAccount $held): ?bool
     {
         $context = ['plugin' => $plugin->name(), 'personId' => $person->public_id];
-        $found = $transport->accountFor($email);
+        $found = $transport->findAccountByEmail($email);
         if ($found instanceof Refusal) {
             $this->log->warning('A chat transport could not be asked for an account now', [...$context, 'code' => $found->code->value]);
 

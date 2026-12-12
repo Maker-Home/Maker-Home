@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Plugins\Slack;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
-use App\Contracts\Capabilities\PlaceAdditions;
-use App\Contracts\Capabilities\PlaceMemberPage;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PlaceNotCreated;
+use App\Enums\Integrations\ChatChannelMemberChange;
+use App\Enums\Integrations\ChatChannelNotCreated;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
@@ -84,13 +84,13 @@ final readonly class SlackChannels
      *
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  ?string  $cursor  Slack's `next_cursor` of the page before; null for the first page.
-     * @return MessagePlacePage|Refusal A refusal with code `malformed` for a cursor Slack did not give;
-     *                                  `unavailable` for settings that are not complete, or Slack refusing
-     *                                  the token or failing.
+     * @return MessageDestinationPage|Refusal A refusal with code `malformed` for a cursor Slack did not give;
+     *                                        `unavailable` for settings that are not complete, or Slack refusing
+     *                                        the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function listPlaces(SlackSettings $settings, ?string $cursor): MessagePlacePage|Refusal
+    public function listChatChannels(SlackSettings $settings, ?string $cursor): MessageDestinationPage|Refusal
     {
         $answer = $this->call($settings, 'read', 'conversations.list', ['types' => 'public_channel,private_channel', 'exclude_archived' => 'true', 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])]);
         if ($answer instanceof Refusal) {
@@ -110,11 +110,11 @@ final readonly class SlackChannels
                 return self::notAsDocumented('conversations.list');
             }
             if (($channel['is_general'] ?? false) !== true && ($channel['is_archived'] ?? false) !== true && ($channel['is_ext_shared'] ?? false) !== true) {
-                $places[$place->place] = $place;
+                $places[$place->id] = $place;
             }
         }
 
-        return new MessagePlacePage(array_values($places), self::nextCursor($answer));
+        return new MessageDestinationPage(array_values($places), self::nextCursor($answer));
     }
 
     /**
@@ -123,12 +123,12 @@ final readonly class SlackChannels
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $name  Its name; Slack takes lowercase letters, numbers, hyphens and underscores, at most 80.
      * @param  bool  $private  Whether it is private.
-     * @return MessagePlace|PlaceNotCreated|Refusal A refusal with code `unavailable` for settings that are
-     *                                              not complete, or Slack refusing the token or failing.
+     * @return MessageDestination|ChatChannelNotCreated|Refusal A refusal with code `unavailable` for settings that are
+     *                                                          not complete, or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function createPlace(SlackSettings $settings, string $name, bool $private): MessagePlace|PlaceNotCreated|Refusal
+    public function createChatChannel(SlackSettings $settings, string $name, bool $private): MessageDestination|ChatChannelNotCreated|Refusal
     {
         $answer = $this->call($settings, 'write', 'conversations.create', ['name' => $name, 'is_private' => $private]);
         if ($answer instanceof Refusal) {
@@ -138,8 +138,8 @@ final readonly class SlackChannels
             $error = SlackApi::errorOf($answer);
 
             return match (true) {
-                $error === 'name_taken' => PlaceNotCreated::NameTaken,
-                in_array($error, self::CREATE_NOT_ALLOWED, true) => PlaceNotCreated::NotAllowed,
+                $error === 'name_taken' => ChatChannelNotCreated::NameTaken,
+                in_array($error, self::CREATE_NOT_ALLOWED, true) => ChatChannelNotCreated::NotAllowed,
                 default => self::unavailable("Slack did not create the channel ({$error})."),
             };
         }
@@ -156,29 +156,29 @@ final readonly class SlackChannels
      *
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
-     * @return PlaceMemberChange|Refusal A refusal with code `unavailable` for settings that are not
-     *                                   complete, or Slack refusing the token or failing.
+     * @return ChatChannelMemberChange|Refusal A refusal with code `unavailable` for settings that are not
+     *                                         complete, or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function joinPlace(SlackSettings $settings, string $place): PlaceMemberChange|Refusal
+    public function joinChatChannel(SlackSettings $settings, string $place): ChatChannelMemberChange|Refusal
     {
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
-            return PlaceMemberChange::NotAllowed;
+            return ChatChannelMemberChange::NotAllowed;
         }
         $answer = $this->call($settings, 'write', 'conversations.join', ['channel' => $place]);
         if ($answer instanceof Refusal) {
             return $answer;
         }
         if ($answer['ok'] === true) {
-            return PlaceMemberChange::Done;
+            return ChatChannelMemberChange::Done;
         }
         $error = SlackApi::errorOf($answer);
         if ($error === 'method_not_supported_for_channel_type') {
             return $this->alreadyIn($settings, $place);
         }
 
-        return in_array($error, self::JOIN_NOT_ALLOWED, true) ? PlaceMemberChange::NotAllowed : self::unavailable("Slack did not let the app join the channel ({$error}).");
+        return in_array($error, self::JOIN_NOT_ALLOWED, true) ? ChatChannelMemberChange::NotAllowed : self::unavailable("Slack did not let the app join the channel ({$error}).");
     }
 
     /**
@@ -187,14 +187,14 @@ final readonly class SlackChannels
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
      * @param  ?string  $cursor  Slack's `next_cursor` of the page before; null for the first page.
-     * @return PlaceMemberPage|Refusal A refusal with code `noWorkingChannel` for a channel Slack does not
-     *                                 show the app; `malformed` for a cursor Slack did not give;
-     *                                 `unavailable` for settings that are not complete, or Slack refusing
-     *                                 the token or failing.
+     * @return ChatChannelMemberPage|Refusal A refusal with code `channelUnsupported` for a channel Slack does not
+     *                                       show the app; `malformed` for a cursor Slack did not give;
+     *                                       `unavailable` for settings that are not complete, or Slack refusing
+     *                                       the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function listPlaceMembers(SlackSettings $settings, string $place, ?string $cursor): PlaceMemberPage|Refusal
+    public function listMembers(SlackSettings $settings, string $place, ?string $cursor): ChatChannelMemberPage|Refusal
     {
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
             return self::noChannel('The place is not a Slack channel\'s id.');
@@ -218,7 +218,7 @@ final readonly class SlackChannels
             }
         }
 
-        return new PlaceMemberPage(array_values(array_unique($members)), self::nextCursor($answer));
+        return new ChatChannelMemberPage(array_values(array_unique($members)), self::nextCursor($answer));
     }
 
     /**
@@ -229,36 +229,36 @@ final readonly class SlackChannels
      *
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
-     * @param  list<string>  $accounts  The accounts' ids, each once, at most {@see PlaceAdditions::MOST}.
-     * @return PlaceAdditions|Refusal A refusal with code `unavailable` for settings that are not complete,
-     *                                or Slack refusing the token or failing.
+     * @param  list<string>  $accounts  The accounts' ids, each once, at most {@see ChatChannelMembersAdded::MOST}.
+     * @return ChatChannelMembersAdded|Refusal A refusal with code `unavailable` for settings that are not complete,
+     *                                         or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      * @throws \InvalidArgumentException When no account is given, more than the most, or one twice.
      */
-    public function addPlaceMembers(SlackSettings $settings, string $place, array $accounts): PlaceAdditions|Refusal
+    public function addMembers(SlackSettings $settings, string $place, array $accounts): ChatChannelMembersAdded|Refusal
     {
-        if ($accounts === [] || count($accounts) > PlaceAdditions::MOST || count(array_unique($accounts)) !== count($accounts)) {
-            throw new \InvalidArgumentException('An addition names 1 to '.PlaceAdditions::MOST.' accounts, each once.');
+        if ($accounts === [] || count($accounts) > ChatChannelMembersAdded::MOST || count(array_unique($accounts)) !== count($accounts)) {
+            throw new \InvalidArgumentException('An addition names 1 to '.ChatChannelMembersAdded::MOST.' accounts, each once.');
         }
         $ids = array_values(array_filter($accounts, static fn (string $account): bool => preg_match(SlackEvent::ACCOUNT_ID, $account) === 1));
         $notIds = array_values(array_diff($accounts, $ids));
         if ($ids === [] || preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
-            return new PlaceAdditions([], $accounts);
+            return new ChatChannelMembersAdded([], $accounts);
         }
         $answer = $this->call($settings, 'write', 'conversations.invite', ['channel' => $place, 'users' => implode(',', $ids), 'force' => true]);
         if ($answer instanceof Refusal) {
             return $answer;
         }
         if ($answer['ok'] === true) {
-            return new PlaceAdditions($ids, $notIds);
+            return new ChatChannelMembersAdded($ids, $notIds);
         }
         $error = SlackApi::errorOf($answer);
         $errors = $answer['errors'] ?? null;
         if (! is_array($errors)) {
             return match (true) {
-                $error === 'already_in_channel' => new PlaceAdditions($ids, $notIds),
-                in_array($error, self::INVITE_CHANNEL_NOT_ALLOWED, true), in_array($error, self::INVITE_ACCOUNT_NOT_ALLOWED, true) => new PlaceAdditions([], $accounts),
+                $error === 'already_in_channel' => new ChatChannelMembersAdded($ids, $notIds),
+                in_array($error, self::INVITE_CHANNEL_NOT_ALLOWED, true), in_array($error, self::INVITE_ACCOUNT_NOT_ALLOWED, true) => new ChatChannelMembersAdded([], $accounts),
                 default => self::unavailable("Slack did not add the accounts to the channel ({$error})."),
             };
         }
@@ -277,7 +277,7 @@ final readonly class SlackChannels
         }
         $refused = array_keys($refused);
 
-        return new PlaceAdditions(array_values(array_diff($ids, $refused)), [...$notIds, ...$refused]);
+        return new ChatChannelMembersAdded(array_values(array_diff($ids, $refused)), [...$notIds, ...$refused]);
     }
 
     /**
@@ -286,34 +286,34 @@ final readonly class SlackChannels
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
      * @param  string  $account  The account's id.
-     * @return PlaceMemberChange|Refusal A refusal with code `unavailable` for settings that are not
-     *                                   complete, or Slack refusing the token or failing.
+     * @return ChatChannelMemberChange|Refusal A refusal with code `unavailable` for settings that are not
+     *                                         complete, or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    public function removePlaceMember(SlackSettings $settings, string $place, string $account): PlaceMemberChange|Refusal
+    public function removeMember(SlackSettings $settings, string $place, string $account): ChatChannelMemberChange|Refusal
     {
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1 || preg_match(SlackEvent::ACCOUNT_ID, $account) !== 1) {
-            return PlaceMemberChange::NotAllowed;
+            return ChatChannelMemberChange::NotAllowed;
         }
         $answer = $this->call($settings, 'write', 'conversations.kick', ['channel' => $place, 'user' => $account]);
         if ($answer instanceof Refusal) {
             return $answer;
         }
         if ($answer['ok'] === true) {
-            return PlaceMemberChange::Done;
+            return ChatChannelMemberChange::Done;
         }
         $error = SlackApi::errorOf($answer);
 
         return match (true) {
-            $error === 'not_in_channel' => PlaceMemberChange::Done,
-            in_array($error, self::KICK_NOT_ALLOWED, true) => PlaceMemberChange::NotAllowed,
+            $error === 'not_in_channel' => ChatChannelMemberChange::Done,
+            in_array($error, self::KICK_NOT_ALLOWED, true) => ChatChannelMemberChange::NotAllowed,
             default => self::unavailable("Slack did not remove the account from the channel ({$error})."),
         };
     }
 
     /**
-     * The channels a post may go to: the first {@see SharedPlacePoster::MOST} the settings name, in their
+     * The channels a post may go to: the first {@see MessageDestinations::MOST} the settings name, in their
      * order, each named by its own `conversations.info`, each keeping an announcement in its description
      * of at most {@see PURPOSE_MOST} characters. A channel Slack does not know is left out and
      * named among those unknown; no channel set asks Slack nothing. The whole listing takes at most the
@@ -323,18 +323,18 @@ final readonly class SlackChannels
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
      * @param  ClockInterface  $clock  The time the listing is held to.
      * @param  int  $seconds  The seconds the whole listing may take.
-     * @return array{places: list<MessagePlace>, unknown: list<string>}|Refusal The channels Slack named, and
-     *                                                                          the ids it does not know; a
-     *                                                                          refusal with code `unavailable`
-     *                                                                          for settings that are not
-     *                                                                          complete, or Slack refusing the
-     *                                                                          token or failing.
+     * @return array{places: list<MessageDestination>, unknown: list<string>}|Refusal The channels Slack named, and
+     *                                                                                the ids it does not know; a
+     *                                                                                refusal with code `unavailable`
+     *                                                                                for settings that are not
+     *                                                                                complete, or Slack refusing the
+     *                                                                                token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached, or the listing is not done, in time.
      */
     public function postPlaces(SlackSettings $settings, ClockInterface $clock, int $seconds): array|Refusal
     {
-        $ids = array_slice($settings->channels, 0, SharedPlacePoster::MOST);
+        $ids = array_slice($settings->channels, 0, MessageDestinations::MOST);
         if ($ids === []) {
             return ['places' => [], 'unknown' => []];
         }
@@ -365,7 +365,7 @@ final readonly class SlackChannels
             }
             $channel = $answer['channel'] ?? null;
             $place = is_array($channel) ? self::place($channel, self::PURPOSE_MOST) : null;
-            if ($place === null || $place->place !== $id) {
+            if ($place === null || $place->id !== $id) {
                 return self::notAsDocumented('conversations.info');
             }
             $places[] = $place;
@@ -381,7 +381,7 @@ final readonly class SlackChannels
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
      * @param  string  $place  The channel's id.
      * @return string|Refusal The text; the empty string where the description is unset. A refusal with code
-     *                        `noWorkingChannel` for a channel the settings do not name or Slack refuses to
+     *                        `channelUnsupported` for a channel the settings do not name or Slack refuses to
      *                        the app; `unavailable` for settings that are not complete, or Slack over its
      *                        limit, refusing the token or failing.
      *
@@ -407,7 +407,7 @@ final readonly class SlackChannels
      * @param  string  $place  The channel's id.
      * @param  string  $text  The whole text, as a person reads it.
      * @return string|Refusal The text as `conversations.info` then answers it, unescaped. A refusal with code
-     *                        `noWorkingChannel` for a channel the settings do not name or Slack refuses to
+     *                        `channelUnsupported` for a channel the settings do not name or Slack refuses to
      *                        the app, or a text Slack does not take; `unavailable` for settings that are not
      *                        complete, or Slack over its limit, refusing the token or failing.
      *
@@ -458,7 +458,7 @@ final readonly class SlackChannels
 
     /**
      * The refusal of an error of a method about a channel's description: Slack over its limit or failing is
-     * `unavailable`; about the channel, the app's place in it or the text, it is `noWorkingChannel`; any
+     * `unavailable`; about the channel, the app's place in it or the text, it is `channelUnsupported`; any
      * other, about the app or its token, is `unavailable`.
      *
      * @param  array<array-key, mixed>  $answer  The answer's body.
@@ -493,7 +493,7 @@ final readonly class SlackChannels
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    private function alreadyIn(SlackSettings $settings, string $place): PlaceMemberChange|Refusal
+    private function alreadyIn(SlackSettings $settings, string $place): ChatChannelMemberChange|Refusal
     {
         $answer = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
         if ($answer instanceof Refusal) {
@@ -502,11 +502,11 @@ final readonly class SlackChannels
         if ($answer['ok'] !== true) {
             $error = SlackApi::errorOf($answer);
 
-            return $error === 'channel_not_found' ? PlaceMemberChange::NotAllowed : self::unavailable("Slack did not show the channel ({$error}).");
+            return $error === 'channel_not_found' ? ChatChannelMemberChange::NotAllowed : self::unavailable("Slack did not show the channel ({$error}).");
         }
         $channel = $answer['channel'] ?? null;
 
-        return is_array($channel) && ($channel['is_member'] ?? false) === true ? PlaceMemberChange::Done : PlaceMemberChange::NotAllowed;
+        return is_array($channel) && ($channel['is_member'] ?? false) === true ? ChatChannelMemberChange::Done : ChatChannelMemberChange::NotAllowed;
     }
 
     /**
@@ -536,9 +536,9 @@ final readonly class SlackChannels
      * A channel object of Slack's as a place, or null when it is not one.
      *
      * @param  array<array-key, mixed>  $channel  The object.
-     * @param  ?int  $persistentMost  The most characters of its description, where a post may go there; null elsewhere.
+     * @param  ?int  $descriptionMaxLength  The most characters of its description, where a post may go there; null elsewhere.
      */
-    private static function place(array $channel, ?int $persistentMost = null): ?MessagePlace
+    private static function place(array $channel, ?int $descriptionMaxLength = null): ?MessageDestination
     {
         $id = $channel['id'] ?? null;
         $name = $channel['name'] ?? null;
@@ -547,7 +547,7 @@ final readonly class SlackChannels
             return null;
         }
         try {
-            return new MessagePlace($id, $name, $private, $persistentMost);
+            return new MessageDestination($id, $name, $private, $descriptionMaxLength);
         } catch (PluginNonsense) {
             return null;
         }
@@ -563,7 +563,7 @@ final readonly class SlackChannels
         $metadata = $answer['response_metadata'] ?? null;
         $cursor = is_array($metadata) ? ($metadata['next_cursor'] ?? null) : null;
 
-        return is_string($cursor) && $cursor !== '' && MessagePlace::isCursor($cursor) ? $cursor : null;
+        return is_string($cursor) && $cursor !== '' && MessageDestination::isCursor($cursor) ? $cursor : null;
     }
 
     /**
@@ -588,7 +588,7 @@ final readonly class SlackChannels
      */
     private static function noChannel(string $why): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'Slack does not show this channel to the app.', $why);
+        return new Refusal(RefusalCode::ChannelUnsupported, 'Slack does not show this channel to the app.', $why);
     }
 
     /**

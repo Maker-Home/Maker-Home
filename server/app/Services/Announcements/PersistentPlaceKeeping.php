@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Announcements;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\NamedLock;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Catalogue\RefusalCode;
@@ -148,7 +148,7 @@ final readonly class PersistentPlaceKeeping
      * @param  string  $place  The plugin's own id for the place.
      * @param  \Closure(): (array{0: GuardedMessageTransportPlugin, 1: InstalledPlugin}|false)  $keeper  The plugin made to be called, and as installed; false where it cannot keep the place now.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array<int, list<MessagePlace>|Refusal>  $listings  What each plugin listed this run, by row key.
+     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by row key.
      * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
      */
     private function step(int $pluginId, string $place, \Closure $keeper, CarbonImmutable $now, array &$listings, array &$counts): void
@@ -223,7 +223,7 @@ final readonly class PersistentPlaceKeeping
      * @param  InstalledPlugin  $plugin  The plugin, as installed.
      * @param  list<AnnouncementPersistentPlace>  $current  The ticks of the current announcements.
      * @param  CarbonImmutable  $now  The run's moment.
-     * @param  array<int, list<MessagePlace>|Refusal>  $listings  What each plugin listed this run, by row key.
+     * @param  array<int, list<MessageDestination>|Refusal>  $listings  What each plugin listed this run, by row key.
      * @param  array{opened: int, written: int, leftChanged: int, failed: int, closed: int}  $counts  What the run did so far.
      * @return ?PersistentPlaceHolding The holding opened; null where the plugin cannot be asked now.
      */
@@ -235,13 +235,13 @@ final readonly class PersistentPlaceKeeping
         }
         $most = null;
         foreach ($listed as $one) {
-            $most = $one->place === $place ? $one->persistentMost : $most;
+            $most = $one->id === $place ? $one->descriptionMaxLength : $most;
         }
         $fields = ['plugin_id' => $pluginId, 'place' => $place];
         if ($most === null) {
-            $read = new Refusal(RefusalCode::NoWorkingChannel, self::NOT_LISTED, 'The plugin does not list the place with a persistentMost.');
+            $read = new Refusal(RefusalCode::ChannelUnsupported, self::NOT_LISTED, 'The plugin does not list the place with a descriptionMaxLength.');
         } else {
-            $read = $transport->readPersistentPlace($place);
+            $read = $transport->getDescription($place);
             if ($read instanceof Refusal && $read->code === RefusalCode::Unavailable) {
                 return null;
             }
@@ -285,7 +285,7 @@ final readonly class PersistentPlaceKeeping
         if ($text === $holding->written_text) {
             return;
         }
-        $read = $transport->readPersistentPlace($holding->place);
+        $read = $transport->getDescription($holding->place);
         if ($read instanceof Refusal) {
             $this->refused($holding, $read, $now, $counts);
 
@@ -324,7 +324,7 @@ final readonly class PersistentPlaceKeeping
     private function write(PersistentPlaceHolding $holding, GuardedMessageTransportPlugin $transport, string $text, CarbonImmutable $now, array &$counts): void
     {
         $this->save($holding, ['pending_text' => $text]);
-        $written = $transport->writePersistentPlace($holding->place, $text);
+        $written = $transport->setDescription($holding->place, $text);
         if ($written instanceof Refusal) {
             $this->refused($holding, $written, $now, $counts);
 
@@ -421,7 +421,7 @@ final readonly class PersistentPlaceKeeping
         }
         $transport = $this->registry->messageTransport($plugin);
 
-        return $transport instanceof Refusal || ! $transport->keepsPersistentPlaces() ? false : $transport;
+        return $transport instanceof Refusal || ! $transport->managesChatChannelDescriptions() ? false : $transport;
     }
 
     /**
@@ -431,7 +431,7 @@ final readonly class PersistentPlaceKeeping
      */
     private static function canKeep(InstalledPlugin $plugin): bool
     {
-        return $plugin->state === PluginState::InUse && $plugin->unfit === null && $plugin->can(MessageTransportAbility::KeepsPersistentPlaces);
+        return $plugin->state === PluginState::InUse && $plugin->unfit === null && $plugin->can(MessageTransportAbility::ManagesChatChannelDescriptions);
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail;
 
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\MailSender;
 use Aws\SesV2\SesV2Client;
 use Aws\Sns\SnsClient;
@@ -35,11 +35,11 @@ final readonly class AmazonClients
      * The handler is taken as a callable, a value with a default, so that the registry reads it as nothing
      * the container gives.
      *
-     * @param  Mailers  $mail  Builds a mailer from a mailer's configuration.
+     * @param  MailerFactory  $mail  Creates a mailer from a mailer's configuration.
      * @param  ?callable  $httpHandler  Takes the place of the kit's HTTP handler, in a test; null in use.
      */
     public function __construct(
-        private Mailers $mail,
+        private MailerFactory $mail,
         ?callable $httpHandler = null,
     ) {
         $this->httpHandler = $httpHandler === null ? null : \Closure::fromCallable($httpHandler);
@@ -52,7 +52,7 @@ final readonly class AmazonClients
      */
     public function mailer(SesSettings $settings): MailSender
     {
-        return $this->mail->build([
+        return $this->mail->create([
             'name' => 'sesEmail',
             'transport' => 'ses-v2',
             'key' => (string) $settings->accessKeyId,

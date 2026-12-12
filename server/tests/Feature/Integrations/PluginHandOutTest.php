@@ -126,7 +126,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $email = $this->plugin($this->placePlugin(['services' => [ClockInterface::class, MessageReplies::class]]));
         $replying = $this->plugin($this->placePlugin(['abilities' => ['carriesEmail', 'receivesReplies'], 'services' => [ClockInterface::class, MessageReplies::class]]));
 
-        $this->assertSame('Its manifest names the taker of replies to messages, which only a message transport that receives replies is given.', $email->unfit);
+        $this->assertSame('Its manifest names the handler of replies to messages, which only a message transport that receives replies is given.', $email->unfit);
         $this->assertNull($replying->unfit);
     }
 

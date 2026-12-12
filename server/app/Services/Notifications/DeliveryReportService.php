@@ -55,7 +55,7 @@ final readonly class DeliveryReportService implements DeliveryReports
         return $this->connections->connection()->transaction(function () use ($report): true {
             $complained = $report->type === DeliveryReportType::Complained;
             $state = $complained ? MessageState::Complained : MessageState::Bounced;
-            $message = $this->records->lockByOutsideMessageId($report->outsideMessageId);
+            $message = $this->records->lockByExternalId($report->externalMessageId);
             if ($message !== null && ! in_array($message->state, [MessageState::Bounced, MessageState::Complained], true)) {
                 $this->records->markReported($message, $state);
                 $personId = $message->person_id === null ? null : Person::query()->whereKey($message->person_id)->value('public_id');

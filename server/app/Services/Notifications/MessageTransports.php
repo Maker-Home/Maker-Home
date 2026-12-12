@@ -157,6 +157,6 @@ final readonly class MessageTransports
     {
         return $plugin->manifest->capability === Capability::MessageTransportInterface
             && $plugin->can($channel->carriedAs()->ability())
-            && (! $channel->isShared() || $plugin->can(MessageTransportAbility::ToSharedPlace));
+            && (! $channel->isShared() || $plugin->can(MessageTransportAbility::PostsToDestinations));
     }
 }

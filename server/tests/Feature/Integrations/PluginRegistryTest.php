@@ -160,7 +160,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $this->assertInstanceOf(SentMessage::class, $inUse->send($this->message(MessageChannel::Email)));
         $refused = $inUse->send($this->message(MessageChannel::Text));
         $this->assertInstanceOf(Refusal::class, $refused, 'A channel the plugin does not declare is refused before it is asked.');
-        $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $refused->code);
     }
 
     public function test_a_plugin_that_throws_is_recorded_as_a_fault_kept_through_the_rollback_and_the_caller_is_refused(): void
@@ -220,7 +220,7 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $sent = $transport->send($message);
 
         $this->assertInstanceOf(SentMessage::class, $sent, 'The outside system took it, so it is recorded sent and never sent again.');
-        $this->assertSame('scripted-'.$message->idempotencyKey, $sent->outsideMessageId);
+        $this->assertSame('scripted-'.$message->idempotencyKey, $sent->externalId);
         $this->assertSame(['timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 

@@ -39,7 +39,7 @@ final readonly class BeginPhoneConfirmation
      * @param  Person  $personId  The person the path named, whose number it is.
      * @return NotificationPhoneConfirmation|RefusalResponse|Refusal A refusal with code `noPhoneOnRecord`
      *                                                               where the person has no number for
-     *                                                               messages; `noWorkingChannel` for a
+     *                                                               messages; `channelUnsupported` for a
      *                                                               number that cannot be texted, or while
      *                                                               no text plugin is in use; the answer
      *                                                               `overLimit`, with `Retry-After`, past a

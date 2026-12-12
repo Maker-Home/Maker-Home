@@ -56,7 +56,7 @@ final readonly class SendBroadcast
      *                           without its version, a post with no place, or a time that has passed;
      *                           `inChargeElsewhere` for a list the import source is still in charge of;
      *                           `settingsNeeded` naming each setting of the system an email needs that is
-     *                           empty; `noWorkingChannel` for a channel no transport in use carries now;
+     *                           empty; `channelUnsupported` for a channel no transport in use carries now;
      *                           `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(SendBroadcastRequest $request, BroadcastRecord $broadcastId): Broadcast|Refusal

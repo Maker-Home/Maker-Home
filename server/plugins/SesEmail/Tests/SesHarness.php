@@ -6,7 +6,7 @@ namespace Plugins\SesEmail\Tests;
 
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Services\Integrations\LaravelMailers;
+use App\Services\Integrations\LaravelMailerFactory;
 use App\Support\Integrations\MemoryPluginCache;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -110,7 +110,7 @@ final class SesHarness
 
         return new SesEmailTransport(
             new PluginContext('SesEmail', new PluginSettings($settings), $this->store, $this->cache),
-            new AmazonClients(new LaravelMailers(self::mailManager()), $this->amazon->handler()),
+            new AmazonClients(new LaravelMailerFactory(self::mailManager()), $this->amazon->handler()),
             new NoticeProof(new SigningCertificates($this->outbound), $this->log),
             $this->reports,
             new StoppedClock($now),

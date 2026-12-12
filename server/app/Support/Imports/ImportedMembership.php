@@ -75,7 +75,7 @@ final readonly class ImportedMembership
         $standing = ImportFields::text($fields, ImportFields::STANDING);
 
         return new self(
-            $record->outsideId,
+            $record->externalId,
             $person,
             $plan,
             $startsOn,

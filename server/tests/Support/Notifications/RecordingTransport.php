@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\Notifications;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * places a post may go to that the test names for it, answers what the test gives in their place, and
  * throws when the test says so.
  */
-readonly class RecordingTransport implements MessageTransportInterface, SharedPlacePoster
+readonly class RecordingTransport implements MessageDestinations, MessageTransportInterface
 {
     /** The core services its constructor takes, which every manifest that places it names. */
     public const array SERVICES = [ClockInterface::class];
@@ -61,7 +61,7 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
     {
         return match (true) {
             in_array('carriesText', $abilities, true) => ['class' => RecordingTextTransport::class, 'services' => RecordingTextTransport::SERVICES],
-            in_array('keepsPersistentPlaces', $abilities, true) => ['class' => RecordingPersistentTransport::class, 'services' => self::SERVICES],
+            in_array('managesChatChannelDescriptions', $abilities, true) => ['class' => RecordingPersistentTransport::class, 'services' => self::SERVICES],
             default => ['class' => self::class, 'services' => self::SERVICES],
         };
     }
@@ -86,9 +86,9 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
     public function send(OutgoingMessage $message): SentMessage|Refusal
     {
         $this->outbox->attempts++;
-        $to = (string) ($message->to->address ?? $message->to->place);
+        $to = (string) ($message->to->address ?? $message->to->destination);
         if (in_array($to, $this->outbox->refused, true)) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'That address does not take messages.', 'The recording transport refuses this address.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'That address does not take messages.', 'The recording transport refuses this address.');
         }
         if (in_array($to, $this->outbox->optedOut, true)) {
             return $this->optedOut($to);
@@ -110,20 +110,20 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
      * The account the test named for an email address, as an outside system finds one; it cannot be asked
      * now while the test says the transports are unavailable for finding.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
-        $this->outbox->lookups[] = $emailAddress;
+        $this->outbox->lookups[] = $email;
         if ($this->outbox->onLookup !== null) {
-            ($this->outbox->onLookup)($emailAddress);
+            ($this->outbox->onLookup)($email);
         }
         if ($this->outbox->findingUnavailable) {
             return new Refusal(RefusalCode::Unavailable, 'The outside system cannot be asked now.', 'The recording transport is unavailable for finding accounts.');
         }
 
-        $found = $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
+        $found = $this->outbox->accounts[mb_strtolower($email)] ?? null;
 
         return is_array($found) ? null : $found;
     }
@@ -133,12 +133,12 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
      * transport to answer in their place, counting each time it is asked and noting how many transactions
      * were open on the database then.
      *
-     * @return list<MessagePlace>|Refusal
+     * @return list<MessageDestination>|Refusal
      *
      * @throws \RuntimeException When the test makes it throw.
      */
     #[\Override]
-    public function listPostPlaces(): array|Refusal
+    public function listDestinations(): array|Refusal
     {
         $this->outbox->postPlacesAsked++;
         $this->outbox->postPlacesLevels[] = DB::transactionLevel();
@@ -160,6 +160,6 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
      */
     protected function optedOut(string $to): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'That number opted out of texts.', 'The recording transport says the address opted out at the outside system.');
+        return new Refusal(RefusalCode::ChannelUnsupported, 'That number opted out of texts.', 'The recording transport says the address opted out at the outside system.');
     }
 }

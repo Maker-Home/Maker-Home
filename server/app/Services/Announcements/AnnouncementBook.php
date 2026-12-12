@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Announcements;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\NamedLock;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
@@ -123,7 +123,7 @@ final readonly class AnnouncementBook
      *                              and for a persistent place not listed now with the most it holds;
      *                              `unavailable` when a transport cannot list its places now; and those the
      *                              broadcasts part gives for a send it does not order: `settingsNeeded`,
-     *                              `noWorkingChannel`, `malformed` and `permissionMissing`. A start is taken
+     *                              `channelUnsupported`, `malformed` and `permissionMissing`. A start is taken
      *                              as given, one passed among them: the request refuses a start passed.
      *                              `malformed` naming `endsAt` for an end not after the start it writes,
      *                              asked before any transport is.
@@ -175,7 +175,7 @@ final readonly class AnnouncementBook
      * @param  CheckedAnnouncement  $checked  The announcement, checked.
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
      * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given locked; null where they may.
-     * @return Announcement|Refusal A refusal with code `settingsNeeded`, `noWorkingChannel`, `malformed` or
+     * @return Announcement|Refusal A refusal with code `settingsNeeded`, `channelUnsupported`, `malformed` or
      *                              `permissionMissing`, the broadcasts part's for a send it does not order, and
      *                              `unavailable` when the list of the members in good standing is not
      *                              found in time.
@@ -226,7 +226,7 @@ final readonly class AnnouncementBook
      *                              `announcementEnded` once it has ended; `malformed` for a start that may
      *                              not change, an end not after the start or in the past, or a short
      *                              version too long for a text; and those the broadcasts part gives for a send
-     *                              it does not order again: `settingsNeeded`, `noWorkingChannel`,
+     *                              it does not order again: `settingsNeeded`, `channelUnsupported`,
      *                              `malformed` and `permissionMissing`. A refusal leaves the announcement
      *                              and its broadcast as they were.
      */
@@ -431,7 +431,7 @@ final readonly class AnnouncementBook
      * Asked before anything is made, since a transport is asked over the network.
      *
      * @param  AnnouncementWriting  $writing  The announcement.
-     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id, asked once and kept for the next check.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id, asked once and kept for the next check.
      */
     private function unlistedPlace(AnnouncementWriting $writing, array &$listings): ?Refusal
     {
@@ -440,7 +440,7 @@ final readonly class AnnouncementBook
             if ($places instanceof Refusal) {
                 return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::UnknownReference, 'One of the places is at no messaging plugin that is on and posts to it.', 'Each shared place names a message transport that is on and posts to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            if (! in_array($place->place, array_map(static fn (MessagePlace $one): string => $one->place, $places), true)) {
+            if (! in_array($place->place, array_map(static fn (MessageDestination $one): string => $one->id, $places), true)) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the places is not one its messaging plugin lists. Choose it again from the list.', 'The transport does not list this place now.', ["sharedPlaces.{$index}.place" => 'The transport does not list this place.']);
             }
         }
@@ -454,7 +454,7 @@ final readonly class AnnouncementBook
      * made, since a transport is asked over the network.
      *
      * @param  AnnouncementWriting  $writing  The announcement.
-     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id, asked once.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id, asked once.
      * @return list<array{plugin_id: int, place: string, name: string}>|Refusal A refusal with code
      *                                                                          `unknownReference` naming the
      *                                                                          place, and `unavailable` when a
@@ -474,13 +474,13 @@ final readonly class AnnouncementBook
             }
             $found = null;
             foreach ($places instanceof Refusal ? [] : $places as $one) {
-                $found = $one->place === $place->place && $one->persistentMost !== null ? $one : $found;
+                $found = $one->id === $place->place && $one->descriptionMaxLength !== null ? $one : $found;
             }
             $record = $records[$place->pluginId->value] ?? null;
             if ($found === null || $record === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the places is not one its messaging plugin can keep an announcement in. Choose it again from the list.', 'The transport does not list this place now with a persistentMost.', ["persistentPlaces.{$index}.place" => 'The plugin does not list this place as one it keeps an announcement in.']);
             }
-            $rows[] = ['plugin_id' => (int) $record, 'place' => $found->place, 'name' => $found->name];
+            $rows[] = ['plugin_id' => (int) $record, 'place' => $found->id, 'name' => $found->name];
         }
 
         return $rows;
@@ -490,8 +490,8 @@ final readonly class AnnouncementBook
      * The places a transport lists now, asked once for a post.
      *
      * @param  PublicId  $pluginId  The transport.
-     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id.
-     * @return list<MessagePlace>|Refusal As {@see PostPlaces::of()}.
+     * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id.
+     * @return list<MessageDestination>|Refusal As {@see PostPlaces::of()}.
      */
     private function listing(PublicId $pluginId, array &$listings): array|Refusal
     {

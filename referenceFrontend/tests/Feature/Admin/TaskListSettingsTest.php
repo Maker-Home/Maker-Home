@@ -282,7 +282,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
         $this->api->answer('GET', '/api/v1/plugins', 200, self::page([
-            self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'toSharedPlace']),
+            self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'postsToDestinations']),
             self::transport('PluginMailMailMail0001', 'Sample email', []),
             self::transport('PluginDirectDirect0001', 'Sample direct chat', ['carriesChat']),
         ]));

@@ -39,7 +39,7 @@ final class SlackHarness
     /** The log. */
     public readonly MemoryLogger $log;
 
-    /** The core's taker of replies, which keeps what it is handed. */
+    /** The core's handler of replies, which keeps what it is handed. */
     public readonly RecordingMessageReplies $replies;
 
     /** The plugin's own memory, which lasts across the plugins this harness makes, as the registry's does. */

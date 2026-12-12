@@ -174,7 +174,7 @@ final readonly class ImportedPayment
 
         [$refunds, $notWhole] = self::refunds($fields);
 
-        return new self($record->outsideId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION, $refunds, $notWhole);
+        return new self($record->externalId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION, $refunds, $notWhole);
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventListings;
 
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventListings\EventListingDue;
@@ -350,9 +350,9 @@ final readonly class EventListingBook
      * @param  EventListing  $listing  The row, as it was read before the call.
      * @param  EventListingDue  $done  What was done.
      * @param  string  $digest  The digest of what the place was sent.
-     * @param  ?PostedEventListing  $posted  What a publisher answered for a post; null for anything else.
+     * @param  ?PublishedEventListing  $posted  What a publisher answered for a post; null for anything else.
      */
-    public function sent(EventListing $listing, EventListingDue $done, string $digest, ?PostedEventListing $posted): void
+    public function sent(EventListing $listing, EventListingDue $done, string $digest, ?PublishedEventListing $posted): void
     {
         $this->connections->connection()->transaction(function () use ($listing, $done, $digest, $posted): void {
             $fresh = EventListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
@@ -365,8 +365,8 @@ final readonly class EventListingBook
                 return;
             }
             if ($posted !== null) {
-                $fresh->outside_reference = $posted->outsideId;
-                $fresh->address ??= $posted->address;
+                $fresh->outside_reference = $posted->externalId;
+                $fresh->address ??= $posted->url;
                 $fresh->save();
             }
             $listing->setRawAttributes($fresh->getAttributes(), true);
@@ -379,9 +379,9 @@ final readonly class EventListingBook
      * @param  EventListing  $listing  The row.
      * @param  EventListingDue  $done  What was done.
      * @param  string  $digest  The digest of what the place was sent.
-     * @param  ?PostedEventListing  $posted  What a publisher answered for a post; null for anything else.
+     * @param  ?PublishedEventListing  $posted  What a publisher answered for a post; null for anything else.
      */
-    private function writeSent(EventListing $listing, EventListingDue $done, string $digest, ?PostedEventListing $posted): void
+    private function writeSent(EventListing $listing, EventListingDue $done, string $digest, ?PublishedEventListing $posted): void
     {
         $listing->fill([
             'posted_digest' => $digest,
@@ -391,7 +391,7 @@ final readonly class EventListingBook
             'failure' => null,
         ]);
         if ($posted !== null) {
-            $listing->fill(['outside_reference' => $posted->outsideId, 'address' => $posted->address]);
+            $listing->fill(['outside_reference' => $posted->externalId, 'address' => $posted->url]);
         }
         if ($done === EventListingDue::Cancel) {
             $listing->canceled_at = CarbonImmutable::instance($this->days->now());

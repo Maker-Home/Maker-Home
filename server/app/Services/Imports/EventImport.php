@@ -246,7 +246,7 @@ final readonly class EventImport
     public function toReadInFull(int $pluginId, array $listed, \DateTimeImmutable $began): array
     {
         $kept = $this->documents->keptRowsOf($pluginId, ImportType::Events);
-        $linked = $this->links->linkedAmong($pluginId, ImportLinkType::Event, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $listed));
+        $linked = $this->links->linkedAmong($pluginId, ImportLinkType::Event, array_map(static fn (ImportedRecord $record): string => $record->externalId, $listed));
         $order = [];
         foreach ($listed as $record) {
             $end = ImportFields::moment($record->fields, ImportFields::ENDS_AT);
@@ -255,17 +255,17 @@ final readonly class EventImport
             }
             $start = ImportFields::moment($record->fields, ImportFields::STARTS_AT);
             $start = $start instanceof \DateTimeImmutable ? $start : $end;
-            $row = $kept[$record->outsideId] ?? null;
+            $row = $kept[$record->externalId] ?? null;
             $over = $end <= $began;
             if ($row !== null && $row['moment'] === ImportedDocuments::momentOf($end) && $row['brought'] && $over) {
                 continue;
             }
             $tier = match (true) {
-                isset($linked[$record->outsideId]) => 1,
+                isset($linked[$record->externalId]) => 1,
                 $row !== null && ! $row['brought'] => 2,
                 default => 0,
             };
-            $order[] = [$record->outsideId, $tier, $over, $start];
+            $order[] = [$record->externalId, $tier, $over, $start];
         }
         usort($order, static fn (array $a, array $b): int => [$a[1], $a[2]] <=> [$b[1], $b[2]] ?: ($a[2] ? $b[3] <=> $a[3] : $a[3] <=> $b[3]));
 
@@ -293,17 +293,17 @@ final readonly class EventImport
         $toBring = 0;
         $kept = $read->fromOutlines ? $this->documents->keptRowsOf($pluginId, ImportType::Events) : [];
         foreach ($read->listed as $record) {
-            $tally->read(ImportType::Events, $record->outsideId);
+            $tally->read(ImportType::Events, $record->externalId);
             self::countAtSource($record, $tally);
             $end = ImportFields::moment($record->fields, ImportFields::ENDS_AT);
             if (! $end instanceof \DateTimeImmutable) {
-                $tally->unplaced(self::LINE_TYPE, $record->outsideId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.');
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.');
 
                 continue;
             }
-            $full = $read->full[$record->outsideId] ?? null;
+            $full = $read->full[$record->externalId] ?? null;
             if ($full === null) {
-                $toBring += isset($read->waiting[$record->outsideId]) ? 1 : 0;
+                $toBring += isset($read->waiting[$record->externalId]) ? 1 : 0;
 
                 continue;
             }
@@ -313,11 +313,11 @@ final readonly class EventImport
             }
             if ($end < $read->began || ! $brought) {
                 $this->connections->connection()->transaction(function () use ($pluginId, $record, $end, $brought): void {
-                    $this->documents->keep($pluginId, ImportType::Events, $record->outsideId, $end, $brought);
+                    $this->documents->keep($pluginId, ImportType::Events, $record->externalId, $end, $brought);
                 });
-            } elseif (isset($kept[$record->outsideId])) {
+            } elseif (isset($kept[$record->externalId])) {
                 $this->connections->connection()->transaction(function () use ($pluginId, $record): void {
-                    $this->documents->forget($pluginId, ImportType::Events, $record->outsideId);
+                    $this->documents->forget($pluginId, ImportType::Events, $record->externalId);
                 });
             }
         }
@@ -369,13 +369,13 @@ final readonly class EventImport
         $titles = [];
         $tags = [];
         foreach ($read->listed as $record) {
-            $fields = ($read->full[$record->outsideId] ?? $record)->fields;
-            $titles[$record->outsideId] = ImportFields::text($fields, ImportFields::TITLE);
-            $tags[$record->outsideId] = [];
+            $fields = ($read->full[$record->externalId] ?? $record)->fields;
+            $titles[$record->externalId] = ImportFields::text($fields, ImportFields::TITLE);
+            $tags[$record->externalId] = [];
             for ($index = 0; array_key_exists(ImportFields::tagField($index), $fields); $index++) {
                 $tag = ImportFields::text($fields, ImportFields::tagField($index));
                 if ($tag !== null) {
-                    $tags[$record->outsideId][] = $tag;
+                    $tags[$record->externalId][] = $tag;
                 }
             }
         }
@@ -449,13 +449,13 @@ final readonly class EventImport
     private function place(int $pluginId, string $sourceName, ImportedRecord $record, string $currency, GeneralEventMarks $general, ?EventCategory $untagged, ImportTally $tally): bool
     {
         $wanted = $this->wanted($record, $currency);
-        $link = $this->links->find($pluginId, ImportLinkType::Event, $record->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkType::Event, $record->externalId);
         if (is_string($wanted)) {
             if ($link === null) {
-                $tally->unplaced(self::LINE_TYPE, $record->outsideId, $wanted);
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $wanted);
             } else {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $record->outsideId, $wanted);
+                $tally->difference(self::LINE_TYPE, $record->externalId, $wanted);
                 $this->placeRegistrationsAlone($pluginId, $link, $record, $tally);
             }
 
@@ -467,9 +467,9 @@ final readonly class EventImport
                 return $this->bring($pluginId, $record, $wanted, $untagged, $tally);
             }
             [$hosts] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
-            $course = $this->courseImport->courseFor($pluginId, $sourceName, $record->outsideId, $wanted, $hosts, $tally);
+            $course = $this->courseImport->courseFor($pluginId, $sourceName, $record->externalId, $wanted, $hosts, $tally);
             if (is_string($course)) {
-                $tally->unplaced(self::LINE_TYPE, $record->outsideId, $course);
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $course);
 
                 return false;
             }
@@ -498,7 +498,7 @@ final readonly class EventImport
      */
     private function bring(int $pluginId, ImportedRecord $record, array $wanted, ?EventCategory $untagged, ImportTally $tally): bool
     {
-        $outsideId = $record->outsideId;
+        $outsideId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
         $connection = $this->connections->connection();
         $connection->beginTransaction();
@@ -557,7 +557,7 @@ final readonly class EventImport
      */
     private function bringClass(int $pluginId, ImportedRecord $record, array $wanted, CourseFacts $course, ImportTally $tally): bool
     {
-        $outsideId = $record->outsideId;
+        $outsideId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, []);
         $published = $wanted['published'] && $people !== [];
         if ($people === []) {
@@ -701,7 +701,7 @@ final readonly class EventImport
      */
     private function change(int $pluginId, ImportLink $link, Event $event, ImportedRecord $record, array $wanted, string $currency, ?EventCategory $untagged, ImportTally $tally): void
     {
-        $outsideId = $record->outsideId;
+        $outsideId = $record->externalId;
         $course = $event->course_id === null ? null : ($this->courses->byKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);

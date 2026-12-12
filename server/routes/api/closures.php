@@ -49,7 +49,7 @@ $declare = [
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     ...$declare, AlsoAsks::using('messages.broadcast.send'),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded),
     KeepIdempotency::class,
     // A closure sent twice declares once, cancels each class once and posts one announcement.
     RequireIdempotencyKey::class,
@@ -66,7 +66,7 @@ Route::get('/closures/{closureId}/neighbors', [ReadClosureNeighbors::class, '__i
 ]);
 Route::post('/closures/{closureId}/lift', [LiftClosure::class, '__invoke'])->middleware([
     ...$declare, AlsoAsks::using('messages.broadcast.send'),
-    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference),
     KeepIdempotency::class,
     // A lifting sent twice posts one reopening announcement.
     RequireIdempotencyKey::class,

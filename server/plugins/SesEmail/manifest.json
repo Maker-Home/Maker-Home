@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Sends email through Amazon SES, and hears of bounces and complaints from the notices SES publishes to one SNS topic. Every notice is proven by its signature, with the signing certificate fetched only from the address in the settings, and a subscription to the topic is confirmed by asking Amazon back.",
   "capability": "messageTransportInterface",
-  "contractVersion": "7",
+  "contractVersion": "8",
   "class": "Plugins\\SesEmail\\SesEmailTransport",
   "abilities": ["carriesEmail", "reportsDeliveries", "verifiesWithSender"],
   "settings": [
@@ -17,6 +17,6 @@
   ],
   "leastAuthority": "An IAM user whose policy allows only ses:SendEmail from the sending identity, ses:GetAccount for the plugin's own test, and sns:ConfirmSubscription on the one topic. It cannot read mail, change identities or manage the account.",
   "webhook": {"contractVersion": "4", "resendDays": 1},
-  "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\Mailers", "App\\Contracts\\Hooks\\OutboundHttp", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\MailerFactory", "App\\Contracts\\Hooks\\OutboundHttp", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

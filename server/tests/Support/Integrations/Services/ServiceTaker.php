@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations\Services;
 
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
@@ -33,9 +33,9 @@ final readonly class ServiceTaker implements MessageTransportInterface
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  ApplicationFolders  $folders  The application's folders.
      * @param  DeliveryReports  $reports  The taker of delivery reports.
-     * @param  Mailers  $mailers  Builds a mailer.
+     * @param  MailerFactory  $mailers  Creates a mailer.
      * @param  TextReplies  $replies  The taker of replies to texts.
-     * @param  MessageReplies  $messageReplies  The taker of replies to messages.
+     * @param  MessageReplies  $messageReplies  The handler of replies to messages.
      * @param  ServicesGiven  $given  Where the test reads them; a class of the test's own, given by the container.
      */
     public function __construct(
@@ -45,7 +45,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
         Factory $http,
         ApplicationFolders $folders,
         DeliveryReports $reports,
-        Mailers $mailers,
+        MailerFactory $mailers,
         TextReplies $replies,
         MessageReplies $messageReplies,
         ServicesGiven $given,
@@ -57,7 +57,7 @@ final readonly class ServiceTaker implements MessageTransportInterface
             Factory::class => $http,
             ApplicationFolders::class => $folders,
             DeliveryReports::class => $reports,
-            Mailers::class => $mailers,
+            MailerFactory::class => $mailers,
             TextReplies::class => $replies,
             MessageReplies::class => $messageReplies,
         ];
@@ -80,16 +80,16 @@ final readonly class ServiceTaker implements MessageTransportInterface
     #[\Override]
     public function send(OutgoingMessage $message): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'It carries nothing.', 'The plugin is a test of what it is given.');
+        return new Refusal(RefusalCode::ChannelUnsupported, 'It carries nothing.', 'The plugin is a test of what it is given.');
     }
 
     /**
      * It finds no account.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }

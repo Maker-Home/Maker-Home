@@ -107,7 +107,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
-    protected function transport(array $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace']): InstalledPlugin
+    protected function transport(array $abilities = ['carriesEmail', 'carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $name = $this->plugins()->place([
             'class' => RecordingTransport::class,

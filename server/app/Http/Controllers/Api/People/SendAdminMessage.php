@@ -42,7 +42,7 @@ final readonly class SendAdminMessage
      * @param  SendAdminMessageRequest  $request  What to say, and whom it is sent as.
      * @param  Person  $personId  The person the path names.
      * @return MessageAnswer|Refusal The message written. A refusal: `noCredential` for a caller who is neither a
-     *                               person on file nor a key; `noWorkingChannel` for a person with no email
+     *                               person on file nor a key; `channelUnsupported` for a person with no email
      *                               address and no chat account that works.
      */
     public function __invoke(SendAdminMessageRequest $request, Person $personId): MessageAnswer|Refusal

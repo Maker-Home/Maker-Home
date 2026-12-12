@@ -139,7 +139,7 @@ final class AdminMessagesTest extends KeyActsTestCase
         $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(DoNotSend::class)->add($address, NotWorkingReason::Bounced, null)));
         [, $as] = $this->signedIn(self::ADMIN);
 
-        $this->send($person, $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->send($person, $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 
         $this->assertSame(0, $this->stored(AdminMessage::class)->where('person_id', $person->id)->count());
         Queue::assertNotPushed(SendAdminMessageNotice::class);

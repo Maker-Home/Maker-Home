@@ -55,10 +55,10 @@ final class TinyEchoTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * It reaches no shared place.
+     * It reaches no destination.
      */
     #[\Override]
-    protected function sharedPlace(): string
+    protected function destination(): string
     {
         return '';
     }

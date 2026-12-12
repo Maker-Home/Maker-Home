@@ -56,7 +56,7 @@ final class AdminMessageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAdminMessageCreate);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/adminMessages', 422, self::refusal('noWorkingChannel', "You can't message this person. They have no email or chat account that works."));
+        $this->api->answer('POST', self::PERSON.'/adminMessages', 422, self::refusal('channelUnsupported', "You can't message this person. They have no email or chat account that works."));
         $form = self::PAGE.'/adminMessages/new';
 
         $this->post(self::PAGE.'/adminMessages', ['text' => 'Are you there?', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-two'])->assertRedirect('http://localhost'.$form);

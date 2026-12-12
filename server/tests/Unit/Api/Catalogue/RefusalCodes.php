@@ -54,7 +54,7 @@ final class RefusalCodes
         'notFailed' => 409,
         'runInProgress' => 409,
         'fullRunNeeded' => 409,
-        'noWorkingChannel' => 422,
+        'channelUnsupported' => 422,
         'notStructured' => 422,
         'ownAddress' => 422,
         'householdConflict' => 409,

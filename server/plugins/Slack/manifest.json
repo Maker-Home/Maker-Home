@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "Carries notifications by chat in one Slack workspace: a direct message from the app to a person's account, and a post to a channel named in the settings and to no other, which it lists by the names Slack gives them. It finds a person's account by their email address. It keeps the members of the workspace's channels: it lists and creates channels, joins one, reads its members, and adds and removes people. It keeps an announcement in the description of a channel a post may go to, which Slack holds to 250 characters, after what the description held; Slack posts a line in the channel each time a description changes. It hears the events Slack posts to the app, each proven by Slack's signature over its timestamp and its body, and hands in as a reply a message a person types in the thread under the app's direct message.",
   "capability": "messageTransportInterface",
-  "contractVersion": "7",
+  "contractVersion": "8",
   "class": "Plugins\\Slack\\SlackTransport",
-  "abilities": ["carriesChat", "toSharedPlace", "findsAccountByEmail", "keepsPlaceMembers", "keepsPersistentPlaces", "receivesReplies", "respondsWithBody"],
+  "abilities": ["carriesChat", "postsToDestinations", "findsAccountByEmail", "managesChatChannelMembers", "managesChatChannelDescriptions", "receivesReplies", "respondsWithBody"],
   "settings": [
     {"key": "botToken", "type": "text", "secret": true, "description": "The app's bot token, which begins xoxb-, from the app's OAuth and Permissions page once it is installed in the workspace."},
     {"key": "signingSecret", "type": "text", "secret": true, "description": "The app's signing secret, from its Basic Information page. Slack signs every event it posts with it."},

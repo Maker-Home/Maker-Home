@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\DirectorySyncs;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\PluginState;
@@ -63,7 +63,7 @@ final readonly class ChatChannelListing
         // Each chat service that could not be asked stands after every channel read, as a mark the page that
         // reaches it answers with its refusal.
         $marked = [...$whole, ...array_map(static fn (int $index): array => [$index, null], array_keys($down))];
-        $keyOf = static fn (array $one): string => $transports[$one[0]]->id->value.' '.($one[1] === null ? '' : $one[1]->place);
+        $keyOf = static fn (array $one): string => $transports[$one[0]]->id->value.' '.($one[1] === null ? '' : $one[1]->id);
         $sliced = $this->pager->slice($marked, $page, $keyOf, $more || $down !== [], 'chatChannels');
         if ($sliced instanceof Refusal) {
             return $sliced;
@@ -86,8 +86,8 @@ final readonly class ChatChannelListing
      * chat service that could not be asked, whose channels after the call that failed are not read.
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
-     * @return array{0: list<array{0: int, 1: MessagePlace}>, 1: bool, 2: array<int, Refusal>} The refusals
-     *                                                                                         by the transport's place in the list, each with code `unavailable`.
+     * @return array{0: list<array{0: int, 1: MessageDestination}>, 1: bool, 2: array<int, Refusal>} The refusals
+     *                                                                                               by the transport's place in the list, each with code `unavailable`.
      */
     private function whole(array $transports): array
     {
@@ -105,7 +105,7 @@ final readonly class ChatChannelListing
 
                 continue;
             }
-            foreach ($read->places as $one) {
+            foreach ($read->destinations as $one) {
                 $whole[] = [$index, $one];
             }
             [$index, $at] = $read->nextCursor === null ? [$index + 1, null] : [$index, $read->nextCursor];
@@ -119,12 +119,12 @@ final readonly class ChatChannelListing
      *
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  ?string  $at  The chat service's cursor; null for its first page.
-     * @return MessagePlacePage|Refusal A refusal with code `unavailable` when the chat service cannot be asked now.
+     * @return MessageDestinationPage|Refusal A refusal with code `unavailable` when the chat service cannot be asked now.
      */
-    private function read(InstalledPlugin $plugin, ?string $at): MessagePlacePage|Refusal
+    private function read(InstalledPlugin $plugin, ?string $at): MessageDestinationPage|Refusal
     {
         $transport = $this->registry->messageTransport($plugin);
-        $read = $transport instanceof Refusal ? $transport : $transport->listPlaces($at);
+        $read = $transport instanceof Refusal ? $transport : $transport->listChatChannels($at);
 
         return $read instanceof Refusal ? DirectorySyncs::unavailable($plugin) : $read;
     }
@@ -134,14 +134,14 @@ final readonly class ChatChannelListing
      * channels for each transport on the page.
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
-     * @param  list<array{0: int, 1: MessagePlace}>  $taken  The channels, each with its transport's place in the list.
+     * @param  list<array{0: int, 1: MessageDestination}>  $taken  The channels, each with its transport's place in the list.
      * @return list<ChatChannel>
      */
     private function items(array $transports, array $taken): array
     {
         $places = [];
         foreach ($taken as [$index, $place]) {
-            $places[$index][] = $place->place;
+            $places[$index][] = $place->id;
         }
         $synced = [];
         foreach ($places as $index => $ofOne) {
@@ -150,8 +150,8 @@ final readonly class ChatChannelListing
         $items = [];
         foreach ($taken as [$index, $place]) {
             $plugin = $transports[$index];
-            $sync = $synced[$index][$place->place] ?? null;
-            $items[] = new ChatChannel(Reference::byId($plugin->id, $plugin->name()), $place->place, $place->name, $place->private, $sync === null ? null : self::id($sync));
+            $sync = $synced[$index][$place->id] ?? null;
+            $items[] = new ChatChannel(Reference::byId($plugin->id, $plugin->name()), $place->id, $place->name, $place->private, $sync === null ? null : self::id($sync));
         }
 
         return $items;
@@ -165,7 +165,7 @@ final readonly class ChatChannelListing
      */
     private function transports(?string $pluginId): array
     {
-        $keeps = static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && $plugin->can(MessageTransportAbility::KeepsPlaceMembers);
+        $keeps = static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && $plugin->can(MessageTransportAbility::ManagesChatChannelMembers);
         if ($pluginId !== null) {
             $plugin = $this->registry->find($pluginId);
 

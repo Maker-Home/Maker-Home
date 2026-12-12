@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail\Tests;
 
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
@@ -52,7 +52,7 @@ final class SesEmailSandboxTest extends TestCase
         $sent = $this->transport()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Email, MessageRecipient::person($this->sandbox()['to']), 'A sandbox message', 'This message checks that the plugin sends through Amazon SES.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertNotSame('', $sent->outsideMessageId);
+        $this->assertNotSame('', $sent->externalId);
     }
 
     /**
@@ -62,7 +62,7 @@ final class SesEmailSandboxTest extends TestCase
     {
         return new SesEmailTransport(
             new PluginContext('SesEmail', new PluginSettings($this->sandbox()['settings']), new MemoryPluginStore),
-            new AmazonClients($this->app->make(Mailers::class)),
+            new AmazonClients($this->app->make(MailerFactory::class)),
             new NoticeProof($this->app->make(SigningCertificates::class), new MemoryLogger),
             new RecordingDeliveryReports,
             $this->app->make(ClockInterface::class),

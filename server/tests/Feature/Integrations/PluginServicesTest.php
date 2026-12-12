@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -48,9 +48,9 @@ final class PluginServicesTest extends IntegrationsTestCase
                 $this->assertSame([], $this->containerWays($gotten), "{$service} hands out ".$gotten::class." by {$getter}(), which reaches the container.");
             }
         }
-        $mailers = $given->services[Mailers::class] ?? null;
-        $this->assertInstanceOf(Mailers::class, $mailers);
-        $sender = $mailers->build(['transport' => 'array']);
+        $mailers = $given->services[MailerFactory::class] ?? null;
+        $this->assertInstanceOf(MailerFactory::class, $mailers);
+        $sender = $mailers->create(['transport' => 'array']);
         $this->assertSame([], $this->containerWays($sender), 'The mailer a plugin builds is given as '.$sender::class.', which reaches the container.');
         foreach ($this->gotten($sender) as $getter => $gotten) {
             $this->assertSame([], $this->containerWays($gotten), 'The mailer a plugin builds hands out '.$gotten::class." by {$getter}(), which reaches the container.");

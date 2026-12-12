@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\DirectorySyncs;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\OneLine;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -22,10 +22,10 @@ final class DirectorySyncFields
     public const string ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
 
     /** What a channel's id at a chat service is, as the interface has it. */
-    public const string PLACE_PATTERN = 'regex:'.MessagePlace::ID;
+    public const string PLACE_PATTERN = 'regex:'.MessageDestination::ID;
 
     /** The longest name of a channel. */
-    public const int NAME_MAX = MessagePlace::NAME_MOST;
+    public const int NAME_MAX = MessageDestination::NAME_MOST;
 
     /** One line of text. */
     public const string LINE_PATTERN = OneLine::PATTERN;

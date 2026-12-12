@@ -362,7 +362,7 @@ final class ShadowBillingTest extends BillingTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships'],
             'settings' => [],

@@ -80,7 +80,7 @@ final class TwilioSandboxTest extends TestCase
         $sent = $this->plugin()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Text, MessageRecipient::person($this->sandbox()['phone']), null, 'This text checks that the plugin sends through Twilio.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertMatchesRegularExpression(TwilioPlugin::MESSAGE_SID, $sent->outsideMessageId);
+        $this->assertMatchesRegularExpression(TwilioPlugin::MESSAGE_SID, $sent->externalId);
     }
 
     /**

@@ -6,8 +6,8 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * real plugin over a recorded account through the registry and its guard, and a write of the roll reaches
  * it the same way.
  */
-final readonly class RecordedImportSource implements ImportRollWriter, ImportSourceInterface
+final readonly class RecordedImportSource implements ImportSourceInterface, MembershipRollWriter
 {
     /**
      * @param  PluginContext  $context  Its name.
@@ -41,14 +41,14 @@ final readonly class RecordedImportSource implements ImportRollWriter, ImportSou
     }
 
     /**
-     * A page read by the real source.
+     * A page fetched by the real source.
      *
      * @param  ImportRequest  $request  What to read.
      */
     #[\Override]
-    public function read(ImportRequest $request): ImportPage|Refusal
+    public function fetch(ImportRequest $request): ImportPage|Refusal
     {
-        return $this->sources->read($this->context->name, $request);
+        return $this->sources->fetch($this->context->name, $request);
     }
 
     /**
@@ -68,8 +68,8 @@ final readonly class RecordedImportSource implements ImportRollWriter, ImportSou
      * @param  RollWrite  $write  The write.
      */
     #[\Override]
-    public function findRecord(RollWrite $write): string|Refusal|null
+    public function findMembership(RollWrite $write): string|Refusal|null
     {
-        return $this->sources->findRecord($this->context->name, $write);
+        return $this->sources->findMembership($this->context->name, $write);
     }
 }

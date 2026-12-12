@@ -107,7 +107,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->assertStringContainsString('You were removed from the '.$chat->name().' channel '.$channel->channel_name.', which is for the holders of the role '.$role->name.'.', $told[0]->text);
         $this->assertFalse($this->app->make(NotificationCatalogue::class)->find(DirectorySyncNotices::REMOVED)?->canBeTurnedOff);
         foreach ($this->fake->carried as $carried) {
-            $this->assertNull($carried['message']->to->place, 'Nothing is posted in a channel.');
+            $this->assertNull($carried['message']->to->destination, 'Nothing is posted in a channel.');
         }
         $this->workNotices();
         $this->assertCount(1, $this->outbox->to($this->emailOf($person)), 'A job worked again tells nobody twice.');

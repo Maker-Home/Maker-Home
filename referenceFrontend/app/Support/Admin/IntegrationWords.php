@@ -51,7 +51,7 @@ final readonly class IntegrationWords
         'carriesEmail' => 'Sends email',
         'carriesText' => 'Sends text messages',
         'carriesChat' => 'Sends chat messages',
-        'toSharedPlace' => 'Posts to a shared channel or a mailing list',
+        'postsToDestinations' => 'Posts to a shared channel or a mailing list',
         'reportsDeliveries' => 'Reports bounces and complaints',
         'findsAccountByEmail' => 'Finds a person\'s account by their email address',
     ];

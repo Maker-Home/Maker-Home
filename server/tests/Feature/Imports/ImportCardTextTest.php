@@ -67,7 +67,7 @@ final class ImportCardTextTest extends ImportsTestCase
         foreach ([ImportType::People, ImportType::Invoices, ImportType::Payments] as $type) {
             $cursor = null;
             do {
-                $page = $plugin->read(new ImportRequest($type, $cursor));
+                $page = $plugin->fetch(new ImportRequest($type, $cursor));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 $this->held->hold($source->name(), ...$page->records);
                 $cursor = $page->nextCursor;
@@ -126,7 +126,7 @@ final class ImportCardTextTest extends ImportsTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

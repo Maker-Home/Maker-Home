@@ -20,7 +20,7 @@ interface Alerts
      *
      * @param  string  $text  The alert, plain text.
      * @param  string  $idempotencyKey  What the transport is given, so a retry posts once.
-     * @return true|Refusal A refusal with code `noWorkingChannel` when no place is set or the transport
+     * @return true|Refusal A refusal with code `channelUnsupported` when no place is set or the transport
      *                      set is not on and carrying posts, or the transport's own refusal.
      */
     public function post(string $text, string $idempotencyKey): true|Refusal;

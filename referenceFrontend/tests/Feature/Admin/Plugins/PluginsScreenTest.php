@@ -165,7 +165,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_a_fault_and_the_abilities_are_drawn_in_plain_words_and_the_page_never_names_an_interface(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['abilities' => ['carriesChat', 'toSharedPlace']]));
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['abilities' => ['carriesChat', 'postsToDestinations']]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [
             ['id' => 'FaultId000000000000002', 'etag' => '"r9d216a47ee7434b1242aacd013c1ac7f"', 'at' => self::at('-2 hours'), 'type' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
             ['id' => 'FaultId000000000000003', 'etag' => '"r0314293694ec19d415136f48bf9180c1"', 'at' => self::at('-3 hours'), 'type' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],

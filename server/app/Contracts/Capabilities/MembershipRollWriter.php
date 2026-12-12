@@ -15,10 +15,11 @@ use App\Support\Refusal;
  *
  * It makes three writes and no others, and deletes nothing: a record in force, a record not in force,
  * and a record added. It finds the record first, by the source's id where one is given and else by the
- * email address, and says which it found when asked alone ({@see findRecord()}), adopts a record it finds and never makes a second, and writes nothing where the record
- * already shows what is asked. It sends the source nothing beyond what {@see RollWrite} carries.
+ * email address, and says which it found when asked alone ({@see findMembership()}), takes a record it
+ * finds as the person's and never makes a second, and writes nothing where the record already shows what
+ * is asked. It sends the source nothing beyond what {@see RollWrite} carries.
  */
-interface ImportRollWriter
+interface MembershipRollWriter
 {
     /**
      * Make one person's record show what is asked.
@@ -32,7 +33,7 @@ interface ImportRollWriter
     public function writeMembership(RollWrite $write): RollWritten|Refusal;
 
     /**
-     * The source's id of the record a write would be made to, found exactly as the write finds it, with
+     * Find the source's id of the record a write would be made to, found exactly as the write finds it, with
      * nothing written: by the source's id where one is given, and else by the email address, held to the
      * person's names. The core asks it before a write by the address, so it can check that no other person
      * here is linked to the record before anything is written to it.
@@ -43,5 +44,5 @@ interface ImportRollWriter
      *                             now, a limit holds, or no key is set; any other refusal for a link that
      *                             leads nowhere, two records of one address, or one under another name.
      */
-    public function findRecord(RollWrite $write): string|Refusal|null;
+    public function findMembership(RollWrite $write): string|Refusal|null;
 }

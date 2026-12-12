@@ -566,7 +566,7 @@ final readonly class BroadcastBook implements MessageOriginReader
                 $listed = $this->postPlaces->of($place->pluginId);
                 $names[$key] = [];
                 foreach ($listed instanceof Refusal ? [] : $listed as $one) {
-                    $names[$key][$one->place] = $one->name;
+                    $names[$key][$one->id] = $one->name;
                 }
             }
             $rows[(int) $plugin->recordId.':'.$place->place] = ['plugin_id' => (int) $plugin->recordId, 'place' => $place->place, 'name' => $names[$key][$place->place] ?? null];

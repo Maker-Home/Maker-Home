@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
@@ -74,7 +74,7 @@ final class FakeImportSourcePluginTest extends ImportSourceInterfaceConformance
      * The fake holding one person's record and their membership in force.
      */
     #[\Override]
-    protected function rollWriter(): ImportRollWriter
+    protected function rollWriter(): MembershipRollWriter
     {
         return $this->writer();
     }

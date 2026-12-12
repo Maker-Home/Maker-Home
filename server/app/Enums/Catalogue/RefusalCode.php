@@ -167,7 +167,7 @@ enum RefusalCode: string
     case FullRunNeeded = 'fullRunNeeded';
 
     /** The caller has no working address on a channel that carries the version of the wording asked for. */
-    case NoWorkingChannel = 'noWorkingChannel';
+    case ChannelUnsupported = 'channelUnsupported';
 
     /** The setting is not a structured one and cannot be patched in place. */
     case NotStructured = 'notStructured';
@@ -1177,7 +1177,7 @@ enum RefusalCode: string
             self::RealSystemInDevelopment,
             self::AddressRefused,
             self::NotSchedulable,
-            self::NoWorkingChannel,
+            self::ChannelUnsupported,
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,

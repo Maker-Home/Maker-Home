@@ -86,7 +86,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      * A channel the settings name.
      */
     #[\Override]
-    protected function sharedPlace(): string
+    protected function destination(): string
     {
         return RecordedSlack::CHANNEL;
     }
@@ -100,7 +100,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
 
         $this->assertNull(PluginFolders::unfit($manifest));
         $this->assertSame(Capability::MessageTransportInterface, $manifest->capability);
-        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::FindsAccountByEmail, MessageTransportAbility::KeepsPlaceMembers, MessageTransportAbility::KeepsPersistentPlaces, MessageTransportAbility::ReceivesReplies], $this->abilities());
+        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::PostsToDestinations, MessageTransportAbility::FindsAccountByEmail, MessageTransportAbility::ManagesChatChannelMembers, MessageTransportAbility::ManagesChatChannelDescriptions, MessageTransportAbility::ReceivesReplies], $this->abilities());
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::RespondsWithBody));
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertTrue($manifest->setting('botToken')?->secret);
@@ -116,7 +116,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-1', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), 'Your renewal', 'Plain words.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertSame('D0123ABCDE:1800000000.000001', $sent->outsideMessageId);
+        $this->assertSame('D0123ABCDE:1800000000.000001', $sent->externalId);
         $this->assertSame(1800000000, $sent->sentAt->getTimestamp());
         $posts = $this->harness->slack->requestsTo('chat.postMessage');
         $this->assertCount(1, $posts);
@@ -129,10 +129,10 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_a_post_to_a_channel_the_settings_name_goes_to_that_channel(): void
     {
-        $sent = $this->harness->transport()->send(new OutgoingMessage('message-2', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'The workshop opens at six.'));
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-2', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'The workshop opens at six.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertSame(RecordedSlack::CHANNEL.':1800000000.000001', $sent->outsideMessageId);
+        $this->assertSame(RecordedSlack::CHANNEL.':1800000000.000001', $sent->externalId);
         $this->assertSame('The workshop opens at six.', $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['text']);
     }
 
@@ -141,10 +141,10 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_a_channel_the_settings_do_not_name_is_refused_without_calling_slack(): void
     {
-        $sent = $this->harness->transport()->send(new OutgoingMessage('message-3', MessageChannel::Chat, MessageRecipient::place('C5555OTHERX'), null, 'Words.'));
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-3', MessageChannel::Chat, MessageRecipient::destination('C5555OTHERX'), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $sent->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $sent->code);
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -157,7 +157,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     {
         $subject = 'A & <!here> *2*3*';
         $text = 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_ in C_programming_101, ~not struck~ and `not code`.';
-        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), $subject, $text));
+        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), $subject, $text));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
         $this->assertSame(self::shown($subject."\n".$text), $posted['blocks'], 'The subject is a line of its own, and every character shows as written.');
@@ -175,7 +175,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     public function test_a_whole_https_address_is_a_link_showing_the_address_and_other_forms_stay_text(): void
     {
         $text = "3 waiting. https://frontend.example.org/admin/taskLists/7?view=all\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone.";
-        $this->harness->transport()->send(new OutgoingMessage('message-link', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'Task list', $text));
+        $this->harness->transport()->send(new OutgoingMessage('message-link', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), 'Task list', $text));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
         $this->assertSame([['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [
@@ -191,7 +191,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_a_message_that_ends_in_an_address_ends_in_its_link(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-link-end', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'https://example.org/a'));
+        $this->harness->transport()->send(new OutgoingMessage('message-link-end', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'https://example.org/a'));
 
         $elements = $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['blocks'][0]['elements'][0]['elements'];
         $this->assertSame([['type' => 'link', 'url' => 'https://example.org/a', 'text' => 'https://example.org/a']], $elements);
@@ -203,7 +203,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_text_is_escaped_once(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-escaped-once', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Fish &amp; chips'));
+        $this->harness->transport()->send(new OutgoingMessage('message-escaped-once', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'Fish &amp; chips'));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
         $this->assertSame('Fish &amp;amp; chips', $posted['text'], 'An ampersand written by a person shows as written.');
@@ -217,10 +217,10 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     {
         $this->harness->slack->postError = 'msg_blocks_too_long';
 
-        $sent = $this->harness->transport()->send(new OutgoingMessage('message-blocks', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Words.'));
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-blocks', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
-        $this->assertSame([RefusalCode::NoWorkingChannel, 'Slack refused the message (msg_blocks_too_long).'], [$sent->code, $sent->devMessage]);
+        $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (msg_blocks_too_long).'], [$sent->code, $sent->devMessage]);
     }
 
     /**
@@ -245,9 +245,9 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $address = $transport->send(new OutgoingMessage('message-7', MessageChannel::Chat, MessageRecipient::person('member@example.org'), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $email);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $email->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $email->code);
         $this->assertInstanceOf(Refusal::class, $address);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $address->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $address->code);
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -259,12 +259,12 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $transport = $this->harness->transport();
 
         $unknown = $transport->send(new OutgoingMessage('message-8', MessageChannel::Chat, MessageRecipient::person('U0000NOBODY'), null, 'Words.'));
-        $notMember = $transport->send(new OutgoingMessage('message-9', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::OTHER_CHANNEL), null, 'Words.'));
+        $notMember = $transport->send(new OutgoingMessage('message-9', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::OTHER_CHANNEL), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $unknown);
-        $this->assertSame([RefusalCode::NoWorkingChannel, 'Slack refused the message (channel_not_found).'], [$unknown->code, $unknown->devMessage]);
+        $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (channel_not_found).'], [$unknown->code, $unknown->devMessage]);
         $this->assertInstanceOf(Refusal::class, $notMember);
-        $this->assertSame([RefusalCode::NoWorkingChannel, 'Slack refused the message (not_in_channel).'], [$notMember->code, $notMember->devMessage]);
+        $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (not_in_channel).'], [$notMember->code, $notMember->devMessage]);
         $this->assertNull($this->harness->store->get('sent:message-8'));
     }
 
@@ -303,7 +303,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->harness->slack->overLimit = true;
         $this->harness->slack->retryAfter = null;
 
-        $sent = $this->harness->transport()->send(new OutgoingMessage('message-11b', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Words.'));
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-11b', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
         $this->assertSame([RefusalCode::Unavailable, 'Slack\'s chat.postMessage is over its rate limit.'], [$sent->code, $sent->message]);
@@ -343,9 +343,9 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     {
         $transport = $this->harness->transport();
 
-        $found = $transport->accountFor(RecordedSlack::ACCOUNT_EMAIL);
-        $none = $transport->accountFor('stranger@example.org');
-        $deactivated = $transport->accountFor(RecordedSlack::DEACTIVATED_EMAIL);
+        $found = $transport->findAccountByEmail(RecordedSlack::ACCOUNT_EMAIL);
+        $none = $transport->findAccountByEmail('stranger@example.org');
+        $deactivated = $transport->findAccountByEmail(RecordedSlack::DEACTIVATED_EMAIL);
 
         $this->assertSame(RecordedSlack::ACCOUNT, $found);
         $this->assertNull($none);
@@ -361,7 +361,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_finding_an_account_with_a_token_slack_refuses_is_unavailable(): void
     {
-        $found = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->accountFor(RecordedSlack::ACCOUNT_EMAIL);
+        $found = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->findAccountByEmail(RecordedSlack::ACCOUNT_EMAIL);
 
         $this->assertInstanceOf(Refusal::class, $found);
         $this->assertSame(RefusalCode::Unavailable, $found->code);
@@ -372,7 +372,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_an_address_that_is_not_one_is_never_looked_up(): void
     {
-        $this->assertNull($this->harness->transport()->accountFor('not an address'));
+        $this->assertNull($this->harness->transport()->findAccountByEmail('not an address'));
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -441,7 +441,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     {
         $transport = $this->harness->transport();
         $transport->send(new OutgoingMessage('message-14', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), 'Private subject', 'Private words.'));
-        $transport->accountFor(RecordedSlack::ACCOUNT_EMAIL);
+        $transport->findAccountByEmail(RecordedSlack::ACCOUNT_EMAIL);
 
         $logged = (string) json_encode($this->harness->log->entries());
         foreach (['Private', RecordedSlack::TOKEN, RecordedSlack::ACCOUNT_EMAIL] as $secret) {

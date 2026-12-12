@@ -51,7 +51,7 @@ final readonly class ChangeAnnouncement
      *                                    for a start that may not change, an end not after the start or not
      *                                    after now, or a title and body too long for a text the broadcast still
      *                                    carries; and, for a broadcast ordered again, `settingsNeeded` naming each
-     *                                    setting an email needs that is empty, `noWorkingChannel` for a channel
+     *                                    setting an email needs that is empty, `channelUnsupported` for a channel
      *                                    no transport in use carries now, and `permissionMissing` where the
      *                                    caller may no longer send to every list.
      */

@@ -37,7 +37,7 @@ final class ScheduleChoices implements PooledReader
     private const int MOST = 200;
 
     /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
-    private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
+    private const array POSTS_TO_A_PLACE = ['carriesChat', 'postsToDestinations'];
 
     /** @var ?PendingCall<ReportList> The reports, asked; null until they are. */
     private ?PendingCall $askedReports = null;

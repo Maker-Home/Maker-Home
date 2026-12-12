@@ -7,7 +7,7 @@ namespace Tests\Feature\Integrations;
 use App\Contracts\Capabilities\EventListingMeeting;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
@@ -37,12 +37,12 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $this->assertInstanceOf(GuardedEventPublisherPlugin::class, $publisher);
         $listing = $this->listing();
 
-        $posted = $publisher->post($listing);
+        $posted = $publisher->publish($listing);
 
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $this->assertSame('scripted-'.$listing->idempotencyKey, $posted->outsideId);
-        $this->assertTrue($publisher->change($posted->outsideId, $listing));
-        $this->assertTrue($publisher->cancel($posted->outsideId, $listing));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertSame('scripted-'.$listing->idempotencyKey, $posted->externalId);
+        $this->assertTrue($publisher->update($posted->externalId, $listing));
+        $this->assertTrue($publisher->unpublish($posted->externalId, $listing));
         $this->assertInstanceOf(SelfTestOutcome::class, $publisher->selfTest());
         $this->assertContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $registry->ofCapability(Capability::EventPublisherInterface)));
         $this->assertSame(0, $this->faults($plugin));
@@ -53,13 +53,13 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'post', 'throw');
 
-        $answer = $this->publisher($plugin)->post($this->listing());
+        $answer = $this->publisher($plugin)->publish($this->listing());
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code, 'The job queue asks it again.');
         $fault = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->first();
         $this->assertNotNull($fault);
-        $this->assertSame(['threw', 'eventPublisherInterface.post', 'It threw RuntimeException.'], [$fault->type, $fault->action, $fault->summary]);
+        $this->assertSame(['threw', 'eventPublisherInterface.publish', 'It threw RuntimeException.'], [$fault->type, $fault->action, $fault->summary]);
     }
 
     public function test_a_publisher_that_answers_nonsense_is_a_fault_of_that_type(): void
@@ -67,7 +67,7 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'change', 'nonsenseValue');
 
-        $answer = $this->publisher($plugin)->change('scripted-one', $this->listing());
+        $answer = $this->publisher($plugin)->update('scripted-one', $this->listing());
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
@@ -79,7 +79,7 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'post', 'refuse');
 
-        $answer = $this->publisher($plugin)->post($this->listing());
+        $answer = $this->publisher($plugin)->publish($this->listing());
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::PermissionMissing, $answer->code, 'Any refusal but unavailable leaves the listing for a person to post.');
@@ -94,10 +94,10 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $publisher = $this->publisher($plugin);
         $listing = $this->listing();
 
-        $posted = $publisher->post($listing);
-        $canceled = $publisher->cancel('scripted-one', $listing);
+        $posted = $publisher->publish($listing);
+        $canceled = $publisher->unpublish('scripted-one', $listing);
 
-        $this->assertInstanceOf(PostedEventListing::class, $posted, 'The place took it, so it is recorded as posted and never posted again.');
+        $this->assertInstanceOf(PublishedEventListing::class, $posted, 'The place took it, so it is recorded as posted and never posted again.');
         $this->assertInstanceOf(Refusal::class, $canceled, 'A cancellation asked again does no harm, so a late one is not used.');
         $this->assertSame(RefusalCode::Unavailable, $canceled->code);
         $this->assertSame(['timedOut', 'timedOut'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());

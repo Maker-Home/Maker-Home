@@ -6,7 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface;
@@ -43,12 +43,12 @@ use Psr\Log\LoggerInterface;
  * is on {@see SERVICES}, the fixed list of what a plugin may be given. Its settings, its secrets, other
  * plugins' stores and the database are reached through its context, or not at all (SEC-25, INT-6). The
  * taker of text replies, which can end anyone's consent to texts, is given only to a message transport
- * that declares it carries text, the one type of plugin that hears replies to texts; the taker of replies to
+ * that declares it carries text, the one type of plugin that hears replies to texts; the handler of replies to
  * a message, which writes as the person it was sent to, only to a message transport that declares it
  * receives replies (EVT-46). No
  * service on the list offers a way to the container, and nor does what its public getters hand out: one
  * that would, such as Laravel's mail manager and the mailer it builds, is given only through a narrow
- * contract of the core's own ({@see Mailers}), and Laravel's HTTP client is given as one made with no
+ * contract of the core's own ({@see MailerFactory}), and Laravel's HTTP client is given as one made with no
  * event dispatcher ({@see PluginRegistry}).
  */
 final class PluginFolders
@@ -64,7 +64,7 @@ final class PluginFolders
         Factory::class,
         ApplicationFolders::class,
         DeliveryReports::class,
-        Mailers::class,
+        MailerFactory::class,
         TextReplies::class,
         MessageReplies::class,
     ];
@@ -77,7 +77,7 @@ final class PluginFolders
     public const array OUTSIDE_SERVICES = [
         OutboundHttp::class,
         Factory::class,
-        Mailers::class,
+        MailerFactory::class,
     ];
 
     /** @var ?list<FoundPlugin> The folders, once read. */
@@ -268,10 +268,10 @@ final class PluginFolders
                 return "It asks to be given a part of this server that a plugin may not have ({$service}). Ask its developer for a version that works with this server.";
             }
         }
-        // A taker of replies writes as whoever replied, so only a transport that hears such replies is given it.
+        // A taker or handler of replies writes as whoever replied, so only a transport that hears such replies is given it.
         $takers = [
             TextReplies::class => [MessageTransportAbility::CarriesText, 'Its manifest names the taker of text replies, which only a message transport that carries text is given.'],
-            MessageReplies::class => [MessageTransportAbility::ReceivesReplies, 'Its manifest names the taker of replies to messages, which only a message transport that receives replies is given.'],
+            MessageReplies::class => [MessageTransportAbility::ReceivesReplies, 'Its manifest names the handler of replies to messages, which only a message transport that receives replies is given.'],
         ];
         foreach ($takers as $service => [$ability, $words]) {
             if (in_array($service, $manifest->services, true) && ($capability !== Capability::MessageTransportInterface || ! in_array($ability, $manifest->abilities, true))) {

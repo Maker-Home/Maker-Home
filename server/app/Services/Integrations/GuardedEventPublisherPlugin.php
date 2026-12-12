@@ -6,7 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -40,37 +40,37 @@ final readonly class GuardedEventPublisherPlugin implements EventPublisherInterf
     }
 
     /**
-     * Post a listing, guarded.
+     * Publish a listing, guarded.
      *
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function post(EventListingRequest $listing): PostedEventListing|Refusal
+    public function publish(EventListingRequest $listing): PublishedEventListing|Refusal
     {
-        return $this->guard->call($this->plugin, 'eventPublisherInterface.post', fn (): PostedEventListing|Refusal => $this->inner->post($listing), static fn (mixed $answer): bool => $answer instanceof PostedEventListing, keepLateAnswer: true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.publish', fn (): PublishedEventListing|Refusal => $this->inner->publish($listing), static fn (mixed $answer): bool => $answer instanceof PublishedEventListing, keepLateAnswer: true);
     }
 
     /**
-     * Change a listing, guarded.
+     * Update a listing, guarded.
      *
-     * @param  string  $outsideId  The place's id for the listing.
+     * @param  string  $externalId  The place's id for the listing.
      * @param  EventListingRequest  $listing  What the listing now says.
      */
     #[\Override]
-    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function update(string $externalId, EventListingRequest $listing): true|Refusal
     {
-        return $this->guard->call($this->plugin, 'eventPublisherInterface.change', fn (): true|Refusal => $this->inner->change($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.update', fn (): true|Refusal => $this->inner->update($externalId, $listing), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
-     * Cancel a listing, guarded.
+     * Unpublish a listing, guarded.
      *
-     * @param  string  $outsideId  The place's id for the listing.
+     * @param  string  $externalId  The place's id for the listing.
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function unpublish(string $externalId, EventListingRequest $listing): true|Refusal
     {
-        return $this->guard->call($this->plugin, 'eventPublisherInterface.cancel', fn (): true|Refusal => $this->inner->cancel($outsideId, $listing), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'eventPublisherInterface.unpublish', fn (): true|Refusal => $this->inner->unpublish($externalId, $listing), static fn (mixed $answer): bool => $answer === true);
     }
 }

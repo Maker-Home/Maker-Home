@@ -187,7 +187,7 @@ final readonly class ImportedInvoice
             return new ImportRowProblem('It has no line.');
         }
 
-        return new self($record->outsideId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
+        return new self($record->externalId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
     }
 
     /**

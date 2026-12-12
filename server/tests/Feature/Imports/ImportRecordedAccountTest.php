@@ -333,7 +333,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertIsArray($manifest);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => RecordedImportSource::class,
             'abilities' => $manifest['abilities'],
             'settings' => [],

@@ -53,7 +53,7 @@ enum RefusalCode: string
     case NotFailed = 'notFailed';
     case RunInProgress = 'runInProgress';
     case FullRunNeeded = 'fullRunNeeded';
-    case NoWorkingChannel = 'noWorkingChannel';
+    case ChannelUnsupported = 'channelUnsupported';
     case NotStructured = 'notStructured';
     case OwnAddress = 'ownAddress';
     case HouseholdConflict = 'householdConflict';

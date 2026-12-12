@@ -235,7 +235,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $entry = $this->declareNotification(audience: Audience::Channel);
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $directOnly = $this->transport(['carriesChat']);
         $path = '/api/v1/notifications/'.$entry->key;
 
@@ -356,14 +356,14 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_test_of_a_post_to_a_shared_place_goes_to_the_admin_alone_by_direct_message(): void
     {
-        $chat = $this->transport(['carriesChat', 'toSharedPlace']);
+        $chat = $this->transport(['carriesChat', 'postsToDestinations']);
         [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $this->tieChat($admin, $chat);
 
         $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
 
         $this->assertCount(1, $this->outbox->carried, 'Nothing is posted to a shared place.');
-        $this->assertFalse($this->outbox->carried[0]['message']->to->isPlace());
+        $this->assertFalse($this->outbox->carried[0]['message']->to->isDestination());
         $this->assertNull($this->outbox->carried[0]['message']->subject);
         $this->assertStringStartsWith('Sample list: a new task is waiting. ', $this->outbox->carried[0]['message']->text);
         $this->assertSame([['chatDirectMessage', 'sent']], $this->channelStates($admin));
@@ -372,7 +372,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_post_to_a_shared_place_carries_the_short_version_an_admin_saved(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $entry = new NotificationEntry(
             key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
@@ -397,7 +397,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $posts = $this->outbox->to($place);
         $this->assertCount(1, $posts);
-        $this->assertTrue($posts[0]->to->isPlace());
+        $this->assertTrue($posts[0]->to->isDestination());
         $this->assertStringStartsWith('Edited: a change was made at ', $posts[0]->text, 'The post is the edited wording, not the default.');
         $this->assertStringNotContainsString('{organization}', $posts[0]->text);
         $this->assertNull($posts[0]->subject, 'A post has no subject.');
@@ -409,10 +409,10 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
-        $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
-        $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
+        $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($admin), NotWorkingReason::Bounced, null));
-        $this->callOperation('POST', $path, ['version' => 'long'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperation('POST', $path, ['version' => 'long'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->callOperation('POST', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK.'/sendTest', ['version' => 'short'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);
         $this->callOperation('POST', $path, ['version' => 'fax'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);
         $this->callOperation('POST', $path, ['version' => 'long', 'channel' => 'email'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channel']]]);
@@ -443,7 +443,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
 
         $this->callOperation('POST', '/api/v1/notifications/security.roleGiven/sendTest', ['version' => 'long'], [...$as, 'Idempotency-Key' => 'no-transport-'.bin2hex(random_bytes(8))])
-            ->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+            ->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
     }
 
     public function test_a_test_send_is_recorded_as_a_test_and_counts_toward_no_cap(): void

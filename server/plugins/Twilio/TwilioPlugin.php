@@ -36,10 +36,10 @@ use Psr\Log\LoggerInterface;
  * and no sender, Twilio picks the sender from the service's pool. It goes to one number in its full form,
  * a plus and 7 to 15 digits, with the subject on a line of its own above the text, nothing escaped, since
  * a text has no markup, and at most 1,600 characters; any other channel, a shared place, another number
- * or a longer text is `noWorkingChannel` before any call. The plugin's own address for calls is the
+ * or a longer text is `channelUnsupported` before any call. The plugin's own address for calls is the
  * text's status callback, and the setting `validitySeconds` bounds how long Twilio may queue it. Twilio
  * takes no idempotency key, so none is passed: a run that dies after Twilio's answer can send one text
- * twice, as the contract says. A number Twilio refuses is `noWorkingChannel`, and one that opted out at
+ * twice, as the contract says. A number Twilio refuses is `channelUnsupported`, and one that opted out at
  * Twilio is first taken as a stop, through the core's {@see TextReplies}. Too many calls at once, the key
  * refused, Twilio failing and any other refusal are `unavailable`, naming at most Twilio's code; Twilio out
  * of reach is a time-out fault.
@@ -142,7 +142,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      * Send one text, to one number.
      *
      * @param  OutgoingMessage  $message  The message.
-     * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, a shared
+     * @return SentMessage|Refusal A refusal with code `channelUnsupported` for another channel, a shared
      *                             place, a number not in its full form, a text too long, or a number or a
      *                             text Twilio refuses, one that opted out there among them; `unavailable`
      *                             for settings that are not complete, Twilio over its limit, refusing the
@@ -157,15 +157,15 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     {
         $to = $message->to->address;
         if ($message->channel !== MessageChannel::Text || $to === null) {
-            return self::noWorkingChannel('This transport carries texts to one person.');
+            return self::channelUnsupported('This transport carries texts to one person.');
         }
         if (preg_match(self::NUMBER, $to) !== 1) {
-            return self::noWorkingChannel('The recipient\'s number is not in its full form, a plus and 7 to 15 digits.');
+            return self::channelUnsupported('The recipient\'s number is not in its full form, a plus and 7 to 15 digits.');
         }
         $subject = $message->subject === null ? '' : trim($message->subject);
         $body = ($subject === '' ? '' : $subject."\n").$message->text;
         if (mb_strlen($body) > self::MOST_CHARACTERS) {
-            return self::noWorkingChannel('The text is longer than the '.self::MOST_CHARACTERS.' characters Twilio takes.');
+            return self::channelUnsupported('The text is longer than the '.self::MOST_CHARACTERS.' characters Twilio takes.');
         }
         $settings = TwilioSettings::read($this->context->settings);
         $refused = $settings->sendingRefusal();
@@ -193,10 +193,10 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     /**
      * It finds no accounts: a text goes to the number itself.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }
@@ -369,12 +369,12 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
             return self::unavailable('Twilio refused the API key. Check the key\'s id and secret on the plugin\'s settings.');
         }
         if (in_array($code, self::REFUSES_RECIPIENT, true)) {
-            return self::noWorkingChannel("Twilio refused the number or the text (error {$code}).");
+            return self::channelUnsupported("Twilio refused the number or the text (error {$code}).");
         }
         if ($code === DeliveryFaults::OPTED_OUT) {
             $stopped = $this->replies->stop($to);
 
-            return $stopped instanceof Refusal ? $stopped : self::noWorkingChannel('The number opted out of texts at Twilio (error '.DeliveryFaults::OPTED_OUT.').');
+            return $stopped instanceof Refusal ? $stopped : self::channelUnsupported('The number opted out of texts at Twilio (error '.DeliveryFaults::OPTED_OUT.').');
         }
 
         return self::unavailable($code === null ? "Twilio did not take the text, and answered with status {$status}." : "Twilio did not take the text (error {$code}).");
@@ -422,8 +422,8 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      *
      * @param  string  $why  Why, for the developer.
      */
-    private static function noWorkingChannel(string $why): Refusal
+    private static function channelUnsupported(string $why): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'This text could not be delivered to that number.', $why);
+        return new Refusal(RefusalCode::ChannelUnsupported, 'This text could not be delivered to that number.', $why);
     }
 }

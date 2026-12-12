@@ -6,7 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessRules;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\Capabilities\Mailers;
+use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Hooks\HostResolver;
@@ -24,7 +24,7 @@ use App\Jobs\Integrations\RenewPluginConnections;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\ChoiceMapEntryLists;
-use App\Services\Integrations\LaravelMailers;
+use App\Services\Integrations\LaravelMailerFactory;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginAccessRules;
 use App\Services\Integrations\PluginAdministration;
@@ -181,7 +181,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
             return new CheckedOwnServiceHttp($app->make(Factory::class), $app->make(HostResolver::class), is_array($named) ? array_values(array_filter($named, is_string(...))) : []);
         });
-        $this->app->singleton(Mailers::class, LaravelMailers::class);
+        $this->app->singleton(MailerFactory::class, LaravelMailerFactory::class);
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {
             $this->app->singleton(DeliveryReports::class, RefusingDeliveryReports::class);
@@ -192,7 +192,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         if (! $this->app->bound(SubscriptionReports::class)) {
             $this->app->singleton(SubscriptionReports::class, RefusingSubscriptionReports::class);
         }
-        $this->app->singleton(LaravelMailers::class);
+        $this->app->singleton(LaravelMailerFactory::class);
         $this->app->singleton(PaymentReportHandOver::class);
         $this->app->singleton(PickSettingValue::class);
         $this->app->singleton(PlainSettingValue::class);

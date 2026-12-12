@@ -79,10 +79,10 @@ final class WildApricotSandboxTest extends TestCase
         $records = [];
         $cursor = null;
         do {
-            $page = $source->read(new ImportRequest($type, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
+            $page = $source->fetch(new ImportRequest($type, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
-                $records[] = [$record->outsideId, $record->fields];
+                $records[] = [$record->externalId, $record->fields];
             }
             $cursor = $page->nextCursor;
         } while ($cursor !== null);

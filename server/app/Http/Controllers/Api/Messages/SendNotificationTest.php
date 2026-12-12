@@ -44,7 +44,7 @@ final readonly class SendNotificationTest
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      * @return null|Refusal A refusal with code `malformed` for a version none of the notification's
      *                      channels carries, or naming `toPersonId` where nobody is named and no person
-     *                      calls; `unknownReference` naming `toPersonId` for a person the caller may not see; `noWorkingChannel` when the caller has no working address on
+     *                      calls; `unknownReference` naming `toPersonId` for a person the caller may not see; `channelUnsupported` when the caller has no working address on
      *                      a channel the test would go by, which a caller with no person never has, or no
      *                      transport carries it; `unavailable` when the transport refused
      *                      the test or could not be reached.

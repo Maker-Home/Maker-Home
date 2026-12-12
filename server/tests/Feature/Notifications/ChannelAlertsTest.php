@@ -30,7 +30,7 @@ final class ChannelAlertsTest extends NotificationsTestCase
 {
     public function test_an_alert_is_posted_to_the_place_set_at_the_transport_set_and_leaves_no_record(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $place = 'placeholderAlerts'.$this->ids->next()->value;
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
         $this->settings->set(SystemSettings::ALERT_PLACE, $place);
@@ -40,7 +40,7 @@ final class ChannelAlertsTest extends NotificationsTestCase
 
         $posts = $this->outbox->to($place);
         $this->assertCount(1, $posts);
-        $this->assertTrue($posts[0]->to->isPlace());
+        $this->assertTrue($posts[0]->to->isDestination());
         $this->assertSame('Sample: an error was logged', $posts[0]->text);
         $this->assertSame($messagesBefore, DB::table('messages')->count(), 'An alert is no person\'s message.');
     }
@@ -58,14 +58,14 @@ final class ChannelAlertsTest extends NotificationsTestCase
 
         foreach ([$unset, $noPosts] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $refused->code);
         }
         $this->assertSame([], $this->outbox->carried);
     }
 
     public function test_an_error_logged_through_the_channel_by_two_fresh_handlers_is_posted_once(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $place = 'placeholderAlerts'.$this->ids->next()->value;
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
         $this->settings->set(SystemSettings::ALERT_PLACE, $place);
@@ -86,7 +86,7 @@ final class ChannelAlertsTest extends NotificationsTestCase
 
     public function test_on_the_database_store_the_guard_holds_though_the_requests_transaction_rolls_back(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $place = 'placeholderAlerts'.$this->ids->next()->value;
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
         $this->settings->set(SystemSettings::ALERT_PLACE, $place);
@@ -109,7 +109,7 @@ final class ChannelAlertsTest extends NotificationsTestCase
 
     public function test_an_error_logged_in_a_transaction_a_failed_statement_aborted_is_posted_once_it_ends(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $place = 'placeholderAlerts'.$this->ids->next()->value;
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
         $this->settings->set(SystemSettings::ALERT_PLACE, $place);
@@ -139,7 +139,7 @@ final class ChannelAlertsTest extends NotificationsTestCase
 
     public function test_on_the_database_store_one_fault_keeps_one_cache_entry_window_after_window(): void
     {
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $place = 'placeholderAlerts'.$this->ids->next()->value;
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
         $this->settings->set(SystemSettings::ALERT_PLACE, $place);

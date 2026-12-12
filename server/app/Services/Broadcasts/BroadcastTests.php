@@ -50,7 +50,7 @@ final readonly class BroadcastTests
      * @param  Broadcast  $broadcast  The broadcast.
      * @param  Person  $admin  The admin it goes to.
      * @param  WordingVersion  $version  The version tested.
-     * @return true|Refusal A refusal with code `malformed` for a version not written yet; `noWorkingChannel`
+     * @return true|Refusal A refusal with code `malformed` for a version not written yet; `channelUnsupported`
      *                      when the admin has no working address on a channel that carries the version, or
      *                      no transport carries it; `unavailable` when the transport could not take it now.
      */
@@ -75,6 +75,6 @@ final readonly class BroadcastTests
             return $this->handOver->handOverTest($message, $broadcast);
         }
 
-        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
+        return new Refusal(RefusalCode::ChannelUnsupported, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
     }
 }

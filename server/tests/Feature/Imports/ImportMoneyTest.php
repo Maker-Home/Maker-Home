@@ -526,7 +526,7 @@ final class ImportMoneyTest extends ImportsTestCase
         foreach ([ImportType::People, ImportType::Invoices, ImportType::Payments] as $type) {
             $cursor = null;
             do {
-                $page = $plugin->read(new ImportRequest($type, $cursor));
+                $page = $plugin->fetch(new ImportRequest($type, $cursor));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 $this->held->hold($source->name(), ...$page->records);
                 $cursor = $page->nextCursor;
@@ -564,7 +564,7 @@ final class ImportMoneyTest extends ImportsTestCase
      */
     private static function changedAt(ImportedRecord $record, \DateTimeImmutable $changedAt): ImportedRecord
     {
-        return new ImportedRecord($record->type, $record->outsideId, $record->fields, $changedAt);
+        return new ImportedRecord($record->type, $record->externalId, $record->fields, $changedAt);
     }
 
     /**
@@ -576,7 +576,7 @@ final class ImportMoneyTest extends ImportsTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments', ...$more],
             'settings' => [],

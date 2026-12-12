@@ -87,7 +87,7 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
@@ -169,7 +169,7 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
     CountTarget::pathRecord('personId'),
     KeepIdempotency::class,
-    DeclareRefusals::using(RefusalCode::NoPhoneOnRecord, RefusalCode::NoWorkingChannel),
+    DeclareRefusals::using(RefusalCode::NoPhoneOnRecord, RefusalCode::ChannelUnsupported),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

@@ -284,7 +284,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame('SES reported a bounce about one message, for 2 address(es).', $processed->summary);
         $this->assertSame(DeliveryReportType::Bounced, $reports[0]->type);
         $this->assertTrue($reports[0]->permanent);
-        $this->assertSame('ses-message-1', $reports[0]->outsideMessageId);
+        $this->assertSame('ses-message-1', $reports[0]->externalMessageId);
         $this->assertSame(1800000000 - 30, $reports[0]->at->getTimestamp());
         $this->assertStringNotContainsString('gone@example.org', $processed->summary);
     }

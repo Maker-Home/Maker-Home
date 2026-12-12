@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Capabilities\IncomingReply;
-use App\Contracts\Capabilities\MessageRepliesOfPlugins;
+use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SinglePurposeLinks;
@@ -87,21 +87,21 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         $written = $this->send($registration, $asPerson, 'Can I come late?')->assertStatus(201)->json('id');
         $this->noticesOf($written);
         $notice = $this->stored(Message::class)->where('origin', $written)->where('person_id', $teacher->id)->whereNotNull('outside_message_ref')->firstOrFail();
-        $replies = $this->app->make(MessageRepliesOfPlugins::class)->forPlugin((int) $notice->plugin_id);
+        $replies = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $notice->plugin_id);
         $reply = static fn (?string $reference, string $from, bool $automatic = false): IncomingReply => new IncomingReply($reference, $from, "Yes, come when you can.\n", 2, $automatic, new \DateTimeImmutable);
 
         $taken = [
-            $replies->take($reply('no-such-message', (string) $notice->address)),
-            $replies->take($reply((string) $notice->outside_message_ref, 'someone-else@example.org')),
-            $replies->take($reply((string) $notice->outside_message_ref, (string) $notice->address, true)),
-            $replies->take($reply(null, (string) $notice->address)),
+            $replies->receive($reply('no-such-message', (string) $notice->address)),
+            $replies->receive($reply((string) $notice->outside_message_ref, 'someone-else@example.org')),
+            $replies->receive($reply((string) $notice->outside_message_ref, (string) $notice->address, true)),
+            $replies->receive($reply(null, (string) $notice->address)),
         ];
-        $taken[] = $this->app->make(MessageRepliesOfPlugins::class)->forPlugin((int) $this->plugin->recordId)->take($reply((string) $notice->outside_message_ref, (string) $notice->address));
+        $taken[] = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $this->plugin->recordId)->receive($reply((string) $notice->outside_message_ref, (string) $notice->address));
         $this->assertSame([false, false, false, false, false], array_map(static fn (object $one): bool => $one->placed, $taken), 'Another plugin\'s reply naming the same outside id finds nothing.');
         $this->assertSame([RegistrationReplies::NOT_PLACED, RegistrationReplies::NOT_PLACED, null, RegistrationReplies::NOT_IN_THREAD, RegistrationReplies::NOT_PLACED], array_map(static fn (object $one): ?string => $one->words, $taken));
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count(), 'Nothing was placed.');
 
-        $placed = $replies->take($reply((string) $notice->outside_message_ref, (string) $notice->address));
+        $placed = $replies->receive($reply((string) $notice->outside_message_ref, (string) $notice->address));
 
         $this->assertTrue($placed->placed);
         $row = $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->orderByDesc('id')->firstOrFail();
@@ -140,7 +140,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         $this->send($registration, $asPerson, 'Three.')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->send($other, $asOther, 'Mine.')->assertStatus(201);
         $this->send($other, $asOther, 'Mine again.')->assertStatus(429)->assertJsonPath('error.code', 'overLimit')->assertHeader('Retry-After');
-        $replied = $this->app->make(MessageRepliesOfPlugins::class)->forPlugin((int) $this->plugin->recordId)->take(new IncomingReply('anything', 'nobody@example.org', 'Hello', 0, false, new \DateTimeImmutable));
+        $replied = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $this->plugin->recordId)->receive(new IncomingReply('anything', 'nobody@example.org', 'Hello', 0, false, new \DateTimeImmutable));
         $this->assertFalse($replied->placed);
         $this->assertSame(3, $this->stored(RegistrationMessage::class)->whereIn('registration_id', [$registration->id, $other->id])->count());
         $this->travel(61)->minutes();

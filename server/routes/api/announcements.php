@@ -59,7 +59,7 @@ Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // An announcement is posted, and sent, once, however often the call is sent.
     RequireIdempotencyKey::class,
@@ -85,7 +85,7 @@ Route::patch('/announcements/{announcementId}', [ChangeAnnouncement::class, '__i
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     // A change while it is scheduled orders its broadcast's send again, which the broadcasts part may refuse.
-    DeclareRefusals::using(RefusalCode::AnnouncementEnded, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::PermissionMissing),
+    DeclareRefusals::using(RefusalCode::AnnouncementEnded, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded, RefusalCode::PermissionMissing),
     RequireIfMatch::of('announcementId'),
 ]);
 Route::delete('/announcements/{announcementId}', [RetireAnnouncement::class, '__invoke'])->middleware([

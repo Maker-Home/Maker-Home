@@ -236,10 +236,10 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
 
         $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'noPhoneOnRecord');
         $this->phone($person, '555 010 6412', confirmed: false);
-        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->phone($person, '+1 555 010 6413', confirmed: false);
         $this->settings->set(TextSettings::TRANSPORT, $this->transport(['carriesEmail'])->id->value);
-        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 
         $this->assertSame([], $this->queuedFor($person));
         $this->assertSame(0, DB::table('phone_confirmation_codes')->where('person_id', $person->id)->count());
@@ -250,7 +250,7 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         [$person, $own] = $this->asker();
         $written = '555 010 6414';
         $this->phone($person, $written, confirmed: false);
-        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->ask($person, $own)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 
         $this->settings->set(TextSettings::COUNTRY_CODE, '1');
         $asked = $this->ask($person, $own);

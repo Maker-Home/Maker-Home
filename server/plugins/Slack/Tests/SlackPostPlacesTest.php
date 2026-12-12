@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -45,9 +45,9 @@ final class SlackPostPlacesTest extends TestCase
     {
         $transport = $this->harness->transport(['channels' => RecordedSlack::PRIVATE.', '.self::UNKNOWN.', '.RecordedSlack::CHANNEL]);
 
-        $places = $transport->listPostPlaces();
+        $places = $transport->listDestinations();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST), new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $places);
+        $this->assertEquals([new MessageDestination(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST), new MessageDestination(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $places);
         $calls = $this->harness->slack->requestsTo('conversations.info');
         $this->assertSame([RecordedSlack::PRIVATE, self::UNKNOWN, RecordedSlack::CHANNEL], array_map(static fn (Request $call): mixed => $call->data()['channel'] ?? null, $calls));
         $this->assertTrue($calls[0]->isForm());
@@ -62,7 +62,7 @@ final class SlackPostPlacesTest extends TestCase
      */
     public function test_no_channel_set_lists_none_and_asks_slack_nothing(): void
     {
-        $places = $this->harness->transport(['channels' => null])->listPostPlaces();
+        $places = $this->harness->transport(['channels' => null])->listDestinations();
 
         $this->assertSame([], $places);
         $this->assertSame([], $this->harness->slack->requests());
@@ -75,7 +75,7 @@ final class SlackPostPlacesTest extends TestCase
     {
         $this->harness->slack->unreachable = true;
         try {
-            $this->harness->transport()->listPostPlaces();
+            $this->harness->transport()->listDestinations();
             $this->fail('A time-out is thrown.');
         } catch (PluginTimedOut $timedOut) {
             $this->assertStringNotContainsString(RecordedSlack::TOKEN, $timedOut->getMessage());
@@ -83,7 +83,7 @@ final class SlackPostPlacesTest extends TestCase
         $this->harness->slack->unreachable = false;
         $this->harness->slack->methodErrors['conversations.info'] = 'missing_scope';
 
-        $refused = $this->harness->transport()->listPostPlaces();
+        $refused = $this->harness->transport()->listDestinations();
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
@@ -97,10 +97,10 @@ final class SlackPostPlacesTest extends TestCase
     {
         $changes = ['channels' => RecordedSlack::CHANNEL.', '.self::UNKNOWN];
 
-        $first = $this->harness->transport($changes)->listPostPlaces();
-        $second = $this->harness->transport($changes)->listPostPlaces();
+        $first = $this->harness->transport($changes)->listDestinations();
+        $second = $this->harness->transport($changes)->listDestinations();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $first);
+        $this->assertEquals([new MessageDestination(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $first);
         $this->assertEquals($first, $second);
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.info'), 'Slack is asked once for each channel.');
         $this->assertCount(1, $this->harness->log->messages('warning'));
@@ -111,11 +111,11 @@ final class SlackPostPlacesTest extends TestCase
      */
     public function test_a_changed_setting_of_channels_asks_slack_again(): void
     {
-        $this->harness->transport(['channels' => RecordedSlack::CHANNEL])->listPostPlaces();
+        $this->harness->transport(['channels' => RecordedSlack::CHANNEL])->listDestinations();
 
-        $changed = $this->harness->transport(['channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::PRIVATE])->listPostPlaces();
+        $changed = $this->harness->transport(['channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::PRIVATE])->listDestinations();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST), new MessagePlace(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST)], $changed);
+        $this->assertEquals([new MessageDestination(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST), new MessageDestination(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST)], $changed);
         $this->assertCount(3, $this->harness->slack->requestsTo('conversations.info'));
     }
 
@@ -125,10 +125,10 @@ final class SlackPostPlacesTest extends TestCase
     public function test_a_refusal_is_not_kept_and_the_next_listing_asks_slack_again(): void
     {
         $this->harness->slack->methodErrors['conversations.info'] = 'ratelimited';
-        $refused = $this->harness->transport()->listPostPlaces();
+        $refused = $this->harness->transport()->listDestinations();
         unset($this->harness->slack->methodErrors['conversations.info']);
 
-        $again = $this->harness->transport()->listPostPlaces();
+        $again = $this->harness->transport()->listDestinations();
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertIsArray($again);
@@ -150,7 +150,7 @@ final class SlackPostPlacesTest extends TestCase
         };
 
         try {
-            $this->harness->transport(['channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::PRIVATE.', '.RecordedSlack::OTHER_CHANNEL])->listPostPlaces();
+            $this->harness->transport(['channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::PRIVATE.', '.RecordedSlack::OTHER_CHANNEL])->listDestinations();
             $this->fail('A time-out is thrown.');
         } catch (PluginTimedOut $timedOut) {
             $this->assertSame('Slack did not name the channels in the time one call may take.', $timedOut->getMessage());

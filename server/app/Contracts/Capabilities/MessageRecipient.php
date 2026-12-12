@@ -6,23 +6,23 @@ namespace App\Contracts\Capabilities;
 
 /**
  * Who a message goes to (docs/design.md section 14.1): one person, by their address on the channel, or a
- * shared place, a mailing list or a channel, by its name at the outside system. Exactly one is given.
- * Nothing personal goes to a shared place (codingStandards Answers, failures and guards).
+ * destination, a mailing list or a chat channel, by its id at the outside system. Exactly one is given.
+ * Nothing personal goes to a destination (codingStandards Answers, failures and guards).
  */
 final readonly class MessageRecipient
 {
     /**
      * @param  ?string  $address  A person's address on the channel.
-     * @param  ?string  $place  A shared place's name at the outside system.
+     * @param  ?string  $destination  A destination's id at the outside system.
      *
      * @throws PluginNonsense When not exactly one is given, or it is empty.
      */
     private function __construct(
         public ?string $address,
-        public ?string $place,
+        public ?string $destination,
     ) {
-        if (($address === null) === ($place === null) || trim((string) ($address ?? $place)) === '') {
-            throw new PluginNonsense('A message goes to one person or one shared place.');
+        if (($address === null) === ($destination === null) || trim((string) ($address ?? $destination)) === '') {
+            throw new PluginNonsense('A message goes to one person or one destination.');
         }
     }
 
@@ -37,20 +37,20 @@ final readonly class MessageRecipient
     }
 
     /**
-     * A shared place.
+     * A destination.
      *
-     * @param  string  $place  Its name at the outside system.
+     * @param  string  $destination  Its id at the outside system.
      */
-    public static function place(string $place): self
+    public static function destination(string $destination): self
     {
-        return new self(null, $place);
+        return new self(null, $destination);
     }
 
     /**
-     * Whether it is a shared place.
+     * Whether it is a destination.
      */
-    public function isPlace(): bool
+    public function isDestination(): bool
     {
-        return $this->place !== null;
+        return $this->destination !== null;
     }
 }

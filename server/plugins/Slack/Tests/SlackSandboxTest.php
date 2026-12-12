@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
+use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PlaceAdditions;
-use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ChatChannelMemberChange;
 use App\Enums\Integrations\MessageChannel;
-use App\Enums\Integrations\PlaceMemberChange;
 use App\Support\Refusal;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory;
@@ -88,10 +88,10 @@ final class SlackSandboxTest extends TestCase
         $http = (new Factory)->record();
         $words = 'This post is a test of the member system. Marks shown as typed: *not bold* _not italic_ ~not struck~ `not code` & <https://example.org|not a link> https://example.org';
 
-        $sent = $this->transport($http)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::place($this->channel()), 'A test', $words));
+        $sent = $this->transport($http)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination($this->channel()), 'A test', $words));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertStringStartsWith($this->channel().':', $sent->outsideMessageId);
+        $this->assertStringStartsWith($this->channel().':', $sent->externalId);
         $response = $http->recorded()->first()[1] ?? null;
         $this->assertInstanceOf(Response::class, $response);
         $answer = $response->json();
@@ -108,14 +108,14 @@ final class SlackSandboxTest extends TestCase
     public function test_a_message_handed_over_twice_is_posted_twice_since_slack_takes_no_key(): void
     {
         $transport = $this->transport();
-        $message = new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::place($this->channel()), null, 'This post is a test of the member system, handed over twice.');
+        $message = new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination($this->channel()), null, 'This post is a test of the member system, handed over twice.');
 
         $first = $transport->send($message);
         $second = $transport->send($message);
 
         $this->assertInstanceOf(SentMessage::class, $first);
         $this->assertInstanceOf(SentMessage::class, $second);
-        $this->assertNotSame($first->outsideMessageId, $second->outsideMessageId);
+        $this->assertNotSame($first->externalId, $second->externalId);
     }
 
     /**
@@ -125,10 +125,10 @@ final class SlackSandboxTest extends TestCase
     {
         $settings = [...$this->sandbox()['settings'], 'channels' => $this->channel().', '.self::NO_SUCH_CHANNEL];
 
-        $sent = $this->transport(settings: $settings)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::place(self::NO_SUCH_CHANNEL), null, 'This post is a test of the member system and is refused.'));
+        $sent = $this->transport(settings: $settings)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination(self::NO_SUCH_CHANNEL), null, 'This post is a test of the member system and is refused.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
-        $this->assertSame([RefusalCode::NoWorkingChannel, 'Slack refused the message (channel_not_found).'], [$sent->code, $sent->devMessage]);
+        $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (channel_not_found).'], [$sent->code, $sent->devMessage]);
     }
 
     /**
@@ -149,12 +149,12 @@ final class SlackSandboxTest extends TestCase
     {
         $transport = $this->transport();
 
-        $account = $transport->accountFor($this->accountEmail());
+        $account = $transport->findAccountByEmail($this->accountEmail());
         $this->assertIsString($account);
         $sent = $transport->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::person($account), 'A test', 'This message is a test of the member system, sent through Slack.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertStringStartsWith('D', $sent->outsideMessageId);
+        $this->assertStringStartsWith('D', $sent->externalId);
     }
 
     /**
@@ -164,7 +164,7 @@ final class SlackSandboxTest extends TestCase
     {
         $this->accountEmail();
 
-        $this->assertNull($this->transport()->accountFor('nobody-'.bin2hex(random_bytes(6)).'@example.org'));
+        $this->assertNull($this->transport()->findAccountByEmail('nobody-'.bin2hex(random_bytes(6)).'@example.org'));
     }
 
     /**
@@ -178,11 +178,11 @@ final class SlackSandboxTest extends TestCase
         $ids = [];
         $cursor = null;
         do {
-            $page = $transport->listPlaces($cursor);
-            $this->assertInstanceOf(MessagePlacePage::class, $page);
-            foreach ($page->places as $place) {
+            $page = $transport->listChatChannels($cursor);
+            $this->assertInstanceOf(MessageDestinationPage::class, $page);
+            foreach ($page->destinations as $place) {
                 $listed[] = $place->name;
-                $ids[] = $place->place;
+                $ids[] = $place->id;
             }
             $cursor = $page->nextCursor;
         } while ($cursor !== null);
@@ -198,22 +198,22 @@ final class SlackSandboxTest extends TestCase
     public function test_the_app_removes_the_account_from_the_channel_and_adds_it_back(): void
     {
         $transport = $this->transport();
-        $account = $transport->accountFor($this->accountEmail());
+        $account = $transport->findAccountByEmail($this->accountEmail());
         $this->assertIsString($account);
-        $this->assertSame(PlaceMemberChange::Done, $transport->joinPlace($this->channel()));
-        $added = $transport->addPlaceMembers($this->channel(), [$account]);
-        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertSame(ChatChannelMemberChange::Done, $transport->joinChatChannel($this->channel()));
+        $added = $transport->addMembers($this->channel(), [$account]);
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([[$account], []], [$added->added, $added->notAllowed], 'An account already in the channel is added.');
 
-        $removed = $transport->removePlaceMember($this->channel(), $account);
-        $again = $transport->removePlaceMember($this->channel(), $account);
+        $removed = $transport->removeMember($this->channel(), $account);
+        $again = $transport->removeMember($this->channel(), $account);
         $membersWithout = $this->members($transport);
-        $back = $transport->addPlaceMembers($this->channel(), [$account]);
+        $back = $transport->addMembers($this->channel(), [$account]);
         $membersWith = $this->members($transport);
 
-        $this->assertSame([PlaceMemberChange::Done, PlaceMemberChange::Done], [$removed, $again], 'An account no longer in the channel is removed all the same.');
+        $this->assertSame([ChatChannelMemberChange::Done, ChatChannelMemberChange::Done], [$removed, $again], 'An account no longer in the channel is removed all the same.');
         $this->assertNotContains($account, $membersWithout);
-        $this->assertInstanceOf(PlaceAdditions::class, $back);
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $back);
         $this->assertSame([[$account], []], [$back->added, $back->notAllowed]);
         $this->assertContains($account, $membersWith);
     }
@@ -224,10 +224,10 @@ final class SlackSandboxTest extends TestCase
     public function test_a_description_of_marks_is_written_and_read_back_as_typed(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
-            $written = $transport->writePersistentPlace($this->channel(), 'Tom & Jerry <b> > c');
-            $read = $transport->readPersistentPlace($this->channel());
-            $again = $transport->writePersistentPlace($this->channel(), is_string($read) ? $read : '');
-            $readAgain = $transport->readPersistentPlace($this->channel());
+            $written = $transport->setDescription($this->channel(), 'Tom & Jerry <b> > c');
+            $read = $transport->getDescription($this->channel());
+            $again = $transport->setDescription($this->channel(), is_string($read) ? $read : '');
+            $readAgain = $transport->getDescription($this->channel());
 
             $this->assertSame(['Tom & Jerry <b> > c', 'Tom & Jerry <b> > c', 'Tom & Jerry <b> > c', 'Tom & Jerry <b> > c'], [$written, $read, $again, $readAgain]);
         });
@@ -239,9 +239,9 @@ final class SlackSandboxTest extends TestCase
     public function test_an_empty_description_is_written_and_read_back_empty(): void
     {
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
-            $cleared = $transport->writePersistentPlace($this->channel(), '');
-            $written = $transport->writePersistentPlace($this->channel(), '');
-            $read = $transport->readPersistentPlace($this->channel());
+            $cleared = $transport->setDescription($this->channel(), '');
+            $written = $transport->setDescription($this->channel(), '');
+            $read = $transport->getDescription($this->channel());
 
             $this->assertSame(['', '', ''], [$cleared, $written, $read]);
         });
@@ -256,7 +256,7 @@ final class SlackSandboxTest extends TestCase
         $this->withDescriptionPutBack(function (SlackTransport $transport): void {
             $text = 'This description is a test of the member system.';
 
-            $this->assertSame($text, $transport->writePersistentPlace($this->channel(), $text));
+            $this->assertSame($text, $transport->setDescription($this->channel(), $text));
         });
     }
 
@@ -269,12 +269,12 @@ final class SlackSandboxTest extends TestCase
             $letters = str_repeat('é', SlackChannels::PURPOSE_MOST);
             $emoji = str_repeat("\u{1F600}", SlackChannels::PURPOSE_MOST);
 
-            $this->assertSame($letters, $transport->writePersistentPlace($this->channel(), $letters));
-            $this->assertSame($emoji, $transport->writePersistentPlace($this->channel(), $emoji));
-            $refused = $transport->writePersistentPlace($this->channel(), $letters.'é');
+            $this->assertSame($letters, $transport->setDescription($this->channel(), $letters));
+            $this->assertSame($emoji, $transport->setDescription($this->channel(), $emoji));
+            $refused = $transport->setDescription($this->channel(), $letters.'é');
 
             $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $refused->code);
         });
     }
 
@@ -305,12 +305,12 @@ final class SlackSandboxTest extends TestCase
     private function withDescriptionPutBack(\Closure $case): void
     {
         $transport = $this->transport();
-        $before = $transport->readPersistentPlace($this->channel());
+        $before = $transport->getDescription($this->channel());
         $this->assertIsString($before, 'The channel\'s description is read first.');
         try {
             $case($transport);
         } finally {
-            $transport->writePersistentPlace($this->channel(), $before);
+            $transport->setDescription($this->channel(), $before);
         }
     }
 
@@ -325,8 +325,8 @@ final class SlackSandboxTest extends TestCase
         $members = [];
         $cursor = null;
         do {
-            $page = $transport->listPlaceMembers($this->channel(), $cursor);
-            $this->assertInstanceOf(PlaceMemberPage::class, $page);
+            $page = $transport->listMembers($this->channel(), $cursor);
+            $this->assertInstanceOf(ChatChannelMemberPage::class, $page);
             $members = [...$members, ...$page->accounts];
             $cursor = $page->nextCursor;
         } while ($cursor !== null);

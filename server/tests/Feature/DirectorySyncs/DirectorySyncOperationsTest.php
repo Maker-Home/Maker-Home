@@ -97,7 +97,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
-        $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
+        $poster = $this->keeper(['carriesChat', 'postsToDestinations']);
         $off = $this->keeper(state: PluginState::Off);
         $place = $this->place();
         $set = ['set' => 'goodStandingOrGrace'];
@@ -230,7 +230,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
         [, $nobody] = $this->signedIn();
         $before = $this->transportsListed($viewer, 200);
-        $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
+        $poster = $this->keeper(['carriesChat', 'postsToDestinations']);
         $off = $this->keeper(state: PluginState::Off);
 
         $this->assertSame($before, $this->transportsListed($viewer, 200), 'A plugin that is off, or adds and removes nobody in channels, is not listed.');

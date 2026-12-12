@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
@@ -14,7 +15,6 @@ use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResponse;
 use App\Contracts\Capabilities\WebhookResult;
@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * whether its signing secret is set, and told to answer nonsense it names the secret itself. It lists no
  * place a post may go to.
  */
-final readonly class ScriptedPlugin implements MessageTransportInterface, PluginStatus, SharedPlacePoster, WebhookReceiver
+final readonly class ScriptedPlugin implements MessageDestinations, MessageTransportInterface, PluginStatus, WebhookReceiver
 {
     /** The header of the signature. */
     public const string SIGNATURE = 'x-test-signature';
@@ -226,10 +226,10 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
     /**
      * It finds no account: it does not declare that it finds one.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }
@@ -237,10 +237,10 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
     /**
      * It lists no place a post may go to.
      *
-     * @return list<MessagePlace>
+     * @return list<MessageDestination>
      */
     #[\Override]
-    public function listPostPlaces(): array
+    public function listDestinations(): array
     {
         return [];
     }

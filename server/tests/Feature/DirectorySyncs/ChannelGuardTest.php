@@ -24,7 +24,7 @@ final class ChannelGuardTest extends DirectorySyncsTestCase
 {
     public function test_a_plugin_that_says_it_keeps_channels_members_and_cannot_does_not_fit(): void
     {
-        $abilities = ['carriesChat', 'keepsPlaceMembers'];
+        $abilities = ['carriesChat', 'managesChatChannelMembers'];
         $name = $this->folders->place([
             ...RecordingTransport::placedWith($abilities),
             'abilities' => $abilities,
@@ -37,17 +37,17 @@ final class ChannelGuardTest extends DirectorySyncsTestCase
 
         $unfit = $this->plugin($name)->unfit;
 
-        $this->assertSame('It says it can do something its code cannot (keepsPlaceMembers). Ask its developer for a version that works with this server.', $unfit);
+        $this->assertSame('It says it can do something its code cannot (managesChatChannelMembers). Ask its developer for a version that works with this server.', $unfit);
         $this->assertNull($this->keeper()->unfit, 'One that implements the calls fits.');
     }
 
     public function test_a_call_to_a_transport_that_does_not_keep_channels_members_throws_before_it_is_asked(): void
     {
-        $poster = $this->transported($this->keeper(['carriesChat', 'toSharedPlace']));
+        $poster = $this->transported($this->keeper(['carriesChat', 'postsToDestinations']));
 
-        $this->assertFalse($poster->keepsPlaceMembers());
+        $this->assertFalse($poster->managesChatChannelMembers());
         $this->expectException(\LogicException::class);
-        $poster->removePlaceMember($this->place(), 'U0');
+        $poster->removeMember($this->place(), 'U0');
     }
 
     public function test_a_transport_that_throws_is_a_fault_answered_as_unavailable(): void
@@ -56,11 +56,11 @@ final class ChannelGuardTest extends DirectorySyncsTestCase
         $transport = $this->transported($chat);
         $this->kept->fake = null;
 
-        $answer = $transport->listPlaceMembers('C1', null);
+        $answer = $transport->listMembers('C1', null);
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
-        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listPlaceMembers')->where('plugin_id', $chat->recordId)->count());
+        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listMembers')->where('plugin_id', $chat->recordId)->count());
     }
 
     /**

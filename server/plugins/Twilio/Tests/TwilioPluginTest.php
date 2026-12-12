@@ -76,10 +76,10 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * It carries to no shared place.
+     * It carries to no destination.
      */
     #[\Override]
-    protected function sharedPlace(): string
+    protected function destination(): string
     {
         return 'none';
     }
@@ -113,7 +113,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $sent = $this->harness->plugin()->send(new OutgoingMessage('message-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), 'Your card was declined', 'Update it in the portal & try again <today>.'));
 
         $this->assertInstanceOf(SentMessage::class, $sent);
-        $this->assertSame('SM'.str_repeat('0', 31).'1', $sent->outsideMessageId);
+        $this->assertSame('SM'.str_repeat('0', 31).'1', $sent->externalId);
         $this->assertSame(1800000000, $sent->sentAt->getTimestamp());
         $requests = $this->harness->twilio->requests();
         $this->assertCount(1, $requests);
@@ -152,13 +152,13 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
             $plugin->send(new OutgoingMessage('m-3', MessageChannel::Text, MessageRecipient::person('+1 555 010 0001'), null, 'Words.')),
             $plugin->send(new OutgoingMessage('m-4', MessageChannel::Text, MessageRecipient::person('+1234567890123456'), null, 'Words.')),
             $plugin->send(new OutgoingMessage('m-5', MessageChannel::Email, MessageRecipient::person('member@example.org'), null, 'Words.')),
-            $plugin->send(new OutgoingMessage('m-6', MessageChannel::Text, MessageRecipient::place('everyone'), null, 'Words.')),
+            $plugin->send(new OutgoingMessage('m-6', MessageChannel::Text, MessageRecipient::destination('everyone'), null, 'Words.')),
             $plugin->send(new OutgoingMessage('m-7', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), 'A subject', str_repeat('a', 1591))),
         ];
 
         foreach ($refused as $at => $refusal) {
             $this->assertInstanceOf(Refusal::class, $refusal, "Case {$at}.");
-            $this->assertSame(RefusalCode::NoWorkingChannel, $refusal->code, "Case {$at}.");
+            $this->assertSame(RefusalCode::ChannelUnsupported, $refusal->code, "Case {$at}.");
         }
         $this->assertSame([], $this->harness->twilio->requests());
         $this->assertInstanceOf(SentMessage::class, $plugin->send(new OutgoingMessage('m-8', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, str_repeat('é', 1600))), 'Exactly 1,600 characters is taken.');
@@ -175,7 +175,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
             $refusal = $plugin->send(new OutgoingMessage('m-'.$code, MessageChannel::Text, MessageRecipient::person($number), null, 'Words.'));
 
             $this->assertInstanceOf(Refusal::class, $refusal);
-            $this->assertSame(RefusalCode::NoWorkingChannel, $refusal->code);
+            $this->assertSame(RefusalCode::ChannelUnsupported, $refusal->code);
             $this->assertStringContainsString($code, $refusal->devMessage);
             $this->assertStringNotContainsString('Phone Number', print_r($refusal, true));
             $this->assertStringNotContainsString(substr($number, 1), print_r($refusal, true));
@@ -193,7 +193,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $refusal = $this->harness->plugin()->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $refusal);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $refusal->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $refusal->code);
     }
 
     /**
@@ -204,7 +204,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $refusal = $this->harness->plugin()->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::OPTED_OUT), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $refusal);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $refusal->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $refusal->code);
         $this->assertSame([[RecordedTwilio::OPTED_OUT], 1], [$this->harness->replies->stopped, $this->harness->replies->stopsHanded]);
         $this->assertStringNotContainsString(RecordedTwilio::OWN_WORDS, print_r($refusal, true));
     }
@@ -353,7 +353,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
     {
         $plugin = $this->harness->plugin();
 
-        $this->assertNull($plugin->accountFor('member@example.org'));
+        $this->assertNull($plugin->findAccountByEmail('member@example.org'));
         $plugin->send(new OutgoingMessage('message-9', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, 'Words.'));
         $this->assertNull($this->harness->store->get('sent:message-9'), 'Nothing is written to the plugin\'s store.');
     }

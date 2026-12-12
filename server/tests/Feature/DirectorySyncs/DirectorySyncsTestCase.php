@@ -98,7 +98,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
      * @param  list<string>  $abilities  What it declares.
      * @param  PluginState  $state  The state an admin gives it.
      */
-    protected function keeper(array $abilities = ['carriesChat', 'toSharedPlace', 'keepsPlaceMembers'], PluginState $state = PluginState::InUse): InstalledPlugin
+    protected function keeper(array $abilities = ['carriesChat', 'postsToDestinations', 'managesChatChannelMembers'], PluginState $state = PluginState::InUse): InstalledPlugin
     {
         $name = $this->folders->place([
             'class' => KeepingTransport::class,

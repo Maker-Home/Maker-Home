@@ -265,7 +265,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
      */
     private static function changed(ImportedRecord $record, CarbonImmutable $at): ImportedRecord
     {
-        return new ImportedRecord($record->type, $record->outsideId, $record->fields, $at->toDateTimeImmutable());
+        return new ImportedRecord($record->type, $record->externalId, $record->fields, $at->toDateTimeImmutable());
     }
 
     /**

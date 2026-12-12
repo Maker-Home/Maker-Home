@@ -205,7 +205,7 @@ Route::post('/people/{personId}/adminMessages', [SendAdminMessage::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel),
+    DeclareRefusals::using(RefusalCode::ChannelUnsupported),
     KeepIdempotency::class,
     // A repeat sent without a key would write the message, and tell the person, twice.
     RequireIdempotencyKey::class,

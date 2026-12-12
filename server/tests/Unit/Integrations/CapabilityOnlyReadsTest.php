@@ -22,11 +22,11 @@ final class CapabilityOnlyReadsTest extends TestCase
         $this->assertSame([Capability::ImportSourceInterface], $reading);
     }
 
-    public function test_the_import_sources_contract_is_its_read_and_its_own_test_and_nothing_else(): void
+    public function test_the_import_sources_contract_is_its_fetch_and_its_own_test_and_nothing_else(): void
     {
         $methods = array_map(static fn (\ReflectionMethod $method): string => $method->getName(), (new \ReflectionClass(ImportSourceInterface::class))->getMethods());
         sort($methods);
 
-        $this->assertSame(['read', 'selfTest'], $methods, 'A new call here may write: decide whether the import source still only reads.');
+        $this->assertSame(['fetch', 'selfTest'], $methods, 'A new call here may write: decide whether the import source still only reads.');
     }
 }

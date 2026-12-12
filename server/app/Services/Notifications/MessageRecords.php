@@ -178,7 +178,7 @@ final readonly class MessageRecords
                 'body' => $kept->body,
                 'reply_token_fingerprint' => $replyToken === null ? null : self::replyTokenFingerprint($replyToken),
                 'plugin_id' => $pluginRecordId,
-                'outside_message_ref' => $sent->outsideMessageId,
+                'outside_message_ref' => $sent->externalId,
                 'state' => MessageState::Sent,
                 'state_changed_at' => $this->now(),
                 'sent_at' => CarbonImmutable::instance($sent->sentAt)->utc(),
@@ -254,11 +254,11 @@ final readonly class MessageRecords
     /**
      * The message a transport's own id names, locked until the caller's transaction ends.
      *
-     * @param  string  $outsideMessageId  The transport's id for it.
+     * @param  string  $externalId  The transport's id for it.
      */
-    public function lockByOutsideMessageId(string $outsideMessageId): ?Message
+    public function lockByExternalId(string $externalId): ?Message
     {
-        return Message::query()->where('outside_message_ref', $outsideMessageId)->orderBy('id')->lockForUpdate()->first();
+        return Message::query()->where('outside_message_ref', $externalId)->orderBy('id')->lockForUpdate()->first();
     }
 
     /**

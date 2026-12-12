@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
@@ -48,12 +48,12 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
     }
 
     /**
-     * Post a listing once for its key.
+     * Publish a listing once for its key.
      *
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function post(EventListingRequest $listing): PostedEventListing|Refusal
+    public function publish(EventListingRequest $listing): PublishedEventListing|Refusal
     {
         if ($this->byHand) {
             return self::onlyByHand();
@@ -64,45 +64,45 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
             $this->held[$id] = ['listing' => $listing, 'canceled' => false];
         }
 
-        return new PostedEventListing($id, self::ADDRESS.$id);
+        return new PublishedEventListing($id, self::ADDRESS.$id);
     }
 
     /**
-     * Change a listing it holds.
+     * Update a listing it holds.
      *
-     * @param  string  $outsideId  Its id for the listing.
+     * @param  string  $externalId  Its id for the listing.
      * @param  EventListingRequest  $listing  What the listing now says.
      */
     #[\Override]
-    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function update(string $externalId, EventListingRequest $listing): true|Refusal
     {
         if ($this->byHand) {
             return self::onlyByHand();
         }
-        if (! isset($this->held[$outsideId])) {
+        if (! isset($this->held[$externalId])) {
             return StandardRefusals::notFound();
         }
-        $this->held[$outsideId]['listing'] = $listing;
+        $this->held[$externalId]['listing'] = $listing;
 
         return true;
     }
 
     /**
-     * Mark a listing it holds as canceled.
+     * Unpublish a listing it holds: mark it as canceled.
      *
-     * @param  string  $outsideId  Its id for the listing.
+     * @param  string  $externalId  Its id for the listing.
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function unpublish(string $externalId, EventListingRequest $listing): true|Refusal
     {
         if ($this->byHand) {
             return self::onlyByHand();
         }
-        if (! isset($this->held[$outsideId])) {
+        if (! isset($this->held[$externalId])) {
             return StandardRefusals::notFound();
         }
-        $this->held[$outsideId] = ['listing' => $listing, 'canceled' => true];
+        $this->held[$externalId] = ['listing' => $listing, 'canceled' => true];
 
         return true;
     }
@@ -118,21 +118,21 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
     /**
      * What a listing it holds says now; null for one it never posted.
      *
-     * @param  string  $outsideId  Its id for the listing.
+     * @param  string  $externalId  Its id for the listing.
      */
-    public function listing(string $outsideId): ?EventListingRequest
+    public function listing(string $externalId): ?EventListingRequest
     {
-        return ($this->held[$outsideId] ?? null)['listing'] ?? null;
+        return ($this->held[$externalId] ?? null)['listing'] ?? null;
     }
 
     /**
      * Whether a listing it holds is canceled.
      *
-     * @param  string  $outsideId  Its id for the listing.
+     * @param  string  $externalId  Its id for the listing.
      */
-    public function isCanceled(string $outsideId): bool
+    public function isCanceled(string $externalId): bool
     {
-        return ($this->held[$outsideId] ?? null)['canceled'] ?? false;
+        return ($this->held[$externalId] ?? null)['canceled'] ?? false;
     }
 
     /**

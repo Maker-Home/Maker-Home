@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -42,7 +42,7 @@ final class SlackPersistentPlacesTest extends TestCase
     {
         $this->harness->slack->purposes[RecordedSlack::CHANNEL] = 'Open late &amp; early &lt;b&gt; &gt; c';
 
-        $read = $this->harness->transport()->readPersistentPlace(RecordedSlack::CHANNEL);
+        $read = $this->harness->transport()->getDescription(RecordedSlack::CHANNEL);
 
         $this->assertSame('Open late & early <b> > c', $read);
         $this->assertTrue($this->harness->slack->requestsTo('conversations.info')[0]->isForm());
@@ -53,7 +53,7 @@ final class SlackPersistentPlacesTest extends TestCase
      */
     public function test_a_write_sets_the_description_escaped_then_reads_it_back(): void
     {
-        $written = $this->harness->transport()->writePersistentPlace(RecordedSlack::CHANNEL, 'Tom & Jerry <b> > c');
+        $written = $this->harness->transport()->setDescription(RecordedSlack::CHANNEL, 'Tom & Jerry <b> > c');
 
         $this->assertSame('Tom & Jerry <b> > c', $written);
         $this->assertSame([SlackApi::ADDRESS.'conversations.setPurpose', SlackApi::ADDRESS.'conversations.info'], array_map(static fn (Request $request): string => $request->url(), $this->harness->slack->requests()));
@@ -70,12 +70,12 @@ final class SlackPersistentPlacesTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $read = $transport->readPersistentPlace(RecordedSlack::PRIVATE);
-        $written = $transport->writePersistentPlace(RecordedSlack::PRIVATE, 'Not to be written.');
+        $read = $transport->getDescription(RecordedSlack::PRIVATE);
+        $written = $transport->setDescription(RecordedSlack::PRIVATE, 'Not to be written.');
 
         $this->assertInstanceOf(Refusal::class, $read);
         $this->assertInstanceOf(Refusal::class, $written);
-        $this->assertSame([RefusalCode::NoWorkingChannel, RefusalCode::NoWorkingChannel], [$read->code, $written->code]);
+        $this->assertSame([RefusalCode::ChannelUnsupported, RefusalCode::ChannelUnsupported], [$read->code, $written->code]);
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -90,7 +90,7 @@ final class SlackPersistentPlacesTest extends TestCase
         $this->harness->slack->methodErrors[$method] = $error;
         $transport = $this->harness->transport();
 
-        $answer = $method === 'conversations.info' ? $transport->readPersistentPlace(RecordedSlack::CHANNEL) : $transport->writePersistentPlace(RecordedSlack::CHANNEL, 'An announcement.');
+        $answer = $method === 'conversations.info' ? $transport->getDescription(RecordedSlack::CHANNEL) : $transport->setDescription(RecordedSlack::CHANNEL, 'An announcement.');
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame($expected, $answer->code);
@@ -107,7 +107,7 @@ final class SlackPersistentPlacesTest extends TestCase
                 yield "{$method} {$error}" => [$method, $error, RefusalCode::Unavailable];
             }
             foreach (['not_in_channel', 'is_archived', 'channel_not_found', 'method_not_supported_for_channel_type', 'user_is_restricted', 'too_long', 'missing_scope', 'no_permission'] as $error) {
-                yield "{$method} {$error}" => [$method, $error, RefusalCode::NoWorkingChannel];
+                yield "{$method} {$error}" => [$method, $error, RefusalCode::ChannelUnsupported];
             }
         }
     }
@@ -119,14 +119,14 @@ final class SlackPersistentPlacesTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $posts = $transport->listPostPlaces();
-        $kept = $transport->listPlaces(null);
+        $posts = $transport->listDestinations();
+        $kept = $transport->listChatChannels(null);
 
         $this->assertIsArray($posts);
-        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessagePlace $place): ?int => $place->persistentMost, $posts));
+        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $posts));
         $this->assertSame(250, SlackChannels::PURPOSE_MOST);
-        $this->assertInstanceOf(MessagePlacePage::class, $kept);
-        $this->assertSame([null, null], array_map(static fn (MessagePlace $place): ?int => $place->persistentMost, $kept->places));
+        $this->assertInstanceOf(MessageDestinationPage::class, $kept);
+        $this->assertSame([null, null], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $kept->destinations));
     }
 
     /**
@@ -137,10 +137,10 @@ final class SlackPersistentPlacesTest extends TestCase
         $key = 'postPlaces:'.hash('sha256', RecordedSlack::CHANNEL.','.RecordedSlack::OTHER_CHANNEL);
         $this->harness->cache->put($key, (string) json_encode([[RecordedSlack::CHANNEL, 'workshop', false], [RecordedSlack::OTHER_CHANNEL, 'outside', false]]), 60);
 
-        $places = $this->harness->transport()->listPostPlaces();
+        $places = $this->harness->transport()->listDestinations();
 
         $this->assertIsArray($places);
-        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessagePlace $place): ?int => $place->persistentMost, $places));
+        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $places));
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.info'));
         $this->assertSame([RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST], json_decode((string) $this->harness->cache->get($key), true)[0], 'The listing is kept again in its new shape.');
     }

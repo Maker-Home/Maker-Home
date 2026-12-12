@@ -2,7 +2,7 @@
   "name": "WildApricot",
   "version": "1.0.0",
   "capability": "importSourceInterface",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Plugins\\WildApricot\\WildApricotImportSource",
   "abilities": ["readsPeople", "readsMemberships", "readsPlans", "readsInvoices", "readsPayments", "readsOutlines", "readsChangesSince", "readsGroups", "readsEvents", "writesMemberships", "reportsStatus"],
   "settings": [

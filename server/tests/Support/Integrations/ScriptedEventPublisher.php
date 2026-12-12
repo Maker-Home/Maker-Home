@@ -7,7 +7,7 @@ namespace Tests\Support\Integrations;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -45,36 +45,36 @@ final readonly class ScriptedEventPublisher implements EventPublisherInterface
     }
 
     /**
-     * Post a listing, as the script says.
+     * Publish a listing, as the script says.
      *
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function post(EventListingRequest $listing): PostedEventListing|Refusal
+    public function publish(EventListingRequest $listing): PublishedEventListing|Refusal
     {
-        return $this->asked('post', $listing) ?? new PostedEventListing('scripted-'.$listing->idempotencyKey, 'https://listings.example.org/scripted-'.$listing->idempotencyKey);
+        return $this->asked('post', $listing) ?? new PublishedEventListing('scripted-'.$listing->idempotencyKey, 'https://listings.example.org/scripted-'.$listing->idempotencyKey);
     }
 
     /**
-     * Change a listing, as the script says.
+     * Update a listing, as the script says.
      *
-     * @param  string  $outsideId  The place's id for the listing.
+     * @param  string  $externalId  The place's id for the listing.
      * @param  EventListingRequest  $listing  What the listing now says.
      */
     #[\Override]
-    public function change(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function update(string $externalId, EventListingRequest $listing): true|Refusal
     {
         return $this->asked('change', $listing) ?? true;
     }
 
     /**
-     * Cancel a listing, as the script says.
+     * Unpublish a listing, as the script says.
      *
-     * @param  string  $outsideId  The place's id for the listing.
+     * @param  string  $externalId  The place's id for the listing.
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
+    public function unpublish(string $externalId, EventListingRequest $listing): true|Refusal
     {
         return $this->asked('cancel', $listing) ?? true;
     }

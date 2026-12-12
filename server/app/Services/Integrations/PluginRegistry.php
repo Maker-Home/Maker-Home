@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageReplies;
-use App\Contracts\Capabilities\MessageRepliesOfPlugins;
+use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PaymentInterface;
@@ -684,9 +684,9 @@ final readonly class PluginRegistry
         // The container's HTTP client carries the event dispatcher, which makes any service from a class
         // name; a plugin's own is made with none.
         $this->container->when(PluginFolders::classesOf($class))->needs(Factory::class)->give(static fn (): Factory => new Factory);
-        // A transport's taker of replies finds only the messages that transport carried (EVT-46).
+        // A transport's handler of replies finds only the messages that transport carried (EVT-46).
         $recordId = $plugin->recordId;
-        $this->container->when(PluginFolders::classesOf($class))->needs(MessageReplies::class)->give(fn (): MessageReplies => $this->container->make(MessageRepliesOfPlugins::class)->forPlugin($recordId));
+        $this->container->when(PluginFolders::classesOf($class))->needs(MessageReplies::class)->give(fn (): MessageReplies => $this->container->make(MessageReplyHandlers::class)->getForPlugin($recordId));
 
         $making = fn (): mixed => $this->container->make($plugin->manifest->class, ['context' => $context]);
 

@@ -80,7 +80,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
 
     public function test_the_transports_are_asked_before_the_closures_transaction_and_one_that_cannot_list_leaves_nothing(): void
     {
-        $transport = $this->placeTransport(['carriesChat', 'toSharedPlace']);
+        $transport = $this->placeTransport(['carriesChat', 'postsToDestinations']);
         $this->listing($transport, 'storm-channel');
         $event = $this->aClass(3);
         [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
@@ -126,7 +126,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
 
     public function test_an_announcement_refused_leaves_no_closure_no_cancel_and_no_refund(): void
     {
-        $transport = $this->placeTransport(['carriesEmail', 'carriesChat', 'toSharedPlace']);
+        $transport = $this->placeTransport(['carriesEmail', 'carriesChat', 'postsToDestinations']);
         $this->listing($transport, 'storm-channel');
         $event = $this->membersClass(seats: 4, price: 2500, days: 3);
         $member = $this->member();

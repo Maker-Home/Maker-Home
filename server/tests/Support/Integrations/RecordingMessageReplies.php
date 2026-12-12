@@ -6,27 +6,27 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessageReplies;
-use App\Contracts\Capabilities\ReplyTaken;
+use App\Contracts\Capabilities\ReplyReceived;
 use App\Support\Refusal;
 
 /**
- * The core's taker of replies for a transport's own tests (docs/design.md INT-5, EVT-46): it keeps every reply
+ * The core's handler of replies for a transport's own tests (docs/design.md INT-5, EVT-46): it keeps every reply
  * it is handed, in order, and answers what the test sets, placed by default.
  */
 final class RecordingMessageReplies implements MessageReplies
 {
     /** @var list<IncomingReply> Every reply handed in, in order. */
-    public array $taken = [];
+    public array $received = [];
 
     /** What it answers each reply. */
-    public ReplyTaken|Refusal $answer;
+    public ReplyReceived|Refusal $answer;
 
     /**
      * Placed, until the test sets another answer.
      */
     public function __construct()
     {
-        $this->answer = new ReplyTaken(true);
+        $this->answer = new ReplyReceived(true);
     }
 
     /**
@@ -35,9 +35,9 @@ final class RecordingMessageReplies implements MessageReplies
      * @param  IncomingReply  $reply  The reply.
      */
     #[\Override]
-    public function take(IncomingReply $reply): ReplyTaken|Refusal
+    public function receive(IncomingReply $reply): ReplyReceived|Refusal
     {
-        $this->taken[] = $reply;
+        $this->received[] = $reply;
 
         return $this->answer;
     }

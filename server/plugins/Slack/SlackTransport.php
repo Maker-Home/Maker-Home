@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace Plugins\Slack;
 
+use App\Contracts\Capabilities\ChatChannelDescription;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
+use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PersistentPlaceKeeper;
-use App\Contracts\Capabilities\PlaceAdditions;
-use App\Contracts\Capabilities\PlaceMemberKeeper;
-use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ReplyTaken;
+use App\Contracts\Capabilities\ReplyReceived;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ChatChannelMemberChange;
+use App\Enums\Integrations\ChatChannelNotCreated;
 use App\Enums\Integrations\MessageChannel;
-use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PlaceNotCreated;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * message transport, and the receiver of the events Slack posts to the app.
  *
  * It carries chat to one person, as a direct message from the app to their account (the account's id is
- * the address, as the core ties it), and to a shared place, as a post to a channel that its settings
+ * the address, as the core links it), and to a destination, as a post to a channel that its settings
  * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
  * text (R82), so every character is to show as written. Slack reads a message's `text` as its markup
  * even when told not to (`mrkdwn` off still draws a `*` as bold), so what is shown is one block of rich
@@ -49,15 +49,15 @@ use Psr\Log\LoggerInterface;
  * `text` is kept as the words a notification shows, escaped as Slack documents so that nothing in it is
  * read as a mention of everyone, a channel or a link, and no preview is unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
  * message over twice (R101); Slack takes no idempotency key. An account or a channel Slack refuses is
- * `noWorkingChannel`, so the
+ * `channelUnsupported`, so the
  * core tries the next channel; Slack over its limit, refusing the token or failing is `unavailable`, so
  * the message waits and is tried again (SLK-11); Slack out of reach is a time-out fault.
  *
- * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
+ * It finds the account of a person by their email address ({@see findAccountByEmail()}), for the core to tie as
  * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
  * as it declares too (SLK-4, D288). The channels a post may go to are those its settings name, as Slack
- * names them ({@see listPostPlaces()}, MSG-12), and it keeps an announcement in each one's description,
- * which Slack holds to 250 characters ({@see readPersistentPlace()}, {@see writePersistentPlace()}); Slack
+ * names them ({@see listDestinations()}, MSG-12), and it keeps an announcement in each one's description,
+ * which Slack holds to 250 characters ({@see getDescription()}, {@see setDescription()}); Slack
  * posts a line in the channel each time a description changes, which is accepted, since the core writes
  * only when the text changes. Calls are proven at the door ({@see EventProof}); the address check,
  * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
@@ -65,7 +65,7 @@ use Psr\Log\LoggerInterface;
  * is warned of.
  *
  * It receives replies (EVT-46), as it declares: a message a person sends in the app's direct messages,
- * `message.im`, is handed to the core's taker of replies ({@see MessageReplies}). A reply typed in the thread
+ * `message.im`, is handed to the core's handler of replies ({@see MessageReplies}). A reply typed in the thread
  * under the app's message carries that message's `ts` as its `thread_ts`, so it names the message by
  * `{channel}:{thread_ts}`, the outside id {@see send()} answered for it; one typed outside a thread names
  * none. Its text is made plain as Slack's page on formatting documents it ({@see SlackText}). Slack threads replies itself, so the reply token a message carries is not used. A message a bot sent,
@@ -77,7 +77,7 @@ use Psr\Log\LoggerInterface;
  * `bot_id`). Neither a message's text nor a call's body is ever logged, and no refusal or fault carries a
  * secret.
  */
-final readonly class SlackTransport implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, SharedPlacePoster, WebhookReceiver
+final readonly class SlackTransport implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, WebhookReceiver
 {
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
@@ -152,7 +152,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * Post one message, to a person's account or to a channel the settings name.
      *
      * @param  OutgoingMessage  $message  The message.
-     * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, an address
+     * @return SentMessage|Refusal A refusal with code `channelUnsupported` for another channel, an address
      *                             that is not an account's id, a channel the settings do not name, or an
      *                             account or a channel Slack refuses; `unavailable` for settings that are
      *                             not complete, or Slack over its limit, refusing the token or failing.
@@ -163,12 +163,12 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     public function send(OutgoingMessage $message): SentMessage|Refusal
     {
         if ($message->channel !== MessageChannel::Chat) {
-            return self::noWorkingChannel('This transport carries chat.');
+            return self::channelUnsupported('This transport carries chat.');
         }
         $settings = SlackSettings::read($this->context->settings);
-        $to = $message->to->place ?? (string) $message->to->address;
-        if ($message->to->isPlace() ? ! $settings->allows($to) : preg_match(SlackEvent::ACCOUNT_ID, $to) !== 1) {
-            return self::noWorkingChannel($message->to->isPlace() ? 'The channel is not one the plugin\'s settings name.' : 'The recipient\'s address is not the id of a Slack account.');
+        $to = $message->to->destination ?? (string) $message->to->address;
+        if ($message->to->isDestination() ? ! $settings->allows($to) : preg_match(SlackEvent::ACCOUNT_ID, $to) !== 1) {
+            return self::channelUnsupported($message->to->isDestination() ? 'The channel is not one the plugin\'s settings name.' : 'The recipient\'s address is not the id of a Slack account.');
         }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -188,7 +188,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
             $error = SlackApi::errorOf($answer);
 
             return in_array($error, self::REFUSES_RECIPIENT, true)
-                ? self::noWorkingChannel("Slack refused the message ({$error}).")
+                ? self::channelUnsupported("Slack refused the message ({$error}).")
                 : new Refusal(RefusalCode::Unavailable, "Slack did not take the message ({$error}).", 'The outside system refused the call for a reason that is not about the message.');
         }
         $channel = $answer['channel'] ?? null;
@@ -205,7 +205,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * match: `users.lookupByEmail`, as Slack documents it. A deactivated account and an app's own account
      * are no person's.
      *
-     * @param  string  $emailAddress  The person's email address.
+     * @param  string  $email  The person's email address.
      * @return string|Refusal|null The account's id; null when no account in the workspace has the address;
      *                             a refusal with code `unavailable` for settings that are not complete, or
      *                             Slack refusing the token or failing.
@@ -213,9 +213,9 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
-        if (filter_var($emailAddress, FILTER_VALIDATE_EMAIL) === false) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return null;
         }
         $settings = SlackSettings::read($this->context->settings);
@@ -223,7 +223,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         if ($refused !== null) {
             return $refused;
         }
-        $answer = $this->api->read('users.lookupByEmail', ['email' => $emailAddress], (string) $settings->botToken);
+        $answer = $this->api->read('users.lookupByEmail', ['email' => $email], (string) $settings->botToken);
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -249,13 +249,13 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * refusal or a failure is not kept. The ids Slack does not know are left out and logged, in one line
      * each time Slack is asked. Each channel carries the most characters of its description.
      *
-     * @return list<MessagePlace>|Refusal A refusal with code `unavailable` for settings that are not
-     *                                    complete, or Slack refusing the token or failing.
+     * @return list<MessageDestination>|Refusal A refusal with code `unavailable` for settings that are not
+     *                                          complete, or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached, or does not name the channels, in time.
      */
     #[\Override]
-    public function listPostPlaces(): array|Refusal
+    public function listDestinations(): array|Refusal
     {
         $settings = SlackSettings::read($this->context->settings);
         $key = self::POST_PLACES_KEY.hash('sha256', implode(',', $settings->channels));
@@ -270,7 +270,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         if ($found['unknown'] !== []) {
             $this->log->warning('A channel the Slack settings name is not one Slack knows, so a post cannot go there', ['plugin' => $this->context->name, 'channels' => $found['unknown']]);
         }
-        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessagePlace $place): array => [$place->place, $place->name, $place->private, $place->persistentMost], $found['places'])), self::POST_PLACES_SECONDS);
+        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessageDestination $place): array => [$place->id, $place->name, $place->private, $place->descriptionMaxLength], $found['places'])), self::POST_PLACES_SECONDS);
 
         return $found['places'];
     }
@@ -278,45 +278,45 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     /**
      * The text a channel's description holds ({@see SlackChannels::readPurpose()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function readPersistentPlace(string $place): string|Refusal
+    public function getDescription(string $channelId): string|Refusal
     {
-        return $this->channels->readPurpose(SlackSettings::read($this->context->settings), $place);
+        return $this->channels->readPurpose(SlackSettings::read($this->context->settings), $channelId);
     }
 
     /**
      * Write a text as a channel's description ({@see SlackChannels::writePurpose()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The whole text.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function writePersistentPlace(string $place, string $text): string|Refusal
+    public function setDescription(string $channelId, string $text): string|Refusal
     {
-        return $this->channels->writePurpose(SlackSettings::read($this->context->settings), $place, $text);
+        return $this->channels->writePurpose(SlackSettings::read($this->context->settings), $channelId, $text);
     }
 
     /**
-     * One page of the channels it can keep ({@see SlackChannels::listPlaces()}).
+     * One page of the channels it can keep ({@see SlackChannels::listChatChannels()}).
      *
      * @param  ?string  $cursor  The cursor of the page before; null for the first page.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function listPlaces(?string $cursor): MessagePlacePage|Refusal
+    public function listChatChannels(?string $cursor): MessageDestinationPage|Refusal
     {
-        return $this->channels->listPlaces(SlackSettings::read($this->context->settings), $cursor);
+        return $this->channels->listChatChannels(SlackSettings::read($this->context->settings), $cursor);
     }
 
     /**
-     * Create a channel ({@see SlackChannels::createPlace()}).
+     * Create a channel ({@see SlackChannels::createChatChannel()}).
      *
      * @param  string  $name  Its name.
      * @param  bool  $private  Whether it is private.
@@ -324,65 +324,65 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function createPlace(string $name, bool $private): MessagePlace|PlaceNotCreated|Refusal
+    public function createChatChannel(string $name, bool $private): MessageDestination|ChatChannelNotCreated|Refusal
     {
-        return $this->channels->createPlace(SlackSettings::read($this->context->settings), $name, $private);
+        return $this->channels->createChatChannel(SlackSettings::read($this->context->settings), $name, $private);
     }
 
     /**
-     * Make the app a member of a channel ({@see SlackChannels::joinPlace()}).
+     * Make the app a member of a channel ({@see SlackChannels::joinChatChannel()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function joinPlace(string $place): PlaceMemberChange|Refusal
+    public function joinChatChannel(string $channelId): ChatChannelMemberChange|Refusal
     {
-        return $this->channels->joinPlace(SlackSettings::read($this->context->settings), $place);
+        return $this->channels->joinChatChannel(SlackSettings::read($this->context->settings), $channelId);
     }
 
     /**
-     * One page of a channel's members ({@see SlackChannels::listPlaceMembers()}).
+     * One page of a channel's members ({@see SlackChannels::listMembers()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  ?string  $cursor  The cursor of the page before; null for the first page.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function listPlaceMembers(string $place, ?string $cursor): PlaceMemberPage|Refusal
+    public function listMembers(string $channelId, ?string $cursor): ChatChannelMemberPage|Refusal
     {
-        return $this->channels->listPlaceMembers(SlackSettings::read($this->context->settings), $place, $cursor);
+        return $this->channels->listMembers(SlackSettings::read($this->context->settings), $channelId, $cursor);
     }
 
     /**
-     * Add accounts to a channel ({@see SlackChannels::addPlaceMembers()}).
+     * Add accounts to a channel ({@see SlackChannels::addMembers()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  list<string>  $accounts  The accounts' ids, each once.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      * @throws \InvalidArgumentException When no account is given, more than the most, or one twice.
      */
     #[\Override]
-    public function addPlaceMembers(string $place, array $accounts): PlaceAdditions|Refusal
+    public function addMembers(string $channelId, array $accounts): ChatChannelMembersAdded|Refusal
     {
-        return $this->channels->addPlaceMembers(SlackSettings::read($this->context->settings), $place, $accounts);
+        return $this->channels->addMembers(SlackSettings::read($this->context->settings), $channelId, $accounts);
     }
 
     /**
-     * Remove one account from a channel ({@see SlackChannels::removePlaceMember()}).
+     * Remove one account from a channel ({@see SlackChannels::removeMember()}).
      *
-     * @param  string  $place  The channel's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  string  $account  The account's id.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function removePlaceMember(string $place, string $account): PlaceMemberChange|Refusal
+    public function removeMember(string $channelId, string $account): ChatChannelMemberChange|Refusal
     {
-        return $this->channels->removePlaceMember(SlackSettings::read($this->context->settings), $place, $account);
+        return $this->channels->removeMember(SlackSettings::read($this->context->settings), $channelId, $account);
     }
 
     /**
@@ -488,7 +488,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         $thread = is_string($thread) && preg_match('/^\d+\.\d+$/', $thread) === 1 ? $thread : null;
         $files = $event['files'] ?? null;
         $text = $event['text'] ?? null;
-        $taken = $this->replies->take(new IncomingReply(
+        $taken = $this->replies->receive(new IncomingReply(
             $thread === null ? null : $channel.':'.$thread,
             $user,
             is_string($text) ? SlackText::plain($text) : '',
@@ -513,11 +513,11 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      *
      * @param  string  $channel  The direct message's channel.
      * @param  ?string  $thread  The thread it was typed in; null for none.
-     * @param  ReplyTaken  $taken  What the core answered.
+     * @param  ReplyReceived  $taken  What the core answered.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
-    private function tell(string $channel, ?string $thread, ReplyTaken $taken): void
+    private function tell(string $channel, ?string $thread, ReplyReceived $taken): void
     {
         $settings = SlackSettings::read($this->context->settings);
         if ($taken->words === null || $settings->callRefusal() !== null) {
@@ -536,12 +536,12 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     }
 
     /**
-     * The places kept in the plugin's memory, or null where none are, or what is kept is not a list of them,
+     * The destinations kept in the plugin's memory, or null where none are, or what is kept is not a list of them,
      * each its id, name, private flag and most characters of its description: an entry of any other shape,
      * such as one kept before the most was, is not kept, so Slack is asked again.
      *
      * @param  ?string  $kept  The value kept.
-     * @return ?list<MessagePlace>
+     * @return ?list<MessageDestination>
      */
     private static function keptPlaces(?string $kept): ?array
     {
@@ -555,7 +555,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
                 return null;
             }
             try {
-                $places[] = new MessagePlace($value[0], $value[1], $value[2], $value[3]);
+                $places[] = new MessageDestination($value[0], $value[1], $value[2], $value[3]);
             } catch (PluginNonsense) {
                 return null;
             }
@@ -649,8 +649,8 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
      *
      * @param  string  $why  Why, for the developer.
      */
-    private static function noWorkingChannel(string $why): Refusal
+    private static function channelUnsupported(string $why): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'This message could not be delivered by Slack.', $why);
+        return new Refusal(RefusalCode::ChannelUnsupported, 'This message could not be delivered by Slack.', $why);
     }
 }

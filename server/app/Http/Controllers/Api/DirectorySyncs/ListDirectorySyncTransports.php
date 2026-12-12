@@ -44,7 +44,7 @@ final readonly class ListDirectorySyncTransports
         $all = array_values(array_filter(
             $this->registry->ofCapability(Capability::MessageTransportInterface),
             static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null
-                && $plugin->can(MessageTransportAbility::KeepsPlaceMembers),
+                && $plugin->can(MessageTransportAbility::ManagesChatChannelMembers),
         ));
         usort($all, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()));
         $sliced = $this->pager->slice($all, $page, static fn (InstalledPlugin $plugin): string => $plugin->name(), boundTo: 'directorySyncTransports');

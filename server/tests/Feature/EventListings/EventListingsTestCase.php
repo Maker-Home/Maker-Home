@@ -158,7 +158,7 @@ abstract class EventListingsTestCase extends EventsTestCase
      */
     protected function transport(): array
     {
-        $abilities = ['carriesChat', 'toSharedPlace'];
+        $abilities = ['carriesChat', 'postsToDestinations'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
         $plugin = $this->given($name, PluginState::InUse);

@@ -63,7 +63,7 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     public function test_the_transport_alerts_are_posted_at_is_not_switched_off_until_the_setting_changes(): void
     {
         $this->transport(['carriesEmail']);
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
 
         $refused = $this->changeState($posting, PluginState::Off);
@@ -79,7 +79,7 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     public function test_the_alert_setting_takes_an_installed_transport_that_posts_to_a_shared_place_or_nothing(): void
     {
         $checks = $this->app->make(SettingChecks::class);
-        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $posting = $this->transport(['carriesChat', 'postsToDestinations']);
         $directOnly = $this->transport(['carriesChat']);
 
         $this->assertNull($checks->problem(SystemSettings::ALERT_TRANSPORT, ''));
@@ -91,7 +91,7 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     public function test_neither_setting_takes_a_transport_that_is_off_or_built_for_another_version(): void
     {
         $checks = $this->app->make(SettingChecks::class);
-        $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace'];
+        $abilities = ['carriesEmail', 'carriesChat', 'postsToDestinations'];
         $notInUse = [$this->transport($abilities, PluginState::Off)];
         $unfit = $this->transport($abilities);
         $manifest = $this->folders->root.'/'.$unfit->name().'/manifest.json';

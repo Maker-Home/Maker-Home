@@ -238,7 +238,7 @@ final readonly class SourceRollWrites
      */
     private function foundFirst(InstalledPlugin $source, GuardedImportSourcePlugin $writer, SourceRollEntry $entry, RollWrite $write): RollWrite|Refusal
     {
-        $found = $writer->findRecord($write, $entry->person->public_id);
+        $found = $writer->findMembership($write, $entry->person->public_id);
         if ($found === null || $found instanceof Refusal) {
             return $found ?? $write;
         }

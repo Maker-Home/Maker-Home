@@ -282,13 +282,13 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertNotContains(MoneyImport::INVOICES_TO_BRING, array_map(static fn (array $line): string => $line[0], $this->comparison($run)));
         $guarded = $this->app->make(PluginRegistry::class)->importSource($source);
         $this->assertNotInstanceOf(Refusal::class, $guarded);
-        $refused = $guarded->read(new ImportRequest(ImportType::Invoices, outline: true));
+        $refused = $guarded->fetch(new ImportRequest(ImportType::Invoices, outline: true));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Malformed, $refused->code);
         $outlines = $this->outlineSource();
         $guardedOutlines = $this->app->make(PluginRegistry::class)->importSource($outlines);
         $this->assertNotInstanceOf(Refusal::class, $guardedOutlines);
-        $ofPeople = $guardedOutlines->read(new ImportRequest(ImportType::People, outline: true));
+        $ofPeople = $guardedOutlines->fetch(new ImportRequest(ImportType::People, outline: true));
         $this->assertInstanceOf(Refusal::class, $ofPeople, 'A person has no outline.');
     }
 
@@ -374,7 +374,7 @@ final class ImportOutlinesTest extends ImportsTestCase
      */
     private static function document(ImportedRecord $record, CarbonImmutable $moment): ImportedRecord
     {
-        return new ImportedRecord($record->type, $record->outsideId, $record->fields, $moment->toDateTimeImmutable());
+        return new ImportedRecord($record->type, $record->externalId, $record->fields, $moment->toDateTimeImmutable());
     }
 
     /**
@@ -429,7 +429,7 @@ final class ImportOutlinesTest extends ImportsTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments', ...($outlines ? ['readsOutlines'] : [])],
             'settings' => [],

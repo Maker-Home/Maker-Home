@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\MessagePlace;
-use App\Contracts\Capabilities\MessagePlacePage;
-use App\Contracts\Capabilities\PlaceAdditions;
-use App\Contracts\Capabilities\PlaceMemberPage;
+use App\Contracts\Capabilities\ChatChannelMemberPage;
+use App\Contracts\Capabilities\ChatChannelMembersAdded;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PlaceNotCreated;
+use App\Enums\Integrations\ChatChannelMemberChange;
+use App\Enums\Integrations\ChatChannelNotCreated;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -42,14 +42,14 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $first = $transport->listPlaces(null);
-        $this->assertInstanceOf(MessagePlacePage::class, $first);
-        $second = $transport->listPlaces($first->nextCursor);
+        $first = $transport->listChatChannels(null);
+        $this->assertInstanceOf(MessageDestinationPage::class, $first);
+        $second = $transport->listChatChannels($first->nextCursor);
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false), new MessagePlace(RecordedSlack::OTHER_CHANNEL, 'outside', false)], $first->places);
+        $this->assertEquals([new MessageDestination(RecordedSlack::CHANNEL, 'workshop', false), new MessageDestination(RecordedSlack::OTHER_CHANNEL, 'outside', false)], $first->destinations);
         $this->assertSame(RecordedSlack::SECOND_PAGE, $first->nextCursor);
-        $this->assertInstanceOf(MessagePlacePage::class, $second);
-        $this->assertEquals([new MessagePlace(RecordedSlack::PRIVATE, 'admins', true)], $second->places);
+        $this->assertInstanceOf(MessageDestinationPage::class, $second);
+        $this->assertEquals([new MessageDestination(RecordedSlack::PRIVATE, 'admins', true)], $second->destinations);
         $this->assertNull($second->nextCursor);
         $calls = $this->harness->slack->requestsTo('conversations.list');
         $this->assertTrue($calls[0]->isForm());
@@ -62,8 +62,8 @@ final class SlackChannelsTest extends TestCase
      */
     public function test_a_cursor_slack_did_not_give_is_malformed(): void
     {
-        $page = $this->harness->transport()->listPlaces('bm90LWEtY3Vyc29y');
-        $members = $this->harness->transport()->listPlaceMembers(RecordedSlack::CHANNEL, 'bm90LWEtY3Vyc29y');
+        $page = $this->harness->transport()->listChatChannels('bm90LWEtY3Vyc29y');
+        $members = $this->harness->transport()->listMembers(RecordedSlack::CHANNEL, 'bm90LWEtY3Vyc29y');
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Malformed, $page->code);
@@ -78,14 +78,14 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $public = $transport->createPlace('members-lounge', false);
-        $private = $transport->createPlace('course-laser', true);
+        $public = $transport->createChatChannel('members-lounge', false);
+        $private = $transport->createChatChannel('course-laser', true);
 
-        $this->assertInstanceOf(MessagePlace::class, $public);
+        $this->assertInstanceOf(MessageDestination::class, $public);
         $this->assertSame(['members-lounge', false], [$public->name, $public->private]);
-        $this->assertInstanceOf(MessagePlace::class, $private);
+        $this->assertInstanceOf(MessageDestination::class, $private);
         $this->assertSame(['course-laser', true], [$private->name, $private->private]);
-        $this->assertContains(RecordedSlack::APP_ACCOUNT, $this->harness->slack->members[$private->place]);
+        $this->assertContains(RecordedSlack::APP_ACCOUNT, $this->harness->slack->members[$private->id]);
         $call = $this->harness->slack->requestsTo('conversations.create')[1];
         $this->assertTrue($call->isJson());
         $this->assertSame(['name' => 'course-laser', 'is_private' => true], $call->data());
@@ -98,32 +98,32 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $this->assertSame(PlaceNotCreated::NameTaken, $transport->createPlace('workshop', false));
-        $this->assertSame(PlaceNotCreated::NotAllowed, $transport->createPlace('Members Lounge', false));
+        $this->assertSame(ChatChannelNotCreated::NameTaken, $transport->createChatChannel('workshop', false));
+        $this->assertSame(ChatChannelNotCreated::NotAllowed, $transport->createChatChannel('Members Lounge', false));
     }
 
     /**
      * @param  string  $error  Slack's error.
-     * @param  ?PlaceNotCreated  $expected  The answer; null for unavailable.
+     * @param  ?ChatChannelNotCreated  $expected  The answer; null for unavailable.
      */
     #[DataProvider('createErrors')]
-    public function test_each_error_of_creating_a_channel_is_answered_as_documented(string $error, ?PlaceNotCreated $expected): void
+    public function test_each_error_of_creating_a_channel_is_answered_as_documented(string $error, ?ChatChannelNotCreated $expected): void
     {
         $this->harness->slack->methodErrors['conversations.create'] = $error;
 
-        $created = $this->harness->transport()->createPlace('members-lounge', false);
+        $created = $this->harness->transport()->createChatChannel('members-lounge', false);
 
         $this->assertSame($expected ?? RefusalCode::Unavailable, $created instanceof Refusal ? $created->code : $created);
     }
 
     /**
-     * @return iterable<string, array{string, ?PlaceNotCreated}>
+     * @return iterable<string, array{string, ?ChatChannelNotCreated}>
      */
     public static function createErrors(): iterable
     {
-        yield 'name taken' => ['name_taken', PlaceNotCreated::NameTaken];
+        yield 'name taken' => ['name_taken', ChatChannelNotCreated::NameTaken];
         foreach (['invalid_name', 'invalid_name_maxlength', 'invalid_name_punctuation', 'invalid_name_required', 'invalid_name_specials', 'no_channel', 'cannot_create_channel', 'restricted_action'] as $error) {
-            yield $error => [$error, PlaceNotCreated::NotAllowed];
+            yield $error => [$error, ChatChannelNotCreated::NotAllowed];
         }
         foreach (['missing_scope', 'invalid_auth', 'token_revoked', 'internal_error', 'service_unavailable', 'an_error_not_documented'] as $error) {
             yield $error => [$error, null];
@@ -138,10 +138,10 @@ final class SlackChannelsTest extends TestCase
         $this->harness->slack->members[RecordedSlack::OTHER_CHANNEL] = [RecordedSlack::ACCOUNT];
         $transport = $this->harness->transport();
 
-        $joined = $transport->joinPlace(RecordedSlack::OTHER_CHANNEL);
-        $again = $transport->joinPlace(RecordedSlack::OTHER_CHANNEL);
+        $joined = $transport->joinChatChannel(RecordedSlack::OTHER_CHANNEL);
+        $again = $transport->joinChatChannel(RecordedSlack::OTHER_CHANNEL);
 
-        $this->assertSame([PlaceMemberChange::Done, PlaceMemberChange::Done], [$joined, $again]);
+        $this->assertSame([ChatChannelMemberChange::Done, ChatChannelMemberChange::Done], [$joined, $again]);
         $this->assertContains(RecordedSlack::APP_ACCOUNT, $this->harness->slack->members[RecordedSlack::OTHER_CHANNEL]);
         $this->assertSame(['channel' => RecordedSlack::OTHER_CHANNEL], $this->harness->slack->requestsTo('conversations.join')[0]->data());
     }
@@ -153,35 +153,35 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $in = $transport->joinPlace(RecordedSlack::PRIVATE);
+        $in = $transport->joinChatChannel(RecordedSlack::PRIVATE);
         $this->harness->slack->members[RecordedSlack::PRIVATE] = [];
-        $out = $transport->joinPlace(RecordedSlack::PRIVATE);
+        $out = $transport->joinChatChannel(RecordedSlack::PRIVATE);
 
-        $this->assertSame([PlaceMemberChange::Done, PlaceMemberChange::NotAllowed], [$in, $out]);
+        $this->assertSame([ChatChannelMemberChange::Done, ChatChannelMemberChange::NotAllowed], [$in, $out]);
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.info'));
     }
 
     /**
      * @param  string  $error  Slack's error.
-     * @param  ?PlaceMemberChange  $expected  The answer; null for unavailable.
+     * @param  ?ChatChannelMemberChange  $expected  The answer; null for unavailable.
      */
     #[DataProvider('joinErrors')]
-    public function test_each_error_of_joining_a_channel_is_answered_as_documented(string $error, ?PlaceMemberChange $expected): void
+    public function test_each_error_of_joining_a_channel_is_answered_as_documented(string $error, ?ChatChannelMemberChange $expected): void
     {
         $this->harness->slack->methodErrors['conversations.join'] = $error;
 
-        $joined = $this->harness->transport()->joinPlace(RecordedSlack::CHANNEL);
+        $joined = $this->harness->transport()->joinChatChannel(RecordedSlack::CHANNEL);
 
         $this->assertSame($expected ?? RefusalCode::Unavailable, $joined instanceof Refusal ? $joined->code : $joined);
     }
 
     /**
-     * @return iterable<string, array{string, ?PlaceMemberChange}>
+     * @return iterable<string, array{string, ?ChatChannelMemberChange}>
      */
     public static function joinErrors(): iterable
     {
         foreach (['channel_not_found', 'is_archived', 'app_cannot_join_channel', 'channel_is_limited_access', 'too_many_members'] as $error) {
-            yield $error => [$error, PlaceMemberChange::NotAllowed];
+            yield $error => [$error, ChatChannelMemberChange::NotAllowed];
         }
         foreach (['missing_scope', 'invalid_auth', 'account_inactive', 'ratelimited', 'fatal_error', 'an_error_not_documented'] as $error) {
             yield $error => [$error, null];
@@ -195,13 +195,13 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $first = $transport->listPlaceMembers(RecordedSlack::CHANNEL, null);
-        $this->assertInstanceOf(PlaceMemberPage::class, $first);
-        $second = $transport->listPlaceMembers(RecordedSlack::CHANNEL, $first->nextCursor);
+        $first = $transport->listMembers(RecordedSlack::CHANNEL, null);
+        $this->assertInstanceOf(ChatChannelMemberPage::class, $first);
+        $second = $transport->listMembers(RecordedSlack::CHANNEL, $first->nextCursor);
 
         $this->assertSame([RecordedSlack::APP_ACCOUNT], $first->accounts);
         $this->assertNotNull($first->nextCursor);
-        $this->assertInstanceOf(PlaceMemberPage::class, $second);
+        $this->assertInstanceOf(ChatChannelMemberPage::class, $second);
         $this->assertSame([[RecordedSlack::ACCOUNT], null], [$second->accounts, $second->nextCursor]);
         $this->assertSame(['channel' => RecordedSlack::CHANNEL, 'limit' => '200'], $this->harness->slack->requestsTo('conversations.members')[0]->data());
     }
@@ -213,15 +213,15 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $unknown = $transport->listPlaceMembers('C0000NOWHERE', null);
-        $notAnId = $transport->listPlaceMembers('#workshop', null);
+        $unknown = $transport->listMembers('C0000NOWHERE', null);
+        $notAnId = $transport->listMembers('#workshop', null);
         $this->harness->slack->methodErrors['conversations.members'] = 'fetch_members_failed';
-        $failed = $transport->listPlaceMembers(RecordedSlack::CHANNEL, null);
+        $failed = $transport->listMembers(RecordedSlack::CHANNEL, null);
 
         $this->assertInstanceOf(Refusal::class, $unknown);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $unknown->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $unknown->code);
         $this->assertInstanceOf(Refusal::class, $notAnId);
-        $this->assertSame(RefusalCode::NoWorkingChannel, $notAnId->code);
+        $this->assertSame(RefusalCode::ChannelUnsupported, $notAnId->code);
         $this->assertInstanceOf(Refusal::class, $failed);
         $this->assertSame(RefusalCode::Unavailable, $failed->code);
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.members'), 'What is not a channel\'s id is never sent.');
@@ -232,9 +232,9 @@ final class SlackChannelsTest extends TestCase
      */
     public function test_accounts_are_added_in_one_call_and_one_already_in_the_channel_counts_as_added(): void
     {
-        $added = $this->harness->transport()->addPlaceMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT, RecordedSlack::ACCOUNT]);
+        $added = $this->harness->transport()->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT, RecordedSlack::ACCOUNT]);
 
-        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([[RecordedSlack::OTHER_ACCOUNT, RecordedSlack::ACCOUNT], []], [$added->added, $added->notAllowed]);
         $this->assertContains(RecordedSlack::OTHER_ACCOUNT, $this->harness->slack->members[RecordedSlack::CHANNEL]);
         $calls = $this->harness->slack->requestsTo('conversations.invite');
@@ -249,9 +249,9 @@ final class SlackChannelsTest extends TestCase
     {
         $this->harness->slack->inviteRefused[RecordedSlack::OTHER_ACCOUNT] = 'user_is_restricted';
 
-        $added = $this->harness->transport()->addPlaceMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT, 'U0777NEWONE', 'someone@example.org']);
+        $added = $this->harness->transport()->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT, 'U0777NEWONE', 'someone@example.org']);
 
-        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([['U0777NEWONE'], ['someone@example.org', RecordedSlack::OTHER_ACCOUNT]], [$added->added, $added->notAllowed]);
         $this->assertSame(RecordedSlack::OTHER_ACCOUNT.',U0777NEWONE', $this->harness->slack->requestsTo('conversations.invite')[0]->data()['users'], 'What is not an account\'s id is never sent.');
     }
@@ -261,9 +261,9 @@ final class SlackChannelsTest extends TestCase
      */
     public function test_a_channel_the_app_is_not_in_refuses_every_account(): void
     {
-        $added = $this->harness->transport()->addPlaceMembers(RecordedSlack::OTHER_CHANNEL, [RecordedSlack::OTHER_ACCOUNT]);
+        $added = $this->harness->transport()->addMembers(RecordedSlack::OTHER_CHANNEL, [RecordedSlack::OTHER_ACCOUNT]);
 
-        $this->assertInstanceOf(PlaceAdditions::class, $added);
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([[], [RecordedSlack::OTHER_ACCOUNT]], [$added->added, $added->notAllowed]);
     }
 
@@ -281,7 +281,7 @@ final class SlackChannelsTest extends TestCase
             $this->harness->slack->methodErrors['conversations.invite'] = $error;
         }
 
-        $added = $this->harness->transport()->addPlaceMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT]);
+        $added = $this->harness->transport()->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::OTHER_ACCOUNT]);
 
         $expected = match ($allowed) {
             true => [[RecordedSlack::OTHER_ACCOUNT], []],
@@ -314,9 +314,9 @@ final class SlackChannelsTest extends TestCase
     public function test_an_addition_of_no_account_too_many_or_one_twice_is_a_mistake_of_the_caller(): void
     {
         $transport = $this->harness->transport();
-        foreach ([[], array_map(static fn (int $n): string => sprintf('U%010d', $n), range(1, PlaceAdditions::MOST + 1)), [RecordedSlack::ACCOUNT, RecordedSlack::ACCOUNT]] as $accounts) {
+        foreach ([[], array_map(static fn (int $n): string => sprintf('U%010d', $n), range(1, ChatChannelMembersAdded::MOST + 1)), [RecordedSlack::ACCOUNT, RecordedSlack::ACCOUNT]] as $accounts) {
             try {
-                $transport->addPlaceMembers(RecordedSlack::CHANNEL, $accounts);
+                $transport->addMembers(RecordedSlack::CHANNEL, $accounts);
                 $this->fail('It is refused.');
             } catch (\InvalidArgumentException) {
                 $this->addToAssertionCount(1);
@@ -332,10 +332,10 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $removed = $transport->removePlaceMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
-        $again = $transport->removePlaceMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
+        $removed = $transport->removeMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
+        $again = $transport->removeMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
 
-        $this->assertSame([PlaceMemberChange::Done, PlaceMemberChange::Done], [$removed, $again]);
+        $this->assertSame([ChatChannelMemberChange::Done, ChatChannelMemberChange::Done], [$removed, $again]);
         $this->assertNotContains(RecordedSlack::ACCOUNT, $this->harness->slack->members[RecordedSlack::CHANNEL]);
         $call = $this->harness->slack->requestsTo('conversations.kick')[0];
         $this->assertTrue($call->isJson());
@@ -347,32 +347,32 @@ final class SlackChannelsTest extends TestCase
      */
     public function test_nobody_is_removed_from_the_general_channel(): void
     {
-        $this->assertSame(PlaceMemberChange::NotAllowed, $this->harness->transport()->removePlaceMember(RecordedSlack::GENERAL, RecordedSlack::ACCOUNT));
+        $this->assertSame(ChatChannelMemberChange::NotAllowed, $this->harness->transport()->removeMember(RecordedSlack::GENERAL, RecordedSlack::ACCOUNT));
         $this->assertContains(RecordedSlack::ACCOUNT, $this->harness->slack->members[RecordedSlack::GENERAL]);
     }
 
     /**
      * @param  string  $error  Slack's error.
-     * @param  ?PlaceMemberChange  $expected  The answer; null for unavailable.
+     * @param  ?ChatChannelMemberChange  $expected  The answer; null for unavailable.
      */
     #[DataProvider('kickErrors')]
-    public function test_each_error_of_removing_an_account_is_answered_as_documented(string $error, ?PlaceMemberChange $expected): void
+    public function test_each_error_of_removing_an_account_is_answered_as_documented(string $error, ?ChatChannelMemberChange $expected): void
     {
         $this->harness->slack->methodErrors['conversations.kick'] = $error;
 
-        $removed = $this->harness->transport()->removePlaceMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
+        $removed = $this->harness->transport()->removeMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
 
         $this->assertSame($expected ?? RefusalCode::Unavailable, $removed instanceof Refusal ? $removed->code : $removed);
     }
 
     /**
-     * @return iterable<string, array{string, ?PlaceMemberChange}>
+     * @return iterable<string, array{string, ?ChatChannelMemberChange}>
      */
     public static function kickErrors(): iterable
     {
-        yield 'not_in_channel' => ['not_in_channel', PlaceMemberChange::Done];
+        yield 'not_in_channel' => ['not_in_channel', ChatChannelMemberChange::Done];
         foreach (['cant_kick_from_general', 'cant_kick_self', 'restricted_action', 'channel_not_found', 'is_archived', 'method_not_supported_for_channel_type', 'no_permission', 'not_supported', 'user_not_found'] as $error) {
-            yield $error => [$error, PlaceMemberChange::NotAllowed];
+            yield $error => [$error, ChatChannelMemberChange::NotAllowed];
         }
         foreach (['missing_scope', 'invalid_auth', 'token_expired', 'ratelimited', 'internal_error', 'an_error_not_documented'] as $error) {
             yield $error => [$error, null];
@@ -386,9 +386,9 @@ final class SlackChannelsTest extends TestCase
     {
         $transport = $this->harness->transport();
 
-        $this->assertSame(PlaceMemberChange::NotAllowed, $transport->removePlaceMember('#workshop', RecordedSlack::ACCOUNT));
-        $this->assertSame(PlaceMemberChange::NotAllowed, $transport->removePlaceMember(RecordedSlack::CHANNEL, 'member@example.org'));
-        $this->assertSame(PlaceMemberChange::NotAllowed, $transport->joinPlace('#workshop'));
+        $this->assertSame(ChatChannelMemberChange::NotAllowed, $transport->removeMember('#workshop', RecordedSlack::ACCOUNT));
+        $this->assertSame(ChatChannelMemberChange::NotAllowed, $transport->removeMember(RecordedSlack::CHANNEL, 'member@example.org'));
+        $this->assertSame(ChatChannelMemberChange::NotAllowed, $transport->joinChatChannel('#workshop'));
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -398,10 +398,10 @@ final class SlackChannelsTest extends TestCase
     public function test_slack_over_its_limit_or_without_a_token_is_unavailable_and_names_no_token(): void
     {
         $this->harness->slack->overLimit = true;
-        $over = $this->harness->transport()->removePlaceMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
-        $unset = $this->harness->transport(['botToken' => null])->listPlaces(null);
+        $over = $this->harness->transport()->removeMember(RecordedSlack::CHANNEL, RecordedSlack::ACCOUNT);
+        $unset = $this->harness->transport(['botToken' => null])->listChatChannels(null);
         $this->harness->slack->overLimit = false;
-        $refused = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->addPlaceMembers(RecordedSlack::CHANNEL, [RecordedSlack::ACCOUNT]);
+        $refused = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::ACCOUNT]);
 
         foreach ([$over, $unset, $refused] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);

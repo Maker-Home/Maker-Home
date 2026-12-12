@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginFolders;
@@ -31,7 +31,7 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
         $name = $this->folders->place([
             'class' => RecordingTransport::class,
             'services' => RecordingTransport::SERVICES,
-            'abilities' => ['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces'],
+            'abilities' => ['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions'],
             'settings' => [],
             'webhook' => null,
             'listensTo' => [],
@@ -41,19 +41,19 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
 
         $unfit = $this->plugin($name)->unfit;
 
-        $this->assertSame('It says it can do something its code cannot (keepsPersistentPlaces). Ask its developer for a version that works with this server.', $unfit);
-        $this->assertNull($this->keeper(['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces'])->unfit, 'One that implements the calls fits.');
+        $this->assertSame('It says it can do something its code cannot (managesChatChannelDescriptions). Ask its developer for a version that works with this server.', $unfit);
+        $this->assertNull($this->keeper(['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions'])->unfit, 'One that implements the calls fits.');
     }
 
     public function test_a_call_to_a_transport_that_does_not_keep_persistent_places_throws_before_it_is_asked(): void
     {
-        $transport = $this->transported($this->keeper(['carriesChat', 'toSharedPlace', 'keepsPlaceMembers']));
+        $transport = $this->transported($this->keeper(['carriesChat', 'postsToDestinations', 'managesChatChannelMembers']));
         $place = $this->place();
         $this->fake->persistent[$place] = 'Held before.';
 
-        $this->assertFalse($transport->keepsPersistentPlaces());
+        $this->assertFalse($transport->managesChatChannelDescriptions());
         try {
-            $transport->writePersistentPlace($place, 'Not to be written.');
+            $transport->setDescription($place, 'Not to be written.');
             $this->fail('The call throws.');
         } catch (\LogicException) {
             $this->assertSame('Held before.', $this->fake->persistent[$place], 'The transport was not asked.');
@@ -62,33 +62,33 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
 
     public function test_a_transport_that_throws_is_a_fault_answered_as_unavailable(): void
     {
-        $chat = $this->keeper(['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces']);
+        $chat = $this->keeper(['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions']);
         $transport = $this->transported($chat);
-        $this->assertTrue($transport->keepsPersistentPlaces());
+        $this->assertTrue($transport->managesChatChannelDescriptions());
         $this->kept->fake = null;
 
-        $answer = $transport->readPersistentPlace('C1');
+        $answer = $transport->getDescription('C1');
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
-        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.readPersistentPlace')->where('plugin_id', $chat->recordId)->count());
+        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.getDescription')->where('plugin_id', $chat->recordId)->count());
     }
 
     public function test_a_place_listed_with_a_most_by_a_transport_that_does_not_keep_persistent_places_is_nonsense(): void
     {
         $place = $this->place();
         $this->fake->persistent[$place] = '';
-        $declaring = $this->transported($this->keeper(['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces']));
-        $listed = $declaring->listPostPlaces();
-        $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
+        $declaring = $this->transported($this->keeper(['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions']));
+        $listed = $declaring->listDestinations();
+        $poster = $this->keeper(['carriesChat', 'postsToDestinations']);
 
-        $answer = $this->transported($poster)->listPostPlaces();
+        $answer = $this->transported($poster)->listDestinations();
 
         $this->assertIsArray($listed);
-        $this->assertSame([FakeMessageTransportPlugin::PERSISTENT_MOST], array_map(static fn (MessagePlace $each): ?int => $each->persistentMost, $listed));
+        $this->assertSame([FakeMessageTransportPlugin::PERSISTENT_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed));
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
-        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listPostPlaces')->where('plugin_id', $poster->recordId)->count());
+        $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listDestinations')->where('plugin_id', $poster->recordId)->count());
     }
 
     /**

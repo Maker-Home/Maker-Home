@@ -110,11 +110,11 @@ final readonly class PeopleImport
      */
     public function place(int $pluginId, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null, bool $dryRun = false): void
     {
-        $tally->read(ImportType::People, $record->outsideId);
+        $tally->read(ImportType::People, $record->externalId);
         $imported = ImportedPerson::from($record);
         if (is_string($imported)) {
             // A record that cannot be read is corrected at the source, never linked by hand.
-            $tally->unplaced(ImportType::People->value, $record->outsideId, $imported.' Correct it at the source; the next run reads it again.');
+            $tally->unplaced(ImportType::People->value, $record->externalId, $imported.' Correct it at the source; the next run reads it again.');
 
             return;
         }

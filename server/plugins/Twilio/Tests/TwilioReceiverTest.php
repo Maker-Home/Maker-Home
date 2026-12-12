@@ -542,7 +542,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
             $this->assertSame([], $reports);
         } else {
             $this->assertCount(1, $reports);
-            $this->assertSame([$sid, DeliveryReportType::Bounced, RecordedTwilio::MOBILE, $permanent, 1800000000], [$reports[0]->outsideMessageId, $reports[0]->type, $reports[0]->address, $reports[0]->permanent, $reports[0]->at->getTimestamp()]);
+            $this->assertSame([$sid, DeliveryReportType::Bounced, RecordedTwilio::MOBILE, $permanent, 1800000000], [$reports[0]->externalMessageId, $reports[0]->type, $reports[0]->address, $reports[0]->permanent, $reports[0]->at->getTimestamp()]);
         }
         $this->assertSame($stops ? [RecordedTwilio::MOBILE] : [], $this->harness->replies->stopped);
         $this->assertCount($alerts ? 1 : 0, $this->harness->log->messages('error'));

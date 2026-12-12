@@ -265,10 +265,10 @@ final class WildApricotEventsTest extends TestCase
             $read = [];
             do {
                 $before = $this->callsMade();
-                $page = $source->read($request);
+                $page = $source->fetch($request);
                 $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message : '');
                 $this->assertLessThanOrEqual(WildApricotImportSource::CALLS_PER_PAGE, $this->callsMade() - $before, 'Besides a token, a page makes at most twenty calls.');
-                $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
+                $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->externalId, $page->records)];
                 $request = new ImportRequest(ImportType::Events, $page->nextCursor);
             } while ($page->nextCursor !== null);
 
@@ -291,7 +291,7 @@ final class WildApricotEventsTest extends TestCase
 
         $events = $this->readAll(new ImportRequest(ImportType::Events, onlyRecords: ['71', '72']));
 
-        $this->assertSame(['72'], array_map(static fn (ImportedRecord $record): string => $record->outsideId, $events), 'The event that never agrees is left for a later run.');
+        $this->assertSame(['72'], array_map(static fn (ImportedRecord $record): string => $record->externalId, $events), 'The event that never agrees is left for a later run.');
         $warnings = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning'));
         $this->assertCount(1, $warnings, 'Logged once.');
         $this->assertSame(['eventId' => 71], $warnings[0]['context'], 'With its id and no more.');
@@ -340,7 +340,7 @@ final class WildApricotEventsTest extends TestCase
         $request = $first;
         $pages = 0;
         do {
-            $page = $source->read($request);
+            $page = $source->fetch($request);
             $this->assertInstanceOf(ImportPage::class, $page, $page instanceof Refusal ? $page->message : '');
             $records = [...$records, ...$page->records];
             $request = new ImportRequest(ImportType::Events, $page->nextCursor, outline: $first->outline);
@@ -349,7 +349,7 @@ final class WildApricotEventsTest extends TestCase
 
         $unique = [];
         foreach ($records as $record) {
-            $unique[$record->outsideId] ??= $record;
+            $unique[$record->externalId] ??= $record;
         }
 
         return array_values($unique);
@@ -363,7 +363,7 @@ final class WildApricotEventsTest extends TestCase
      */
     private function recordOf(array $records, string $outsideId): ImportedRecord
     {
-        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->outsideId === $outsideId));
+        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->externalId === $outsideId));
         $this->assertCount(1, $found, "Event {$outsideId} is read once.");
 
         return $found[0];

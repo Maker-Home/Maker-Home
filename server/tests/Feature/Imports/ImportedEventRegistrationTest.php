@@ -319,10 +319,10 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
         // The event's tag marks a general event, so it is never a class.
         $this->settings->set(ImportSettings::GENERAL_EVENT_TAGS, [$this->plugin->name() => [$this->category->name]]);
         $this->asImport(function () use ($record, $tally): void {
-            $this->app->make(EventImport::class)->placeAll($this->pluginId(), $this->plugin->name(), new ImportEventsRead([$record], [$record->outsideId => $record], [], false, CarbonImmutable::now()), $tally);
+            $this->app->make(EventImport::class)->placeAll($this->pluginId(), $this->plugin->name(), new ImportEventsRead([$record], [$record->externalId => $record], [], false, CarbonImmutable::now()), $tally);
         });
         $this->tally = $tally;
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $this->pluginId())->where('type', ImportLinkType::Event->value)->where('source_reference', $record->outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $this->pluginId())->where('type', ImportLinkType::Event->value)->where('source_reference', $record->externalId)->sole();
 
         return $this->stored(Event::class)->whereKey($link->event_id)->sole();
     }

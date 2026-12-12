@@ -324,7 +324,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('POST', self::PATH.'/sendTest', 202);
-        $this->api->answer('POST', self::PATH.'/sendTest', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
+        $this->api->answer('POST', self::PATH.'/sendTest', 422, self::refusal('channelUnsupported', 'You have no working chat account to send a test to.'));
 
         $this->neighborsAnswered();
         $head = InPlace::part((string) $this->get(self::PAGE.'?'.self::FROM)->assertOk()->getContent(), ShowNotification::HEAD);
@@ -332,7 +332,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE.'?'.self::FROM);
         $sent = (string) $this->get(self::PAGE, InPlace::read(ShowNotification::TEST))->assertOk()->getContent();
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'])
-            ->assertSessionHas('admin.refusal', ['form' => 'test.short', 'code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
+            ->assertSessionHas('admin.refusal', ['form' => 'test.short', 'code' => 'channelUnsupported', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
             ->assertSessionMissing('admin.done');
         $refused = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey2'])->assertSessionHas('admin.refusal');

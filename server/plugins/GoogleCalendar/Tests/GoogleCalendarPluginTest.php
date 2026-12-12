@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Integrations\Capability;
@@ -92,13 +92,13 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $listing = $this->listing('post-two', 2, text: "Bring <wood> & \"glue\".\nAsk at the door.");
 
-        $posted = $this->harness->plugin()->post($listing);
+        $posted = $this->harness->plugin()->publish($listing);
 
         $listingId = substr(hash('sha256', 'post-two'), 0, 32);
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $this->assertSame($listingId, $posted->outsideId);
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertSame($listingId, $posted->externalId);
         $this->assertSame([$listingId.'000', $listingId.'001'], array_keys($this->harness->google->events));
-        $this->assertSame($this->harness->google->events[$listingId.'000']['htmlLink'], $posted->address);
+        $this->assertSame($this->harness->google->events[$listingId.'000']['htmlLink'], $posted->url);
         $this->assertCount(1, $this->harness->google->tokenRequests());
         $this->assertSame(1, $this->harness->google->proven(), 'The token address proved the JWT\'s signature and claims.');
         $inserts = $this->harness->google->calendarRequests('POST');
@@ -126,7 +126,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     public function test_the_line_of_how_a_person_comes_follows_the_registration(): void
     {
         $plugin = $this->harness->plugin();
-        $plugin->post($this->listing('come-none', 1, registration: EventRegistration::None));
+        $plugin->publish($this->listing('come-none', 1, registration: EventRegistration::None));
 
         $descriptions = array_map(static fn (Request $request): string => (string) ($request->data()['description'] ?? ''), $this->harness->google->calendarRequests('POST'));
         $this->assertStringEndsWith('<br><br>Free, no registration needed. Details: <a href="https://members.example.org/events/come-none">https://members.example.org/events/come-none</a>', $descriptions[0]);
@@ -138,13 +138,13 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     public function test_a_post_asked_again_with_its_key_makes_no_second_event(): void
     {
         $plugin = $this->harness->plugin();
-        $first = $plugin->post($this->listing('post-again', 2));
+        $first = $plugin->publish($this->listing('post-again', 2));
 
-        $again = $plugin->post($this->listing('post-again', 2));
+        $again = $plugin->publish($this->listing('post-again', 2));
 
-        $this->assertInstanceOf(PostedEventListing::class, $again);
-        $this->assertInstanceOf(PostedEventListing::class, $first);
-        $this->assertSame([$first->outsideId, $first->address], [$again->outsideId, $again->address]);
+        $this->assertInstanceOf(PublishedEventListing::class, $again);
+        $this->assertInstanceOf(PublishedEventListing::class, $first);
+        $this->assertSame([$first->externalId, $first->url], [$again->externalId, $again->url]);
         $this->assertCount(2, $this->harness->google->events);
         $this->assertCount(2, $this->harness->google->calendarRequests('PUT'), 'Each insert Google answered as a duplicate is an update.');
     }
@@ -155,18 +155,18 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     public function test_a_change_updates_each_event_puts_back_one_deleted_by_hand_adds_a_meeting_and_deletes_one_gone(): void
     {
         $plugin = $this->harness->plugin();
-        $posted = $plugin->post($this->listing('change', 3));
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $id = $posted->outsideId;
+        $posted = $plugin->publish($this->listing('change', 3));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $id = $posted->externalId;
         $this->harness->google->deleteByHand($id.'001');
 
-        $grown = $plugin->change($id, $this->listing('change', 4, 'A test listing, moved'));
+        $grown = $plugin->update($id, $this->listing('change', 4, 'A test listing, moved'));
 
         $this->assertTrue($grown);
         $this->assertSame([$id.'000', $id.'001', $id.'002', $id.'003'], $this->ids());
         $this->assertSame(['A test listing, moved'], array_values(array_unique(array_map(static fn (array $event): mixed => $event['summary'], $this->harness->google->events))));
 
-        $shrunk = $plugin->change($id, $this->listing('change', 2, 'A test listing, shorter', place: ''));
+        $shrunk = $plugin->update($id, $this->listing('change', 2, 'A test listing, shorter', place: ''));
 
         $this->assertTrue($shrunk);
         $this->assertSame([$id.'000', $id.'001'], $this->ids(), 'The meetings gone are deleted.');
@@ -184,11 +184,11 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $this->harness->google->keepsDeletedIds = true;
         $plugin = $this->harness->plugin();
-        $posted = $plugin->post($this->listing('kept-id', 1));
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $this->harness->google->deleteByHand($posted->outsideId.'000');
+        $posted = $plugin->publish($this->listing('kept-id', 1));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->harness->google->deleteByHand($posted->externalId.'000');
 
-        $changed = $plugin->change($posted->outsideId, $this->listing('kept-id', 1));
+        $changed = $plugin->update($posted->externalId, $this->listing('kept-id', 1));
 
         $this->assertInstanceOf(Refusal::class, $changed);
         $this->assertSame(RefusalCode::Unavailable, $changed->code);
@@ -201,15 +201,15 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     public function test_a_cancel_deletes_every_event_and_one_already_gone_counts_as_done(): void
     {
         $plugin = $this->harness->plugin();
-        $posted = $plugin->post($this->listing('cancel', 3));
-        $other = $plugin->post($this->listing('cancel-other', 1));
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $this->assertInstanceOf(PostedEventListing::class, $other);
-        $this->harness->google->deleteByHand($posted->outsideId.'002');
+        $posted = $plugin->publish($this->listing('cancel', 3));
+        $other = $plugin->publish($this->listing('cancel-other', 1));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedEventListing::class, $other);
+        $this->harness->google->deleteByHand($posted->externalId.'002');
 
-        $this->assertTrue($plugin->cancel($posted->outsideId, $this->listing('cancel', 3)));
-        $this->assertSame([$other->outsideId.'000'], $this->ids(), 'Only the listing\'s events are deleted.');
-        $this->assertTrue($plugin->cancel($posted->outsideId, $this->listing('cancel', 3)), 'A cancel asked again is done.');
+        $this->assertTrue($plugin->unpublish($posted->externalId, $this->listing('cancel', 3)));
+        $this->assertSame([$other->externalId.'000'], $this->ids(), 'Only the listing\'s events are deleted.');
+        $this->assertTrue($plugin->unpublish($posted->externalId, $this->listing('cancel', 3)), 'A cancel asked again is done.');
     }
 
     /**
@@ -217,7 +217,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
      */
     public function test_an_id_that_is_not_one_of_its_listings_is_not_found_and_google_is_not_called(): void
     {
-        $changed = $this->harness->plugin()->change('../other', $this->listing('not-found', 1));
+        $changed = $this->harness->plugin()->update('../other', $this->listing('not-found', 1));
 
         $this->assertInstanceOf(Refusal::class, $changed);
         $this->assertSame(RefusalCode::NotFound, $changed->code);
@@ -229,7 +229,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
      */
     public function test_a_listing_of_no_meeting_waits_for_a_person(): void
     {
-        $posted = $this->harness->plugin()->post($this->listing('no-meeting', 0));
+        $posted = $this->harness->plugin()->publish($this->listing('no-meeting', 0));
 
         $this->assertInstanceOf(Refusal::class, $posted);
         $this->assertSame(RefusalCode::Malformed, $posted->code);
@@ -244,7 +244,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         foreach ([[403, 'rateLimitExceeded'], [429, 'userRateLimitExceeded'], [403, 'quotaExceeded']] as $failure) {
             $this->harness->google->failure = $failure;
 
-            $posted = $this->harness->plugin()->post($this->listing('over-limit', 1));
+            $posted = $this->harness->plugin()->publish($this->listing('over-limit', 1));
 
             $this->assertRefused($posted, RefusalCode::Unavailable, 'Google Calendar is over its limit just now.');
         }
@@ -257,7 +257,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $this->harness->google->tokenError = 'invalid_grant';
 
-        $posted = $this->harness->plugin()->post($this->listing('token-refused', 1));
+        $posted = $this->harness->plugin()->publish($this->listing('token-refused', 1));
 
         $this->assertRefused($posted, RefusalCode::Unavailable, 'Google refused the service account\'s key (invalid_grant). Check the key in the plugin\'s settings, and that it is not disabled or deleted in Google Cloud.');
         $this->assertSame([], $this->harness->google->calendarRequests('POST'));
@@ -270,9 +270,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $words = 'The calendar other@group.calendar.google.com was not found, or is not shared with '.RecordedGoogleCalendar::CLIENT_EMAIL.' with permission to make changes to events. Share it in Google Calendar\'s Settings and sharing.';
 
-        $posted = $this->harness->plugin(['calendarId' => 'other@group.calendar.google.com'])->post($this->listing('not-shared', 1));
+        $posted = $this->harness->plugin(['calendarId' => 'other@group.calendar.google.com'])->publish($this->listing('not-shared', 1));
         $this->harness->google->failure = [403, 'requiredAccessLevel'];
-        $forbidden = $this->harness->plugin(['calendarId' => 'other@group.calendar.google.com'])->post($this->listing('not-shared', 1));
+        $forbidden = $this->harness->plugin(['calendarId' => 'other@group.calendar.google.com'])->publish($this->listing('not-shared', 1));
 
         $this->assertRefused($posted, RefusalCode::Unavailable, $words);
         $this->assertRefused($forbidden, RefusalCode::Unavailable, $words);
@@ -285,7 +285,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $this->harness->google->failure = [400, 'invalid'];
 
-        $posted = $this->harness->plugin()->post($this->listing('not-valid', 1));
+        $posted = $this->harness->plugin()->publish($this->listing('not-valid', 1));
 
         $this->assertRefused($posted, RefusalCode::Malformed, 'Google Calendar refused the listing as not valid (invalid). Post it there by hand.');
     }
@@ -298,7 +298,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         foreach ([503 => 'backendError', 401 => 'authError', 418 => 'teapot'] as $status => $reason) {
             $this->harness->google->failure = [$status, $reason];
 
-            $posted = $this->harness->plugin()->post($this->listing('failing', 1));
+            $posted = $this->harness->plugin()->publish($this->listing('failing', 1));
 
             $this->assertInstanceOf(Refusal::class, $posted);
             $this->assertSame(RefusalCode::Unavailable, $posted->code, (string) $status);
@@ -315,7 +315,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $this->expectException(PluginTimedOut::class);
         $this->expectExceptionMessage('Google Calendar could not be reached in time.');
 
-        $this->harness->plugin()->post($this->listing('out-of-reach', 1));
+        $this->harness->plugin()->publish($this->listing('out-of-reach', 1));
     }
 
     /**
@@ -353,8 +353,8 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $plugin = $this->harness->plugin(['serviceAccountKey' => '{"type": "authorized_user", "client_email": "someone@example.org"}']);
         $noCalendar = $this->harness->plugin(['calendarId' => null]);
 
-        $posted = $plugin->post($this->listing('settings', 1));
-        $changed = $noCalendar->change(substr(hash('sha256', 'settings'), 0, 32), $this->listing('settings', 1));
+        $posted = $plugin->publish($this->listing('settings', 1));
+        $changed = $noCalendar->update(substr(hash('sha256', 'settings'), 0, 32), $this->listing('settings', 1));
         $outcome = $noCalendar->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $posted);
@@ -373,14 +373,14 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $words = [];
-        $plugin->post($this->listing('secrets', 2));
+        $plugin->publish($this->listing('secrets', 2));
         $words[] = $plugin->selfTest()->detail;
         $this->harness->google->failure = [404, 'notFound'];
-        $words[] = $this->refusalWords($plugin->post($this->listing('secrets-refused', 1)));
+        $words[] = $this->refusalWords($plugin->publish($this->listing('secrets-refused', 1)));
         $words[] = $plugin->selfTest()->detail;
         $this->harness->google->failure = null;
         $this->harness->google->tokenError = 'invalid_grant';
-        $words[] = $this->refusalWords($plugin->post($this->listing('secrets-token', 1)));
+        $words[] = $this->refusalWords($plugin->publish($this->listing('secrets-token', 1)));
         $words[] = $this->harness->plugin(['serviceAccountKey' => str_replace('"service_account"', '"other"', RecordedGoogleCalendar::keyFile())])->selfTest()->detail;
         $words[] = print_r(GoogleCalendarSettings::read(new PluginSettings(GoogleCalendarHarness::settings())), true);
         $words[] = (string) json_encode($this->harness->log->entries());
@@ -397,11 +397,11 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     /**
      * That a call refused with a code and words that hold nothing of an answer's body.
      *
-     * @param  PostedEventListing|true|Refusal  $answer  What the call answered.
+     * @param  PublishedEventListing|true|Refusal  $answer  What the call answered.
      * @param  RefusalCode  $code  The code it refused with.
      * @param  string  $message  Its words.
      */
-    private function assertRefused(PostedEventListing|true|Refusal $answer, RefusalCode $code, string $message): void
+    private function assertRefused(PublishedEventListing|true|Refusal $answer, RefusalCode $code, string $message): void
     {
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame([$code, $message], [$answer->code, $answer->message]);
@@ -411,9 +411,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     /**
      * The words of a refusal, for a person and for a developer.
      *
-     * @param  PostedEventListing|true|Refusal  $answer  What the call answered.
+     * @param  PublishedEventListing|true|Refusal  $answer  What the call answered.
      */
-    private function refusalWords(PostedEventListing|true|Refusal $answer): string
+    private function refusalWords(PublishedEventListing|true|Refusal $answer): string
     {
         $this->assertInstanceOf(Refusal::class, $answer);
 

@@ -25,7 +25,6 @@ final class ContractMethodNames
         'server/app/Contracts/Access/',
         'server/app/Contracts/Agreements/',
         'server/app/Contracts/CallerAddress.php',
-        'server/app/Contracts/Capabilities/MessageRepliesOfPlugins.php',
         'server/app/Contracts/Certifications/',
         'server/app/Contracts/EventGround/',
         'server/app/Contracts/Includes/',

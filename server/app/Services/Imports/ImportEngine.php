@@ -349,7 +349,7 @@ final readonly class ImportEngine
         $people = [];
         if ($plugin->can(ImportType::People->ability())) {
             $mine = $only === null ? null : array_fill_keys($only, true);
-            $people = array_values(array_filter($this->every($time, $source, ImportType::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->outsideId])));
+            $people = array_values(array_filter($this->every($time, $source, ImportType::People, $only), static fn (ImportedRecord $record): bool => $mine === null || isset($mine[$record->externalId])));
         }
         $memberships = [];
         if ($plugin->can(ImportType::Memberships->ability())) {
@@ -441,10 +441,10 @@ final readonly class ImportEngine
                 $mine = array_fill_keys($chunk, true);
                 $ofGroup = static fn (ImportedRecord $record): bool => isset($mine[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
                 foreach ($readsInvoices ? array_filter($this->every($time, $source, ImportType::Invoices, $chunk), $ofGroup) : [] as $record) {
-                    $invoices[$record->outsideId] = $record;
+                    $invoices[$record->externalId] = $record;
                 }
                 foreach ($readsPayments ? array_filter($this->every($time, $source, ImportType::Payments, $chunk), $ofGroup) : [] as $record) {
-                    $payments[$record->outsideId] = $record;
+                    $payments[$record->externalId] = $record;
                 }
             }
         }
@@ -453,7 +453,7 @@ final readonly class ImportEngine
         foreach ($made as $typeValue => $records) {
             foreach ($records as $record) {
                 if (! isset($readPayers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])) {
-                    $waiting[ImportedDocuments::key(ImportType::from($typeValue), $record->outsideId)] = true;
+                    $waiting[ImportedDocuments::key(ImportType::from($typeValue), $record->externalId)] = true;
                 }
             }
         }
@@ -526,9 +526,9 @@ final readonly class ImportEngine
         }
         $mine = array_fill_keys($payers, true);
         foreach ($this->every($time, $source, $type, $payers) as $record) {
-            $holder = $type === ImportType::People ? $record->outsideId : (ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '');
+            $holder = $type === ImportType::People ? $record->externalId : (ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '');
             if (isset($mine[$holder])) {
-                $records[$record->outsideId] ??= $record;
+                $records[$record->externalId] ??= $record;
             }
         }
 
@@ -545,7 +545,7 @@ final readonly class ImportEngine
     {
         $byId = [];
         foreach ($records as $record) {
-            $byId[$record->outsideId] ??= $record;
+            $byId[$record->externalId] ??= $record;
         }
 
         return $byId;
@@ -593,7 +593,7 @@ final readonly class ImportEngine
             $whole = $this->every($time, $source, ImportType::Events);
             $full = [];
             foreach ($whole as $record) {
-                $full[$record->outsideId] = $record;
+                $full[$record->externalId] = $record;
             }
 
             return new ImportEventsRead($whole, $full, [], false, $started);
@@ -609,9 +609,9 @@ final readonly class ImportEngine
             }
             $mine = array_fill_keys($chunk, true);
             foreach ($this->every($time, $source, ImportType::Events, null, null, false, $chunk) as $record) {
-                if (isset($mine[$record->outsideId])) {
-                    $full[$record->outsideId] = $record;
-                    unset($waiting[$record->outsideId]);
+                if (isset($mine[$record->externalId])) {
+                    $full[$record->externalId] = $record;
+                    unset($waiting[$record->externalId]);
                 }
             }
         }
@@ -656,7 +656,7 @@ final readonly class ImportEngine
                 if ($type === ImportType::Invoices && ImportedInvoice::voidedIn($record)) {
                     continue;
                 }
-                $key = ImportedDocuments::key($type, $record->outsideId);
+                $key = ImportedDocuments::key($type, $record->externalId);
                 $moment = ImportedDocuments::momentOf($record->changedAt);
                 if ($moment !== null && array_key_exists($key, $kept) && $kept[$key] === $moment) {
                     continue;
@@ -694,12 +694,12 @@ final readonly class ImportEngine
                 ImportType::Payments->value => $readsPayments ? array_filter($this->every($time, $source, ImportType::Payments, $chunk), $ofGroup) : [],
             ];
             foreach ($read[ImportType::Invoices->value] as $record) {
-                $invoices[$record->outsideId] = $record;
-                unset($waiting[ImportedDocuments::key(ImportType::Invoices, $record->outsideId)]);
+                $invoices[$record->externalId] = $record;
+                unset($waiting[ImportedDocuments::key(ImportType::Invoices, $record->externalId)]);
             }
             foreach ($read[ImportType::Payments->value] as $record) {
-                $payments[$record->outsideId] = $record;
-                unset($waiting[ImportedDocuments::key(ImportType::Payments, $record->outsideId)]);
+                $payments[$record->externalId] = $record;
+                unset($waiting[ImportedDocuments::key(ImportType::Payments, $record->externalId)]);
             }
         }
 
@@ -859,22 +859,22 @@ final readonly class ImportEngine
         do {
             $request = new ImportRequest($type, $cursor, $changedSince, self::PAGE, $onlyPeople, $outline, $onlyRecords);
             $time->stopIfNearlyUp($type);
-            $page = $source->read($request);
+            $page = $source->fetch($request);
             for ($try = 1; $page instanceof Refusal && $page->code === RefusalCode::Unavailable && $try <= self::UNAVAILABLE_TRIES; $try++) {
                 $time->stopIfNearlyUp($type, self::UNAVAILABLE_WAIT_SECONDS * $try);
                 $this->log->warning('An import source could not answer a read; it is asked again', ['type' => $type->value, 'try' => $try]);
                 $this->pause->wait(self::UNAVAILABLE_WAIT_SECONDS * $try);
-                $page = $source->read($request);
+                $page = $source->fetch($request);
             }
             if ($page instanceof Refusal) {
                 throw new SourceRefused($page);
             }
-            $unread = $page->unread ?? $unread;
+            $unread = $page->skippedReason ?? $unread;
             $ids = [];
             foreach ($page->records as $record) {
                 if ($record->type === $type) {
-                    $records[$record->outsideId] ??= $record;
-                    $ids[] = $record->outsideId;
+                    $records[$record->externalId] ??= $record;
+                    $ids[] = $record->externalId;
                 }
             }
             $time->counted($type, $ids);

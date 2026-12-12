@@ -137,7 +137,7 @@ final readonly class PluginGuard
                 'action' => $action,
                 'outcome' => $answer instanceof Refusal ? $answer->code->value : 'answered',
                 'durationMs' => (int) round($seconds * 1000),
-                'reference' => $answer instanceof SentMessage ? $answer->outsideMessageId : null,
+                'reference' => $answer instanceof SentMessage ? $answer->externalId : null,
             ]);
         }
 

@@ -95,7 +95,7 @@ Route::post('/broadcasts/{broadcastId}/sendTest', [SendBroadcastTest::class, '__
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
@@ -104,7 +104,7 @@ Route::post('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke']
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::InChargeElsewhere, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
     AnswerStatus::using(202),
     RequireIfMatch::of('broadcastId'),
 ]);

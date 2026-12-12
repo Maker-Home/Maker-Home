@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
-use App\Contracts\Capabilities\MessagePlace as Place;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Support\Contract\Example;
 
 /**
@@ -29,10 +29,10 @@ final readonly class MessagePlace
     /**
      * The answer for a place a transport listed.
      *
-     * @param  Place  $place  The place.
+     * @param  MessageDestination  $destination  The place.
      */
-    public static function of(Place $place): self
+    public static function of(MessageDestination $destination): self
     {
-        return new self($place->place, $place->name, $place->persistentMost);
+        return new self($destination->id, $destination->name, $destination->descriptionMaxLength);
     }
 }

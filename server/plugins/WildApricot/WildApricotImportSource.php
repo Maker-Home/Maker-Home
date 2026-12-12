@@ -7,8 +7,8 @@ namespace Plugins\WildApricot;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
@@ -112,7 +112,7 @@ use Psr\Log\NullLogger;
  * Every read and the plugin's own test are paced to the account's documented limits, and, where the setting
  * `requestsPerMinute` is set, to that ceiling over every type of request ({@see AccountApi::paceTo()}).
  */
-final readonly class WildApricotImportSource implements ImportRollWriter, ImportSourceInterface, PluginStatus
+final readonly class WildApricotImportSource implements ImportSourceInterface, MembershipRollWriter, PluginStatus
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -299,13 +299,13 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      * @param  RollWrite  $write  The write.
      */
     #[\Override]
-    public function findRecord(RollWrite $write): string|Refusal|null
+    public function findMembership(RollWrite $write): string|Refusal|null
     {
-        return (new RollWriter($this->context, $this->api))->findRecord($write);
+        return (new RollWriter($this->context, $this->api))->findMembership($write);
     }
 
     /**
-     * Read one page of people, memberships, member groups, membership levels, invoices, payments or events.
+     * Fetch one page of people, memberships, member groups, membership levels, invoices, payments or events.
      *
      * @param  ImportRequest  $request  What to read.
      * @return ImportPage|Refusal A refusal with code `malformed` for a type it does not read or a cursor it
@@ -315,7 +315,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      *                            or when a list cannot be shown whole.
      */
     #[\Override]
-    public function read(ImportRequest $request): ImportPage|Refusal
+    public function fetch(ImportRequest $request): ImportPage|Refusal
     {
         $this->begin();
         if ($request->type === ImportType::Invoices || $request->type === ImportType::Payments) {
@@ -815,7 +815,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
                 $calls += $cost;
                 if ($record !== null) {
                     $records[] = $record;
-                    $gave[] = (int) $record->outsideId;
+                    $gave[] = (int) $record->externalId;
                 }
                 $passed++;
             }

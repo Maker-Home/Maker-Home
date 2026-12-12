@@ -7,7 +7,7 @@ namespace Tests\Unit\Integrations;
 use App\Contracts\Capabilities\EventListingMeeting;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
 use App\Support\Refusal;
@@ -34,8 +34,8 @@ final class FakeEventPublisherPluginTest extends EventPublisherInterfaceConforma
     {
         $fake = new FakeEventPublisherPlugin;
 
-        $first = $fake->post($this->sample('key-one', 'First'));
-        $again = $fake->post($this->sample('key-one', 'First'));
+        $first = $fake->publish($this->sample('key-one', 'First'));
+        $again = $fake->publish($this->sample('key-one', 'First'));
 
         $this->assertEquals($first, $again);
         $this->assertSame(1, $fake->count());
@@ -44,16 +44,16 @@ final class FakeEventPublisherPluginTest extends EventPublisherInterfaceConforma
     public function test_a_change_and_a_cancellation_are_held_and_an_unknown_listing_is_not_found(): void
     {
         $fake = new FakeEventPublisherPlugin;
-        $posted = $fake->post($this->sample('key-two', 'Before'));
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
+        $posted = $fake->publish($this->sample('key-two', 'Before'));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
 
-        $fake->change($posted->outsideId, $this->sample('key-two-change', 'After'));
-        $this->assertSame('After', $fake->listing($posted->outsideId)?->title);
-        $this->assertFalse($fake->isCanceled($posted->outsideId));
-        $fake->cancel($posted->outsideId, $this->sample('key-two-cancel', 'After'));
-        $missing = $fake->change('listing-nowhere', $this->sample('key-three', 'Nowhere'));
+        $fake->update($posted->externalId, $this->sample('key-two-change', 'After'));
+        $this->assertSame('After', $fake->listing($posted->externalId)?->title);
+        $this->assertFalse($fake->isCanceled($posted->externalId));
+        $fake->unpublish($posted->externalId, $this->sample('key-two-cancel', 'After'));
+        $missing = $fake->update('listing-nowhere', $this->sample('key-three', 'Nowhere'));
 
-        $this->assertTrue($fake->isCanceled($posted->outsideId));
+        $this->assertTrue($fake->isCanceled($posted->externalId));
         $this->assertInstanceOf(Refusal::class, $missing);
         $this->assertSame(RefusalCode::NotFound, $missing->code);
     }

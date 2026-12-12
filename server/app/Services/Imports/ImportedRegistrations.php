@@ -162,7 +162,7 @@ final readonly class ImportedRegistrations
                 }
                 $tally->count(ImportOutcome::Refused);
                 if (! $listed) {
-                    $tally->difference(self::EVENT_LINE_TYPE, $record->outsideId, self::EVENT_CANCELED_HERE);
+                    $tally->difference(self::EVENT_LINE_TYPE, $record->externalId, self::EVENT_CANCELED_HERE);
                     $listed = true;
                 }
             }
@@ -175,9 +175,9 @@ final readonly class ImportedRegistrations
             $reference = (string) $outsideId;
             $link = $links[$reference] ?? null;
             if ($link !== null) {
-                $this->bringUpToDate($event, $linked[$link->localId()] ?? null, $reference, $one, $record->outsideId, $tally);
+                $this->bringUpToDate($event, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $tally);
             } elseif (! $one['canceled']) {
-                $this->bringOne($pluginId, $event, $reference, $one, $record->outsideId, $tally);
+                $this->bringOne($pluginId, $event, $reference, $one, $record->externalId, $tally);
             } else {
                 // Canceled at the source before it was ever brought: there is nothing to bring.
                 $tally->count(ImportOutcome::Unchanged);
@@ -185,7 +185,7 @@ final readonly class ImportedRegistrations
         }
         $this->listGone($pluginId, $event, array_map(strval(...), array_keys($read)), $tally);
         $this->passOverEndedBefore($event, $eventLink);
-        $this->listOver($event, $record->outsideId, $tally);
+        $this->listOver($event, $record->externalId, $tally);
     }
 
     /**
@@ -294,7 +294,7 @@ final readonly class ImportedRegistrations
         for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $fields); $index++) {
             $outsideId = ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID));
             if ($outsideId === null) {
-                $tally->unplaced(self::LINE_TYPE, $record->outsideId, "A registration of the event {$record->outsideId} gives no id.");
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, "A registration of the event {$record->externalId} gives no id.");
 
                 continue;
             }
@@ -304,12 +304,12 @@ final readonly class ImportedRegistrations
             $guests = ImportFields::amount($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS));
             $canceled = $fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false;
             if ($guests === false || ($guests !== null && $guests < 0)) {
-                $tally->unplaced(self::LINE_TYPE, $outsideId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->outsideId}.");
+                $tally->unplaced(self::LINE_TYPE, $outsideId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.");
 
                 continue;
             }
             if (! is_bool($canceled)) {
-                $tally->unplaced(self::LINE_TYPE, $outsideId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->outsideId}.");
+                $tally->unplaced(self::LINE_TYPE, $outsideId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.");
 
                 continue;
             }

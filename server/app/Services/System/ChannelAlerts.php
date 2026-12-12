@@ -54,12 +54,12 @@ final readonly class ChannelAlerts implements Alerts
             : $this->transports->for(Channel::ChatChannel, new Destination(null, $place, $installed->recordId));
         if ($handed === null) {
             return new Refusal(
-                RefusalCode::NoWorkingChannel,
+                RefusalCode::ChannelUnsupported,
                 'No place is set for alerts, or its transport is not on.',
                 'Set alertTransport to a message transport that is in use and posts to shared places, and alertPlace to a place there.',
             );
         }
-        $sent = $handed->transport->send(new OutgoingMessage($idempotencyKey, Channel::ChatChannel->carriedAs(), MessageRecipient::place($place), null, $text));
+        $sent = $handed->transport->send(new OutgoingMessage($idempotencyKey, Channel::ChatChannel->carriedAs(), MessageRecipient::destination($place), null, $text));
 
         return $sent instanceof Refusal ? $sent : true;
     }

@@ -44,7 +44,7 @@ final class PluginCallLogTest extends IntegrationsTestCase
         $lines = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['message'] === 'Plugin called'));
         $this->assertCount(1, $lines, 'Making the plugin is not a call out, and a fault is logged as a fault.');
         $this->assertTrue($log->has('error', 'Plugin fault'));
-        $this->assertSame(['info', $plugin->name(), 'messageTransportInterface.send', 'answered', $sent->outsideMessageId], [$lines[0]['level'], $lines[0]['context']['plugin'], $lines[0]['context']['action'], $lines[0]['context']['outcome'], $lines[0]['context']['reference']]);
+        $this->assertSame(['info', $plugin->name(), 'messageTransportInterface.send', 'answered', $sent->externalId], [$lines[0]['level'], $lines[0]['context']['plugin'], $lines[0]['context']['action'], $lines[0]['context']['outcome'], $lines[0]['context']['reference']]);
         $this->assertIsInt($lines[0]['context']['durationMs']);
     }
 

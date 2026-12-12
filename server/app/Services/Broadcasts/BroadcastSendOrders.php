@@ -63,7 +63,7 @@ final readonly class BroadcastSendOrders
      *                           to; `malformed` for a broadcast with no list or no channel, a channel without its
      *                           version, a post with no place, or a time that has passed; `inChargeElsewhere`
      *                           for a list the import source is still in charge of; `settingsNeeded` naming each
-     *                           setting of the system an email needs that is empty; `noWorkingChannel` for a
+     *                           setting of the system an email needs that is empty; `channelUnsupported` for a
      *                           channel no transport in use carries now.
      */
     public function order(Broadcast $broadcast, ?CarbonImmutable $sendAt, Caller $caller, ActedBy $orderedBy): Broadcast|Refusal
@@ -175,7 +175,7 @@ final readonly class BroadcastSendOrders
         }
         foreach ($channels as $channel) {
             if (! $this->carried($channel, $places)) {
-                return new Refusal(RefusalCode::NoWorkingChannel, 'No message transport in use can send this broadcast '.self::by($channel).' now.', 'No message transport in use carries the channel '.$channel->value.'.', ['channels' => 'Nothing carries '.$channel->value.' now.']);
+                return new Refusal(RefusalCode::ChannelUnsupported, 'No message transport in use can send this broadcast '.self::by($channel).' now.', 'No message transport in use carries the channel '.$channel->value.'.', ['channels' => 'Nothing carries '.$channel->value.' now.']);
             }
         }
 

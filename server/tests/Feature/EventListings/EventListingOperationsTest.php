@@ -35,7 +35,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         $publisher = $this->publisher();
         [$transport] = $this->transport();
-        $quiet = $this->folders->place(['abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $quiet = $this->folders->place(['abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
         $quiet = $this->given($quiet, PluginState::InUse);
         [, $headers] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);

@@ -44,7 +44,7 @@ final readonly class SendBroadcastTest
      *                      `toPersonId` where nobody is named and no person calls; `unknownReference` naming
      *                      `toPersonId` for a person the caller may not see; `permissionMissing` for another
      *                      person named by a caller who may not send broadcasts;
-     *                      `noWorkingChannel` when the caller has no working address on a channel that
+     *                      `channelUnsupported` when the caller has no working address on a channel that
      *                      carries the version, which a caller with no person never has, or no transport
      *                      carries it; `unavailable` when the transport could not take it now.
      */

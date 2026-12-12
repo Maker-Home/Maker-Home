@@ -6,8 +6,8 @@ namespace Tests\Support\Integrations\Conformance;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Enums\Catalogue\RefusalCode;
@@ -76,7 +76,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
      * membership is in force on a level; the same writer each time it is asked in one test. Asked only of
      * a source that declares `writesMemberships`.
      */
-    abstract protected function rollWriter(): ImportRollWriter;
+    abstract protected function rollWriter(): MembershipRollWriter;
 
     /**
      * The person whose record {@see rollWriter()} holds: the source's id for it, its email address and
@@ -186,10 +186,10 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $writer = $this->rollWriter();
         $held = $this->heldPerson();
 
-        $byEmail = $writer->findRecord(RollWrite::notInForce(null, $held['email'], $held['firstName'], $held['lastName']));
-        $byLink = $writer->findRecord(RollWrite::notInForce($held['id'], null));
-        $none = $writer->findRecord(RollWrite::added('nobody-held@example.org', 'Nobody', 'Held', $this->sourceLevel()));
-        $otherName = $writer->findRecord(RollWrite::notInForce(null, $held['email'], 'Another', 'Person'));
+        $byEmail = $writer->findMembership(RollWrite::notInForce(null, $held['email'], $held['firstName'], $held['lastName']));
+        $byLink = $writer->findMembership(RollWrite::notInForce($held['id'], null));
+        $none = $writer->findMembership(RollWrite::added('nobody-held@example.org', 'Nobody', 'Held', $this->sourceLevel()));
+        $otherName = $writer->findMembership(RollWrite::notInForce(null, $held['email'], 'Another', 'Person'));
 
         $this->assertSame([$held['id'], $held['id'], null], [$byEmail, $byLink, $none], 'Found by the address held to the names, or by the id; none where none is held.');
         $this->assertInstanceOf(Refusal::class, $otherName, 'A record of the address under another name is not taken.');
@@ -314,10 +314,10 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest($type, $cursor, null, 2, null, $outline));
+            $page = $source->fetch(new ImportRequest($type, $cursor, null, 2, null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
-                $ids[] = $record->outsideId;
+                $ids[] = $record->externalId;
             }
             $cursor = $page->nextCursor;
             $pages++;
@@ -345,11 +345,11 @@ abstract class ImportSourceInterfaceConformance extends TestCase
             $cursor = null;
             $pages = 0;
             do {
-                $page = $source->read(new ImportRequest($type, $cursor, null, 2));
+                $page = $source->fetch(new ImportRequest($type, $cursor, null, 2));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 foreach ($page->records as $record) {
                     $this->assertSame($type, $record->type);
-                    $ids[] = $record->outsideId;
+                    $ids[] = $record->externalId;
                 }
                 $cursor = $page->nextCursor;
                 $pages++;
@@ -381,7 +381,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
             $cursor = null;
             $pages = 0;
             do {
-                $page = $source->read(new ImportRequest($type, $cursor, null, 2, null, true));
+                $page = $source->fetch(new ImportRequest($type, $cursor, null, 2, null, true));
                 $this->assertInstanceOf(ImportPage::class, $page);
                 foreach ($page->records as $record) {
                     $this->assertSame($type, $record->type);
@@ -389,7 +389,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
                     foreach (array_keys($record->fields) as $name) {
                         $this->assertDoesNotMatchRegularExpression('/^(lines|pays)\./', $name, 'An outline carries no line and nothing of what a payment pays.');
                     }
-                    $outlines[] = $record->outsideId;
+                    $outlines[] = $record->externalId;
                 }
                 $cursor = $page->nextCursor;
                 $pages++;
@@ -419,10 +419,10 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest(ImportType::Events, $cursor, null, 2, null, false, $asked));
+            $page = $source->fetch(new ImportRequest(ImportType::Events, $cursor, null, 2, null, false, $asked));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
-                $given[] = $record->outsideId;
+                $given[] = $record->externalId;
             }
             $cursor = $page->nextCursor;
             $pages++;
@@ -436,14 +436,14 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         $cursor = null;
         $pages = 0;
         do {
-            $page = $source->read(new ImportRequest(ImportType::Events, $cursor, null, 2, null, true));
+            $page = $source->fetch(new ImportRequest(ImportType::Events, $cursor, null, 2, null, true));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
                 $this->assertSame(ImportType::Events, $record->type);
                 foreach (array_keys($record->fields) as $name) {
                     $this->assertDoesNotMatchRegularExpression('/^(description$|meetings\.)/', $name, 'An outline of an event carries no description and no meeting.');
                 }
-                $outlines[] = $record->outsideId;
+                $outlines[] = $record->externalId;
             }
             $cursor = $page->nextCursor;
             $pages++;
@@ -461,7 +461,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
         }
         $this->assertNotNull($type);
 
-        $page = $this->source()->read(new ImportRequest($type, 'not-a-cursor-it-gave'));
+        $page = $this->source()->fetch(new ImportRequest($type, 'not-a-cursor-it-gave'));
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Malformed, $page->code);

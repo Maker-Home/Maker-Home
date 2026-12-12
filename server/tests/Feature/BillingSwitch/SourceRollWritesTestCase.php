@@ -83,7 +83,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'settings' => [],
             'leastAuthority' => null,
             'webhook' => null,

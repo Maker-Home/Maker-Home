@@ -43,7 +43,7 @@ final readonly class EventListingPlaces
         $places = array_map(static fn (InstalledPlugin $plugin): EventListingPlace => new EventListingPlace($plugin), $this->registry->ofCapability(Capability::EventPublisherInterface));
         $posted = $this->sharedPlaces(EventListingNotices::POSTED);
         foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
-            if (! $plugin->can(MessageTransportAbility::ToSharedPlace)) {
+            if (! $plugin->can(MessageTransportAbility::PostsToDestinations)) {
                 continue;
             }
             foreach ($posted as $place) {

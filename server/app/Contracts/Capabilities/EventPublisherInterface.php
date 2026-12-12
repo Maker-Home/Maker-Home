@@ -7,18 +7,18 @@ namespace App\Contracts\Capabilities;
 use App\Support\Refusal;
 
 /**
- * The `eventPublisherInterface` capability (docs/design.md section 6.2, EVT-13, EVT-38): posts an event to
- * one outside place, a calendar or a site of listings, changes what it posted when the event changes, and
- * cancels it when the event is canceled. Each listing links back to the event's page here, where a person
- * registers and pays.
+ * The `eventPublisherInterface` capability (docs/design.md section 6.2, EVT-13, EVT-38): publishes an event
+ * to one outside place, a calendar or a site of listings, updates what it published when the event changes,
+ * and unpublishes it when the event is canceled. Each listing links back to the event's page here, where a
+ * person registers and pays.
  *
  * The core decides which events go to which place, and when (P14). A publisher carries out one call at a
  * time, and is handed what the public may read of the event ({@see EventListingRequest}) and nothing of a
  * person. The outside place's id for a listing is kept on the core's record of the listing, and the core
- * hands it back to change or cancel what was posted.
+ * hands it back to update or unpublish what was published.
  *
  * Every call carries an idempotency key made by the core from the listing it serves, which a publisher
- * passes to an outside place that takes one, so that a call asked again posts nothing twice. A refusal
+ * passes to an outside place that takes one, so that a call asked again publishes nothing twice. A refusal
  * with code `unavailable` is asked again by the job queue. A refusal of any other code says the place will
  * not take the listing by program, and the listing waits for a person to post it by hand. A publisher that
  * throws, runs past its time or answers what this contract does not allow is a plugin fault, and never holds
@@ -29,34 +29,34 @@ use App\Support\Refusal;
 interface EventPublisherInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
-     * Post an event to the place, as a new listing.
+     * Publish an event to the place, as a new listing.
      *
      * @param  EventListingRequest  $listing  What the listing says.
-     * @return PostedEventListing|Refusal The place's id for the listing and its address there; a refusal with
-     *                                    code `unavailable` when the place cannot take it now, and of any
-     *                                    other code when it will not take it by program.
+     * @return PublishedEventListing|Refusal The place's id for the listing and its url there; a refusal
+     *                                       with code `unavailable` when the place cannot take it now, and
+     *                                       of any other code when it will not take it by program.
      */
-    public function post(EventListingRequest $listing): PostedEventListing|Refusal;
+    public function publish(EventListingRequest $listing): PublishedEventListing|Refusal;
 
     /**
-     * Change a listing it posted to say what the event now says.
+     * Update a listing it published to say what the event now says.
      *
-     * @param  string  $outsideId  The place's id for the listing, as {@see post()} answered it.
+     * @param  string  $externalId  The place's id for the listing, as {@see publish()} answered it.
      * @param  EventListingRequest  $listing  What the listing now says.
-     * @return true|Refusal True once the place has the change; a refusal as {@see post()}.
+     * @return true|Refusal True once the place has the update; a refusal as {@see publish()}.
      */
-    public function change(string $outsideId, EventListingRequest $listing): true|Refusal;
+    public function update(string $externalId, EventListingRequest $listing): true|Refusal;
 
     /**
-     * Cancel a listing it posted, because the event is canceled. The listing is handed as it stands, for a
-     * place that keeps a canceled listing in view.
+     * Unpublish a listing it published, because the event is canceled. The listing is handed as it stands,
+     * for a place that keeps a canceled listing in view.
      *
-     * @param  string  $outsideId  The place's id for the listing, as {@see post()} answered it.
+     * @param  string  $externalId  The place's id for the listing, as {@see publish()} answered it.
      * @param  EventListingRequest  $listing  What the listing says.
-     * @return true|Refusal True once the place has the cancellation; a refusal as {@see post()}.
+     * @return true|Refusal True once the place has the cancellation; a refusal as {@see publish()}.
      */
-    public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal;
+    public function unpublish(string $externalId, EventListingRequest $listing): true|Refusal;
 }

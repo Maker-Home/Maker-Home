@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Notifications;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Support\Refusal;
 
@@ -47,7 +47,7 @@ final class TransportOutbox
     /** What a test has happen at each lookup by email address, such as a clock moving on as a slow outside system's would; null for nothing. */
     public ?\Closure $onLookup = null;
 
-    /** @var array<string, list<MessagePlace>> The places a post may go to, by the name of the transport that lists them; none for a transport not named. */
+    /** @var array<string, list<MessageDestination>> The places a post may go to, by the name of the transport that lists them; none for a transport not named. */
     public array $postPlaces = [];
 
     /** How many times a transport was asked the places a post may go to. */
@@ -66,7 +66,7 @@ final class TransportOutbox
     public array $persistent = [];
 
     /** The most characters each persistent place holds, as listed; a longer text is refused at a write. */
-    public int $persistentMost = 250;
+    public int $descriptionMaxLength = 250;
 
     /** @var list<string> Every persistent place read, by its id, in order. */
     public array $persistentReads = [];
@@ -93,7 +93,7 @@ final class TransportOutbox
     {
         $found = [];
         foreach ($this->carried as $carried) {
-            if (($carried['message']->to->address ?? $carried['message']->to->place) === $where) {
+            if (($carried['message']->to->address ?? $carried['message']->to->destination) === $where) {
                 $found[] = $carried['message'];
             }
         }

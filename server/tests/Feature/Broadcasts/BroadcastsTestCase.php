@@ -80,7 +80,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
         parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
         $this->folders = new TestPluginFolders;
-        $this->transport = $this->placeTransport(['carriesEmail', 'carriesText', 'carriesChat', 'toSharedPlace']);
+        $this->transport = $this->placeTransport(['carriesEmail', 'carriesText', 'carriesChat', 'postsToDestinations']);
         $this->broadcasts = $this->app->make(BroadcastFixture::class);
     }
 
@@ -207,7 +207,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
      */
     protected function carried(): array
     {
-        return array_map(static fn (array $carried): array => [$carried['message']->channel->value, (string) ($carried['message']->to->address ?? $carried['message']->to->place)], $this->outbox->carried);
+        return array_map(static fn (array $carried): array => [$carried['message']->channel->value, (string) ($carried['message']->to->address ?? $carried['message']->to->destination)], $this->outbox->carried);
     }
 
     /**

@@ -79,7 +79,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $this->assertTrue($this->app->make(NotificationWordings::class)->change($this->notice(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL), [], []));
 
         $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
-        $this->assertSame([], array_filter($this->outbox->carried, static fn (array $carried): bool => $carried['message']->to->isPlace()));
+        $this->assertSame([], array_filter($this->outbox->carried, static fn (array $carried): bool => $carried['message']->to->isDestination()));
     }
 
     public function test_a_course_that_no_longer_needs_a_teacher_is_not_posted(): void
@@ -111,7 +111,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
 
     public function test_the_instructors_are_told_as_they_were_with_the_link(): void
     {
-        $this->transport(['carriesEmail', 'carriesChat', 'toSharedPlace']);
+        $this->transport(['carriesEmail', 'carriesChat', 'postsToDestinations']);
         $course = $this->neededCourse();
         [$teacher] = $this->teacherOf($course);
 
@@ -177,7 +177,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
-    private function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledPlugin
+    private function transport(array $abilities = ['carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $name = $this->folders->place([
             ...RecordingTransport::placedWith($abilities),

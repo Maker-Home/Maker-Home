@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\DirectorySyncs;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\PlaceMemberChange;
-use App\Enums\Integrations\PlaceNotCreated;
+use App\Enums\Integrations\ChatChannelMemberChange;
+use App\Enums\Integrations\ChatChannelNotCreated;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\DirectorySyncs\DirectorySync;
@@ -210,8 +210,8 @@ final readonly class DirectorySyncs
         if ($transport instanceof Refusal) {
             return self::unavailable($plugin);
         }
-        if (! $transport->keepsPlaceMembers()) {
-            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync a {$plugin->name()} channel: the {$plugin->name()} plugin does not add or remove people in channels.", 'The plugin does not declare keepsPlaceMembers (SLK-1).');
+        if (! $transport->managesChatChannelMembers()) {
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync a {$plugin->name()} channel: the {$plugin->name()} plugin does not add or remove people in channels.", 'The plugin does not declare managesChatChannelMembers (SLK-1).');
         }
         if (! $this->locks->takeForTransaction('directorySyncs.at.'.$plugin->recordId, self::LOCK_WAIT_SECONDS)) {
             return self::unavailable($plugin);
@@ -223,12 +223,12 @@ final readonly class DirectorySyncs
         if ($place instanceof Refusal) {
             return $place;
         }
-        if ($this->isSynced($plugin->recordId, $place->place)) {
+        if ($this->isSynced($plugin->recordId, $place->id)) {
             return self::alreadySynced();
         }
         $channel = new DirectorySync;
         $channel->plugin_id = $plugin->recordId;
-        $channel->place = $place->place;
+        $channel->place = $place->id;
         $channel->channel_name = $place->name;
         $channel->channel_private = $place->private;
         $channel->people_set = $writing->peopleSet->key;
@@ -344,17 +344,17 @@ final readonly class DirectorySyncs
      * @param  GuardedMessageTransportPlugin  $transport  It, guarded.
      * @param  string  $placeId  The channel's id there.
      */
-    private function join(InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, string $placeId): MessagePlace|Refusal
+    private function join(InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, string $placeId): MessageDestination|Refusal
     {
         $found = null;
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_PLACE_PAGES && $found === null; $pages++) {
-            $page = $transport->listPlaces($cursor);
+            $page = $transport->listChatChannels($cursor);
             if ($page instanceof Refusal) {
                 return self::unavailable($plugin);
             }
-            foreach ($page->places as $place) {
-                if ($place->place === $placeId) {
+            foreach ($page->destinations as $place) {
+                if ($place->id === $placeId) {
                     $found = $place;
                 }
             }
@@ -366,11 +366,11 @@ final readonly class DirectorySyncs
         if ($found === null) {
             return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel: {$plugin->name()} does not list it. Choose one of the channels it lists.", 'The place is not among those the plugin lists as able to be kept.', ['place' => 'Not a channel the plugin keeps.']);
         }
-        $joined = $transport->joinPlace($found->place);
+        $joined = $transport->joinChatChannel($found->id);
         if ($joined instanceof Refusal) {
             return self::unavailable($plugin);
         }
-        if ($joined === PlaceMemberChange::NotAllowed) {
+        if ($joined === ChatChannelMemberChange::NotAllowed) {
             return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel until the {$plugin->name()} app is in it. Add the app to the channel in {$plugin->name()}, then try again.", 'The plugin answered that its own account may not join the place.', ['place' => 'The app may not join it.']);
         }
 
@@ -385,14 +385,14 @@ final readonly class DirectorySyncs
      * @param  string  $name  The channel's name.
      * @param  bool  $private  Whether it is private.
      */
-    private function make(InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, string $name, bool $private): MessagePlace|Refusal
+    private function make(InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, string $name, bool $private): MessageDestination|Refusal
     {
-        $made = $transport->createPlace($name, $private);
+        $made = $transport->createChatChannel($name, $private);
 
         return match (true) {
-            $made instanceof MessagePlace => $made,
-            $made === PlaceNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a place has the name.', ['channelName' => 'Taken.']),
-            $made === PlaceNotCreated::NotAllowed => new Refusal(RefusalCode::ChannelNameTaken, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$plugin->name()} and choose it.", 'The plugin answered that the name is not taken or a place may not be made.', ['channelName' => 'Not allowed.']),
+            $made instanceof MessageDestination => $made,
+            $made === ChatChannelNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a place has the name.', ['channelName' => 'Taken.']),
+            $made === ChatChannelNotCreated::NotAllowed => new Refusal(RefusalCode::ChannelNameTaken, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$plugin->name()} and choose it.", 'The plugin answered that the name is not taken or a place may not be made.', ['channelName' => 'Not allowed.']),
             default => self::unavailable($plugin),
         };
     }

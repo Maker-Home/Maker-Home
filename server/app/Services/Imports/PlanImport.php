@@ -116,7 +116,7 @@ final readonly class PlanImport
         $reasons = [];
         $given = [];
         foreach ($records as $record) {
-            $reference = $record->outsideId;
+            $reference = $record->externalId;
             $given[] = $reference;
             if (isset($hand[$reference])) {
                 continue;
@@ -177,7 +177,7 @@ final readonly class PlanImport
         $differs = ($name !== null && $name !== $plan->name)
             || (is_int($price) && ($price !== $plan->price_amount || ($currency !== null && $currency !== $plan->price_currency)));
         if ($differs) {
-            $tally->difference(ImportTally::PLAN_TYPE, $record->outsideId, "Its name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made: change it here if it should follow.");
+            $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "Its name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made: change it here if it should follow.");
         }
     }
 
@@ -198,7 +198,7 @@ final readonly class PlanImport
         $made = $this->connections->connection()->transaction(function () use ($pluginId, $record, $facts): Plan|Refusal {
             $plan = $this->plans->create($facts);
             if ($plan instanceof Plan) {
-                $this->links->link($pluginId, ImportLinkType::Plan, $record->outsideId, $plan->id);
+                $this->links->link($pluginId, ImportLinkType::Plan, $record->externalId, $plan->id);
             }
 
             return $plan;
@@ -212,7 +212,7 @@ final readonly class PlanImport
             ? ' Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.'
             : '';
         $term = $facts->term === PlanTerm::Monthly ? 'month' : 'year';
-        $tally->difference(ImportTally::PLAN_TYPE, $record->outsideId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($facts->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed} Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.");
+        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($facts->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed} Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.");
 
         return $made;
     }

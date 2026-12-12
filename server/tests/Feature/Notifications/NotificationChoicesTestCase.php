@@ -172,6 +172,6 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
      */
     protected function carried(): array
     {
-        return array_map(static fn (array $carried): array => [$carried['message']->channel->value, (string) ($carried['message']->to->address ?? $carried['message']->to->place)], $this->outbox->carried);
+        return array_map(static fn (array $carried): array => [$carried['message']->channel->value, (string) ($carried['message']->to->address ?? $carried['message']->to->destination)], $this->outbox->carried);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Broadcasts;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginAdministration;
@@ -34,7 +34,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
         $emailOnly = $this->placeTransport(['carriesEmail']);
-        $off = $this->placeOff(['carriesChat', 'toSharedPlace']);
+        $off = $this->placeOff(['carriesChat', 'postsToDestinations']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $emailOnly->id->value);
 
         $items = $this->callOperation('GET', '/api/v1/messageTransports?limit=200', headers: $as)->assertStatus(200)->json('items');
@@ -57,7 +57,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
         $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200);
         $few = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
-        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (int $at): MessagePlace => new MessagePlace("placeholder-place-{$at}", "Placeholder place {$at}", false), range(1, 20));
+        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-place-{$at}", "Placeholder place {$at}", false), range(1, 20));
 
         $many = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
 
@@ -68,7 +68,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     public function test_the_places_of_a_transport_are_listed_as_it_names_them_a_page_at_a_time(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
-        $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('placeholder-one', 'First placeholder', false), new MessagePlace('placeholder-two', 'Second placeholder', true)];
+        $this->outbox->postPlaces[$this->transport->name()] = [new MessageDestination('placeholder-one', 'First placeholder', false), new MessageDestination('placeholder-two', 'Second placeholder', true)];
         $path = '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces';
 
         $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
@@ -88,7 +88,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $kept->fake->places = ['C0PERSISTENT' => ['name' => 'notices', 'private' => false, 'members' => []], 'C0POSTED' => ['name' => 'shop-news', 'private' => false, 'members' => []]];
         $kept->fake->persistent = ['C0PERSISTENT' => ''];
         $this->swap(KeptPlaces::class, $kept);
-        $name = $this->folders->place(['class' => KeepingTransport::class, 'services' => [], 'abilities' => ['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $name = $this->folders->place(['class' => KeepingTransport::class, 'services' => [], 'abilities' => ['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $administration = $this->app->make(PluginAdministration::class);
@@ -104,7 +104,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
         $emailOnly = $this->placeTransport(['carriesEmail']);
-        $off = $this->placeOff(['carriesChat', 'toSharedPlace']);
+        $off = $this->placeOff(['carriesChat', 'postsToDestinations']);
         $this->outbox->postPlacesThrow = true;
 
         $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
@@ -120,7 +120,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     public function test_an_answer_of_places_that_does_not_fit_is_the_transport_s_fault_answered_unavailable(array $answer): void
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
-        $faults = static fn (InstalledPlugin $plugin): int => DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->where('action', 'messageTransportInterface.listPostPlaces')->where('type', 'nonsense')->count();
+        $faults = static fn (InstalledPlugin $plugin): int => DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->where('action', 'messageTransportInterface.listDestinations')->where('type', 'nonsense')->count();
         $before = $faults($this->transport);
         $this->outbox->postPlacesAnswer = $answer;
 
@@ -137,8 +137,8 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     public static function answersThatDoNotFit(): array
     {
         return [
-            'more than the most' => [array_map(static fn (int $at): MessagePlace => new MessagePlace("placeholder-{$at}", "Placeholder {$at}", false), range(1, 26))],
-            'one place twice' => [[new MessagePlace('placeholder-one', 'One', false), new MessagePlace('placeholder-one', 'One again', false)]],
+            'more than the most' => [array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-{$at}", "Placeholder {$at}", false), range(1, 26))],
+            'one place twice' => [[new MessageDestination('placeholder-one', 'One', false), new MessageDestination('placeholder-one', 'One again', false)]],
             'not a place' => [['placeholder-one']],
         ];
     }

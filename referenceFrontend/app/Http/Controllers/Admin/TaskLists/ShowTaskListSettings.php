@@ -35,7 +35,7 @@ final readonly class ShowTaskListSettings
     private const int MOST = 200;
 
     /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
-    private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
+    private const array POSTS_TO_A_PLACE = ['carriesChat', 'postsToDestinations'];
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.

@@ -37,7 +37,7 @@ final class RecordingDeliveryReports implements DeliveryReports
         if ($this->refusing) {
             return new Refusal(RefusalCode::Unavailable, 'Delivery reports cannot be taken now.', 'The test refuses reports.');
         }
-        $this->reports[$report->outsideMessageId."\n".$report->type->value."\n".$report->address] = $report;
+        $this->reports[$report->externalMessageId."\n".$report->type->value."\n".$report->address] = $report;
 
         return true;
     }

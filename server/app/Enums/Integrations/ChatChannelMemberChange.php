@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\PlaceMemberKeeper;
+use App\Contracts\Capabilities\ChatChannelMembership;
 
 /**
- * What a {@see PlaceMemberKeeper} answers to a change of a place's members that it could ask for
+ * What a {@see ChatChannelMembership} answers to a change of a chat channel's members that it could ask for
  * (docs/design.md SLK-4).
  */
-enum PlaceMemberChange: string
+enum ChatChannelMemberChange: string
 {
     /** The change is made, or was already so. */
     case Done = 'done';

@@ -6,8 +6,8 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
  * for it by its name in {@see HeldRecords}, and writes its roll there, where its manifest declares it.
  */
-final readonly class HeldImportSource implements ImportRollWriter, ImportSourceInterface
+final readonly class HeldImportSource implements ImportSourceInterface, MembershipRollWriter
 {
     /**
      * @param  PluginContext  $context  Its name.
@@ -40,14 +40,14 @@ final readonly class HeldImportSource implements ImportRollWriter, ImportSourceI
     }
 
     /**
-     * Read a page of what the test holds, or refuse or throw as the test said.
+     * Fetch a page of what the test holds, or refuse or throw as the test said.
      *
      * @param  ImportRequest  $request  What to read.
      */
     #[\Override]
-    public function read(ImportRequest $request): ImportPage|Refusal
+    public function fetch(ImportRequest $request): ImportPage|Refusal
     {
-        return $this->held->answerInstead($this->context->name, $request) ?? $this->held->sourceOf($this->context->name)->read($request);
+        return $this->held->answerInstead($this->context->name, $request) ?? $this->held->sourceOf($this->context->name)->fetch($request);
     }
 
     /**
@@ -67,8 +67,8 @@ final readonly class HeldImportSource implements ImportRollWriter, ImportSourceI
      * @param  RollWrite  $write  The write.
      */
     #[\Override]
-    public function findRecord(RollWrite $write): string|Refusal|null
+    public function findMembership(RollWrite $write): string|Refusal|null
     {
-        return $this->held->sourceOf($this->context->name)->findRecord($write);
+        return $this->held->sourceOf($this->context->name)->findMembership($write);
     }
 }

@@ -168,7 +168,7 @@ final readonly class ImportedCertifications
         $today = $this->holdings->today();
         $names = [];
         foreach ($groups as $group) {
-            $names[$group->outsideId] = ImportFields::text($group->fields, ImportFields::NAME) ?? $group->outsideId;
+            $names[$group->externalId] = ImportFields::text($group->fields, ImportFields::NAME) ?? $group->externalId;
         }
         $map = $this->makeFor($pluginId, $groups, $map, $tally);
         /** @var array<string, list<?int>> $members The people each group holds, by the source's id for it: a person here, or null for one not placed. */
@@ -210,7 +210,7 @@ final readonly class ImportedCertifications
         if ($wholeRun) {
             $this->noteGroups($map, $this->markedAsNone($sourceName), $names, $members, $tally);
             if ($groups !== []) {
-                foreach ($this->links->notAmong($pluginId, ImportLinkType::Certification, array_map(static fn (ImportedRecord $group): string => $group->outsideId, $groups)) as $gone) {
+                foreach ($this->links->notAmong($pluginId, ImportLinkType::Certification, array_map(static fn (ImportedRecord $group): string => $group->externalId, $groups)) as $gone) {
                     $tally->difference(ImportTally::GROUP_TYPE, $gone->source_reference, 'The source no longer gives this group; the certification made from it stays. Delete it here if it is not wanted.');
                 }
             }
@@ -231,10 +231,10 @@ final readonly class ImportedCertifications
     {
         $areas = null;
         foreach ($groups as $group) {
-            if (array_key_exists($group->outsideId, $map)) {
+            if (array_key_exists($group->externalId, $map)) {
                 continue;
             }
-            $name = mb_substr(ImportFields::text($group->fields, ImportFields::NAME) ?? $group->outsideId, 0, self::NAME_MAX);
+            $name = mb_substr(ImportFields::text($group->fields, ImportFields::NAME) ?? $group->externalId, 0, self::NAME_MAX);
             $description = ImportFields::text($group->fields, ImportFields::DESCRIPTION) ?? '';
             $description = mb_substr((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $description), 0, self::DESCRIPTION_MAX);
             if ($areas === null) {
@@ -248,16 +248,16 @@ final readonly class ImportedCertifications
             $made = $this->connections->connection()->transaction(function () use ($pluginId, $group, $name, $description, $areaPublicId): Certification {
                 $area = $areaPublicId === null ? null : $this->areas->inUseForUpdate($areaPublicId);
                 $certification = $this->certifications->create(new CertificationFacts($name, $description, $area, null, 0, 0, [], null, null));
-                $this->links->link($pluginId, ImportLinkType::Certification, $group->outsideId, $certification->id);
+                $this->links->link($pluginId, ImportLinkType::Certification, $group->externalId, $certification->id);
 
                 return $certification;
             });
-            $map[$group->outsideId] = [$made];
+            $map[$group->externalId] = [$made];
             $tally->count(ImportOutcome::Made);
             $tally->madeCertification();
             $areaName = $made->area_id === null ? null : ($areas[$made->area_id]->name ?? null);
             $where = $areaName === null ? ', of no area' : ", in {$areaName}";
-            $tally->difference(ImportTally::GROUP_TYPE, $group->outsideId, "A certification named {$made->name} was made for this group and linked to it{$where}. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.");
+            $tally->difference(ImportTally::GROUP_TYPE, $group->externalId, "A certification named {$made->name} was made for this group and linked to it{$where}. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.");
         }
 
         return $map;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Broadcasts;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Services\Broadcasts\BroadcastWords;
@@ -52,10 +52,10 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
-        $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('C0NAMED', 'shop-news', false)];
+        $this->outbox->postPlaces[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news', false)];
 
         $made = $this->createBroadcast($as, ['name' => 'Named place '.$this->unknownId()->value, 'channels' => ['chatChannel'], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'C0NAMED']]])->assertStatus(201);
-        $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('C0NAMED', 'shop-news-renamed', false)];
+        $this->outbox->postPlaces[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news-renamed', false)];
         $read = $this->callOperation('GET', '/api/v1/broadcasts/'.$made->json('id'), headers: $as)->assertStatus(200);
 
         $made->assertJsonPath('sharedPlaces.0.name', 'shop-news');
@@ -256,7 +256,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [, $unreachable] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()], [BroadcastChannel::Text]);
 
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'short'], $unreachable)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'short'], $unreachable)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $number = $this->textable($admin);
         $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'short'], $as)->assertStatus(202);
 
@@ -297,7 +297,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()], [BroadcastChannel::Email, BroadcastChannel::Text]);
 
-        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'));
     }
 

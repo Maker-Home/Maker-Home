@@ -53,7 +53,7 @@ final readonly class PostAnnouncement
      * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a shared place
      *                              its plugin does not list, or at no plugin that is on and posts to one;
      *                              `unavailable` when a plugin cannot list its places now; `settingsNeeded`
-     *                              naming each setting an email needs that is empty; `noWorkingChannel` for
+     *                              naming each setting an email needs that is empty; `channelUnsupported` for
      *                              a channel no transport in use carries now; `malformed` naming `startsAt`
      *                              for a start that passed while the post was made.
      */

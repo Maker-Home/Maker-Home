@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Requests\Announcements\ListAnnouncementsRequest;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
@@ -157,7 +157,7 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
      */
     protected function listing(string ...$places): void
     {
-        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (string $place): MessagePlace => new MessagePlace($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
     }
 
     /**
@@ -178,7 +178,7 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
     {
         $this->keepsPlaces = true;
 
-        return $this->placeTransport(['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces']);
+        return $this->placeTransport(['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions']);
     }
 
     /**

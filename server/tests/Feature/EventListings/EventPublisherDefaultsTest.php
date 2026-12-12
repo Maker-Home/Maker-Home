@@ -68,7 +68,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
     public function test_a_plugin_that_is_no_place_is_not_found_and_the_operation_is_refused_without_the_permission(): void
     {
         $publisher = $this->publisher();
-        $quiet = $this->folders->place(['abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $quiet = $this->folders->place(['abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
         $quiet = $this->given($quiet, PluginState::InUse);
         [, $headers] = $this->admin();

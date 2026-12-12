@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\EventListingMeeting;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Integrations\Capability;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +23,7 @@ final class EventListingValuesTest extends TestCase
     public function test_the_capability_names_the_contract_at_its_version_with_no_abilities(): void
     {
         $this->assertSame(EventPublisherInterface::class, Capability::EventPublisherInterface->contract());
-        $this->assertSame('1', Capability::EventPublisherInterface->contractVersion());
+        $this->assertSame('2', Capability::EventPublisherInterface->contractVersion());
         $this->assertSame([], Capability::EventPublisherInterface->abilities());
         $this->assertFalse(Capability::EventPublisherInterface->onlyReads(), 'A publisher writes at its place.');
     }
@@ -32,14 +32,14 @@ final class EventListingValuesTest extends TestCase
     {
         $fields = array_map(static fn (\ReflectionProperty $property): string => $property->getName(), (new \ReflectionClass(EventListingRequest::class))->getProperties());
 
-        $this->assertSame(['idempotencyKey', 'title', 'text', 'link', 'meetings', 'place', 'registration', 'picture'], $fields);
+        $this->assertSame(['idempotencyKey', 'title', 'text', 'url', 'meetings', 'place', 'registration', 'picture'], $fields);
     }
 
-    public function test_a_listing_without_a_key_a_title_or_a_link_is_nonsense(): void
+    public function test_a_listing_without_a_key_a_title_or_a_url_is_nonsense(): void
     {
-        foreach ([['', 'Title', 'https://members.example.org/e'], ['k', ' ', 'https://members.example.org/e'], ['k', 'Title', '']] as [$key, $title, $link]) {
+        foreach ([['', 'Title', 'https://members.example.org/e'], ['k', ' ', 'https://members.example.org/e'], ['k', 'Title', '']] as [$key, $title, $url]) {
             try {
-                new EventListingRequest($key, $title, 'Text', $link, [], 'Online', EventRegistration::None);
+                new EventListingRequest($key, $title, 'Text', $url, [], 'Online', EventRegistration::None);
                 $this->fail('A listing that breaks its rules is nonsense.');
             } catch (PluginNonsense) {
                 $this->addToAssertionCount(1);
@@ -58,10 +58,10 @@ final class EventListingValuesTest extends TestCase
 
     public function test_a_posted_listing_has_an_id_and_a_web_address(): void
     {
-        $this->assertSame('abc', (new PostedEventListing('abc', 'https://calendar.example.org/abc'))->outsideId);
+        $this->assertSame('abc', (new PublishedEventListing('abc', 'https://calendar.example.org/abc'))->externalId);
         foreach ([['', 'https://calendar.example.org/abc'], ['abc', 'javascript:alert(1)'], ['abc', 'calendar.example.org/abc'], ['abc', 'https:///abc']] as [$id, $address]) {
             try {
-                new PostedEventListing($id, $address);
+                new PublishedEventListing($id, $address);
                 $this->fail("A posted listing of {$address} is nonsense.");
             } catch (PluginNonsense) {
                 $this->addToAssertionCount(1);

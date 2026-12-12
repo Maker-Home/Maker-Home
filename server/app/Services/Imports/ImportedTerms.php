@@ -289,7 +289,7 @@ final readonly class ImportedTerms
         }
         foreach ($outlines->invoices as $outline) {
             $payer = ImportFields::text($outline->fields, ImportFields::PERSON_REFERENCE);
-            if ($payer !== null && $outlines->waits(ImportType::Invoices, $outline->outsideId)) {
+            if ($payer !== null && $outlines->waits(ImportType::Invoices, $outline->externalId)) {
                 $waiting[$payer] = true;
             }
         }

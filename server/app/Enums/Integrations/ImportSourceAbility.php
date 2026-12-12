@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginAbility;
 
 /**
@@ -60,7 +60,7 @@ enum ImportSourceAbility: string implements PluginAbility
 
     /**
      * It writes the source's member roll, in production alone (MIG-42, OPS-6): it makes one person's record
-     * there in force, not in force, or added, by the calls of {@see ImportRollWriter}.
+     * there in force, not in force, or added, by the calls of {@see MembershipRollWriter}.
      */
     case WritesMemberships = 'writesMemberships';
 
@@ -73,7 +73,7 @@ enum ImportSourceAbility: string implements PluginAbility
     public function interface(): ?string
     {
         return match ($this) {
-            self::WritesMemberships => ImportRollWriter::class,
+            self::WritesMemberships => MembershipRollWriter::class,
             self::ReadsPeople, self::ReadsMemberships, self::ReadsPayments, self::ReadsEvents, self::ReadsLists, self::ReadsChangesSince, self::ReadsInvoices, self::ReadsOutlines, self::ReadsGroups, self::ReadsPlans => null,
         };
     }

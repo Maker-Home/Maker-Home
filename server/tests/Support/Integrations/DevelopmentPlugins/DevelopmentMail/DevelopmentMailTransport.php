@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\DevelopmentPlugins\DevelopmentMail;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\ChatChannelDescription;
+use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
-use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
  * end (MSG-12): the text of the file {@see self::BOARD_FILE} in the folder, the empty string where there is
  * none, which a developer reads and may change by hand, as a person changes a channel's description.
  */
-final readonly class DevelopmentMailTransport implements MessageTransportInterface, PersistentPlaceKeeper, SharedPlacePoster
+final readonly class DevelopmentMailTransport implements ChatChannelDescription, MessageDestinations, MessageTransportInterface
 {
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
@@ -104,10 +104,10 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     /**
      * It finds no account: it does not declare that it finds one.
      *
-     * @param  string  $emailAddress  The address.
+     * @param  string  $email  The address.
      */
     #[\Override]
-    public function accountFor(string $emailAddress): string|Refusal|null
+    public function findAccountByEmail(string $email): string|Refusal|null
     {
         return null;
     }
@@ -115,24 +115,24 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     /**
      * Its one place, the notice board, which keeps an announcement in its persistent part.
      *
-     * @return list<MessagePlace>
+     * @return list<MessageDestination>
      */
     #[\Override]
-    public function listPostPlaces(): array
+    public function listDestinations(): array
     {
-        return [new MessagePlace(self::BOARD, self::BOARD_NAME, false, self::BOARD_MOST)];
+        return [new MessageDestination(self::BOARD, self::BOARD_NAME, false, self::BOARD_MOST)];
     }
 
     /**
      * The text the notice board's file holds; the empty string where there is none.
      *
-     * @param  string  $place  The place's id.
-     * @return string|Refusal A refusal with code `noWorkingChannel` for any other place, and `unavailable` when the folder is not set.
+     * @param  string  $channelId  The chat channel's id.
+     * @return string|Refusal A refusal with code `channelUnsupported` for any other place, and `unavailable` when the folder is not set.
      */
     #[\Override]
-    public function readPersistentPlace(string $place): string|Refusal
+    public function getDescription(string $channelId): string|Refusal
     {
-        $file = $this->boardFile($place);
+        $file = $this->boardFile($channelId);
         if ($file instanceof Refusal) {
             return $file;
         }
@@ -143,20 +143,20 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     /**
      * Write a text in the notice board's file, and answer what it then holds.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The whole text.
-     * @return string|Refusal A refusal with code `noWorkingChannel` for any other place or a text over the
+     * @return string|Refusal A refusal with code `channelUnsupported` for any other place or a text over the
      *                        most, and `unavailable` when the folder is not set or cannot be written.
      */
     #[\Override]
-    public function writePersistentPlace(string $place, string $text): string|Refusal
+    public function setDescription(string $channelId, string $text): string|Refusal
     {
-        $file = $this->boardFile($place);
+        $file = $this->boardFile($channelId);
         if ($file instanceof Refusal) {
             return $file;
         }
         if (mb_strlen($text) > self::BOARD_MOST) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'The notice board holds at most '.self::BOARD_MOST.' characters.', 'The text is longer than the place holds.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'The notice board holds at most '.self::BOARD_MOST.' characters.', 'The text is longer than the place holds.');
         }
         if (file_put_contents($file, $text) === false) {
             return new Refusal(RefusalCode::Unavailable, 'The development transport could not write the notice board.', 'The folder of the DevelopmentMail plugin could not be written.');
@@ -173,7 +173,7 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     private function boardFile(string $place): string|Refusal
     {
         if ($place !== self::BOARD) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'The development transport keeps no such place.', 'It keeps the notice board alone.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'The development transport keeps no such place.', 'It keeps the notice board alone.');
         }
         $folder = $this->folder();
         if ($folder === null) {
@@ -204,9 +204,9 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     private static function contents(OutgoingMessage $message): string
     {
         return 'Channel: '.$message->channel->value."\n"
-            .($message->to->isPlace() ? 'To the shared place: '.$message->to->place : 'To: '.$message->to->address)."\n"
+            .($message->to->isDestination() ? 'To the shared place: '.$message->to->destination : 'To: '.$message->to->address)."\n"
             .'Subject: '.($message->subject ?? '')."\n"
-            .($message->unsubscribeAddress === null ? '' : 'List-Unsubscribe: <'.$message->unsubscribeAddress.">\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\n")
+            .($message->unsubscribeUrl === null ? '' : 'List-Unsubscribe: <'.$message->unsubscribeUrl.">\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\n")
             ."\n".$message->text."\n";
     }
 }

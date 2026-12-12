@@ -137,7 +137,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  NotificationEntry  $entry  The notification.
      * @param  Person  $admin  The admin.
      * @param  WordingVersion  $version  The version.
-     * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when the
+     * @return Message|Refusal The message, as recorded; a refusal with code `channelUnsupported` when the
      *                         admin has no working address on a channel it would go by, or no transport
      *                         carries it; `unavailable` when the transport refused it or could not be
      *                         reached.
@@ -159,7 +159,7 @@ final readonly class CatalogueNotifier implements Notifier
             }
         }
         if ($channel === null) {
-            return self::noWorkingChannel();
+            return self::channelUnsupported();
         }
         $origin = $this->ids->next()->value;
         $target = new NotificationTarget($recipient, array_intersect_key($entry->samples, array_flip($entry->plainParameters())), array_intersect_key($entry->samples, array_flip($entry->secretParameters)));
@@ -171,7 +171,7 @@ final readonly class CatalogueNotifier implements Notifier
         }
 
         return $message->plugin_id === null
-            ? self::noWorkingChannel()
+            ? self::channelUnsupported()
             : new Refusal(RefusalCode::Unavailable, 'The test could not be sent now. Try again shortly.', 'The message transport refused the test, or could not be reached.');
     }
 
@@ -210,8 +210,8 @@ final readonly class CatalogueNotifier implements Notifier
     /**
      * The refusal of a test send on a channel the admin cannot be reached on.
      */
-    private static function noWorkingChannel(): Refusal
+    private static function channelUnsupported(): Refusal
     {
-        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
+        return new Refusal(RefusalCode::ChannelUnsupported, 'You have no working address on a channel that carries this version.', 'The caller has no address that is not on the do-not-send list on a channel to a person that carries the version, or no transport carries it.');
     }
 }

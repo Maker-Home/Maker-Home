@@ -88,7 +88,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         // The test's only transport posts and carries no email, so an email is refused for want of one.
         $this->folders = new TestPluginFolders;
-        $this->transport = $this->placeTransport(['carriesChat', 'toSharedPlace']);
+        $this->transport = $this->placeTransport(['carriesChat', 'postsToDestinations']);
         $this->listing('sample-news');
         $counted = fn (): array => array_map(static fn (string $table): int => DB::table($table)->count(), ['announcements', 'broadcasts', 'mailing_lists', 'audit_entries']);
         $before = $counted();
@@ -103,7 +103,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         $this->outbox->postPlacesThrow = true;
         $this->announce($as, ['sharedPlaces' => [$this->placeAt('sample-news')]])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->outbox->postPlacesThrow = false;
-        $this->announce($as, ['channels' => ['email']])->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->announce($as, ['channels' => ['email']])->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 
         $this->assertSame($before, $counted(), 'No announcement, broadcast, list or audit entry is left.');
     }

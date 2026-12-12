@@ -6,8 +6,8 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
+use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -38,7 +38,7 @@ use App\Support\Refusal;
  * the plugin is asked, while the setting that turns writing on ({@see BillingSwitchSettings::WRITES_ENABLED})
  * is off, read again on every write, so turning it off stops a run already at work at its next write
  * and holds every caller. The record a write by an email address would be made to is found first through
- * the same door ({@see findRecord()}), refused the same ways, so its caller can check it before anything
+ * the same door ({@see findMembership()}), refused the same ways, so its caller can check it before anything
  * is written. A refusal the plugin gives a write is its fault (INT-11) and is
  * recorded against it once, naming the person by their id: an hourly job that meets the same refusal of
  * the same person each hour records it once; one that it cannot be reached or has no key to write is
@@ -50,7 +50,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
     public const string WRITE_ACTION = 'importSourceInterface.writeMembership';
 
     /** The action of the finding of a write's record, as the guard's own faults of it name it. */
-    public const string FIND_ACTION = 'importSourceInterface.findRecord';
+    public const string FIND_ACTION = 'importSourceInterface.findMembership';
 
     /**
      * @param  PluginGuard  $guard  The boundary.
@@ -87,12 +87,12 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
     }
 
     /**
-     * Read one page, guarded.
+     * Fetch one page, guarded.
      *
      * @param  ImportRequest  $request  What to read.
      */
     #[\Override]
-    public function read(ImportRequest $request): ImportPage|Refusal
+    public function fetch(ImportRequest $request): ImportPage|Refusal
     {
         if (! $this->plugin->can($request->type->ability())) {
             return StandardRefusals::malformed(['type' => "The source does not read {$request->type->value}."]);
@@ -104,7 +104,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
             return StandardRefusals::malformed(['outline' => "The source gives no outline of {$request->type->value}."]);
         }
 
-        return $this->guard->call($this->plugin, 'importSourceInterface.read', fn (): ImportPage|Refusal => $this->inner->read($request), static fn (mixed $answer): bool => $answer instanceof ImportPage);
+        return $this->guard->call($this->plugin, 'importSourceInterface.fetch', fn (): ImportPage|Refusal => $this->inner->fetch($request), static fn (mixed $answer): bool => $answer instanceof ImportPage);
     }
 
     /**
@@ -117,20 +117,20 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
      *
      * @throws \LogicException When the plugin does not declare that it writes the roll.
      */
-    public function findRecord(RollWrite $write, string $personId): string|Refusal|null
+    public function findMembership(RollWrite $write, string $personId): string|Refusal|null
     {
         $refused = $this->refusedHere();
         if ($refused !== null) {
             return $refused;
         }
-        $inner = $this->demand(ImportSourceAbility::WritesMemberships, ImportRollWriter::class);
+        $inner = $this->demand(ImportSourceAbility::WritesMemberships, MembershipRollWriter::class);
         $own = null;
         /** @var string|Refusal|null $answer */
         $answer = $this->guard->call(
             $this->plugin,
             self::FIND_ACTION,
             static function () use ($inner, $write, &$own): string|Refusal|null {
-                $own = $inner->findRecord($write);
+                $own = $inner->findMembership($write);
 
                 return $own;
             },
@@ -162,7 +162,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         if ($refused !== null) {
             return $refused;
         }
-        $inner = $this->demand(ImportSourceAbility::WritesMemberships, ImportRollWriter::class);
+        $inner = $this->demand(ImportSourceAbility::WritesMemberships, MembershipRollWriter::class);
         $own = null;
         /** @var RollWritten|Refusal $answer */
         $answer = $this->guard->call(

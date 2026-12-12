@@ -614,7 +614,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             [400, A::refusal('malformed', 'The broadcast cannot be sent as it is.', ['sendAt' => 'This time has passed.', 'longVersion' => 'An email carries the long version: write it first.'])],
             [422, A::refusal('inChargeElsewhere', 'The list Imported is still kept in the system the import brings it from.')],
             [422, A::refusal('settingsNeeded', 'An email to a mailing list needs settings that are not set yet. Set them first.', ['organization.postalAddress' => 'The postal address is empty.'])],
-            [422, A::refusal('noWorkingChannel', 'No plugin sends texts.')],
+            [422, A::refusal('channelUnsupported', 'No plugin sends texts.')],
         ];
         foreach ($refusals as [$status, $refusal]) {
             $this->api->answer('POST', self::API.'/send', $status, $refusal);

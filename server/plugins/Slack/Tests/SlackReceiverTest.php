@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Slack\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\ReplyTaken;
+use App\Contracts\Capabilities\ReplyReceived;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
@@ -472,7 +472,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_message_outside_a_thread_is_answered_with_the_core_s_words_where_it_was_typed(): void
     {
-        $this->harness->replies->answer = new ReplyTaken(false, 'To answer a message, reply in its thread.');
+        $this->harness->replies->answer = new ReplyReceived(false, 'To answer a message, reply in its thread.');
         $at = new \DateTimeImmutable('@1800000000');
 
         $processed = $this->harness->transport()->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Hello?', null, 'Ev0REPLY0005', $at), $at, $at)));
@@ -493,7 +493,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $transport = $this->harness->transport();
 
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks', self::POSTED_TS, 'Ev0REPLY0006', $at), $at, $at)));
-        $this->harness->replies->answer = new ReplyTaken(false);
+        $this->harness->replies->answer = new ReplyReceived(false);
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks again', self::POSTED_TS, 'Ev0REPLY0007', $at), $at, $at)));
 
         $this->assertSame([], $this->harness->slack->requestsTo('chat.postMessage'));
@@ -511,8 +511,8 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'In a channel', self::POSTED_TS, 'Ev0REPLY0009', $at, ['channel_type' => 'channel']), $at, $at)));
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Here is a photo', self::POSTED_TS, 'Ev0REPLY0010', $at, ['files' => [['id' => 'F1'], ['id' => 'F2']]]), $at, $at)));
 
-        $this->assertCount(1, $this->harness->replies->taken, 'Only the person\'s own new message is a reply.');
-        $this->assertSame(['Here is a photo', 2], [$this->harness->replies->taken[0]->text, $this->harness->replies->taken[0]->attachmentsDropped]);
+        $this->assertCount(1, $this->harness->replies->received, 'Only the person\'s own new message is a reply.');
+        $this->assertSame(['Here is a photo', 2], [$this->harness->replies->received[0]->text, $this->harness->replies->received[0]->attachmentsDropped]);
     }
 
     /**
@@ -525,7 +525,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
 
         $this->harness->transport()->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, $typed, self::POSTED_TS, 'Ev0REPLY0011', $at), $at, $at)));
 
-        $this->assertSame('Ask @sam & see the kit list (https://example.org/kit) or https://example.org <3', $this->harness->replies->taken[0]->text);
+        $this->assertSame('Ask @sam & see the kit list (https://example.org/kit) or https://example.org <3', $this->harness->replies->received[0]->text);
     }
 
     /**
@@ -538,7 +538,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * The core's taker of replies the plugin was given.
+     * The core's handler of replies the plugin was given.
      */
     #[\Override]
     protected function messageReplies(): RecordingMessageReplies

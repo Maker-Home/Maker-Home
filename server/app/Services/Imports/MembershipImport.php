@@ -154,8 +154,8 @@ final readonly class MembershipImport
     {
         $imported = ImportedMembership::from($record);
         if (is_string($imported)) {
-            $tally->read(ImportType::Memberships, $record->outsideId);
-            $tally->unplaced(ImportType::Memberships->value, $record->outsideId, $imported);
+            $tally->read(ImportType::Memberships, $record->externalId);
+            $tally->unplaced(ImportType::Memberships->value, $record->externalId, $imported);
 
             return true;
         }
@@ -167,7 +167,7 @@ final readonly class MembershipImport
         }
         if ($imported->startsOn !== null && ! $imported->paidThroughGiven) {
             // A record that does not carry its last paid day says nothing of it, which is never read as paid with no end.
-            $tally->read(ImportType::Memberships, $record->outsideId);
+            $tally->read(ImportType::Memberships, $record->externalId);
             $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.');
             $tally->membership($imported->outsideId, $plan?->id, $this->links->find($pluginId, ImportLinkType::Membership, $imported->outsideId)?->membership_id, $imported->standing, $imported->personReference);
 
@@ -195,7 +195,7 @@ final readonly class MembershipImport
         if ($household !== null && ! $pays && $shared === null && ! $payersPlaced) {
             return false;
         }
-        $tally->read(ImportType::Memberships, $record->outsideId);
+        $tally->read(ImportType::Memberships, $record->externalId);
         if ($membership !== null && $holder === null) {
             // Its person's record leads to nobody here, as when its link was undone: nothing is written from it.
             $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, 'The person who holds it is not placed.');

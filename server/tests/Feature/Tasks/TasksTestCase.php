@@ -283,7 +283,7 @@ abstract class TasksTestCase extends ApiTestCase
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
-    protected function transport(array $abilities = ['carriesChat', 'toSharedPlace']): InstalledPlugin
+    protected function transport(array $abilities = ['carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $name = $this->folders->place([
             ...RecordingTransport::placedWith($abilities),

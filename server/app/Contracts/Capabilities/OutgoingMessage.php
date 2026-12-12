@@ -12,14 +12,14 @@ use App\Enums\Integrations\MessageChannel;
  * text, with nothing escaped for any product: the transport escapes what its product reads as markup or
  * as a mention, so every character shows as written. The HTML form, where there is one, is HTML.
  *
- * An email of a broadcast names its one-click unsubscribe address (MSG-5, RFC 8058): an email transport writes
- * it as the two headers mail applications read, `List-Unsubscribe` with the address in angle brackets, and
+ * An email of a broadcast names its one-click unsubscribe url (MSG-5, RFC 8058): an email transport writes
+ * it as the two headers mail applications read, `List-Unsubscribe` with the url in angle brackets, and
  * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. A transport of another channel leaves it.
  *
  * A message that may be answered, handed to a transport that receives replies, carries a reply token
  * (EVT-46): 128 random bits, url-safe, kept by the core only as a fingerprint. The transport places it where
  * its product carries a reply back, such as the local part of an email's Reply-To, or leaves it where its
- * product threads a reply under the message itself, which the outside id it answered names.
+ * product threads a reply under the message itself, which the external id it answered names.
  */
 final readonly class OutgoingMessage
 {
@@ -31,9 +31,9 @@ final readonly class OutgoingMessage
      * @param  ?string  $subject  Its subject, as plain text, for a channel that has one.
      * @param  string  $text  Its text, as plain text.
      * @param  ?string  $html  Its HTML form, for a channel that takes one.
-     * @param  ?string  $unsubscribeAddress  The https address a mail application posts a one-click
-     *                                       unsubscribe to, which carries a link's secret in its query; null
-     *                                       for a message that has none.
+     * @param  ?string  $unsubscribeUrl  The https url a mail application posts a one-click unsubscribe
+     *                                   to, which carries a link's secret in its query; null for a message
+     *                                   that has none.
      * @param  ?string  $replyToken  The token a reply to it carries back; null for a message that is not
      *                               answered, or a transport that receives no replies.
      *
@@ -46,7 +46,7 @@ final readonly class OutgoingMessage
         public ?string $subject,
         #[\SensitiveParameter] public string $text,
         #[\SensitiveParameter] public ?string $html = null,
-        #[\SensitiveParameter] public ?string $unsubscribeAddress = null,
+        #[\SensitiveParameter] public ?string $unsubscribeUrl = null,
         #[\SensitiveParameter] public ?string $replyToken = null,
     ) {
         if (trim($idempotencyKey) === '' || $text === '') {

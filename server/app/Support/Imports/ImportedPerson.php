@@ -90,7 +90,7 @@ final readonly class ImportedPerson
         }
 
         return new self(
-            $record->outsideId,
+            $record->externalId,
             $name,
             $email,
             ImportFields::text($fields, ImportFields::PHONE),

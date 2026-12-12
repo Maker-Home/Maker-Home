@@ -68,14 +68,14 @@ final readonly class AdminMessages implements MessageOriginReader
      * @param  ActedBy  $by  Who writes it: a person, or an integration key.
      * @param  string  $text  What they wrote, 1 to 4,000 characters, already checked.
      * @param  AdminMessageSentAs  $sentAs  Whom it is sent as: the admin, or the organization's general sender.
-     * @return AdminMessage|Refusal The message. A refusal with code `noWorkingChannel` for a person with no
+     * @return AdminMessage|Refusal The message. A refusal with code `channelUnsupported` for a person with no
      *                              email address and no chat account that works.
      */
     public function write(Person $to, ActedBy $by, string $text, AdminMessageSentAs $sentAs): AdminMessage|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($to, $by, $text, $sentAs): AdminMessage|Refusal {
             if (! $this->reachable($to)) {
-                return new Refusal(RefusalCode::NoWorkingChannel, "You can't message this person. They have no email or chat account that works.", 'The person has no address on email or chat direct message that is not on the do-not-send list.');
+                return new Refusal(RefusalCode::ChannelUnsupported, "You can't message this person. They have no email or chat account that works.", 'The person has no address on email or chat direct message that is not on the do-not-send list.');
             }
             $message = new AdminMessage([
                 'person_id' => $to->id,

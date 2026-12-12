@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\EventListingMeeting;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\PostedEventListing;
+use App\Contracts\Capabilities\PublishedEventListing;
 use App\Enums\Events\EventRegistration;
 use Illuminate\Contracts\Config\Repository;
 use PHPUnit\Framework\Attributes\Group;
@@ -63,20 +63,20 @@ final class GoogleCalendarSandboxTest extends TestCase
         $key = 'sandbox-'.bin2hex(random_bytes(8));
         $start = $this->now()->modify('+7 days');
 
-        $posted = $plugin->post($this->listing($key, 'A test of the member system', [$start]));
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
+        $posted = $plugin->publish($this->listing($key, 'A test of the member system', [$start]));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
         $moved = $this->listing($key, 'A test of the member system, moved', [$start->modify('+1 day')]);
         $canceled = false;
         try {
-            $this->assertStringStartsWith('https://', $posted->address);
-            $this->assertTrue($plugin->change($posted->outsideId, $this->listing($key, 'A test of the member system, changed', [$start])));
-            $this->assertTrue($plugin->change($posted->outsideId, $moved));
+            $this->assertStringStartsWith('https://', $posted->url);
+            $this->assertTrue($plugin->update($posted->externalId, $this->listing($key, 'A test of the member system, changed', [$start])));
+            $this->assertTrue($plugin->update($posted->externalId, $moved));
             $canceled = true;
-            $this->assertTrue($plugin->cancel($posted->outsideId, $moved));
+            $this->assertTrue($plugin->unpublish($posted->externalId, $moved));
         } finally {
             // Whatever failed above, the test's events do not stay on the calendar.
             if (! $canceled) {
-                $plugin->cancel($posted->outsideId, $moved);
+                $plugin->unpublish($posted->externalId, $moved);
             }
         }
     }
@@ -91,10 +91,10 @@ final class GoogleCalendarSandboxTest extends TestCase
         $start = $this->now()->modify('+7 days');
         $listing = $this->listing($key, 'A test run of the member system', [$start, $start->modify('+7 days'), $start->modify('+14 days')]);
 
-        $posted = $plugin->post($listing);
+        $posted = $plugin->publish($listing);
 
-        $this->assertInstanceOf(PostedEventListing::class, $posted);
-        $this->assertTrue($plugin->cancel($posted->outsideId, $listing));
+        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertTrue($plugin->unpublish($posted->externalId, $listing));
     }
 
     /**

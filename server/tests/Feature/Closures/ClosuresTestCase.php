@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Closures;
 
-use App\Contracts\Capabilities\MessagePlace;
+use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\DeclareClosureRequest;
@@ -292,7 +292,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
-    protected function placeTransport(array $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace']): InstalledPlugin
+    protected function placeTransport(array $abilities = ['carriesEmail', 'carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
@@ -310,7 +310,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function listing(InstalledPlugin $transport, string ...$places): void
     {
-        $this->outbox->postPlaces[$transport->name()] = array_map(static fn (string $place): MessagePlace => new MessagePlace($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->postPlaces[$transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
     }
 
     /**

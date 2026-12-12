@@ -135,7 +135,7 @@ final readonly class BroadcastHandOver
      *
      * @param  Message  $message  The test, recorded and waiting.
      * @param  Broadcast  $broadcast  Its broadcast.
-     * @return true|Refusal A refusal with code `noWorkingChannel` when no transport carries it or the
+     * @return true|Refusal A refusal with code `channelUnsupported` when no transport carries it or the
      *                      transport refused the recipient, or no page can be linked to; `unavailable`
      *                      when the transport could not take it now.
      */
@@ -180,7 +180,7 @@ final readonly class BroadcastHandOver
                 $this->records->markFailed($message, null);
                 $this->log->info('A message of a broadcast was not handed over: '.$reason, $context);
 
-                return new Refusal(RefusalCode::NoWorkingChannel, 'This message is not to be sent.', $reason);
+                return new Refusal(RefusalCode::ChannelUnsupported, 'This message is not to be sent.', $reason);
             }
         }
         $destination = new Destination($message->address, $message->place, $message->channel->carriedAs() === MessageChannel::Chat ? $message->plugin_id : null);
@@ -189,7 +189,7 @@ final readonly class BroadcastHandOver
             if ($test) {
                 $this->records->markFailed($message, null);
 
-                return new Refusal(RefusalCode::NoWorkingChannel, 'No transport in use carries this message.', 'No message transport in use carries the channel.');
+                return new Refusal(RefusalCode::ChannelUnsupported, 'No transport in use carries this message.', 'No message transport in use carries the channel.');
             }
 
             return new MessageNotYetSent('No transport carries the message now.');
@@ -199,7 +199,7 @@ final readonly class BroadcastHandOver
         if ($body === null) {
             $this->records->markFailed($message, null);
 
-            return new Refusal(RefusalCode::NoWorkingChannel, 'This version of the broadcast is not written.', 'The broadcast has no version for the channel.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'This version of the broadcast is not written.', 'The broadcast has no version for the channel.');
         }
         $unsubscribe = null;
         $managePage = null;
@@ -210,7 +210,7 @@ final readonly class BroadcastHandOver
                 $this->records->markFailed($message, null);
                 $this->log->warning('A message of a broadcast was not handed over: a setting an email of a broadcast needs is empty', [...$context, 'settings' => $needed]);
 
-                return new Refusal(RefusalCode::NoWorkingChannel, 'An email of a broadcast needs settings that are not set: the postal address and the website\'s address.', 'A setting an email of a broadcast needs is empty.');
+                return new Refusal(RefusalCode::ChannelUnsupported, 'An email of a broadcast needs settings that are not set: the postal address and the website\'s address.', 'A setting an email of a broadcast needs is empty.');
             }
             $managePage = $link['page'];
             $unsubscribe = $this->oneClick->for($link['secret']);
@@ -225,7 +225,7 @@ final readonly class BroadcastHandOver
         // link to manage their subscriptions, which is built from their single-purpose secret (MSG-5, MSG-8).
         $keptText = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, null);
         $kept = new KeptContent($keptText->subject, $keptText->text);
-        $recipient = $message->place !== null ? MessageRecipient::place($message->place) : MessageRecipient::person((string) $message->address);
+        $recipient = $message->place !== null ? MessageRecipient::destination($message->place) : MessageRecipient::person((string) $message->address);
         $sent = $handed->transport->send(new OutgoingMessage($message->public_id, $message->channel->carriedAs(), $recipient, $text->subject, $text->text, null, $unsubscribe));
         $recordId = (int) $handed->plugin->recordId;
         if ($sent instanceof Refusal) {
@@ -240,7 +240,7 @@ final readonly class BroadcastHandOver
 
             return $sent->code === RefusalCode::Unavailable
                 ? $sent
-                : new Refusal(RefusalCode::NoWorkingChannel, 'The transport refused the recipient.', 'The message transport refused the recipient.');
+                : new Refusal(RefusalCode::ChannelUnsupported, 'The transport refused the recipient.', 'The message transport refused the recipient.');
         }
         $this->records->markSent($message, $recordId, $sent, $kept);
         $this->log->info('Message of a broadcast sent', [...$context, 'pluginId' => $handed->plugin->id->value]);
