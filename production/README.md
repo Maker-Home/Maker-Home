@@ -293,11 +293,17 @@ The Hardware page shows a red banner from step 3 on. Revoking or retiring the la
 
 ```
 ./mh update
+./mh update --backup
 ```
 
-It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
+It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It fetches first and reads what the pull brings (OPS-5):
 
-One update runs at a time. Start it when no import or backup is running: a job still running 90 seconds after the stop is ended.
+- An update with no database migration stops nothing. It pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, restarts the server and the frontend on the new code, and tells the workers to restart, each after its job. The API answers 502 for about twenty seconds while the server preloads.
+- An update with a database migration, brought by the pull or already waiting, first stops the connector, the door, the scheduler and the workers, then does the same, migrates, runs `mh plugins waiting`, and brings everything back up. Start it when no import is running: a job still running 90 seconds after the stop is ended.
+
+`--backup` takes a backup before the pull, and the update stops there if it fails. Without it, the nightly backup is the one to go back to. Take one before an update that migrates on a day's data you cannot lose.
+
+One update runs at a time.
 
 If it fails after the pull, everything stays stopped and it says so. Mend the cause and run `mh update` again to finish it, or go back. If a migration refuses because jobs wait under a name it changes, follow [goingBack.md](goingBack.md), Jobs waiting on a migration.
 

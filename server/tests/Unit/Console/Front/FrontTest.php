@@ -150,6 +150,8 @@ final class FrontTest extends TestCase
             new ProcessOutput(0, "refs/heads/main\n"),
             new ProcessOutput(0, "origin/main\n"),
             new ProcessOutput(0, str_repeat('a', 40)."\n"),
+            new ProcessOutput(0, ''),
+            new ProcessOutput(0, "312 migrations applied, 0 pending.\n"),
             new ProcessOutput(0, str_repeat('b', 40)."\n"),
         ]);
         $checkout = sys_get_temp_dir().'/frontCheckout'.bin2hex(random_bytes(4));
@@ -160,8 +162,8 @@ final class FrontTest extends TestCase
 
         $this->assertSame(0, $exit, $this->terminal->errors());
         $this->assertCount(1, $prompter->asked(), 'Nobody is asked for a person.');
-        $this->assertContains('php -d memory_limit=1G artisan mh:backup:run', $this->processes->commandLines());
-        $this->assertStringEndsWith(', after a backup made, by admin as makerhome on app1'."\n", (string) file_get_contents($checkout.'/'.UpdateCommand::HISTORY_FILE));
+        $this->assertNotContains('php -d memory_limit=1G artisan mh:backup:run', $this->processes->commandLines(), 'The menu asks for no backup.');
+        $this->assertStringEndsWith(', with no backup, by admin as makerhome on app1'."\n", (string) file_get_contents($checkout.'/'.UpdateCommand::HISTORY_FILE));
     }
 
     public function test_on_a_production_host_as_another_account_than_the_checkouts_owner_mh_runs_itself_again_as_the_owner_through_sudo(): void

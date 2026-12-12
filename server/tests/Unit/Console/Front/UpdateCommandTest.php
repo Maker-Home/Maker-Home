@@ -39,14 +39,32 @@ final class UpdateCommandTest extends TestCase
     /** The frontend's commands on a production host, as mh hands them to its container. */
     private const string FRONTEND = self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend';
 
-    /** The line of an update recorded and not yet backed up, at the pretend moment. */
+    /** The server's capture of the database's status on a production host, as mh hands it to its container. */
+    private const string STATUS = self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status';
+
+    /** What git is asked of the migrations the pull brings, once the code is fetched. */
+    private const string BROUGHT = 'git diff --name-only --no-renames --diff-filter=AM HEAD @{u} -- server/database/migrations';
+
+    /** What git is asked of the migrations the pull brought, once it is done. */
+    private const string PULLED = 'git diff --name-only --no-renames --diff-filter=AM '.self::LEFT.' '.self::REACHED.' -- server/database/migrations';
+
+    /** A migration a pretend pull brings, as git diff names its file. */
+    private const string MIGRATION = 'server/database/migrations/2030_06_01_000000_add_a_column.php';
+
+    /** The line of an update recorded and asked for a backup not yet made, at the pretend moment. */
     private const string BEFORE_BACKUP = '2030-06-01 12:30:00 UTC left '.self::LEFT.', before its backup, by '.self::RAN_BY;
 
     /** The line of an update whose backup is made, at the pretend moment. */
     private const string BACKED_UP = '2030-06-01 12:30:00 UTC left '.self::LEFT.', after a backup made, by '.self::RAN_BY;
 
-    /** The line of an update that finished, at the pretend moment. */
-    private const string FINISHED = '2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', after a backup made, by '.self::RAN_BY;
+    /** The line of an update recorded with no backup, at the pretend moment. */
+    private const string NO_BACKUP = '2030-06-01 12:30:00 UTC left '.self::LEFT.', with no backup, by '.self::RAN_BY;
+
+    /** The line of an update that finished with no backup, at the pretend moment. */
+    private const string FINISHED = '2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', with no backup, by '.self::RAN_BY;
+
+    /** The line of an update that finished after its backup, at the pretend moment. */
+    private const string FINISHED_BACKED_UP = '2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', after a backup made, by '.self::RAN_BY;
 
     private string $checkout;
 
@@ -66,7 +84,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE, 'Development keeps no record.');
     }
 
-    public function test_on_a_production_host_the_update_stops_what_writes_backs_up_builds_installs_in_the_tool_builds_the_routes_and_views_restarts_the_php_and_brings_everything_up(): void
+    public function test_on_a_production_host_an_update_that_brings_a_migration_stops_what_writes_builds_installs_in_the_tool_builds_the_routes_and_views_migrates_restarts_the_php_and_brings_everything_up(): void
     {
         touch($this->checkout.'/referenceFrontend/composer.json');
         $processes = $this->productionRun(true);
@@ -76,11 +94,13 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame([
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
+            'git fetch',
             'git rev-parse HEAD',
+            self::BROUGHT,
+            self::STATUS,
             self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel',
             self::COMPOSE.' ps --all --quiet mh-worker',
             self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker',
-            self::SERVER.' php -d memory_limit=1G artisan mh:backup:run',
             'git pull --ff-only',
             'git rev-parse HEAD',
             self::COMPOSE.' up -d --build mh-server mh-frontend',
@@ -99,17 +119,116 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
             self::COMPOSE.' restart mh-server mh-frontend',
             self::COMPOSE.' up -d --build --scale mh-worker=1',
-        ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says.');
+        ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says. No backup is taken unasked.');
+        $this->assertStringContainsString('This update brings the database migrations 2030_06_01_000000_add_a_column, so it stops the door, the scheduler and the workers', $terminal->output());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
         $this->assertStringContainsString('an import run, which is tried once, is failed', $terminal->output(), 'The run says what the stop does to a job in flight.');
-        $this->assertStringNotContainsString('mh-tunnel', implode("\n", array_slice($processes->commandLines(), 4)), 'A connector that was not running is left so.');
+        $this->assertStringNotContainsString('mh-tunnel', implode("\n", array_slice($processes->commandLines(), 7)), 'A connector that was not running is left so.');
+        $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'The line says no backup was taken.');
+    }
+
+    public function test_on_a_production_host_an_update_that_brings_no_migration_stops_nothing_and_restarts_the_server_the_frontend_and_the_workers(): void
+    {
+        $processes = $this->productionRun(true, false);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
+        $this->assertSame([
+            'git symbolic-ref -q HEAD',
+            'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
+            'git fetch',
+            'git rev-parse HEAD',
+            self::BROUGHT,
+            self::STATUS,
+            self::COMPOSE.' ps --all --quiet mh-worker',
+            'git pull --ff-only',
+            'git rev-parse HEAD',
+            self::PULLED,
+            self::COMPOSE.' build mh-server mh-frontend',
+            self::COMPOSE.' run --rm -T -w /opt/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts',
+            self::COMPOSE.' run --rm -T -w /opt/makerhome/server mh-composer composer run-script pre-autoload-dump',
+            self::SERVER.' php -d memory_limit=1G artisan package:discover',
+            self::FRONTEND.' php artisan package:discover',
+            self::SERVER.' php -d memory_limit=1G artisan route:cache',
+            self::SERVER.' php -d memory_limit=1G artisan view:cache',
+            self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
+            self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
+            self::SERVER.' php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
+            self::COMPOSE.' up -d --force-recreate mh-server mh-frontend',
+            self::SERVER.' php -d memory_limit=1G artisan queue:restart',
+            self::COMPOSE.' up -d --build --scale mh-worker=1',
+        ], $processes->commandLines(), 'No connector, door, scheduler or worker is stopped, nothing is migrated, and the server and the frontend are made again only once the new code is ready.');
+        $this->assertStringContainsString('This update brings no database migration and finds none pending, so it stops nothing.', $terminal->output());
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
+    }
+
+    public function test_a_migration_already_pending_makes_the_update_stop_what_writes_and_migrate(): void
+    {
+        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(1), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
+        $lines = $processes->commandLines();
+        $this->assertContains(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker', $lines);
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade', $lines);
+        $this->assertStringContainsString('This update finds 1 database migration pending, so it stops', $terminal->output());
+    }
+
+    public function test_a_migration_the_pull_brings_that_the_fetch_did_not_show_stops_what_writes_before_the_build_and_migrates(): void
+    {
+        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED), self::brought(true), new ProcessOutput(0, '')]);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
+        $lines = $processes->commandLines();
+        $pulled = array_search(self::PULLED, $lines, true);
+        $this->assertSame([
+            self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel',
+            self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker',
+            self::COMPOSE.' up -d --build mh-server mh-frontend',
+        ], array_slice($lines, (int) $pulled + 1, 3));
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade', $lines);
+        $this->assertNotContains(self::SERVER.' php -d memory_limit=1G artisan queue:restart', $lines, 'It goes on as an update that migrates.');
+        $this->assertStringContainsString('which the fetch had not shown', $terminal->output());
+    }
+
+    public function test_with_backup_an_update_that_stops_nothing_backs_up_with_everything_running_and_a_failed_backup_stops_it_before_the_pull(): void
+    {
+        $processes = $this->productionRun(true, false);
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run(['--backup']));
+        $lines = $processes->commandLines();
+        $this->assertSame([self::SERVER.' php -d memory_limit=1G artisan mh:backup:run', 'git pull --ff-only'], array_slice($lines, 7, 2));
+        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, ' stop '))), 'Nothing is stopped for the backup.');
+        $this->assertSame(self::FINISHED_BACKED_UP."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
+
+        unlink($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+        $failed = new RecordingProcessRunner([0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(), new ProcessOutput(0, "1a2b\n")]);
+        $terminal = new MemoryTerminal;
+        $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run(['--backup']));
+        $failedLines = $failed->commandLines();
+        $this->assertSame(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run', end($failedLines), 'No pull, and nothing to start again.');
+        $this->assertStringContainsString('The backup failed, so nothing was changed.', $terminal->errors());
+        $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Its line is taken out again.');
+    }
+
+    public function test_with_backup_an_update_that_migrates_backs_up_once_the_writers_are_stopped_and_the_line_says_the_backup_once_it_is_made(): void
+    {
+        $inner = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $processes = new SnapshottingProcessRunner($inner, $this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run(['--backup']));
+        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::COMPOSE.' --profile tunnel stop mh-tunnel'), 'A kill once the connector is stopped leaves a line that says so.');
+        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run'));
+        $this->assertSame(self::BACKED_UP.', with the connector stopped; unfinished', $processes->lastLineAt('git pull --ff-only'));
+        $lines = $inner->commandLines();
+        $this->assertSame([self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker', self::SERVER.' php -d memory_limit=1G artisan mh:backup:run'], array_slice($lines, 9, 2));
+        $this->assertSame(self::FINISHED_BACKED_UP."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
     }
 
     public function test_on_a_production_host_routes_or_views_that_cannot_be_built_stop_the_update_before_the_migrations(): void
     {
-        // stop, backup, pull, up, the server's install, the trim, both discoveries, then the server's routes fail.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        // fetch, stop, pull, up, the server's install, the trim, both discoveries, then the server's routes fail.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
@@ -119,17 +238,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertStringContainsString('stay stopped', $terminal->errors());
     }
 
-    public function test_the_line_is_written_before_anything_is_stopped_and_says_the_backup_once_it_is_made(): void
-    {
-        $processes = $this->snapshottingRunner([...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
-
-        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run());
-        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::COMPOSE.' --profile tunnel stop mh-tunnel'), 'A kill once the connector is stopped leaves a line that says so.');
-        $this->assertSame(self::BEFORE_BACKUP.', with the connector stopped; unfinished', $processes->lastLineAt(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run'));
-        $this->assertSame(self::BACKED_UP.', with the connector stopped; unfinished', $processes->lastLineAt('git pull --ff-only'));
-    }
-
-    public function test_an_update_killed_during_its_backup_is_resumed_with_the_backup_taken_and_the_connector_started_at_its_end(): void
+    public function test_an_update_killed_before_the_backup_it_was_asked_for_is_resumed_with_the_backup_taken_and_the_connector_started_at_its_end(): void
     {
         file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, self::BEFORE_BACKUP.", with the connector stopped; unfinished\n");
         // The door, the scheduler and the workers are found stopped, as the kill left them.
@@ -138,18 +247,18 @@ final class UpdateCommandTest extends TestCase
 
         $this->assertSame(0, $this->update($again, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $again->commandLines();
-        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run', $lines, 'The backup the killed run never finished is taken.');
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:backup:run', $lines, 'The backup the killed run never finished is taken, though this run did not ask.');
         $this->assertNotContains(self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel', $lines, 'The line says the connector was stopped; it is not asked again.');
         $this->assertSame(self::COMPOSE.' --profile tunnel up -d mh-tunnel', end($lines));
-        $this->assertStringContainsString('it had taken no backup yet', $terminal->output());
-        $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, finished.');
+        $this->assertStringContainsString('it had not yet taken the backup it was asked for', $terminal->output());
+        $this->assertSame(self::FINISHED_BACKED_UP."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, finished.');
     }
 
     public function test_a_line_closed_as_abandoned_keeps_the_connector_it_stopped_and_this_update_starts_it_at_its_end(): void
     {
         file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, self::BEFORE_BACKUP.", with the connector stopped; unfinished\n");
         // Someone started the door, the scheduler and the workers again by hand; the connector is still stopped.
-        $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, "9z8y\n"), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, "9z8y\n"), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($again, self::host([], '1000:1000', 'another as makerhome'), $terminal, true)->run());
@@ -159,7 +268,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertStringContainsString('starts again at its end', $terminal->output());
         $this->assertSame(
             self::BEFORE_BACKUP.", with the connector stopped; abandoned\n"
-            .'2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', after a backup made, by '.self::OTHER."\n",
+            .'2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', with no backup, by '.self::OTHER."\n",
             file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE),
             'The abandoned line keeps what it said.',
         );
@@ -175,7 +284,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($again, self::host([], '1000:1000'), $terminal, true)->run());
 
         $lines = $again->commandLines();
-        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'getenv'))), 'No container was asked anything before the build.');
+        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'getenv') || str_contains($line, 'mh:db:status'))), 'No container was asked anything before the build.');
         $this->assertSame(self::COMPOSE.' up -d --build mh-server mh-frontend', $lines[array_search('git pull --ff-only', $lines, true) + 2], 'The pull and the build come first, which make mh-server again.');
         $this->assertStringContainsString('resuming it', $terminal->output());
     }
@@ -195,13 +304,13 @@ final class UpdateCommandTest extends TestCase
 
     public function test_on_a_production_host_the_update_brings_back_as_many_workers_as_there_were(): void
     {
-        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT."\n"), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n3c4d\n5e6f\n"), new ProcessOutput(0, self::REACHED."\n")]);
+        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT."\n"), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n3c4d\n5e6f\n"), new ProcessOutput(0, self::REACHED."\n")]);
 
         $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run());
         $lines = $processes->commandLines();
         $this->assertSame(self::COMPOSE.' up -d --build --scale mh-worker=3', end($lines));
 
-        $unknown = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT."\n"), new ProcessOutput(0, ''), new ProcessOutput(1, ''), new ProcessOutput(0, self::REACHED."\n")]);
+        $unknown = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT."\n"), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(1, ''), new ProcessOutput(0, self::REACHED."\n")]);
         $this->assertSame(0, $this->update($unknown, self::host([], '1000:1000'), null, true)->run());
         $unknownLines = $unknown->commandLines();
         $this->assertSame(self::COMPOSE.' up -d --build', end($unknownLines), 'Where docker compose cannot say how many there were, the number compose.yml sets comes back.');
@@ -209,28 +318,24 @@ final class UpdateCommandTest extends TestCase
 
     public function test_on_a_production_host_a_failure_before_the_pull_starts_the_services_again_and_one_after_it_leaves_them_stopped(): void
     {
-        $failedBackup = new RecordingProcessRunner([0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, '')]);
+        $failedBackup = new RecordingProcessRunner([0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, '')]);
         $beforeTerminal = new MemoryTerminal;
-        $this->assertSame(1, $this->update($failedBackup, self::host([], '1000:1000'), $beforeTerminal, true)->run());
+        $this->assertSame(1, $this->update($failedBackup, self::host([], '1000:1000'), $beforeTerminal, true)->run(['--backup']));
         $beforeLines = $failedBackup->commandLines();
         $this->assertSame(self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-long-worker', end($beforeLines));
         $this->assertStringContainsString('The stopped services were started again.', $beforeTerminal->errors());
         $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Nothing changed, so the line is taken out again.');
 
-        // stop, backup, pull, up, the server's install, the trim, both discoveries, the server's routes, views and catalogue, then the migrations fail.
-        $failedMigrations = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
         $afterTerminal = new MemoryTerminal;
-        $this->assertSame(1, $this->update($failedMigrations, self::host([], '1000:1000'), $afterTerminal, true)->run());
-        $lines = $failedMigrations->commandLines();
-        $this->assertStringEndsWith('php -d memory_limit=1G artisan mh:db:upgrade', (string) end($lines), 'Nothing after the failed migrations: no service is started.');
+        $this->failAfterThePullOnAProductionHost($afterTerminal);
         $this->assertStringContainsString('stay stopped', $afterTerminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $afterTerminal->errors());
     }
 
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
-        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, the routes and views, migrations, the waiting plugins and seams, the restart, then the last up fails.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        // fetch, tunnel stop, stop, pull, up, install, trim, both discoveries, the routes, views and catalogue, migrations, the waiting plugins and seams, the restart, then the last up fails.
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $failed->commandLines();
@@ -244,32 +349,33 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, from the old version to the new.');
     }
 
-    public function test_a_production_update_records_the_version_it_left_and_the_backup_made_before_it(): void
+    public function test_a_production_update_records_the_version_it_left_and_who_ran_it(): void
     {
         $this->assertSame(0, $this->update($this->productionRun(), self::host(['pdo_pgsql']))->run());
         $this->assertSame(0, $this->update($this->productionRun(), self::host(['pdo_pgsql'], '1000:1000', 'another as makerhome'))->run());
 
         $this->assertSame(
             self::FINISHED."\n"
-            .'2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', after a backup made, by '.self::OTHER."\n",
+            .'2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', with no backup, by '.self::OTHER."\n",
             file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE),
         );
     }
 
-    public function test_an_update_run_again_while_the_one_before_left_the_services_stopped_resumes_it_with_no_second_backup(): void
+    public function test_an_update_run_with_no_backup_and_left_with_the_services_stopped_is_resumed_with_none_whatever_this_run_asks(): void
     {
         $this->failAfterThePullOnAProductionHost();
 
         // The checkout is on the pulled commit now; the door, the scheduler and the workers are found stopped.
         $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
-        $this->assertSame(0, $this->update($again, self::host([], '1000:1000'), $terminal, true)->run());
+        $this->assertSame(0, $this->update($again, self::host([], '1000:1000'), $terminal, true)->run(['--backup']));
 
         $lines = $again->commandLines();
-        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-long-worker', $lines[2]);
-        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run'))), 'No second backup: the first one is the one to go back to.');
+        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-long-worker', $lines[3]);
+        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run'))), 'No backup, though --backup asks.');
+        $this->assertContains(self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade', $lines);
         $this->assertSame(self::COMPOSE.' up -d --build --scale mh-worker=1', end($lines));
-        $this->assertStringContainsString('resuming it', $terminal->output());
+        $this->assertStringContainsString('it was run with no backup, so this run takes none, whatever --backup asks.', $terminal->output());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'No second line.');
     }
@@ -289,39 +395,43 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame('2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.", after a backup made, by 0PersonIdForTheUpdate1\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, finished.');
     }
 
-    public function test_an_unfinished_line_with_the_services_running_again_is_closed_as_abandoned_and_the_update_takes_its_own_backup(): void
+    public function test_an_unfinished_line_of_an_update_that_stopped_nothing_is_closed_as_abandoned_and_the_run_is_an_update_of_its_own_with_no_backup(): void
     {
-        $this->failAfterThePullOnAProductionHost();
-
-        // Gone back since: the services run on the version left, and the checkout is on it again.
-        $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, "9z8y\n"), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, self::NO_BACKUP."; unfinished\n");
+        // An update that stopped nothing failed after its pull; the services run.
+        $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, "9z8y\n"), new ProcessOutput(0, self::REACHED), self::brought(false), self::pending(), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(0, $this->update($again, self::host([], '1000:1000', 'another as makerhome'), $terminal, true)->run());
 
-        $this->assertContains(str_replace('admin as', 'another as', self::SERVER).' php -d memory_limit=1G artisan mh:backup:run', $again->commandLines());
-        $this->assertStringContainsString('abandoned', $terminal->output());
+        $lines = $again->commandLines();
+        $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run') || str_contains($line, ' stop '))), 'No backup and no stop.');
+        $this->assertStringContainsString('closed as abandoned, and this run is an update of its own', $terminal->output());
         $this->assertSame(
-            self::BACKED_UP."; abandoned\n"
-            .'2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.', after a backup made, by '.self::OTHER."\n",
+            self::NO_BACKUP."; abandoned\n"
+            .'2030-06-01 12:30:00 UTC left '.self::REACHED.' for '.self::REACHED.', with no backup, by '.self::OTHER."\n",
             file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE),
         );
     }
 
     public function test_where_the_server_runs_on_the_host_an_unfinished_line_is_closed_as_abandoned_and_never_resumed(): void
     {
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        // fetch, pull, install, the routes and views, then the catalogue fails.
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $this->assertSame(1, $this->update($failed, self::host(['pdo_pgsql']))->run());
-        $this->assertSame(self::BACKED_UP."; unfinished\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Written before the pull, and unfinished.');
+        $this->assertSame(self::NO_BACKUP."; unfinished\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Written before the pull, and unfinished.');
 
-        $again = new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::REACHED), new ProcessOutput(0, self::REACHED)]);
+        // The pull is done, and its migration is pending.
+        $again = new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::REACHED), self::brought(false), self::pending(1), new ProcessOutput(0, self::REACHED)]);
         $this->assertSame(0, $this->update($again, self::host(['pdo_pgsql']))->run());
 
         $this->assertSame([
             'php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
+            'git fetch',
             'git rev-parse HEAD',
-            'php -d memory_limit=1G artisan mh:backup:run',
+            self::BROUGHT,
+            'php -d memory_limit=1G artisan mh:db:status',
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
@@ -332,34 +442,34 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan mh:plugins:waiting',
             'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
             'php -d memory_limit=1G artisan queue:restart',
-        ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one takes a backup of its own.');
-        $this->assertStringStartsWith(self::BACKED_UP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
+        ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one is an update of its own.');
+        $this->assertStringStartsWith(self::NO_BACKUP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
     }
 
     public function test_a_running_connector_is_stopped_before_the_door_and_started_again_last(): void
     {
-        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
 
         $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run());
         $lines = $processes->commandLines();
-        $this->assertSame(self::COMPOSE.' --profile tunnel stop mh-tunnel', $lines[5]);
-        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker', $lines[6]);
+        $this->assertSame(self::COMPOSE.' --profile tunnel stop mh-tunnel', $lines[8]);
+        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-long-worker', $lines[9]);
         $this->assertSame([self::COMPOSE.' up -d --build --scale mh-worker=1', self::COMPOSE.' --profile tunnel up -d mh-tunnel'], array_slice($lines, -2));
     }
 
     public function test_a_connector_the_update_stopped_is_started_again_when_it_fails_before_the_pull_and_by_the_run_that_finishes_it(): void
     {
-        $failedBackup = new RecordingProcessRunner([0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, '')]);
-        $this->assertSame(1, $this->update($failedBackup, self::host([], '1000:1000'), null, true)->run());
+        $failedBackup = new RecordingProcessRunner([0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, '')]);
+        $this->assertSame(1, $this->update($failedBackup, self::host([], '1000:1000'), null, true)->run(['--backup']));
         $this->assertSame(
             [self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-long-worker', self::COMPOSE.' --profile tunnel up -d mh-tunnel'],
             array_slice($failedBackup->commandLines(), -2),
         );
 
-        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, the routes and views, then the migrations fail.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
+        // fetch, tunnel stop, stop, backup, pull, up, install, trim, both discoveries, the routes, views and catalogue, then the migrations fail.
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
-        $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
+        $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run(['--backup']));
         $this->assertStringContainsString('connector', $terminal->errors());
         $this->assertSame(self::BACKED_UP.", with the connector stopped; unfinished\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
 
@@ -406,24 +516,24 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_plugin_waiting_for_an_admin_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install, the routes, views and catalogue and the migrations work; the list of waiting plugins fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        // The fetch, the pull, the install, the routes, views and catalogue and the migrations work; the list of waiting plugins fails.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[12]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[14]);
         $this->assertStringContainsString('waiting for an admin', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
 
     public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting seams fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        // The fetch, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting seams fails.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[13]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[15]);
         $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -431,7 +541,7 @@ final class UpdateCommandTest extends TestCase
     public function test_a_pull_that_fails_on_a_first_run_takes_its_line_out_again(): void
     {
         file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, '2030-05-01 10:00:00 UTC left '.self::REACHED.' for '.self::LEFT.', after a backup made, by '.self::OTHER."\n");
-        $processes = new RecordingProcessRunner([0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT)]);
+        $processes = new RecordingProcessRunner([0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending()]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
@@ -439,7 +549,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(
             '2030-05-01 10:00:00 UTC left '.self::REACHED.' for '.self::LEFT.', after a backup made, by '.self::OTHER."\n",
             file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE),
-            'The next update takes a backup of its own.',
+            'The next update is one of its own.',
         );
     }
 
@@ -452,8 +562,10 @@ final class UpdateCommandTest extends TestCase
             'php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
+            'git fetch',
             'git rev-parse HEAD',
-            'php -d memory_limit=1G artisan mh:backup:run',
+            self::BROUGHT,
+            'php -d memory_limit=1G artisan mh:db:status',
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
@@ -533,7 +645,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('go version', array_slice($processes->commandLines(), -1)[0], 'Nothing after: no backup, no stop, no pull.');
+        $this->assertSame('go version', array_slice($processes->commandLines(), -1)[0], 'Nothing after: no fetch, no stop, no pull.');
         $this->assertStringContainsString('Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go', $terminal->errors());
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
 
@@ -553,29 +665,19 @@ final class UpdateCommandTest extends TestCase
 
         $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--force']));
         $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for=0PersonIdForTheUpdate1']));
+        $this->assertSame(1, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--backup', '--backup']));
         $this->assertSame([], $processes->commandLines());
         $this->assertStringContainsString('nothing was done', $terminal->errors());
     }
 
-    public function test_a_failed_backup_stops_the_update_before_the_code_changes(): void
-    {
-        $processes = new RecordingProcessRunner([1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT."\n")]);
-        $terminal = new MemoryTerminal;
-
-        $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertNotContains('git pull --ff-only', $processes->commandLines());
-        $this->assertStringContainsString('nothing was changed', $terminal->errors());
-        $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Its line is taken out again.');
-    }
-
     public function test_a_failure_after_the_pull_names_the_version_left(): void
     {
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[11]);
-        $this->assertCount(12, $processes->commandLines(), 'Nothing after the failed migrations.');
+        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[13]);
+        $this->assertCount(14, $processes->commandLines(), 'Nothing after the failed migrations.');
         $this->assertStringContainsString('The migrations failed', $terminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->errors());
         $this->assertStringContainsString('left '.self::LEFT, (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'The record was written before anything could fail.');
@@ -587,8 +689,8 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('git rev-parse HEAD', $processes->commandLines()[3]);
-        $this->assertCount(4, $processes->commandLines());
+        $this->assertSame('git rev-parse HEAD', $processes->commandLines()[4]);
+        $this->assertCount(5, $processes->commandLines());
         $this->assertStringContainsString('nothing was done', $terminal->errors());
     }
 
@@ -648,32 +750,64 @@ final class UpdateCommandTest extends TestCase
     }
 
     /**
-     * A first update on a production host that pulls and then fails at the migrations, leaving the
-     * door, the scheduler and the workers stopped and its line unfinished.
+     * A first update on a production host that brings a migration, pulls and then fails at the
+     * migrations, leaving the door, the scheduler and the workers stopped and its line unfinished, with
+     * no backup.
+     *
+     * @param  ?MemoryTerminal  $terminal  Where it writes.
      */
-    private function failAfterThePullOnAProductionHost(): void
+    private function failAfterThePullOnAProductionHost(?MemoryTerminal $terminal = null): void
     {
-        // stop, backup, pull, up, the server's install, the trim, both discoveries, the server's routes and views, then the migrations fail.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
-        $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), null, true)->run());
-        $this->assertSame(self::BACKED_UP."; unfinished\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Written before the pull, and unfinished.');
+        // fetch, stop, pull, up, the server's install, the trim, both discoveries, the server's routes, views and catalogue, then the migrations fail.
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
+        $lines = $failed->commandLines();
+        $this->assertSame(self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade', end($lines), 'Nothing after the failed migrations: no service is started.');
+        $this->assertSame(self::NO_BACKUP."; unfinished\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Written before the pull, and unfinished.');
+    }
+
+    /**
+     * What git answers when asked which migrations the pull brings: one, or none.
+     *
+     * @param  bool  $migration  Whether it brings one.
+     */
+    private static function brought(bool $migration): ProcessOutput
+    {
+        return new ProcessOutput(0, $migration ? self::MIGRATION."\n" : '');
+    }
+
+    /**
+     * What `mh db status` answers, with the number of migrations pending.
+     *
+     * @param  int  $count  How many are pending.
+     */
+    private static function pending(int $count = 0): ProcessOutput
+    {
+        return new ProcessOutput(0, "312 migrations applied, {$count} pending.\n+-----------+\n");
     }
 
     /**
      * A pretend run of a production update in which every step works: the environment where the server
-     * runs on the host, the branch and its upstream, the commit before, on a production host no
-     * connector running and the one worker container, the commit after.
+     * runs on the host, the branch and its upstream, the commit before, what the pull brings and what is
+     * pending, on a production host for an update that migrates no connector running, on a production
+     * host the one worker container, the commit after, and for an update that does not migrate no
+     * migration brought after all.
      *
      * @param  bool  $productionHost  Whether the run is on a host that runs production's containers.
+     * @param  bool  $migrates  Whether the pull brings a migration.
      */
-    private function productionRun(bool $productionHost = false): RecordingProcessRunner
+    private function productionRun(bool $productionHost = false, bool $migrates = true): RecordingProcessRunner
     {
         return new RecordingProcessRunner([], [
             ...($productionHost ? [] : [new ProcessOutput(0, 'production')]),
             ...self::onBranch(),
             new ProcessOutput(0, self::LEFT."\n"),
-            ...($productionHost ? [new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n")] : []),
+            self::brought($migrates),
+            self::pending(),
+            ...($productionHost && $migrates ? [new ProcessOutput(0, '')] : []),
+            ...($productionHost ? [new ProcessOutput(0, "1a2b\n")] : []),
             new ProcessOutput(0, self::REACHED."\n"),
+            ...($migrates ? [] : [self::brought(false)]),
         ]);
     }
 
@@ -694,8 +828,8 @@ final class UpdateCommandTest extends TestCase
     }
 
     /**
-     * A pretend run of a production update where the server runs on the host, in which git diff names the
-     * files given and `go version` answers the exit code given. A pretend `go build` writes the camera
+     * A pretend run of a production update that brings a migration, where the server runs on the host, in
+     * which git diff names the files given and `go version` answers the exit code given. A pretend `go build` writes the camera
      * barcode reader's program into the folder it is told to, as the real one does.
      *
      * @param  string  $changed  What git diff lists between the two versions.
@@ -704,18 +838,7 @@ final class UpdateCommandTest extends TestCase
      */
     private function goRun(string $changed, int $go, ?int $goAtTheBuild = null): GoBuildingProcessRunner
     {
-        return new GoBuildingProcessRunner(new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput($go, ''), new ProcessOutput(0, self::LEFT."\n"), new ProcessOutput(0, self::REACHED."\n"), new ProcessOutput(0, $changed), new ProcessOutput($goAtTheBuild ?? $go, '')]));
-    }
-
-    /**
-     * A pretend runner that also keeps the record's last line as it stood when each command ran, to see
-     * what a kill at that command would leave.
-     *
-     * @param  list<ProcessOutput>  $captures  The answers to captures, in order.
-     */
-    private function snapshottingRunner(array $captures): SnapshottingProcessRunner
-    {
-        return new SnapshottingProcessRunner(new RecordingProcessRunner([], $captures), $this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+        return new GoBuildingProcessRunner(new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput($go, ''), new ProcessOutput(0, self::LEFT."\n"), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED."\n"), new ProcessOutput(0, $changed), new ProcessOutput($goAtTheBuild ?? $go, '')]));
     }
 
     /**
