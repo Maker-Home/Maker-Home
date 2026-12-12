@@ -153,7 +153,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addDays(5)->setTime(12, 0));
         $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true, true),
+            new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
         )));
         $grants = $this->app->make(CertificationGrants::class);
         foreach ($people as $person) {
@@ -310,7 +310,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
      */
     private function certification(): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null, true)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
     }
 
     /**

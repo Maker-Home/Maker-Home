@@ -7,8 +7,9 @@
     views of the list's report; a refusal of a saved view's form is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are
     the address's filters and page, for the pager. Each row names the
     certification with a link to its page, which carries the list's address ($bar->from) so that page steps
-    through the list, the area it is managed from or the whole organization, how long
-    a period lasts, whether it may be granted by hand, and its status. New certification leads to a new
+    through the list, how long a period lasts, and its status. The rows are grouped by area ($groups,
+    ListCertifications::groups()), each group under a heading row with the area's name or the whole
+    organization; the server orders the list by area, so a page holds whole groups where it can. New certification leads to a new
     certification's page, and is drawn disabled, with the kit's sentence, where the person lacks the
     permission to make one. On a phone the
     table is a stack of blocks.
@@ -45,15 +46,18 @@
                     <x-empty testid="noCertifications">No certifications yet.</x-empty>
                 @endif
             @else
-                <x-table label="Certifications" :headings="['Name', 'Managed from', 'Valid for', 'Granted by hand', 'Status']">
-                    @foreach ($certifications->items as $certification)
-                        <tr data-testid="certificationRow">
-                            <td><a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id, ...$bar->from]) }}" data-testid="certificationName">{{ $certification->name }}</a></td>
-                            <td>{{ CertificationWords::managedFrom($certification) }}</td>
-                            <td>{{ CertificationWords::validity($certification->validityDays) }}</td>
-                            <td>{{ $certification->grantedByHand ? 'Yes' : 'No' }}</td>
-                            <td data-testid="certificationStatus"><x-status :tone="$certification->retiredAt === null ? Tone::Success : Tone::Neutral">{{ $certification->retiredAt === null ? 'Active' : 'Deleted' }}</x-status></td>
+                <x-table label="Certifications" :headings="['Name', 'Valid for', 'Status']">
+                    @foreach ($groups as $group)
+                        <tr class="table-light" data-testid="certificationGroup">
+                            <th colspan="3" scope="colgroup">{{ $group['heading'] }}</th>
                         </tr>
+                        @foreach ($group['certifications'] as $certification)
+                            <tr data-testid="certificationRow">
+                                <td><a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id, ...$bar->from]) }}" data-testid="certificationName">{{ $certification->name }}</a></td>
+                                <td>{{ CertificationWords::validity($certification->validityDays) }}</td>
+                                <td data-testid="certificationStatus"><x-status :tone="$certification->retiredAt === null ? Tone::Success : Tone::Neutral">{{ $certification->retiredAt === null ? 'Active' : 'Deleted' }}</x-status></td>
+                            </tr>
+                        @endforeach
                     @endforeach
                 </x-table>
             @endif

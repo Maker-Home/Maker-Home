@@ -70,7 +70,6 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
             $refresher ? [RenewalMethod::RefresherCourse] : [],
             $refresher ? null : $course,
             $refresher ? $course : null,
-            true,
         ));
     }
 

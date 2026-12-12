@@ -49,7 +49,7 @@ final class CourseChannelRemovalOptionTest extends CertificationsTestCase
             $this->app->forgetInstance(Certifications::class);
             $certifications = $this->app->make(Certifications::class);
 
-            $made = $certifications->create(new CertificationFacts('Sample pending '.$this->ids->next()->value, '', null, null, 30, 30, [], null, null, true, true));
+            $made = $certifications->create(new CertificationFacts('Sample pending '.$this->ids->next()->value, '', null, null, 30, 30, [], null, null, true));
             $changed = $certifications->change($made, new CertificationChange(description: 'Changed.', removesFromCourseChannel: true));
             $this->assertInstanceOf(Certification::class, $changed);
             $this->callOperation('GET', '/api/v1/certifications/'.$made->public_id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('removesFromCourseChannel', false)->assertJsonPath('description', 'Changed.');

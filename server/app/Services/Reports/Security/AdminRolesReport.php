@@ -133,7 +133,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             new ReportNumber('Source', 'What gives the person their permissions on the row: Role or Certification.'),
             new ReportNumber('Role', 'The role, by its name now; empty on a certification\'s row.'),
             new ReportNumber('Certification', 'The certification, by its name now; empty on a role\'s row. A certification\'s row is shown to a reader who sees every certification held.'),
-            new ReportNumber('Limited to', 'What the role is limited to: an area, a course or a mailing list; for a certification, where it gives its permissions: the area it is managed from or the courses it is the instructor certification of; empty for one given everywhere.'),
+            new ReportNumber('Limited to', 'What the role is limited to: an area, a course or a mailing list; for a certification, where it gives its permissions: the area it belongs to or the courses it is the instructor certification of; empty for one given everywhere.'),
             new ReportNumber('Area', 'The area the role or the certification is limited to, by its name now, for a reader who sees areas.'),
             new ReportNumber('Course', 'The course the role is limited to, or the courses the certification is limited to, by their names now, for a reader who sees courses.'),
             new ReportNumber('Mailing list', 'The mailing list the role is limited to, by its name now, for a reader who sees mailing lists.'),

@@ -95,7 +95,7 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
         $certifications = $this->app->make(Certifications::class);
         $holdings = $this->app->make(CertificationHoldings::class);
         for ($made = 0; $made < $count; $made++) {
-            $certification = DB::transaction(static fn (): Certification => $certifications->create(new CertificationFacts('Certification '.$made.' '.$person->public_id, '', null, null, 0, 0, [], null, null, true)));
+            $certification = DB::transaction(static fn (): Certification => $certifications->create(new CertificationFacts('Certification '.$made.' '.$person->public_id, '', null, null, 0, 0, [], null, null)));
             $this->assertTrue($holdings->grantFromImport($person, $certification, $this->day()));
         }
     }

@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * revoked ones included, by the holder's name, each as it stands today with its last grant. A
  * certification's page reads it, filtered to that certification, to show its holders, and an admin
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of
- * the certifications managed from their area alone, and an instructor for their own classes those their
+ * the certifications of their area alone, and an instructor for their own classes those their
  * course grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions,
  * each with what it carries and its last use, for the report of every admin's sources (PRM-8). Its rows are the holdings the caller reaches, cut in the list's own query by
  * the caller's limits: under a course limit, only the holdings of that course's students (PRM-5).

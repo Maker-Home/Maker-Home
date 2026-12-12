@@ -65,7 +65,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptI
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::RequirementsNotMet, RefusalCode::RenewalMethodNotAllowed, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::UnknownReference, RefusalCode::RequirementsNotMet, RefusalCode::RenewalMethodNotAllowed, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     // A repeat answers the application as the first call accepted it.
     KeepIdempotency::class,
     RequireIfMatch::of('instructorApplicationId'),

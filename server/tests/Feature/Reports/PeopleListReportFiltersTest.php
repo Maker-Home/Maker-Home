@@ -176,7 +176,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             $course->agreements_asked = false;
             $course->save();
         });
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
 
         return [$course, $certification, $class];

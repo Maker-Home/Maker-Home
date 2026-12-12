@@ -1045,9 +1045,6 @@ enum RefusalCode: string
     /** This certification is not renewed by a new grant: the person renews it by its refresher course or the course that grants it (CERT-7). */
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
 
-    /** This certification is not granted by hand: it is granted by completing the course that grants it (CERT-1, CERT-4). */
-    case NotGrantedByHand = 'notGrantedByHand';
-
     /** A tool or an area still requires this certification, or an item still includes units with it, so it is not deleted. Remove it from what they require, or take it off the item's included units, first (CERT-2, SVC-11). */
     case CertificationInUse = 'certificationInUse';
 
@@ -1428,7 +1425,6 @@ enum RefusalCode: string
             // The certifications part.
             self::CertificationHeld => RefusalType::Conflict,
             self::RenewalMethodNotAllowed,
-            self::NotGrantedByHand,
             self::CertificationInUse,
             self::CourseGrantsNothing,
             self::CertificationRequired,

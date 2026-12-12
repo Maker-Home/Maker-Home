@@ -310,7 +310,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
      */
     private function certificationNamed(string $name, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, $validityDays, 60, 90, [], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, $validityDays, 60, 90, [], null, null));
     }
 
     /**

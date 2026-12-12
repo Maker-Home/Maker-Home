@@ -109,7 +109,6 @@ final readonly class ChangeCertification
             course: $course,
             changesRefresherCourse: $request->sends('refresherCourseId'),
             refresherCourse: $refresher,
-            grantedByHand: $request->grantedByHand(),
             removesFromCourseChannel: $request->removesFromCourseChannel(),
             documents: $documents,
             requirements: $requirements,

@@ -136,7 +136,6 @@ final class CertificationStandingsTest extends TestCase
             'renews_by_refresher_course' => false,
             'renews_by_course' => false,
             'renews_by_grant' => true,
-            'granted_by_hand' => true,
         ]);
     }
 

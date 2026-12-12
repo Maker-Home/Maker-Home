@@ -43,7 +43,7 @@ final readonly class CreateCourse
      *                        starts no band; `unknownReference` naming the field of a category, an area
      *                        or a tool not on record, retired, or an area or a tool the caller may not see,
      *                        or of a certification not on record, deleted or not the caller's to reach;
-     *                        `permissionMissing` naming `grantedCertificationIds` for a caller who may not
+     *                        `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds` for a caller who may not
      *                        manage certifications; `malformed` naming the field where it would require
      *                        one it grants. Nothing is made where it refuses.
      */
@@ -54,7 +54,7 @@ final readonly class CreateCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->itemIds());
+        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->itemIds(), $request->refreshedCertificationIds());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

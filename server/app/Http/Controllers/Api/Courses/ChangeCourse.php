@@ -51,7 +51,7 @@ final readonly class ChangeCourse
      *                        or a tool not on record, retired, or an area or a tool the caller may not see;
      *                        `eventIncomplete` naming a price cleared that a published class of it needs;
      *                        `unknownReference` naming the field of a certification not on record, deleted or
-     *                        not the caller's to reach; `permissionMissing` naming `grantedCertificationIds`
+     *                        not the caller's to reach; `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds`
      *                        for a caller who may not manage certifications; `malformed` naming the field
      *                        where it would require one it grants; `unknownReference` naming `documentIds` for a
      *                        document not on record or retired. Nothing is changed where it refuses.
@@ -72,7 +72,7 @@ final readonly class ChangeCourse
                 return $access;
             }
         }
-        $course = $this->courses->change(Caller::of($request), $record, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds(), $request->itemIds());
+        $course = $this->courses->change(Caller::of($request), $record, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds(), $request->itemIds(), $request->refreshedCertificationIds());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

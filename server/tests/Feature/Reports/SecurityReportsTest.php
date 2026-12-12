@@ -428,7 +428,7 @@ final class SecurityReportsTest extends ReportsTestCase
      */
     private function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null): Certification
     {
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', $area, $validityDays, 10, 20, [RenewalMethod::Grant], null, null, true));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', $area, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
         DB::transaction(static function () use ($certification, $permissions, $within): void {
             $certification->permissions_within = $within?->value;
             $certification->save();
@@ -484,7 +484,7 @@ final class SecurityReportsTest extends ReportsTestCase
      */
     private function certification(?int $validityDays): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, $validityDays, 10, 20, [RenewalMethod::Grant], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, $validityDays, 10, 20, [RenewalMethod::Grant], null, null));
     }
 
     /**

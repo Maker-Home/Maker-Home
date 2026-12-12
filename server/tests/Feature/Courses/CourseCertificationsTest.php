@@ -11,8 +11,9 @@ use App\Models\Courses\Course;
 /**
  * A course's certifications, seen and set from the course (docs/design.md CERT-1, CERT-3, CERT-5, PRM-5):
  * a course answers what it grants, what it refreshes and what it requires before registering, each of
- * those the caller may see; its making and its change set what it grants, which asks the permission to
- * manage certifications too, and what it requires, whole each time; and it never requires one it grants.
+ * those the caller may see; its making and its change set what it grants and what it refreshes, each of
+ * which asks the permission to manage certifications too, and what it requires, whole each time; and it never
+ * requires one it grants.
  */
 final class CourseCertificationsTest extends CoursesTestCase
 {
@@ -40,6 +41,30 @@ final class CourseCertificationsTest extends CoursesTestCase
             ->assertJsonPath('refreshedCertifications', [['id' => $shop, 'name' => 'Shop safety']]);
         $this->assertNull($this->stored(Certification::class)->where('public_id', $guard)->value('course_id'), 'One not named grants by no course.');
         $this->assertArrayHasKey('requiredCertifications', (array) $this->callOperation('GET', '/api/v1/courses', headers: $as)->assertStatus(200)->json('items.0'), 'The list gives each course whole.');
+    }
+
+    public function test_a_course_sets_what_it_refreshes_whole_moving_each_from_the_course_that_refreshed_it_and_asking_to_manage_certifications(): void
+    {
+        $admin = $this->keeper();
+        $manages = [Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView];
+        [, $as] = $this->signedIn([...$manages, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        [, $courseAdmin] = $this->signedIn($manages);
+        $other = $this->courses->forMembers()->public_id;
+        $saw = $this->certification($admin, ['name' => 'B saw', 'refresherCourseId' => $other]);
+        $guard = $this->certification($admin, ['name' => 'A guard']);
+
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Saw refresher', 'refreshedCertificationIds' => [$saw, $guard]], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
+            ->assertStatus(201)
+            ->assertJsonPath('refreshedCertifications', [['id' => $guard, 'name' => 'A guard'], ['id' => $saw, 'name' => 'B saw']]);
+        $course = (string) $made->json('id');
+        $this->callOperation('GET', '/api/v1/courses/'.$other, headers: $as)->assertStatus(200)->assertJsonPath('refreshedCertifications', []);
+
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['refreshedCertificationIds' => [$saw]], $as)->assertStatus(200)
+            ->assertJsonPath('refreshedCertifications.*.id', [$saw]);
+        $this->assertNull($this->stored(Certification::class)->where('public_id', $guard)->value('refresher_course_id'), 'One not named is refreshed by no course.');
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['refreshedCertificationIds' => []], $courseAdmin)->assertStatus(403)
+            ->assertJsonPath('error.permission', 'certifications.certification.edit')->assertJsonStructure(['error' => ['fields' => ['refreshedCertificationIds']]]);
+        $this->assertNotNull($this->stored(Certification::class)->where('public_id', $saw)->value('refresher_course_id'), 'Nothing is changed.');
     }
 
     public function test_choosing_what_a_course_grants_asks_the_permission_to_manage_certifications_and_requiring_one_it_grants_is_refused(): void

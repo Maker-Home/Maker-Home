@@ -412,7 +412,7 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $run = [$this->fresh($class), ...$this->stored(Event::class)->where('first_of_run_event_id', $class->id)->orderBy('id')->get()->all()];
         $this->assertSame([2, 2, 2], array_map(fn (Event $one): int => (int) $this->fresh($one)->guest_limit, $run));
-        $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null, true));
+        $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null));
         $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
         $path = '/api/v1/events/'.$run[0]->public_id;
         $windows = fn (): array => array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run);

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
-use App\ApiClient\Course;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
@@ -26,24 +25,23 @@ use Illuminate\Http\Request;
  *
  * Who may change what ({@see fieldsOpen()}): the certification's own fields, its requirements and its
  * documents to a person who may change a certification (createCertification for a new one), on one not
- * deleted; within them, the area it is managed from to such a person who may also list the areas, and its
- * two courses to one who may also list the courses, whose choices those lists give; and what it carries,
- * its permissions and where they reach, to a person who may set them, the global admin permission's
- * alone, and read the catalogue of permissions, on one not deleted. What it gives decides access, so this
- * is the one place it is decided. A group closed is drawn disabled with the kit's sentence and sends
+ * deleted; within them, its area to such a person who may also list the areas, whose choices that list
+ * gives; and the app permissions it grants and where they reach, to a person who may set them, the global
+ * admin permission's alone, and read the catalogue of permissions, on one not deleted. Its two courses are
+ * set on the course's page and are only shown here. What it grants decides access, so this is the one
+ * place it is decided. A group closed is drawn disabled with the kit's sentence and sends
  * nothing, not even the values it was drawn with, so the save has nothing of it to read. The save leaves a
  * group out by itself only where the token was read and says the person may not make its call
  * ({@see readsAtSave()}): where the token cannot be read, what was typed is sent and the server decides.
  *
  * What the page draws ({@see drawn()}): each list a group offers is read once the certification is given,
  * and a list refused or not read costs its group alone, which is drawn closed with the refusal in it, while
- * the rest of the page draws.
+ * the rest of the page draws. What an area requires, agreements signed among it, is the area's own
+ * (ACC-30, CERT-15): an agreement that an area not retired requires is offered neither as a requirement
+ * nor as a document the certification carries, though one already named is still drawn.
  */
 final readonly class CertificationScreen
 {
-    /** How many courses are offered: the largest page the API gives. */
-    private const int COURSES_READ = 200;
-
     /** How many agreements are offered: the largest page the API gives. */
     private const int AGREEMENTS_READ = 200;
 
@@ -54,6 +52,7 @@ final readonly class CertificationScreen
      * @param  CarriedDocuments  $documents  The documents an existing certification may carry.
      * @param  PermissionCatalogue  $catalogue  The grid of permissions.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
+     * @param  AreaAgreements  $areaAgreements  The agreements the areas require, which the page does not offer as the certification's own.
      */
     public function __construct(
         private ApiPool $pool,
@@ -62,15 +61,16 @@ final readonly class CertificationScreen
         private CarriedDocuments $documents,
         private PermissionCatalogue $catalogue,
         private RefusalsForPeople $refusals,
+        private AreaAgreements $areaAgreements,
     ) {}
 
     /**
      * Which groups of the form are open to the person: `fields`, its own fields, its requirements and its
-     * documents; `areas`, the area it is managed from; `courses`, its two courses; `grid`, what it carries.
+     * documents; `areas`, its area; `grid`, the app permissions it grants.
      * Nothing is open on a deleted certification, and a new one has no grid.
      *
      * @param  ?Certification  $certification  The certification as read; null for a new one.
-     * @return array{fields: bool, areas: bool, courses: bool, grid: bool}
+     * @return array{fields: bool, areas: bool, grid: bool}
      */
     public function fieldsOpen(?Certification $certification): array
     {
@@ -80,8 +80,6 @@ final readonly class CertificationScreen
         return [
             'fields' => $fields,
             'areas' => $fields && $this->person->mayCall('listAreas'),
-            // listCourses is public; the course choices are read for a holder of what readCourseNeighbors asks, the permission to read every course.
-            'courses' => $fields && $this->person->mayCall('readCourseNeighbors'),
             'grid' => $certification !== null && ! $deleted && $this->person->mayCall('setCertificationPermissions') && $this->person->mayCall('listPermissions'),
         ];
     }
@@ -90,42 +88,41 @@ final readonly class CertificationScreen
      * Which groups a save reads from what was sent: each but where the token was read and says the person
      * may not make its call. A group drawn closed sends nothing to read whatever this says.
      *
-     * @return array{fields: bool, areas: bool, courses: bool, grid: bool}
+     * @return array{fields: bool, areas: bool, grid: bool}
      */
     public function readsAtSave(): array
     {
         return [
             'fields' => ! $this->person->knownNotPermitted('changeCertification'),
             'areas' => ! $this->person->knownNotPermitted('listAreas'),
-            'courses' => ! $this->person->knownNotPermitted('listCourses'),
             'grid' => ! $this->person->knownNotPermitted('setCertificationPermissions'),
         ];
     }
 
     /**
      * What the form draws: which groups are open, and what each offers or the refusal of what it reads.
-     * Areas are offered as their tree, courses not retired, the agreements a requirement may name, the
-     * documents an existing certification may carry, and the grid of permissions; each null where its
+     * Areas are offered as their tree, the agreements a requirement may name, the documents an existing
+     * certification may carry, each but an agreement an area requires, and the grid of permissions; each null where its
      * group is closed and nothing was read. A list refused closes its group alone, with the refusal.
      * The grid is read wherever the person may read the catalogue, so where the group is closed it is
      * drawn disabled, never left out.
      *
      * @param  ?Certification  $certification  The certification as read; null for a new one.
      * @param  Request  $request  The request, with what the form's last sending left.
-     * @return array{open: array{fields: bool, areas: bool, courses: bool, grid: bool}, areas: ?list<array{area: PlaceShown, depth: int}>, areasRefused: ?ShownRefusal, courses: ?list<Course>, coursesRefused: ?ShownRefusal, agreements: array<string, string>, agreementsRefused: ?ShownRefusal, documentRows: list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal|null, grid: ?PermissionGrid, gridRefused: ?ShownRefusal}
+     * @return array{open: array{fields: bool, areas: bool, grid: bool}, areas: ?list<array{area: PlaceShown, depth: int}>, areasRefused: ?ShownRefusal, agreements: array<string, string>, agreementsRefused: ?ShownRefusal, documentRows: list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal|null, grid: ?PermissionGrid, gridRefused: ?ShownRefusal}
      */
     public function drawn(?Certification $certification, Request $request): array
     {
         $open = $this->fieldsOpen($certification);
         // What the open fields offer, and the grid, asked together and sent in one round.
         $askedAreas = $open['areas'] ? Places::askAreas($this->pool) : null;
-        $askedCourses = $open['courses'] ? $this->pool->listCourses(limit: self::COURSES_READ) : null;
         $askedAgreements = $open['fields'] ? $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ) : null;
         $drawsGrid = $certification !== null && $this->person->mayCall('listPermissions');
         if ($drawsGrid) {
             $this->catalogue->askAll();
         }
         $areas = null;
+        $areaList = null;
         $areasRefused = null;
         if ($askedAreas !== null) {
             $listed = $this->places->allFrom(HardwareLocationType::Area, $askedAreas->answer());
@@ -133,20 +130,11 @@ final readonly class CertificationScreen
                 $areasRefused = $this->refusals->forPerson($listed, 'listAreas');
                 $open['areas'] = false;
             } else {
+                $areaList = $listed;
                 $areas = AreaTree::of($listed)->choicesFor(null)->rows;
             }
         }
-        $courses = null;
-        $coursesRefused = null;
-        if ($askedCourses !== null) {
-            $listed = $askedCourses->answer();
-            if ($listed instanceof Refusal) {
-                $coursesRefused = $this->refusals->forPerson($listed, 'listCourses');
-                $open['courses'] = false;
-            } else {
-                $courses = array_values(array_filter($listed->items, static fn (Course $course): bool => $course->retiredAt === null));
-            }
-        }
+        $areaAgreements = $open['fields'] && $areaList !== null ? $this->areaAgreements->ids($areaList) : [];
         $held = $certification === null ? [] : $certification->requirements;
         $agreements = RequirementRows::choices([], $held);
         $agreementsRefused = null;
@@ -155,10 +143,10 @@ final readonly class CertificationScreen
             if ($listed instanceof Refusal) {
                 $agreementsRefused = $this->refusals->forPerson($listed, 'listDocuments');
             } else {
-                $agreements = RequirementRows::choices($listed->items, $held);
+                $agreements = RequirementRows::choices($listed->items, $held, $areaAgreements);
             }
         }
-        $documentRows = $certification !== null && $open['fields'] ? $this->documents->rows($certification->documents, $request) : null;
+        $documentRows = $certification !== null && $open['fields'] ? $this->documents->rows($certification->documents, $request, leftOut: $areaAgreements) : null;
         $grid = null;
         $gridRefused = null;
         if ($drawsGrid) {
@@ -175,8 +163,6 @@ final readonly class CertificationScreen
             'open' => $open,
             'areas' => $areas,
             'areasRefused' => $areasRefused,
-            'courses' => $courses,
-            'coursesRefused' => $coursesRefused,
             'agreements' => $agreements,
             'agreementsRefused' => $agreementsRefused,
             'documentRows' => $documentRows,

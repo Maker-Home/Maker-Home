@@ -70,6 +70,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
+#[Describes(CourseFields::REFRESHED_WORDS, field: 'refreshedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::NEW_WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
@@ -150,6 +151,16 @@ final class CreateCourseRequest extends ApiRequest
     public function grantedCertificationIds(): ?array
     {
         return CourseFields::certificationIds($this, 'grantedCertificationIds');
+    }
+
+    /**
+     * The certifications it refreshes, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function refreshedCertificationIds(): ?array
+    {
+        return CourseFields::certificationIds($this, 'refreshedCertificationIds');
     }
 
     /**

@@ -27,6 +27,7 @@ final readonly class CreateCourseRequest
      * @param  string|Omitted  $rosterType  The key of the roster type its classes' instructors use: which page they use for each class's people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.
      * @param  RosterScope|Omitted  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.personList.view for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`. Left out, it starts `registered`.
      * @param  list<string>|Omitted  $grantedCertificationIds  The certifications completing a class of it grants, whole: each one named becomes this course's and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is.
+     * @param  list<string>|Omitted  $refreshedCertificationIds  The certifications completing a class of it refreshes, whole: each one named becomes refreshed by this course and leaves the course that refreshed it before, and one this course refreshed that is not named is refreshed by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course refreshes is kept as it is.
      * @param  list<string>|Omitted  $requiredCertificationIds  The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with malformed. A certification not on record, deleted, or not the caller's to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is.
      * @param  list<CreateCourseRequestInstructorEditableFields>|Omitted  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a course starts with. Each is a person's own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization's fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with malformed, and one of the organization's fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field's own set asks (members.privatePhoto.edit; members.dateOfBirth.edit for the date of birth; members.person.edit for the emergency contact and the organization's fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more. Left out, it lists none.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band, at most one for a band. A band left out of ageLines starts from its default line, the setting ageBandDefaultLines, and not alone; left out entirely, every band starts from its default. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
@@ -49,6 +50,7 @@ final readonly class CreateCourseRequest
         public string|Omitted $rosterType = Omitted::Field,
         public RosterScope|Omitted $rosterScope = Omitted::Field,
         public array|Omitted $grantedCertificationIds = Omitted::Field,
+        public array|Omitted $refreshedCertificationIds = Omitted::Field,
         public array|Omitted $requiredCertificationIds = Omitted::Field,
         public array|Omitted $instructorEditableFields = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
@@ -81,6 +83,7 @@ final readonly class CreateCourseRequest
             rosterType: array_key_exists('rosterType', $data) ? (Decode::asString($data['rosterType'])) : Omitted::Field,
             rosterScope: array_key_exists('rosterScope', $data) ? (Decode::case(RosterScope::class, Decode::asString($data['rosterScope']))) : Omitted::Field,
             grantedCertificationIds: array_key_exists('grantedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['grantedCertificationIds']))) : Omitted::Field,
+            refreshedCertificationIds: array_key_exists('refreshedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['refreshedCertificationIds']))) : Omitted::Field,
             requiredCertificationIds: array_key_exists('requiredCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['requiredCertificationIds']))) : Omitted::Field,
             instructorEditableFields: array_key_exists('instructorEditableFields', $data) ? (array_map(static fn (mixed $item): CreateCourseRequestInstructorEditableFields => CreateCourseRequestInstructorEditableFields::fromArray(Decode::asObject($item)), Decode::asList($data['instructorEditableFields']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
@@ -139,6 +142,9 @@ final readonly class CreateCourseRequest
         }
         if ($this->grantedCertificationIds !== Omitted::Field) {
             $fields['grantedCertificationIds'] = $this->grantedCertificationIds;
+        }
+        if ($this->refreshedCertificationIds !== Omitted::Field) {
+            $fields['refreshedCertificationIds'] = $this->refreshedCertificationIds;
         }
         if ($this->requiredCertificationIds !== Omitted::Field) {
             $fields['requiredCertificationIds'] = $this->requiredCertificationIds;

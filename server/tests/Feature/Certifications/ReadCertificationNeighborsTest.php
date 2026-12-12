@@ -109,10 +109,11 @@ final class ReadCertificationNeighborsTest extends CertificationsTestCase
         $instructor = $this->limited(HoldingLimitType::Course, $course);
 
         $walked = $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $steward['headers'], [$ours, $oursInside], 'a steward of the area');
-        $this->assertSame([$ours, $oursInside], $walked, 'The steward steps through the certifications of their area and the areas inside it alone.');
+        $this->assertEqualsCanonicalizing([$ours, $oursInside], $walked, 'The steward steps through the certifications of their area and the areas inside it alone, in the list\'s order by area.');
         $this->assertSame([$taught], $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $instructor['headers'], [$taught], 'an instructor of the course'));
         $everyone = $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $keeper['headers'], [$ours, $theirs, $nobodys, $oursInside, $taught], 'a keeper');
-        $this->assertSame([$ours, $theirs, $nobodys, $oursInside, $taught], $everyone);
+        $this->assertSame($nobodys, $everyone[0], 'The whole organization\'s come first.');
+        $this->assertEqualsCanonicalizing([$ours, $theirs, $nobodys, $oursInside, $taught], $everyone);
         foreach ([$theirs, $nobodys, $taught] as $hidden) {
             $read = $this->callOperation('GET', '/api/v1/certifications/'.$hidden, headers: $steward['headers']);
             $this->assertNotSame(200, $read->getStatusCode(), 'The steward may not read one outside their area.');

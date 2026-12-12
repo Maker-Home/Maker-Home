@@ -14,9 +14,9 @@ use App\Support\Refusal;
 
 /**
  * List the certifications (docs/design.md CERT-1, PRM-5): every one the caller may see, deleted ones
- * included, by name, each with its figures, its courses and the area it is managed from. The
+ * included, by name, each with its figures, its courses and the area it belongs to. The
  * Certifications page reads it, and so does the form that grants one. An area's steward is given those
- * managed from their own area and every area inside it alone, and an instructor for their own classes
+ * of their own area and every area inside it alone, and an instructor for their own classes
  * those their course grants or refreshes. It keeps, if asked, to those whose name holds every word
  * searched for, to those required to enter, as the onboarding tool asks to name what its last step grants,
  * and to those that carry any permission or none, each within that same reach (ADM-1). What it gives a caller is {@see CertificationList}'s, which a

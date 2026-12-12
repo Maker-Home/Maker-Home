@@ -198,7 +198,7 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
     private function certificationOf(Course $course, bool $removes): Certification
     {
         return $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, 30, 5, 10, [RenewalMethod::Grant], $course, null, true, $removes),
+            new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, 30, 5, 10, [RenewalMethod::Grant], $course, null, $removes),
         )));
     }
 

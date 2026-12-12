@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 
 /**
  * The screens of a certification that carries permissions (docs/design.md PRM-3, PRM-5, PRM-7, PRM-8,
- * CERT-2, CERT-4), with the client faked: the section What it gives on its page, with what it opens and
+ * CERT-2, CERT-4), with the client faked: the section App permissions granted on its page, with what it opens and
  * what it carries, or that it carries nothing, open to a system admin alone and drawn disabled for anyone
  * else, and within an area what can't be limited to one drawn disabled (its save through the review is
  * CertificationPageTest's); the
@@ -59,7 +59,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
-        $this->assertStringContainsString('What it gives', $card);
+        $this->assertStringContainsString('App permissions granted', $card);
         $this->assertStringContainsString('Opens: Laser engraver, Wood shop.', $card);
         $this->assertStringContainsString('Permissions: Members 3 of 84, within its course.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
@@ -191,7 +191,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A certification as the API answers it: granted by hand, managed from no area, never expiring,
+     * A certification as the API answers it: of no area, never expiring,
      * carrying nothing.
      *
      * @param  string  $word  The word its id is made from.
@@ -204,7 +204,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         return $fields + [
             'id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere',
+            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere',
             'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

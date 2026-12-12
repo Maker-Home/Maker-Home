@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * (docs/codingStandards.md, Browser tests; docs/design.md CNT-7, PRM-5), through the production services as
  * an operation would: an area's steward, who signs in with a password and an authenticator app and holds a
  * role of their own that manages certifications, given limited to an area of their own; and a certification
- * managed from an area, under the caller's own name.
+ * that belongs to an area, under the caller's own name.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
  */
@@ -89,10 +89,10 @@ final readonly class AdminCertificationDocumentsScreensFixture
     }
 
     /**
-     * A certification managed from an area, for the spec stewardDocuments: renewed by a grant, granted by
+     * A certification that belongs to an area, for the spec stewardDocuments: renewed by a grant, granted by
      * hand, by no course.
      *
-     * @param  string  $areaId  The public id of the area it is managed from.
+     * @param  string  $areaId  The public id of the area it belongs to.
      * @param  string  $name  Its name, the caller's own.
      * @return array{certification: Certification}
      *
@@ -110,7 +110,6 @@ final readonly class AdminCertificationDocumentsScreensFixture
             [RenewalMethod::Grant],
             null,
             null,
-            true,
         )))];
     }
 }

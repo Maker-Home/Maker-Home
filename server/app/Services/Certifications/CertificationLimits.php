@@ -53,7 +53,7 @@ final readonly class CertificationLimits
 
     /**
      * What a list's reach ({@see RowsReach}) gives of one person's holdings to a caller who does not reach every
-     * row: the certifications managed from the areas of their limits and every area inside them, and those a
+     * row: the certifications of the areas of their limits and every area inside them, and those a
      * limited course grants or refreshes only where the person is that course's student, both together, as a
      * holding read by its id is reached (PRM-5).
      *

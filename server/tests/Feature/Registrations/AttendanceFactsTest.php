@@ -120,7 +120,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
      */
     private function granted(Course $course, string $word): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($word.' '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($word.' '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
     }
 
     /**

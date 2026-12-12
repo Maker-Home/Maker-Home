@@ -81,14 +81,13 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
             $rows = $this->rows($this->runReport('certificationList', $filters, $admin));
             $this->assertSame(array_column($listed, 'name'), array_column($rows, 'name'), 'The report keeps to the list under '.json_encode($filters));
             $this->assertSame(array_map(static fn (array $listedRow): int => count($listedRow['requirements']), $listed), array_map(static fn (array $row): int => $row['requirements'] === '' ? 0 : count(explode('; ', $row['requirements'])), $rows));
-            $this->assertSame(array_column($listed, 'grantedByHand'), array_column($rows, 'grantedByHand'));
         }
 
         $rows = $this->rows($this->runReport('certificationList', ['search' => $word], $admin));
-        $this->assertSame(["Alpha {$word}", "Bravo {$word}", "Charlie {$word}"], array_column($rows, 'name'), 'By name, a deleted one left out.');
-        $this->assertSame(['Bench room '.$word, 365, true, false, ''], [$rows[0]['managedFrom'], $rows[0]['validityDays'], $rows[0]['requiredToEnter'], $rows[0]['carriesPermissions'], $rows[0]['requirements']]);
-        $this->assertSame([null, null, false, true, ''], [$rows[1]['managedFrom'], $rows[1]['validityDays'], $rows[1]['requiredToEnter'], $rows[1]['carriesPermissions'], $rows[1]['requirements']]);
-        $this->assertSame('an ID check; an access card or a scanned QR badge', $rows[2]['requirements'], 'Its own requirements in their order, in words.');
+        $this->assertSame(["Bravo {$word}", "Charlie {$word}", "Alpha {$word}"], array_column($rows, 'name'), 'The whole organization\'s first, then by area, by name within each, a deleted one left out.');
+        $this->assertSame(['Bench room '.$word, 365, true, false, ''], [$rows[2]['managedFrom'], $rows[2]['validityDays'], $rows[2]['requiredToEnter'], $rows[2]['carriesPermissions'], $rows[2]['requirements']]);
+        $this->assertSame([null, null, false, true, ''], [$rows[0]['managedFrom'], $rows[0]['validityDays'], $rows[0]['requiredToEnter'], $rows[0]['carriesPermissions'], $rows[0]['requirements']]);
+        $this->assertSame('an ID check; an access card or a scanned QR badge', $rows[1]['requirements'], 'Its own requirements in their order, in words.');
         $this->assertSame([null, null, null], [$rows[0]['retiredAt'], $rows[1]['retiredAt'], $rows[2]['retiredAt']]);
         $gone = $this->rows($this->runReport('certificationList', ['search' => $word, 'retired' => 'true'], $admin));
         $this->assertSame(["Delta {$word}"], array_column($gone, 'name'), 'The deleted ones alone where asked.');
@@ -185,7 +184,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
             $this->assertNotNull($definition);
             $word = $this->word();
             $make = $key === 'certificationList'
-                ? fn (): mixed => DB::transaction(fn (): Certification => $certifications->create(new CertificationFacts("Row {$word} ".$this->ids->next()->value, '', null, 30, 0, 0, [RenewalMethod::Grant], null, null, true)))
+                ? fn (): mixed => DB::transaction(fn (): Certification => $certifications->create(new CertificationFacts("Row {$word} ".$this->ids->next()->value, '', null, 30, 0, 0, [RenewalMethod::Grant], null, null)))
                 : fn (): mixed => $this->course("Row {$word} ".$this->ids->next()->value, 0, 3600);
             $this->actors->actingAs(FakeActorContext::person(), $make);
             $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['search' => $word]);

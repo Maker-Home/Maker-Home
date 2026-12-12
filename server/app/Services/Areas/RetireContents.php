@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * number of statements however much there is: the areas directly inside it, its tools and the hardware
  * located at it, each not retired; every coming event held in it, drafts and private ones included; every
  * coming event and every course not retired whose access opens it, and those of them that keep its door
- * unlocked; every certification not retired managed from it; and, for an area that takes it, the lines of
+ * unlocked; every certification not retired that belongs to it; and, for an area that takes it, the lines of
  * the age bands where the retired area's is stricter.
  * An event is coming where it is not canceled and has a meeting not yet ended, as the list of people reads a
  * coming registration (ADM-1), so a series under way is coming and a past or canceled one is left where it

@@ -234,22 +234,6 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $this->grantHolding(KeysAlone::headers($made), $this->people->person(), $needed)->assertStatus(200);
     }
 
-    public function test_only_a_system_admin_switches_granting_by_hand_for_a_certification_a_role_needs(): void
-    {
-        [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        [, $steward] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
-        $needed = $this->carrying([]);
-        $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
-        $path = '/api/v1/certifications/'.$needed->public_id;
-        $this->callOperation('PATCH', $path, ['grantedByHand' => false], $this->withTagOf($path, $as))->assertStatus(200);
-
-        $this->callOperation('PATCH', $path, ['grantedByHand' => true], $this->withTagOf($path, $steward))->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemGlobalAdmin->value);
-        $this->assertFalse($this->stored(Certification::class)->whereKey($needed->id)->sole()->granted_by_hand);
-        $this->callOperation('PATCH', $path, ['grantedByHand' => true], $this->withTagOf($path, $as))->assertStatus(200);
-        $this->assertTrue($this->stored(Certification::class)->whereKey($needed->id)->sole()->granted_by_hand);
-    }
-
     public function test_a_certification_a_role_needs_is_not_deleted_and_only_a_system_admin_changes_how_long_it_lasts(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);

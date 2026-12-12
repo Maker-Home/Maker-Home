@@ -3,7 +3,7 @@
     ShowGrantCertification, CERT-4): $personId is the person it is for, and $personName their name, or null
     where the admin may grant but may not see the person, who is then named "this person" and nothing else
     of them is drawn; $certifications are those the API gave
-    that may be granted by hand and are not deleted, with $certificationsRefusal where it refused. The
+    that are not deleted, with $certificationsRefusal where it refused. The
     certification is a choice, $chosen to start with where the form was opened from a certification's page,
     which it then goes back to and Cancel leads to, and otherwise the Access section of the person's page; then the note of what the one-to-one check covered, which is plain text
     wherever it is shown. $idempotencyKey is the key the form sends, so a second press grants once. It is a
@@ -83,7 +83,7 @@
         @if ($certifications === [])
             <div class="mb-3">
                 <label class="form-label required" for="grantCertificationId">Certification</label>
-                <p class="text-secondary mb-0" data-testid="noCertificationsToGrant">No certification you may grant is granted by hand.</p>
+                <p class="text-secondary mb-0" data-testid="noCertificationsToGrant">There is no certification you may grant.</p>
                 @if ($faults->fieldFor($form, 'certificationId') !== null)
                     <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'certificationId') }}</div>
                 @endif

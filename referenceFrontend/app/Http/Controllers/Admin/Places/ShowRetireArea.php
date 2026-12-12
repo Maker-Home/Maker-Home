@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (docs/design.md ACC-29). It reads
  * what deleting would move from the API (previewAreaRetirement) and names each: the areas, tools and
  * hardware inside, the coming events held in it with their next meeting's day, the events and courses
- * whose access opens it, the certifications managed from it and, where an area takes them, the age rules
+ * whose access opens it, the certifications that belong to it and, where an area takes them, the age rules
  * that area takes, each part with how many more there are that the person can't see. It names the events
  * and courses whose door kept unlocked is turned off by the move, says how many people registered for the
  * published events moved are told of it and may cancel for a full refund, and says that past events keep

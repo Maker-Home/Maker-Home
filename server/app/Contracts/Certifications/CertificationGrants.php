@@ -21,7 +21,7 @@ use App\Support\Refusal;
 interface CertificationGrants
 {
     /**
-     * Whether the caller may define a certification managed from no area and grant it: they hold both
+     * Whether the caller may define a certification of no area and grant it: they hold both
      * permissions for every record.
      *
      * @param  Caller  $caller  Who is calling.
@@ -30,7 +30,7 @@ interface CertificationGrants
     public function mayDefineAndGrant(Caller $caller): true|Refusal;
 
     /**
-     * Define a certification managed from no area, valid until revoked, granted by hand and renewed by a
+     * Define a certification of no area, valid until revoked, and renewed by a
      * new grant, inside the caller's transaction. The caller has its actor set.
      *
      * @param  string  $name  Its name, 1 to 100 characters.
@@ -53,7 +53,7 @@ interface CertificationGrants
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What, not deleted, taken for update in the caller's transaction.
      * @return true|Refusal A refusal with code `permissionMissing` or `secondFactorNeeded` for a caller who
-     *                      may not grant it, or what the grant refuses: `notGrantedByHand`, `requirementsNotMet`,
+     *                      may not grant it, or what the grant refuses: `requirementsNotMet`,
      *                      `certificationHeld`, `renewalMethodNotAllowed`, `ownRecord` or `permissionNotHeld`.
      */
     public function grant(?Caller $caller, Person $person, Certification $certification): true|Refusal;

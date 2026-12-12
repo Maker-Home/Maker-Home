@@ -35,7 +35,7 @@ use Database\Fixtures\AccessBenchFixture;
 
 /**
  * The sample set's certifications (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9): one for the
- * orientation and one for each of the shops' machines, each managed from the sample area the machine
+ * orientation and one for each of the shops' machines, each in the sample area the machine
  * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some
  * lapsed, one renewed early and one revoked. The orientation's own list asks an access card alone, and the
@@ -58,26 +58,26 @@ use Database\Fixtures\AccessBenchFixture;
 final readonly class CertificationSamples implements SampleChapter
 {
     /**
-     * Each certification, by its key: its name, its description, the sample area it is managed from or
+     * Each certification, by its key: its name, its description, the sample area it belongs to or
      * none, its validity period in days or none, the days before the end renewal opens, the days after it
      * that it can be renewed, the ways it renews, the course that grants it and the one that refreshes it
-     * by their keys in {@see SampleSetWords::COURSES} or none, whether it is granted by hand, and whether
+     * by their keys in {@see SampleSetWords::COURSES} or none, and whether
      * it was deleted.
      *
-     * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool}>
+     * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool}>
      */
     public const array CERTIFICATIONS = [
-        'orientation' => ['Member orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false],
-        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false],
-        'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false],
-        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false],
-        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', true, false],
-        'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, true, false],
-        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, true, false],
-        'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, true, false],
-        'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, true, false],
-        'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, true, false],
-        'routerTable' => ['Router table', 'The old router table, sold when the new one came.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, true],
+        'orientation' => ['Member orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, false],
+        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, false],
+        'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, false],
+        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false],
+        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', false],
+        'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, false],
+        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, false],
+        'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, false],
+        'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, false],
+        'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, false],
+        'routerTable' => ['Router table', 'The old router table, sold when the new one came.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true],
     ];
 
     /**
@@ -270,7 +270,7 @@ final readonly class CertificationSamples implements SampleChapter
         $this->bench->places();
         $made = 0;
         $byKey = [];
-        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted]) {
+        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $deleted]) {
             $area = $areaName === null ? null : $this->sampleAreas->named($areaName);
             $certification = $this->certifications->create(new CertificationFacts(
                 $name,
@@ -282,7 +282,6 @@ final readonly class CertificationSamples implements SampleChapter
                 $methods,
                 $this->course($context, $courseKey),
                 $this->course($context, $refresherKey),
-                $byHand,
                 requirements: self::ownRequirements($key),
             ));
             if ($deleted) {

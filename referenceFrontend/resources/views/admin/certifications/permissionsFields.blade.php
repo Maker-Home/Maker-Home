@@ -57,7 +57,7 @@
             <input type="hidden" name="{{ CertificationPermissionsForm::PERMISSIONS_DRAWN }}[]" value="{{ $permission }}">
         @endforeach
         <x-choices :name="CertificationPermissionsForm::WITHIN" id="certificationWithin" label="Within" :choices="['everywhere' => 'Everywhere', 'area' => 'Its area', 'course' => 'Its course']" :value="$within" class="mb-1" :form="$form" :faults="$faults" :field="CertificationPermissionsForm::WITHIN" />
-        <div class="form-hint mb-3">Its area is the area it is managed from. Its course is each course whose instructors hold it. Whoever holds it while it counts can do what is set here.</div>
+        <div class="form-hint mb-3">Its area is the area it belongs to. Its course is each course whose instructors hold it. Whoever holds it while it counts can do what is set here.</div>
         <x-feature::permissions.permissions :grid="$grid" id="certificationPermissionsGrid" :given="$given" :limited-to="CertificationPermissionsForm::limitedTo($within)" :advanced="true" :name="RoleForm::PERMISSIONS" testid="certificationPermissionsGrid" class="mb-3" />
         @if ($open['grid'])
             <p class="form-hint" data-testid="certificationPermissionsReviewed">Save shows what will change for the people who hold it before anything is saved.</p>

@@ -213,7 +213,7 @@ final readonly class Areas
      * it is located there, its key untouched; every coming event held in it is held there, its meetings
      * kept, as a move of its place by hand moves it; every coming event and every course whose access
      * opens it opens that area in its place, once, the retired area's door kept unlocked turned off; every
-     * certification managed from it is managed from there; and that area is given, band by band, the
+     * certification that belongs to it belongs to that area; and that area is given, band by band, the
      * retired area's age line where it is stricter. Retired, canceled and past records stay where they are.
      * Where any move is refused, nothing moves and the area is not retired. The caller has its actor set.
      *
@@ -397,7 +397,7 @@ final readonly class Areas
             'coming events held in it' => $contents->comingEvents,
             'coming events whose access opens it' => $contents->eventAccess,
             'courses whose access opens it' => $contents->courseAccess,
-            'certifications managed from it' => $contents->certifications,
+            'certifications that belong to it' => $contents->certifications,
         ], static fn (array $records): bool => $records !== []));
 
         return new Refusal(

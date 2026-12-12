@@ -544,7 +544,7 @@ final class EventReadersTest extends EventsTestCase
     private function lapsedNeed(): Person
     {
         $person = $this->people->withSignIn();
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, 1, 0, 0, [RenewalMethod::Grant], null, null, true));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', null, 1, 0, 0, [RenewalMethod::Grant], null, null));
         $now = CarbonImmutable::now();
         $this->travelTo($now->subDays(5));
         $holding = DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($person, (new Certification)->newQuery()->whereKey($certification->id)->lockForUpdate()->firstOrFail(), GrantMethod::Hand, ActedBy::system(), null));

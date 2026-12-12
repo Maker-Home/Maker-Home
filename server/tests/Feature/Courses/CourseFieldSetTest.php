@@ -124,7 +124,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
 
     public function test_a_certification_that_carries_only_it_everywhere_gives_nothing_and_is_granted_to_nobody(): void
     {
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Fields everywhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null, true));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Fields everywhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
         [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
 

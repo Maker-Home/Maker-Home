@@ -82,7 +82,6 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
             [RenewalMethod::Grant],
             $course,
             $refresher,
-            true,
         ));
         DB::transaction(static function () use ($certification, $permissions, $within): void {
             $certification->permissions_within = $within?->value;

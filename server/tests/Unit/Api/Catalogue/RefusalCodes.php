@@ -277,7 +277,6 @@ final class RefusalCodes
         // The certifications part.
         'certificationHeld' => 409,
         'renewalMethodNotAllowed' => 422,
-        'notGrantedByHand' => 422,
         'certificationInUse' => 422,
         'courseGrantsNothing' => 422,
         'certificationRequired' => 422,

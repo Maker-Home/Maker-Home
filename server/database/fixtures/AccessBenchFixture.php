@@ -429,7 +429,7 @@ final readonly class AccessBenchFixture
     /**
      * Make the sample site with its address, the building inside it, the areas inside that and their
      * tools where the sample wood shop is not there yet; a site or a building of the set
-     * already there is built on, not made again. The sample set's certifications are managed from these
+     * already there is built on, not made again. The sample set's certifications belong to these
      * areas, so it makes them too where it loads first. An area of the same name that is not the
      * sample's is left as it is.
      */

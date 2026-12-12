@@ -117,8 +117,7 @@ final readonly class CertificationHoldings
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `permissionNotHeld` for a grant sent past the requirements by a
      *                                      caller who may not send it,
-     *                                      `notGrantedByHand` for a grant by hand of a certification not
-     *                                      granted so, `requirementsNotMet` for a first grant, or one
+     *                                      `requirementsNotMet` for a first grant, or one
      *                                      after a lapse or a revocation, to a person who does not meet
      *                                      every requirement of its joined list, naming what is missing,
      *                                      unless it is sent past them,
@@ -135,9 +134,6 @@ final readonly class CertificationHoldings
         $overrideRefused = $overrideUnmetRequirements ? $this->overrides->refusal($by, $certification) : null;
         if ($overrideRefused !== null) {
             return $overrideRefused;
-        }
-        if ($method === GrantMethod::Hand && ! $certification->granted_by_hand) {
-            return new Refusal(RefusalCode::NotGrantedByHand, 'This certification is not granted by hand. It is granted by completing its course.', 'The certification is not granted by hand.');
         }
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();

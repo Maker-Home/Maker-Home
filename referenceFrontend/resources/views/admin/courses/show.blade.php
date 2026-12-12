@@ -7,8 +7,8 @@
     with Back alone to the list and Create where Save stands, and no More and no Discard; its form is sent
     as a page (POST to admin.courses.store, data-mh-page) with its idempotency key ($idempotencyKey) and no
     version tag, and its button can be pressed from the start. It draws the first four sections, the
-    fourth as Roster alone, and none of what only a course that exists has: when it was created, what
-    refreshes it, its documents and store items, its instructor pay, and its classes and instructors.
+    fourth as Roster alone, and none of what only a course that exists has: when it was created,
+    its documents and store items, its instructor pay, and its classes and instructors.
 
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
@@ -28,8 +28,7 @@
     with the course's version tag ($etag) and, above them, the refusal of the form where it is not the
     picture's alone and the line that the other changes were saved ($othersSaved):
     1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
-       certifications with what it refreshes, which each certification sets on its own page and is read
-       here, and Agreements required, then when it was created, last updated and deleted), then Picture
+       certifications, Refreshes certifications and Agreements required, then when it was created, last updated and deleted), then Picture
        and Who can attend, one column (its Audience, the age bands, whether its classes ask the place's agreements, and whether they ask attendees for a review).
     2. Prices and seats, the whole width: its seat limit, one number with its Seats or a number on each
        level, then its pricing levels, each with its Seats at this level where that is the limit, the time

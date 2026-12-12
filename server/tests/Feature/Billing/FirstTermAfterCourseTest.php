@@ -627,7 +627,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
     private function orientation(): array
     {
         $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null, true));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null));
         $this->assertInstanceOf(Certification::class, $certification);
 
         return [$course, $certification];

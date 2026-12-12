@@ -17,12 +17,12 @@ use App\Support\Certifications\CertificationFacts;
 use App\Support\Refusal;
 
 /**
- * Define a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it is managed
- * from if wanted, its figures, its courses, whether it may be granted by hand and what a person must have before
+ * Define a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs
+ * to if wanted, its figures, its courses and what a person must have before
  * it is granted to them. Any agreement in use may be required by whoever defines it. An admin presses Add
  * certification on the Certifications page. An area's steward defines certifications in their own area,
  * or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a
- * certification managed from no area is a system admin's to define. A repeat with the same idempotency key
+ * certification of no area is a system admin's to define. A repeat with the same idempotency key
  * is answered with the first answer and defines nothing.
  */
 final readonly class CreateCertification
@@ -79,7 +79,6 @@ final readonly class CreateCertification
             $request->renewalMethods(),
             $course,
             $refresher,
-            $request->grantedByHand(),
             $request->removesFromCourseChannel(),
             $requirements,
         )), Caller::of($request));

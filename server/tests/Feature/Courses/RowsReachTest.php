@@ -42,8 +42,8 @@ final class RowsReachTest extends StudentsTestCase
     public function test_a_course_limit_reaches_a_holding_only_where_it_is_under_the_course_and_its_holder_is_a_student(): void
     {
         [$course, , $orientation, $guide] = $this->guided();
-        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course, true));
-        $other = $this->app->make(Certifications::class)->create(new CertificationFacts('Elsewhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null, true));
+        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course));
+        $other = $this->app->make(Certifications::class)->create(new CertificationFacts('Elsewhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null));
         $student = $this->member(null);
         $completed = $this->member(null);
         $this->holds($completed, $orientation);
@@ -65,7 +65,7 @@ final class RowsReachTest extends StudentsTestCase
     public function test_a_holder_taken_off_the_courses_list_reaches_no_row_by_its_limit(): void
     {
         [$course, , , $guide] = $this->guided();
-        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course, true));
+        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course));
         $student = $this->member(null);
         $this->holds($student, $refresher);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course holdings '.bin2hex(random_bytes(3)), [Permission::CertificationsCertificationHoldingView]));
@@ -80,7 +80,7 @@ final class RowsReachTest extends StudentsTestCase
     public function test_a_caller_who_holds_the_permission_for_every_record_reaches_every_row(): void
     {
         [$course] = $this->guided();
-        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course, true));
+        $refresher = $this->app->make(Certifications::class)->create(new CertificationFacts('Refresher '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, $course));
         $people = [$this->member(null), $this->member(null)];
         foreach ($people as $person) {
             $this->holds($person, $refresher);

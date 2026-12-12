@@ -59,12 +59,12 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/certifications/'.A::id('after').'?from=%2Fadmin%2Fcertifications" rel="next"', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowCertification::FORM_ID.'"', $head);
         $this->assertStringContainsString('data-testid="deleteCertification"', $head);
-        $page->assertSeeInOrder(['Details', 'Requirements', 'Documents', 'What it gives', 'Holders'])->assertDontSee('data-testid="editCertification"', false)->assertDontSee('editCertificationPermissions', false);
+        $page->assertSeeInOrder(['Details', 'Requirements', 'Documents', 'App permissions granted', 'Holders'])->assertDontSee('data-testid="editCertification"', false)->assertDontSee('editCertificationPermissions', false);
         $form = InPlace::part($html, ShowCertification::FORM_PART);
         $this->assertStringContainsString('action="http://localhost/admin/certifications/'.self::id().'?from=%2Fadmin%2Fcertifications" data-mh-target="'.ShowCertification::DETAILS.'"', $form);
         $this->assertStringContainsString('value="Laser engraver"', $form);
         $this->assertStringContainsString('name="within" value="everywhere" checked', $form);
-        $this->assertStringContainsString('data-mh-record-review', $form, 'What it gives is saved through the review.');
+        $this->assertStringContainsString('data-mh-record-review', $form, 'App permissions granted is saved through the review.');
         $this->assertStringNotContainsString('<fieldset disabled', $form, 'Every group is open to a system admin.');
         $this->assertStringNotContainsString('data-testid="certificationHolders"', $form, 'The holders stand after the form.');
     }
@@ -348,10 +348,10 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
-        $this->api->answer('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 422, A::refusal('limitNotAllowed', 'Only a certification managed from an area can carry permissions within its area.'));
+        $this->api->answer('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 422, A::refusal('limitNotAllowed', 'Only a certification that belongs to an area can carry permissions within its area.'));
         $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 403, A::refusal('permissionMissing', 'You can\'t change how long Laser engraver lasts: it carries permissions, so a system admin changes it.', permission: 'system.globalAdmin'));
 
-        $this->assertBackWithRefusal($this->from($page)->patch($page, self::form(['permissions' => ['access.area.edit'], 'within' => 'area'])), $page, 'Only a certification managed from an area can carry permissions within its area.');
+        $this->assertBackWithRefusal($this->from($page)->patch($page, self::form(['permissions' => ['access.area.edit'], 'within' => 'area'])), $page, 'Only a certification that belongs to an area can carry permissions within its area.');
         $this->assertBackWithRefusal($this->from($page)->patch($page, self::form(['validityDays' => '400'])), $page, 'You can\'t change how long Laser engraver lasts: it carries permissions, so a system admin changes it.');
     }
 
@@ -384,9 +384,9 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="more"', $head);
         $this->assertStringNotContainsString('data-mh-modal-body', $html);
         $page->assertSee('action="http://localhost/admin/certifications" data-mh-page', false)->assertSee('name="idempotencyKey"', false);
-        $page->assertSeeInOrder(['Details', 'Requirements'])->assertDontSee('What it gives');
+        $page->assertSeeInOrder(['Details', 'Requirements'])->assertDontSee('App permissions granted');
         $this->api->answer('POST', '/api/v1/certifications', 201, self::certification());
-        $this->post('/admin/certifications', ['name' => 'Laser engraver', 'grantedByHand' => '1', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/certifications/'.self::id());
+        $this->post('/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/certifications/'.self::id());
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/certifications')[0]['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -479,7 +479,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/certifications/'.self::id(), 200, $certification);
         $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areas/'.A::id('main'), 200, ['hardware' => [], 'requirements' => [], 'certifications' => []] + PlaceScreensTest::area('main', 'Main building'));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
@@ -500,8 +500,8 @@ final class CertificationPageTest extends AdminScreenTestCase
 
         return $typed + [
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'validityDays' => '', 'drawnValidityDays' => '', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90',
-            'grantedByHand' => '1', 'removesFromCourseChannel' => '0', 'requirementsDrawn' => '1',
-            CertificationInput::DRAWN => CertificationInput::drawnDigest($drawn, false, false, true),
+            'removesFromCourseChannel' => '0', 'requirementsDrawn' => '1',
+            CertificationInput::DRAWN => CertificationInput::drawnDigest($drawn, false, true),
             'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => $carried, 'permissionsDrawn' => $carried,
         ];
     }
@@ -526,7 +526,7 @@ final class CertificationPageTest extends AdminScreenTestCase
             'id' => self::id(),
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
+            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
             'createdAt' => PlaceScreensTest::moment(), 'updatedAt' => PlaceScreensTest::moment(),
         ];
     }

@@ -32,8 +32,6 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::RENEWAL_METHODS_WORDS.' Left out for none, so that it is earned again from the start each time.', field: 'renewalMethods')]
 #[Describes(CertificationFields::COURSE_WORDS.' Left out for none.', field: 'courseId')]
 #[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherCourseId')]
-#[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
-#[InputDefault('grantedByHand', true)]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[InputDefault('removesFromCourseChannel', false)]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
@@ -147,14 +145,6 @@ final class CreateCertificationRequest extends ApiRequest
     public function refresherCourseId(): ?string
     {
         return CertificationFields::text($this->validated(), 'refresherCourseId');
-    }
-
-    /**
-     * Whether it may be granted by hand.
-     */
-    public function grantedByHand(): bool
-    {
-        return $this->validated('grantedByHand', InputDefault::of(self::class, 'grantedByHand')) === true;
     }
 
     /**

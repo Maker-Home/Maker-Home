@@ -9,7 +9,7 @@
     form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may change
     nothing of it, and More with Delete, behind its box, drawn disabled for a person who may not delete it. A
     deleted certification takes no change: its head draws no Save and no Delete, and its fields are disabled.
-    The head links to the sections: Details, Requirements, Documents, What it gives and Holders.
+    The head links to the sections: Details, Requirements, Documents, App permissions granted and Holders.
 
     The part #certificationFields holds the form (#certificationForm, PATCH to admin.certifications.change,
     acting in place and redrawing ShowCertification::DETAILS), with $etag, the certification's version tag as
@@ -26,7 +26,7 @@
     - Documents, those it carries (admin.documents.carriedFields, $documentRows, or the list's refusal), with
       New document in its head, which opens the page that writes one for it, drawn disabled where the person
       may not;
-    - What it gives (admin.certifications.permissionsFields), a group of its own, open to a system admin alone
+    - App permissions granted (admin.certifications.permissionsFields), a group of its own, open to a system admin alone
       ($open['grid']). Its section is marked so that a Save where it holds a change sends the form as a page,
       and its answer is the review (admin.certifications.review), before anything is saved.
     Save and Discard redraw the head and the form, drawn again from the certification as it stands. Every
@@ -38,7 +38,7 @@
     redraw the bar and the rows in place ($holdersKept is the certification and the list's filters, $cursor the
     list's page). Each row with its state, its last day, its last grant with who made it, what it was granted
     without, and its note, the reason where it was revoked, and Revoke on each one that can be revoked; Grant in
-    the card's head where it is granted by hand and not deleted, which opens the search for the person in a
+    the card's head where it is not deleted, which opens the search for the person in a
     modal. A grant and a revoke redraw the holders alone, and leave the form as typed. $zone is the
     organization's time zone. Delete's refusal is drawn above the form, in a part of its own.
 
@@ -70,7 +70,7 @@
     $title = $new ? 'New certification' : $certification->name;
     $sections = $new
         ? ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements']
-        : ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements', 'certificationDocumentsSection' => 'Documents', 'certificationGivesSection' => 'What it gives'] + ($holders !== null ? ['certificationHoldersSection' => 'Holders'] : []);
+        : ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements', 'certificationDocumentsSection' => 'Documents', 'certificationGivesSection' => 'App permissions granted'] + ($holders !== null ? ['certificationHoldersSection' => 'Holders'] : []);
     $groupData = ['form' => $form, 'faults' => $faults, 'certification' => $certification, 'typed' => $typed];
 @endphp
 <x-layouts.admin :title="$title">
@@ -138,7 +138,7 @@
                             @if (! $new)
                                 <input type="hidden" name="{{ CertificationInput::DRAWN }}" value="{{ $fieldsDrawn }}">
                             @endif
-                            @include('admin.certifications.fields', [...$groupData, 'areas' => $areas, 'areasRefused' => $areasRefused, 'courses' => $courses, 'coursesRefused' => $coursesRefused])
+                            @include('admin.certifications.fields', [...$groupData, 'areas' => $areas, 'areasRefused' => $areasRefused])
                         </x-card>
                         @unless ($new)
                             <x-slot:side>
@@ -191,7 +191,7 @@
                 </fieldset>
                 @unless ($new)
                     <fieldset @disabled(! $open['grid']) class="mh-record__fields" data-testid="certificationGivesFields">
-                        <x-record-section id="certificationGivesSection" title="What it gives" card reviewed testid="sectionGives">
+                        <x-record-section id="certificationGivesSection" title="App permissions granted" card reviewed testid="sectionGives">
                             @include('admin.certifications.permissionsFields', [...$groupData, 'grid' => $grid, 'gridRefused' => $gridRefused, 'open' => $open])
                         </x-record-section>
                     </fieldset>
@@ -204,7 +204,7 @@
                     <div class="card-header">
                         <h3 class="card-title" id="certificationHoldersTitle">Who holds it</h3>
                         <div class="card-actions d-flex gap-2">
-                            @if ($certification->grantedByHand && ! $deleted)
+                            @if (! $deleted)
                                 <x-button :href="route('admin.certifications.holders.find', ['certificationId' => $certification->id])" modal :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS" testid="grantCertification" operation="grantCertification">Grant</x-button>
                             @endif
                         </div>

@@ -162,7 +162,7 @@ final readonly class CertificationAnswers
     /**
      * The documents each certification carries that the caller may read, and every one of a certification the
      * caller manages, since they set its list: whoever manages every certification, or a steward of an area for a
-     * certification managed from it or from an area inside it, with their powers live. Two statements and one for
+     * certification that belongs to it or to an area inside it, with their powers live. Two statements and one for
      * each audience among them, and one more for a steward's areas, however many certifications.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.

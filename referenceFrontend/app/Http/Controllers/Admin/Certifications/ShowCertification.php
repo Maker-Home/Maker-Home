@@ -40,7 +40,7 @@ use Illuminate\Http\Response;
  *
  * Its fields stand open and filled in, in sections the head's Save sends ({@see ChangeCertification}):
  * Details, its own fields; Requirements, what a person must have before it is granted; Documents, those it
- * carries (CNT-7); and Permissions, what it gives: what it opens and what it carries, its permissions and
+ * carries (CNT-7); and App permissions granted: what it opens and what it carries, its permissions and
  * where they reach (PRM-3), with who may grant it. A Save where what it carries changed leads to the review
  * before anything is saved. Who may change which group, and what each group offers, is
  * {@see CertificationScreen}'s: a list refused closes its group alone. A deleted certification takes no
@@ -161,7 +161,7 @@ final readonly class ShowCertification
             'etag' => RecordTags::forForm($request, CreateCertification::FORM, $certification->etag),
             ...$drawn,
             'saveWhyOff' => $deleted || $drawn['open']['fields'] || $drawn['open']['grid'] ? null : NoPermission::WORDS,
-            'fieldsDrawn' => CertificationInput::drawnDigest($certification, $drawn['open']['areas'], $drawn['open']['courses'], $drawn['open']['fields'] && $drawn['agreementsRefused'] === null),
+            'fieldsDrawn' => CertificationInput::drawnDigest($certification, $drawn['open']['areas'], $drawn['open']['fields'] && $drawn['agreementsRefused'] === null),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             // The key the save of what it carries sends, kept where an answer's outcome was not known (API-4).
             'idempotencyKey' => $this->keys->forForm($request, CreateCertification::FORM),

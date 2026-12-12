@@ -301,7 +301,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
      */
     private function certification(?int $validityDays): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, $validityDays, 0, 0, [RenewalMethod::Grant], null, null, true)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, $validityDays, 0, 0, [RenewalMethod::Grant], null, null)));
     }
 
     /**

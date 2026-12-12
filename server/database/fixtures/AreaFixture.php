@@ -74,7 +74,7 @@ final readonly class AreaFixture
 
     /**
      * Retire an area this fixture made and leave on it what still names it: the coming events held in it,
-     * the access that opens it and the certifications managed from it, as an area retired before retiring
+     * the access that opens it and the certifications that belong to it, as an area retired before retiring
      * moved them, or one a past event names, is left. Retiring through the service moves them, or refuses
      * without an area to take them (ACC-29), so this marks the area itself, through its model and the
      * audit path, for a test of how a reader treats a retired area that a record still names.

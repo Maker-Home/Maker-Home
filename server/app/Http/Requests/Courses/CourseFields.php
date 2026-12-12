@@ -55,6 +55,9 @@ final class CourseFields
     /** The most categories a course names. */
     public const int MOST_CATEGORIES = 8;
 
+    /** What the list of certifications a course refreshes says. */
+    public const string REFRESHED_WORDS = 'The certifications completing a class of it refreshes, whole: each one named becomes refreshed by this course and leaves the course that refreshed it before, and one this course refreshed that is not named is refreshed by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller\'s to manage, is refused with unknownReference. One the caller may not manage that the course refreshes is kept as it is.';
+
     /** What the list of certifications a course grants says: in the contract and on a refusal of the rules. */
     public const string GRANTED_WORDS = 'The certifications completing a class of it grants, whole: each one named becomes this course\'s and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller\'s to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is.';
 
@@ -113,6 +116,8 @@ final class CourseFields
             'rosterScope' => ['sometimes', 'string', Rule::enum(RosterScope::class)],
             'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
             'grantedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
+            'refreshedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
+            'refreshedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'requiredCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_REQUIRED],
             'requiredCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             CourseEditableFields::FIELD => ['sometimes', 'list', 'max:'.CourseEditableFields::MOST],

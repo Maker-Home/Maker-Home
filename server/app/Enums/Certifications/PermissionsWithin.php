@@ -8,12 +8,12 @@ use App\Enums\Catalogue\HoldingLimitType;
 
 /**
  * Where the permissions a certification carries reach (docs/design.md PRM-5), where they do not reach
- * everywhere: the area it is managed from, or each course whose instructor certification it is (CERT-11).
+ * everywhere: the area it belongs to, or each course whose instructor certification it is (CERT-11).
  * The records are worked out when asked and never stored apart (P6).
  */
 enum PermissionsWithin: string
 {
-    /** The area it is managed from, with every area inside it. */
+    /** The area it belongs to, with every area inside it. */
     case Area = 'area';
 
     /** Each course in use whose instructor certification it is: what that course grants or refreshes. */

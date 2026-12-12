@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  *
  * What a certification gives is worked out here once ({@see givingsOf()}), from the permissions it holds
  * ({@see GivenPermissions::givenBy()}) within its limit ({@see PermissionGiving::within()}):
- * everywhere; the area it is managed from, while that area is not retired; or each course not retired
+ * everywhere; the area it belongs to, while that area is not retired; or each course not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
  * permission stored that the catalogue no longer holds gives nothing and is logged, as for a role, and a
@@ -508,7 +508,7 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * The limits each certification's permissions reach, worked out from the area it is managed from and
+     * The limits each certification's permissions reach, worked out from the area it belongs to and
      * the courses whose instructor certification it is: null for everywhere, none where the record is
      * gone, which is logged. Two statements at most, read only where a certification needs them.
      *

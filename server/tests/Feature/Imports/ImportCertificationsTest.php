@@ -99,7 +99,7 @@ final class ImportCertificationsTest extends ImportsTestCase
     public function test_a_certification_is_brought_in_for_a_person_who_does_not_meet_its_requirements(): void
     {
         $source = $this->source(['readsGroups']);
-        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, true, requirements: [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)]));
+        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, requirements: [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)]));
         $this->mapGroups($source, ['g-orient' => [$orientation]]);
         $this->held->hold($source->name(), self::group('g-orient', 'Oriented'), self::personRecord('a1', 'Aster Sample', [ImportFields::groupField(0) => 'g-orient']));
 
@@ -135,7 +135,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $fixture = $this->app->make(AreaFixture::class);
         $areaFacts = $fixture->area();
         $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
-        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationFacts('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null, true)), [Permission::AccessAreaView], PermissionsWithin::Area);
+        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationFacts('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null)), [Permission::AccessAreaView], PermissionsWithin::Area);
         $fixture->retireStillNamed($areaFacts);
         $this->mapGroups($source, ['g-shop' => [$steward]]);
         $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
@@ -294,11 +294,11 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertNull($run->failure);
         $made = $this->madeFor($source, 'g-saw');
         $this->assertStringStartsWith(CertificationSamples::CERTIFICATIONS['tableSaw'][0].' sign-off ', $made->name);
-        $this->assertSame(['Safe use of the table saw.', true, null, null, null, null, false, false, false], [$made->description, $made->granted_by_hand, $made->validity_days, $made->course_id, $made->area_id, $made->retired_at, $made->renews_by_grant, $made->renews_by_course, $made->renews_by_refresher_course]);
+        $this->assertSame(['Safe use of the table saw.', null, null, null, null, false, false, false], [$made->description, $made->validity_days, $made->course_id, $made->area_id, $made->retired_at, $made->renews_by_grant, $made->renews_by_course, $made->renews_by_refresher_course]);
         $this->assertFalse($this->app->make(CertificationPermissions::class)->carries($made), 'It carries no permissions.');
         $this->assertSame(0, DB::table('requirements')->where('certification_id', $made->id)->count(), 'It requires nothing.');
         $this->assertSame(1, $run->madeCount);
-        $this->assertContains(['groups', 'g-saw', "A certification named {$made->name} was made for this group and linked to it, managed from no area. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.", null], $this->differencesOf($run));
+        $this->assertContains(['groups', 'g-saw', "A certification named {$made->name} was made for this group and linked to it, of no area. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.", null], $this->differencesOf($run));
     }
 
     public function test_a_made_certification_is_managed_from_the_area_its_groups_name_holds(): void
@@ -469,7 +469,7 @@ final class ImportCertificationsTest extends ImportsTestCase
      */
     private function certification(string $name): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.$this->tail(), '', null, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.$this->tail(), '', null, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
     }
 
     /**

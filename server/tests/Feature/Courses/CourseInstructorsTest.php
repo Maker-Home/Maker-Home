@@ -41,7 +41,6 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $avery->public_id], $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
         $this->assertSame('Instructor: '.$course->name, $certification->name);
-        $this->assertTrue($certification->granted_by_hand);
         $this->assertNull($certification->area_id);
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification', ['id' => $certification->public_id, 'name' => $certification->name]);
         $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)

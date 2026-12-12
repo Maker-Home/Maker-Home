@@ -7,7 +7,7 @@ namespace App\Services\Certifications;
 use Illuminate\Database\Query\Builder;
 
 /**
- * The certifications a caller's limited holdings reach (docs/design.md PRM-5, CERT-1): those managed from
+ * The certifications a caller's limited holdings reach (docs/design.md PRM-5, CERT-1): those of
  * the areas of their limits and every area inside them, and those the courses of their limits grant or
  * refresh. Where the limits name nothing it reaches no certification at all.
  */

@@ -33,9 +33,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * has completed something, such as the table saw or the orientation, by the name an admin typed. It says
  * how long a period lasts, or that it never expires; how long before a period ends renewal opens, and how
  * long after it ends it can still be renewed; which ways renew it; the course that grants it and the one
- * that refreshes it; whether it may be granted by hand; and whether it requires an identity check (CERT-15).
+ * that refreshes it; and what a person must have to be granted it (CERT-15).
  *
- * It is managed from one area or from none: a holding limited to that area, or to an area above it,
+ * It belongs to one area or to none: a holding limited to that area, or to an area above it,
  * reaches it, and one limited to a course reaches it where that course grants or refreshes it (PRM-5).
  * Which area manages it says nothing of what it opens (CERT-2). It is deleted by marking when, and kept,
  * since its holdings name it. Written only through {@see Certifications}.
@@ -48,7 +48,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $public_id
  * @property string $name What the organization calls it, 1 to 100 characters.
  * @property string $description Plain text, up to 2000 characters; empty for none.
- * @property ?int $area_id The area it is managed from; null for none, which makes it the organization's as a whole.
+ * @property ?int $area_id The area it belongs to; null for none, which makes it the organization's as a whole.
  * @property ?int $validity_days How many days a period lasts; null where it never expires.
  * @property ?string $validity_applies_from The day, `Y-m-d`, a change of the validity period took effect: no period counts its days from before it. Null where it was never changed.
  * @property int $renewal_opens_days How many days before a period ends renewal opens.
@@ -58,7 +58,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $renews_by_grant Whether a new grant by hand renews it.
  * @property ?int $course_id The course whose completion grants it; null for none.
  * @property ?int $refresher_course_id The course that refreshes it; null for none.
- * @property bool $granted_by_hand Whether a person allowed to may grant it by hand.
  * @property ?bool $removes_from_course_channel Whether a person whose holding of it expires or is revoked leaves the channel of the course that grants it; null while the migration that adds it is pending ({@see CourseChannelRemovalColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
  * @property ?string $permissions_within Where the permissions it carries reach: null for everywhere, `area` or `course` ({@see PermissionsWithin}).
@@ -69,7 +68,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Course $refresherCourse
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
 final class Certification extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -82,7 +81,7 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     /** The days after a period ends that it can still be renewed, where an admin gives no other figure. */
     public const int RENEWABLE_DAYS_AFTER_EXPIRY = 90;
 
-    /** The chain of the area it is managed from, where a list read it already for a page; null to read it when asked. */
+    /** The chain of the area it belongs to, where a list read it already for a page; null to read it when asked. */
     private ?AreaChain $chainKnown = null;
 
     /**
@@ -107,7 +106,6 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'renews_by_grant' => AuditClass::Ordinary,
             'course_id' => AuditClass::Ordinary,
             'refresher_course_id' => AuditClass::Ordinary,
-            'granted_by_hand' => AuditClass::Ordinary,
             'removes_from_course_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'permissions_within' => AuditClass::Ordinary,
@@ -141,7 +139,7 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     }
 
     /**
-     * The area it is managed from.
+     * The area it belongs to.
      *
      * @return BelongsTo<Area, $this>
      */
@@ -187,7 +185,7 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     }
 
     /**
-     * Keep the chain of the area it is managed from, read already with the chains of the other certifications of
+     * Keep the chain of the area it belongs to, read already with the chains of the other certifications of
      * a page, so asking whether it is under a limit reads nothing more.
      *
      * @param  AreaChain  $chain  The chain of its area.
@@ -198,8 +196,8 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     }
 
     /**
-     * Whether it is under the limits taken together: a limit to the area it is managed from or to an area
-     * above that, or a limit to the course that grants it or the one that refreshes it. One managed from
+     * Whether it is under the limits taken together: a limit to the area it belongs to or to an area
+     * above that, or a limit to the course that grants it or the one that refreshes it. One of
      * no area and tied to no course is under none, so only a caller who holds the permission for every
      * record reaches it.
      *
@@ -249,7 +247,6 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'renews_by_grant' => 'boolean',
             'course_id' => 'integer',
             'refresher_course_id' => 'integer',
-            'granted_by_hand' => 'boolean',
             'removes_from_course_channel' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

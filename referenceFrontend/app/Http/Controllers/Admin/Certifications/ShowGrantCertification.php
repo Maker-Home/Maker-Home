@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * "this person" and nothing else of them where the read is refused for a missing permission, since an admin
  * may grant who may not see the person and the server decides the grant; any other refusal of the read,
  * not found among them, draws the refusal page. Then the certifications to choose
- * from (listCertifications), those not deleted that may be granted by hand, which the API keeps to the
+ * from (listCertifications), those not deleted, which the API keeps to the
  * ones the caller's limits reach, and the note of what the one-to-one check covered. Opened from a
  * certification's page with `certificationId` in its query, that one is chosen and the form goes back to
  * that page. Two calls. The form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent
@@ -103,7 +103,7 @@ final readonly class ShowGrantCertification
             'personId' => $personId,
             'personName' => $person instanceof Refusal ? null : $person->displayName,
             'certifications' => $certifications instanceof Refusal ? [] : array_values(array_filter($certifications->items,
-                static fn (Certification $one): bool => $one->retiredAt === null && $one->grantedByHand)),
+                static fn (Certification $one): bool => $one->retiredAt === null)),
             'certificationsRefusal' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications') : null,
             'chosen' => FormInput::query($request, self::CHOSEN),
             'idempotencyKey' => $this->keys->forForm($request, GrantCertification::FORM),

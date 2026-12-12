@@ -309,7 +309,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
      */
     private function certification(): Certification
     {
-        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null, true)));
+        return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], null, null)));
     }
 
     /**

@@ -337,7 +337,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $guide->id)->count(), 'The guide holds no role.');
     }
 
-    public function test_three_doors_take_the_access_card_and_the_machine_shops_door_requires_a_certification_granted_by_hand_beside_the_one_its_lathe_course_grants(): void
+    public function test_three_doors_take_the_access_card_and_the_machine_shops_door_requires_a_certification_granted_by_no_course_beside_the_one_its_lathe_course_grants(): void
     {
         foreach (SampleSetWords::DOORS as $areaName => $name) {
             $door = (new Hardware)->newQuery()->where('type', HardwareType::Reader->value)->where('name', $name)->sole();
@@ -350,7 +350,7 @@ final class SampleSetTest extends SampleSetTestCase
         $lathe = DB::table('certifications')->where('name', CertificationSamples::CERTIFICATIONS['metalLathe'][0])->whereNull('retired_at')->sole();
 
         $this->assertSame([[$access->id, true]], DB::table('area_certifications')->where('area_id', $shop)->get()->map(static fn (object $row): array => [$row->certification_id, $row->required])->all(), 'The machine shop requires its own certification.');
-        $this->assertSame([true, null], [$access->granted_by_hand, $access->course_id], 'It is granted by hand and by no course.');
+        $this->assertNull($access->course_id, 'No course grants it.');
         $this->assertSame(DB::table('courses')->where('name', SampleSetWords::COURSES['lathe101'][0])->value('id'), $lathe->course_id, 'The lathe course grants the metal lathe on completion.');
         $holders = DB::table('certification_holdings')->where('certification_id', $access->id)->whereNull('revoked_at')->count();
         $this->assertTrue($holders >= 1 && $holders <= DoorSamples::MACHINE_SHOP_HOLDERS, "A few members hold it, not {$holders}.");

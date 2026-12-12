@@ -35,7 +35,7 @@ use App\Support\Refusal;
  * and place moves it, one move for each event, a published one with the reason that
  * says why; every coming event and every course whose access opens it opens that area in its place, once,
  * the retired area's door kept unlocked turned off, nothing else of the access changed;
- * every certification managed from it is managed from there; and that area is given its stricter age
+ * every certification that belongs to it belongs to that area; and that area is given its stricter age
  * lines whole. {@see Areas::retire()} calls it inside its transaction, after the areas, tools and hardware
  * inside have moved. It is apart from the areas part's own class since the events, the courses and the
  * certifications ask the permission function, which reads the areas.

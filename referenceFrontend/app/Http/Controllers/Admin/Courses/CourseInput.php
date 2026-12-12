@@ -79,6 +79,9 @@ final readonly class CourseInput
     /** The field the certifications it grants are ticked in, drawn only for an admin who may manage certifications. */
     public const string GRANTED = 'grantedCertificationIds';
 
+    /** The field the certifications it refreshes are ticked in, drawn only for an admin who may manage certifications. */
+    public const string REFRESHED = 'refreshedCertificationIds';
+
     /** The field the certifications it requires before registering are ticked in. */
     public const string REQUIRED = 'requiredCertificationIds';
 
@@ -172,6 +175,7 @@ final readonly class CourseInput
             refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
+            refreshedCertificationIds: FormInput::values($this->request, self::REFRESHED) === [] ? Omitted::Field : FormInput::values($this->request, self::REFRESHED),
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
             rosterType: $rosterType === '' || $rosterType === RosterTypeWords::STANDARD ? Omitted::Field : $rosterType,
@@ -238,6 +242,7 @@ final readonly class CourseInput
             refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
+            refreshedCertificationIds: $this->ticksChanged(self::REFRESHED) ? FormInput::values($this->request, self::REFRESHED) : Omitted::Field,
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             rosterType: $rosterType !== '' && $changed(self::ROSTER_TYPE) ? $rosterType : Omitted::Field,

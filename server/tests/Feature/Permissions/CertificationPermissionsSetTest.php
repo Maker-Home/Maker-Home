@@ -143,7 +143,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->set($noArea, [Permission::CertificationsCertificationHoldingView], 'course', $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')
             ->assertJsonPath('error.message', 'Only a course\'s instructor certification can carry permissions within its course.');
         $this->set($noArea, [Permission::AccessAreaView], 'area', $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')
-            ->assertJsonPath('error.message', 'Only a certification managed from an area can carry permissions within its area.');
+            ->assertJsonPath('error.message', 'Only a certification that belongs to an area can carry permissions within its area.');
         $this->set($retiredCourse, [Permission::CertificationsCertificationHoldingView], 'course', $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed');
 
         $this->assertSame([], $this->carried($noArea));
@@ -333,7 +333,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->callOperationFromRead('PATCH', $this->pathOf($carries), ['validityDays' => self::VALIDITY_DAYS * 2], $as)->assertStatus(200);
         $this->assertCount($before + 1, $this->announced($carries), 'The change is announced.');
         $this->callOperationFromRead('PATCH', $this->pathOf($carries), ['areaId' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')
-            ->assertJsonPath('error.message', 'Only a certification managed from an area can carry permissions within its area.');
+            ->assertJsonPath('error.message', 'Only a certification that belongs to an area can carry permissions within its area.');
 
         $this->assertSame($area->id, $this->stored(Certification::class)->whereKey($carries->id)->sole()->area_id);
     }

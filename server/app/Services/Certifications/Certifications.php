@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Of a certification that carries permissions, only a holder of the global admin permission changes how
  * long it lasts or how it is earned, since each can lengthen what it gives (PRM-7, CERT-1): its validity
  * period, its renewal window, the days it can still be renewed, its renewal methods, the courses that
- * grant and refresh it, and the area it is managed from. A change that sends any of these takes the lock
+ * grant and refresh it, and the area it belongs to. A change that sends any of these takes the lock
  * every change of a role or a holding takes before the certification's row, as a set of its permissions
  * does, so the two take turns; only a value that differs from the stored one is a change, so a form sent
  * whole by an area's steward still changes the name. Such a change is announced as
@@ -106,7 +106,6 @@ final readonly class Certifications
                 'renews_by_grant' => in_array(RenewalMethod::Grant, $facts->renewalMethods, true),
                 'course_id' => $facts->course?->id,
                 'refresher_course_id' => $facts->refresherCourse?->id,
-                'granted_by_hand' => $facts->grantedByHand,
                 'retired_at' => null,
             ]);
             if ($withRemoval) {
@@ -135,8 +134,7 @@ final readonly class Certifications
      * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
      *                               for one deleted, `permissionMissing` naming `system.globalAdmin` for a
      *                               change of how long one that carries permissions, or that a role in use
-     *                               needs (PRM-7), lasts or how it is earned, and for one a role needs of
-     *                               whether it is granted by hand, by a caller who does not hold it, `limitNotAllowed` for no area
+     *                               needs (PRM-7), lasts or how it is earned, by a caller who does not hold it, `limitNotAllowed` for no area
      *                               on one whose permissions reach its area, `malformed` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
@@ -149,7 +147,7 @@ final readonly class Certifications
     {
         $today = $this->days->today();
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
-        $sendsGuarded = (self::sendsGuarded($change) || $change->grantedByHand !== null) && $this->permissionsColumns->areThere();
+        $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
         return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
@@ -160,9 +158,8 @@ final readonly class Certifications
                 return StandardRefusals::notFound();
             }
             $changesGuarded = $sendsGuarded && self::changesGuarded($locked, $change);
-            $changesHand = $sendsGuarded && $change->grantedByHand !== null && $change->grantedByHand !== $locked->granted_by_hand;
             $carries = $changesGuarded && $this->permissions->carries($locked);
-            $neededBy = ! $carries && ($changesGuarded || $changesHand) && $this->neededBy->roleNeeding($locked->id) !== null;
+            $neededBy = ! $carries && $changesGuarded && $this->neededBy->roleNeeding($locked->id) !== null;
             $guarded = $carries || $neededBy;
             if ($guarded && $this->roles->refusalOfActing($by ?? ActedBy::system()) !== null) {
                 return $carries ? CertificationPermissions::onlyASystemAdmin($locked) : CertificationPermissions::onlyASystemAdminForARole($locked);
@@ -170,7 +167,7 @@ final readonly class Certifications
             if ($carries && $change->changesArea && $change->area === null && $locked->permissionsWithin() === PermissionsWithin::Area) {
                 return CertificationPermissions::noAreaToReach();
             }
-            foreach (['name' => $change->name, 'description' => $change->description, 'renewal_opens_days' => $change->renewalOpensDays, 'renewable_days_after_expiry' => $change->renewableDaysAfterExpiry, 'granted_by_hand' => $change->grantedByHand] as $column => $value) {
+            foreach (['name' => $change->name, 'description' => $change->description, 'renewal_opens_days' => $change->renewalOpensDays, 'renewable_days_after_expiry' => $change->renewableDaysAfterExpiry] as $column => $value) {
                 if ($value !== null) {
                     $locked->setAttribute($column, $value);
                 }
@@ -318,6 +315,33 @@ final readonly class Certifications
     }
 
     /**
+     * Set which certifications a course refreshes (CERT-1, CERT-7), from the course's own form, as
+     * {@see setGrantedByCourse()} sets which it grants: each newly named is refreshed by the course, leaving the
+     * course that refreshed it before, and each the caller chose to clear is refreshed by no course, where it is
+     * still this course's.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  list<int>  $namedKeys  The row keys of the certifications it refreshes from now that it did not refresh
+     *                                before, each not deleted and one the caller may manage.
+     * @param  list<int>  $clearedKeys  The row keys of those it refreshed that it refreshes no longer.
+     */
+    public function setRefreshedByCourse(int $courseKey, array $namedKeys, array $clearedKeys): void
+    {
+        $touched = array_values(array_unique([...$namedKeys, ...$clearedKeys]));
+        sort($touched);
+        foreach ($touched as $key) {
+            $locked = $this->locked($key);
+            if ($locked === null) {
+                continue;
+            }
+            $locked->refresher_course_id = in_array($key, $namedKeys, true) ? $courseKey : ($locked->refresher_course_id === $courseKey ? null : $locked->refresher_course_id);
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
+        }
+    }
+
+    /**
      * A certification by its public id, deleted or not.
      *
      * @param  string  $publicId  The public id as it arrived.
@@ -373,7 +397,10 @@ final readonly class Certifications
 
     /**
      * The query of every certification the list's filters keep, those not deleted or the deleted ones alone, within what the
-     * caller reaches, by name and then by row key, so the order is total. The list pages it
+     * caller reaches, grouped by area: the whole organization's first, then each area by its name and its row key,
+     * and within an area by name and then by row key, so the order is total and a page holds whole groups where it
+     * can. The area's name and row key are columns of the query, `area_sort_name` and `area_sort_key`, empty and 0
+     * for none, so a cursor can page by them. The list pages it
      * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
      *
@@ -392,13 +419,18 @@ final readonly class Certifications
             $query->where('certifications.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
         }
         if ($requiredToEnter !== null) {
-            $query->whereIn('id', self::requiredToEnter(), 'and', ! $requiredToEnter);
+            $query->whereIn('certifications.id', self::requiredToEnter(), 'and', ! $requiredToEnter);
         }
         if ($carries !== null) {
             $query->whereRaw($carries);
         }
 
-        return $query->orderBy('name')->orderBy('id');
+        $query->leftJoin('areas as certification_area', 'certification_area.id', '=', 'certifications.area_id')
+            ->select('certifications.*')
+            ->selectRaw("coalesce(certification_area.name, '') as area_sort_name, coalesce(certifications.area_id, 0) as area_sort_key");
+
+        return Certification::query()->fromSub($query, 'certifications')
+            ->orderBy('area_sort_name')->orderBy('area_sort_key')->orderBy('name')->orderBy('id');
     }
 
     /**

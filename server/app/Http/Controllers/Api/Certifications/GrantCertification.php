@@ -24,10 +24,10 @@ use App\Support\Refusal;
  * grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or
  * expired, whose period starts the day after the old one ends, where the certification is renewed by a
  * new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current
- * before renewal opens, for a certification not granted by hand, and for a person who does not meet every
+ * before renewal opens, and for a person who does not meet every
  * requirement of its joined list (CERT-15), unless it is sent past them by a caller who grants it through a
  * role, or a key through its own permissions, when the grant records what was unmet. An area's steward
- * grants the certifications managed from their area alone, and an instructor for their own classes those
+ * grants the certifications of their area alone, and an instructor for their own classes those
  * their course grants or refreshes: any other is refused exactly as one that does not exist is refused them. It asks a recent
  * reauthentication. A repeat with the same idempotency key is answered with the first answer and grants
  * nothing.
@@ -58,7 +58,7 @@ final readonly class GrantCertification
      *                                      `unknownReference` for a certification not found,
      *                                      `permissionNotHeld` for a grant past the requirements by a caller
      *                                      who may not send it,
-     *                                      `notGrantedByHand`, `requirementsNotMet`, `certificationHeld` or
+     *                                      `requirementsNotMet`, `certificationHeld` or
      *                                      `renewalMethodNotAllowed`; for a certification that carries
      *                                      permissions, `ownRecord` for a grant to the caller or a key's
      *                                      maker and `permissionNotHeld` for a caller who does not hold them

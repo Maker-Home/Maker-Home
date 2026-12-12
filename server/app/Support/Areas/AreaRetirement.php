@@ -17,7 +17,7 @@ use App\Models\Tools\Tool;
  * it, its tools and the hardware located at it, each not retired; every coming event held in it, an event
  * that is not canceled and has a meeting not yet ended; every coming event, and every course not retired,
  * whose access opens it, with those that keep its door unlocked, which moving turns off; every
- * certification not retired managed from it; and its age lines that the area
+ * certification not retired that belongs to it; and its age lines that the area
  * that takes it is to take, sent whole as setting an area's lines takes them. Each list is in the order of
  * the row keys. It is read, and writes nothing.
  */
@@ -30,7 +30,7 @@ final readonly class AreaRetirement
      * @param  list<Event>  $comingEvents  The coming events held in it.
      * @param  list<Event>  $eventAccess  The coming events whose access opens it.
      * @param  list<Course>  $courseAccess  The courses whose access opens it.
-     * @param  list<Certification>  $certifications  The certifications managed from it.
+     * @param  list<Certification>  $certifications  The certifications that belong to it.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  The lines the area that takes it is given, whole; null where nothing of its lines changes.
      * @param  list<Event>  $eventUnlocks  Those of the coming events whose access opens it that keep its door unlocked, which moving turns off.
      * @param  list<Course>  $courseUnlocks  Those of the courses whose access opens it that keep its door unlocked, which moving turns off.

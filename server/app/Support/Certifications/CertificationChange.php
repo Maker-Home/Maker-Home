@@ -30,7 +30,6 @@ final readonly class CertificationChange
      * @param  ?Course  $course  The new course that grants it; null for none, or where it is not sent.
      * @param  bool  $changesRefresherCourse  Whether the course that refreshes it is sent.
      * @param  ?Course  $refresherCourse  The new course that refreshes it; null for none, or where it is not sent.
-     * @param  ?bool  $grantedByHand  Whether it may now be granted by hand; null where it is not sent.
      * @param  ?bool  $removesFromCourseChannel  Whether it now removes people from its course's channel; null where it is not sent.
      * @param  ?list<Document>  $documents  The documents it carries, whole, in order, each checked as the caller may name it; null where they are not sent.
      * @param  ?list<RequirementToSet>  $requirements  What a person must have before it is granted to them, whole, in order, each checked; null where they are not sent.
@@ -49,7 +48,6 @@ final readonly class CertificationChange
         public ?Course $course = null,
         public bool $changesRefresherCourse = false,
         public ?Course $refresherCourse = null,
-        public ?bool $grantedByHand = null,
         public ?bool $removesFromCourseChannel = null,
         public ?array $documents = null,
         public ?array $requirements = null,

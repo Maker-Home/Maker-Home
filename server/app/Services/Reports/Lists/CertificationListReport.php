@@ -81,7 +81,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Every certification on file by the end of a day, with the area it is managed from and how long it is valid for. The deleted ones are shown only where asked.';
+        return 'Every certification on file by the end of a day, with the area it belongs to and how long it is valid for. The deleted ones are shown only where asked.';
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     public function numbers(): array
     {
         return [
-            new ReportNumber('Managed from', 'The area the certification is managed from; empty for one managed for the whole organization.'),
+            new ReportNumber('Area', 'The area the certification belongs to; empty for one of the whole organization.'),
             new ReportNumber('Valid for', 'How many days a grant of it is valid for; empty for one that does not expire.'),
             new ReportNumber('Required to enter', 'Marked as required by an area with no area above it.'),
             new ReportNumber('Carries permissions', 'It gives its holders any permission.'),
@@ -126,9 +126,8 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     {
         return [
             new ReportColumn('name', 'Name', ReportColumnType::Text),
-            new ReportColumn('managedFrom', 'Managed from', ReportColumnType::Text),
+            new ReportColumn('managedFrom', 'Area', ReportColumnType::Text),
             new ReportColumn('validityDays', 'Valid for', ReportColumnType::Integer),
-            new ReportColumn('grantedByHand', 'Granted by hand', ReportColumnType::Boolean),
             new ReportColumn('requiredToEnter', 'Required to enter', ReportColumnType::Boolean),
             new ReportColumn('carriesPermissions', 'Carries permissions', ReportColumnType::Boolean),
             new ReportColumn('requirements', 'Requirements', ReportColumnType::Text),
@@ -264,7 +263,6 @@ final readonly class CertificationListReport implements ListReport, WholeReport
                     'name' => $certification->name,
                     'managedFrom' => $certification->area?->name,
                     'validityDays' => $certification->validityDays,
-                    'grantedByHand' => $certification->grantedByHand,
                     'requiredToEnter' => in_array($key, $required, true),
                     'carriesPermissions' => in_array($key, $carrier, true),
                     'requirements' => self::requirements($certification->requirements),

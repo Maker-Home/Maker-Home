@@ -16,10 +16,9 @@ use Illuminate\Http\Request;
 
 /**
  * A certification's own fields as its page's form, and a new certification's, sends them (docs/design.md
- * CERT-1, CERT-6, CERT-15): the name, the description, the area it is managed from where the form drew its
- * choice ({@see AREA_DRAWN}), the three figures of days, the ways it renews, its two courses where the form
- * drew their choices ({@see COURSES_DRAWN}), whether it is granted by hand and whether people are removed from
- * the course's channel, and its requirements where the form drew them (RequirementRows::DRAWN). A figure that
+ * CERT-1, CERT-6, CERT-15): the name, the description, its area where the form drew its choice
+ * ({@see AREA_DRAWN}), the three figures of days, the ways it renews, whether people are removed from the
+ * course's channel, and its requirements where the form drew them (RequirementRows::DRAWN). A figure that
  * is not a whole number is refused on its field before anything is sent ({@see figures()}).
  *
  * The page carries, beside the fields, {@see DRAWN} ({@see digest()}): a digest of what its fields held when
@@ -31,9 +30,6 @@ final readonly class CertificationInput
 {
     /** The hidden field that says the form drew the choice of area. */
     public const string AREA_DRAWN = 'areaDrawn';
-
-    /** The hidden field that says the form drew the choices of course. */
-    public const string COURSES_DRAWN = 'coursesDrawn';
 
     /** The hidden field that carries the validity the page was drawn with. */
     public const string DRAWN_VALIDITY = 'drawnValidityDays';
@@ -107,19 +103,6 @@ final readonly class CertificationInput
     }
 
     /**
-     * A course chosen, where the form drew the choices and the save reads them: an id, or null for none;
-     * left out otherwise.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $field  `courseId` or `refresherCourseId`.
-     * @param  bool  $reads  Whether the save reads the group.
-     */
-    public static function course(Request $request, string $field, bool $reads): string|Omitted|null
-    {
-        return $reads && $request->request->has(self::COURSES_DRAWN) ? FormInput::filled($request, $field) : Omitted::Field;
-    }
-
-    /**
      * The requirements to send whole, where the form drew them; left out otherwise. The rows sent are kept
      * for the form's next drawing numbered as the operation numbers them, so a refusal of a row is drawn
      * on that row.
@@ -158,8 +141,6 @@ final readonly class CertificationInput
             $request->request->has(self::AREA_DRAWN) ? FormInput::filled($request, 'areaId') : false,
             array_map(static fn (string $field): ?string => FormInput::filled($request, $field), self::DAY_FIELDS),
             $methods,
-            $request->request->has(self::COURSES_DRAWN) ? [FormInput::filled($request, 'courseId'), FormInput::filled($request, 'refresherCourseId')] : false,
-            FormInput::ticked($request, 'grantedByHand'),
             FormInput::ticked($request, 'removesFromCourseChannel'),
             $request->request->has(RequirementRows::DRAWN) ? RequirementRows::sent($request) : false,
         ], JSON_THROW_ON_ERROR));
@@ -170,10 +151,9 @@ final readonly class CertificationInput
      *
      * @param  Certification  $certification  The certification as read.
      * @param  bool  $areaDrawn  Whether the page draws the choice of area.
-     * @param  bool  $coursesDrawn  Whether it draws the choices of course.
      * @param  bool  $requirementsDrawn  Whether it draws the requirements.
      */
-    public static function drawnDigest(Certification $certification, bool $areaDrawn, bool $coursesDrawn, bool $requirementsDrawn): string
+    public static function drawnDigest(Certification $certification, bool $areaDrawn, bool $requirementsDrawn): string
     {
         $fields = [
             'name' => $certification->name,
@@ -182,14 +162,10 @@ final readonly class CertificationInput
             'renewalOpensDays' => (string) $certification->renewalOpensDays,
             'renewableDaysAfterExpiry' => (string) $certification->renewableDaysAfterExpiry,
             'renewalMethods' => array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification->renewalMethods),
-            'grantedByHand' => $certification->grantedByHand ? '1' : '0',
             'removesFromCourseChannel' => $certification->removesFromCourseChannel ? '1' : '0',
         ];
         if ($areaDrawn) {
             $fields += [self::AREA_DRAWN => '1', 'areaId' => $certification->area->id ?? ''];
-        }
-        if ($coursesDrawn) {
-            $fields += [self::COURSES_DRAWN => '1', 'courseId' => $certification->course->id ?? '', 'refresherCourseId' => $certification->refresherCourse->id ?? ''];
         }
         if ($requirementsDrawn) {
             $fields += [RequirementRows::DRAWN => '1', RequirementRows::FIELD => RequirementRows::rows($certification->requirements, false, [])];

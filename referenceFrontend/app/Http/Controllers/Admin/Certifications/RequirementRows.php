@@ -130,17 +130,19 @@ final class RequirementRows
 
     /**
      * The agreements a row may name, by their document's id, by title: those that must be signed and are
-     * not retired, and any the record requires now that is not among them, so that a row keeps its own.
+     * not retired, but those left out, and any the record requires now that is not among them, so that a row
+     * keeps its own. A certification leaves out what an area requires, which is the area's (ACC-30, CERT-15).
      *
      * @param  list<Document>  $agreements  The documents that must be signed, as listDocuments gives them.
      * @param  list<Requirement|AreaRequirement>  $requirements  The record's own requirements, as read; empty for a new one.
+     * @param  list<string>  $leftOut  The ids of the documents not offered unless the record requires them now.
      * @return array<string, string> Each title by its document's id.
      */
-    public static function choices(array $agreements, array $requirements): array
+    public static function choices(array $agreements, array $requirements, array $leftOut = []): array
     {
         $choices = [];
         foreach ($agreements as $agreement) {
-            if ($agreement->signing !== null && $agreement->retiredAt === null) {
+            if ($agreement->signing !== null && $agreement->retiredAt === null && ! in_array($agreement->id, $leftOut, true)) {
                 $choices[$agreement->id] = $agreement->title;
             }
         }

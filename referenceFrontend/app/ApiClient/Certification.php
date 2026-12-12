@@ -18,7 +18,7 @@ final readonly class Certification
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the organization calls it, 1 to 100 characters.
      * @param  string  $description  What it is, as plain text, up to 2000 characters; empty for none.
-     * @param  Reference|null  $area  The area it is managed from, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
+     * @param  Reference|null  $area  The area it belongs to, whose steward defines, grants and revokes it; null for none, which makes it the organization's as a whole. It says nothing of what the certification opens.
      * @param  int|null  $validityDays  How many days a period of it lasts, the first day and the last included; null where it never expires.
      * @param  string|null  $validityAppliesFrom  The day a change of the validity period took effect: no holder's period counts its days from before it. Null where the period was never changed.
      * @param  int  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
@@ -26,10 +26,9 @@ final readonly class Certification
      * @param  list<RenewalMethod|string>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
      * @param  Reference|null  $course  The course whose completion grants it; null for none.
      * @param  Reference|null  $refresherCourse  The course that refreshes it; null for none.
-     * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
-     * @param  GivenWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it is managed from, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
+     * @param  GivenWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -51,7 +50,6 @@ final readonly class Certification
         public array $renewalMethods,
         public ?Reference $course,
         public ?Reference $refresherCourse,
-        public bool $grantedByHand,
         public bool $removesFromCourseChannel,
         public array $permissions,
         public GivenWithin|string|null $permissionsWithin,
@@ -86,7 +84,6 @@ final readonly class Certification
             renewalMethods: array_map(static fn (mixed $item): RenewalMethod|string => Decode::caseOrValue(RenewalMethod::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'renewalMethods'))),
             course: (Decode::field($data, 'course')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
-            grantedByHand: Decode::asBool(Decode::field($data, 'grantedByHand')),
             removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GivenWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
@@ -120,7 +117,6 @@ final readonly class Certification
         $fields['renewalMethods'] = array_map(static fn (RenewalMethod|string $item): string => ($item instanceof RenewalMethod ? $item->value : $item), $this->renewalMethods);
         $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
-        $fields['grantedByHand'] = $this->grantedByHand;
         $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
         $fields['permissions'] = $this->permissions;
         $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GivenWithin ? $this->permissionsWithin->value : $this->permissionsWithin);

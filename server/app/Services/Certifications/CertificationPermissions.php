@@ -36,7 +36,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * certification's row for update, so a set and a change of the certification take turns. It is refused
  * where it carries the global admin permission, which a certification never carries since it can run out
  * (`globalAdminOnCertification`); where it reaches its course and no course in use names it for its
- * instructors, or its area and it is managed from none (`limitNotAllowed`); and where it raises what a
+ * instructors, or its area and it belongs to no area (`limitNotAllowed`); and where it raises what a
  * certification gives that the person, or the key's maker, holds now in a state that counts (`ownRoles`).
  * Lowering is allowed. Every set that changes something forgets what callers' holdings gave and
  * announces `certification.permissionsChanged`, of which every system admin is told; a set that changes
@@ -200,7 +200,7 @@ final readonly class CertificationPermissions
         return new Refusal(
             RefusalCode::PermissionMissing,
             "Only a system admin can change how long {$certification->name} lasts, or how it is earned, because it carries permissions.",
-            'The certification carries permissions, so a change of its validity, its renewal, the courses that grant or refresh it, or the area it is managed from requires the permission '.Permission::SystemGlobalAdmin->value.'.',
+            'The certification carries permissions, so a change of its validity, its renewal, the courses that grant or refresh it, or the area it belongs to requires the permission '.Permission::SystemGlobalAdmin->value.'.',
             permission: Permission::SystemGlobalAdmin,
         );
     }
@@ -217,17 +217,17 @@ final readonly class CertificationPermissions
         return new Refusal(
             RefusalCode::PermissionMissing,
             "Only a system admin can change how long {$certification->name} lasts, or how it is earned, because a role needs it.",
-            'A role in use needs the certification, so a change of its validity, its renewal, whether it is granted by hand, the courses that grant or refresh it, or the area it is managed from requires the permission '.Permission::SystemGlobalAdmin->value.'.',
+            'A role in use needs the certification, so a change of its validity, its renewal, the courses that grant or refresh it, or its area requires the permission '.Permission::SystemGlobalAdmin->value.'.',
             permission: Permission::SystemGlobalAdmin,
         );
     }
 
     /**
-     * The refusal of permissions within a certification's area, where it is managed from none.
+     * The refusal of permissions within a certification's area, where it belongs to no area.
      */
     public static function noAreaToReach(): Refusal
     {
-        return new Refusal(RefusalCode::LimitNotAllowed, 'Only a certification managed from an area can carry permissions within its area.', 'within is area, and the certification is managed from no area.');
+        return new Refusal(RefusalCode::LimitNotAllowed, 'Only a certification that belongs to an area can carry permissions within its area.', 'within is area, and the certification belongs to no area.');
     }
 
     /**

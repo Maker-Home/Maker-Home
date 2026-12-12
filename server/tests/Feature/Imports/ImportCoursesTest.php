@@ -487,7 +487,7 @@ final class ImportCoursesTest extends ImportsTestCase
      */
     private function certification(string $name): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name, '', null, null, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name, '', null, null, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null));
     }
 
     /**

@@ -119,7 +119,7 @@ final readonly class CourseInstructors
      *                      may not grant it or define it; `unknownReference` naming `courseId` for a
      *                      retired course; `notFound` where the certification it names is deleted; or
      *                      what the grant refuses:
-     *                      `notGrantedByHand`, `renewalMethodNotAllowed`, or for an instructor
+     *                      `renewalMethodNotAllowed`, or for an instructor
      *                      certification that carries permissions `ownRecord` or `permissionNotHeld`,
      *                      so only a person who holds them by a role adds an instructor (CERT-11).
      */

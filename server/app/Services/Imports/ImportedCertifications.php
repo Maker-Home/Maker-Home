@@ -37,8 +37,8 @@ use Illuminate\Database\Query\Builder;
  * to a certification, which an earlier run made, gives it, and a made certification an admin deleted stands
  * for nothing and is not made again. Else, for each group the source gave in the run, a certification is
  * made through the certifications part, in a transaction of its own: named and described as the group,
- * granted by hand, never expiring, granted by no course, carrying no permissions and requiring nothing,
- * managed from the area in use whose name the group's name holds ({@see areaNamed()}) or from none; it is
+ * never expiring, granted by no course, carrying no permissions and requiring nothing,
+ * in the area in use whose name the group's name holds ({@see areaNamed()}) or from none; it is
  * linked to the group, counted as made and listed, and the group's people are granted it in the same run. A
  * dry run makes it inside the run's own transaction, which is rolled back. The import changes nothing of a
  * certification once it is made: an admin tidies it.
@@ -74,7 +74,7 @@ final readonly class ImportedCertifications
      * @param  ImportLinks  $links  The person a record is linked to, and the certification a group is.
      * @param  Certifications  $certifications  The certifications the map names, and makes them.
      * @param  CertificationHoldings  $holdings  Grants what the groups bring, and the run's day.
-     * @param  Areas  $areas  The areas in use a made certification is managed from.
+     * @param  Areas  $areas  The areas in use a made certification belongs to.
      * @param  ConnectionResolverInterface  $connections  Each certification's transaction. Its default connection is asked at each call.
      */
     public function __construct(
@@ -247,7 +247,7 @@ final readonly class ImportedCertifications
             $areaPublicId = $areaId === null ? null : $areas[$areaId]->public_id;
             $made = $this->connections->connection()->transaction(function () use ($pluginId, $group, $name, $description, $areaPublicId): Certification {
                 $area = $areaPublicId === null ? null : $this->areas->inUseForUpdate($areaPublicId);
-                $certification = $this->certifications->create(new CertificationFacts($name, $description, $area, null, 0, 0, [], null, null, true));
+                $certification = $this->certifications->create(new CertificationFacts($name, $description, $area, null, 0, 0, [], null, null));
                 $this->links->link($pluginId, ImportLinkType::Certification, $group->outsideId, $certification->id);
 
                 return $certification;
@@ -256,7 +256,7 @@ final readonly class ImportedCertifications
             $tally->count(ImportOutcome::Made);
             $tally->madeCertification();
             $areaName = $made->area_id === null ? null : ($areas[$made->area_id]->name ?? null);
-            $where = $areaName === null ? ', managed from no area' : ", managed from {$areaName}";
+            $where = $areaName === null ? ', of no area' : ", in {$areaName}";
             $tally->difference(ImportTally::GROUP_TYPE, $group->outsideId, "A certification named {$made->name} was made for this group and linked to it{$where}. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.");
         }
 

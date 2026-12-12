@@ -67,6 +67,7 @@ final class InputIdNames
         'publisherId' => 'publisherId',
         'purchaseId' => 'purchaseId',
         'refresherCourseId' => 'courseId',
+        'refreshedCertificationIds' => 'certificationId',
         'releaseId' => 'hardwareReleaseId',
         'requiredCertificationIds' => 'certificationId',
         'roleId' => 'roleId',

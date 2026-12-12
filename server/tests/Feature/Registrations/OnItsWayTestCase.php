@@ -66,7 +66,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function grants(CourseFacts $course, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null));
     }
 
     /**

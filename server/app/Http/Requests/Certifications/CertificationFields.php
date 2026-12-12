@@ -34,7 +34,7 @@ final class CertificationFields
     public const string DESCRIPTION_WORDS = 'What it is, as plain text.';
 
     /** What the area is for. */
-    public const string AREA_WORDS = 'The area it is managed from, by its id, which the caller must reach: that area\'s steward defines, grants and revokes it. Null for none, which makes it the organization\'s as a whole and a system admin\'s alone. It says nothing of what the certification opens.';
+    public const string AREA_WORDS = 'The area it belongs to, by its id, which the caller must reach: that area\'s steward defines, grants and revokes it. Null for none, which makes it the organization\'s as a whole and a system admin\'s alone. It says nothing of what the certification opens.';
 
     /** What the validity period is for. */
     public const string VALIDITY_WORDS = 'How many days a period lasts, the first and the last included. Null for one that never expires.';
@@ -53,9 +53,6 @@ final class CertificationFields
 
     /** What the refresher course is for. */
     public const string REFRESHER_WORDS = 'The course that refreshes it, by its id. Null for none.';
-
-    /** What granting by hand is for. */
-    public const string BY_HAND_WORDS = 'Whether a person allowed to grant it may grant it by hand, after a one-to-one check.';
 
     /** What the list of requirements is for. */
     public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with malformed. Empty for none.';
@@ -82,7 +79,6 @@ final class CertificationFields
             'renewalMethods.*' => ['distinct', Rule::enum(RenewalMethod::class)],
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'refresherCourseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
-            'grantedByHand' => ['sometimes', 'boolean:strict'],
             'removesFromCourseChannel' => ['sometimes', 'boolean:strict'],
             ...RequirementFields::rules(),
         ];

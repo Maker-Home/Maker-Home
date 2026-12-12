@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * and a certification's place in it, both read from one query ({@see query()}), which holds the list's
  * sight and its filters and nowhere else. A caller who holds `certifications.certification.view` for every
  * record is given every certification, those not deleted unless the deleted ones alone are asked; a caller whose roles are limited to areas or
- * courses is given those managed from their areas and every area inside them, and those their courses grant
+ * courses is given those of their areas and every area inside them, and those their courses grant
  * or refresh ({@see CertificationLimits::reach()}), and nothing where their roles' powers are not live. Each
  * filter narrows that reach and never widens it.
  */
@@ -59,7 +59,7 @@ final readonly class CertificationList
     /**
      * A certification's place in the list as {@see Page()} gives it to the caller, from the same query: the
      * certifications on either side, its place and the total. One the filters do not keep, or the caller's
-     * reach does not hold, keeps its place by its name and is not in the list.
+     * reach does not hold, keeps its place by its area and its name and is not in the list.
      *
      * @param  CertificationListFilters  $filters  The search and the filters.
      * @param  Caller  $caller  Who is asking.
@@ -71,13 +71,18 @@ final readonly class CertificationList
         /** @var Builder<Model> $stepped The pager takes any model's query. */
         $stepped = $this->query($filters, $caller);
 
+        // The list is ordered by its area first, so the row placed carries the area's sort columns too, on a copy.
+        $placed = clone $certification;
+        $placed->setAttribute('area_sort_name', $certification->area_id === null ? '' : ($certification->area->name ?? ''));
+        $placed->setAttribute('area_sort_key', $certification->area_id ?? 0);
+
         /** @var Neighbors<Certification> */
-        return $this->pager->neighbors($stepped, $certification);
+        return $this->pager->neighbors($stepped, $placed);
     }
 
     /**
      * The list as the caller is given it: the certifications their reach holds, under the search and the
-     * filters, by name and then by row key, so the order is total.
+     * filters, grouped by area and by name within each ({@see Certifications::listQuery()}), so the order is total.
      *
      * @param  CertificationListFilters  $filters  The search and the filters.
      * @param  Caller  $caller  Who is asking.

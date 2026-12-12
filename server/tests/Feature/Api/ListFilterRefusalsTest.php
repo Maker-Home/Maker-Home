@@ -217,7 +217,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
     private function grantingCourse(): string
     {
         $course = $this->app->make(CourseFixture::class)->forMembers();
-        $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true));
+        $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
 
         return $course->public_id;
     }

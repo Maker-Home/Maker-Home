@@ -57,7 +57,7 @@ final readonly class HandGrants implements CertificationGrants
     ) {}
 
     /**
-     * Whether the caller may define a certification managed from no area, which a system admin defines
+     * Whether the caller may define a certification of no area, which a system admin defines
      * (CERT-1), and grant it.
      *
      * @param  Caller  $caller  Who is calling.
@@ -84,7 +84,7 @@ final readonly class HandGrants implements CertificationGrants
     #[\Override]
     public function define(string $name): Certification
     {
-        return $this->certifications->create(new CertificationFacts($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null, true));
+        return $this->certifications->create(new CertificationFacts($name, '', null, null, 0, 0, [RenewalMethod::Grant], null, null));
     }
 
     /**

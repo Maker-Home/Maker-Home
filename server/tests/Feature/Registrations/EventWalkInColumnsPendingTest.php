@@ -59,7 +59,7 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
             $this->assertNotSame([], (array) $roster->json('items'));
             $this->assertSame([], array_filter(array_column((array) $roster->json('items'), 'walkInBy')), 'Nobody was let in with a code.');
 
-            $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, null, 60, 90, [], null, null, true));
+            $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, null, 60, 90, [], null, null));
             $this->assertInstanceOf(Certification::class, $required);
             $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
             $this->assertTrue($this->app->make(CertificationsOnTheWay::class)->takenWithout($bought), 'Made past the requirement, and with no code.');

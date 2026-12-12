@@ -16,14 +16,14 @@ use App\Enums\Tone;
 
 /**
  * A certification and a holding of one in the words the admin screens show (docs/design.md CERT-1,
- * CERT-4, CERT-6, CERT-9): how long a period lasts, where it is managed from, how it renews, and a
+ * CERT-4, CERT-6, CERT-9): how long a period lasts, its area, how it renews, and a
  * holding's state, last grant and note as a row of holdings shows them. Every figure and
  * every state is the server's (P6): these only say it. A value a newer server sends that this frontend's
  * client does not know reads as its own words ({@see Words}).
  */
 final class CertificationWords
 {
-    /** What a certification managed from no area is shown as. */
+    /** What a certification of no area is shown as. */
     public const string WHOLE_ORGANIZATION = 'The whole organization';
 
     /** How many characters of a grant's note a row shows before it is cut short. */
@@ -44,13 +44,35 @@ final class CertificationWords
     }
 
     /**
-     * The area a certification is managed from, by name, or the whole organization.
+     * The area a certification belongs to, by name, or the whole organization.
      *
      * @param  Certification  $certification  The certification.
      */
-    public static function managedFrom(Certification $certification): string
+    public static function area(Certification $certification): string
     {
         return $certification->area === null ? self::WHOLE_ORGANIZATION : $certification->area->name;
+    }
+
+    /**
+     * What a renewal by a course-related way says of the course that renews by it, as read from the
+     * certification as drawn: `Refreshed by Laser refresher`, or that no course does yet and where that is
+     * set. A new certification has no course linked yet.
+     *
+     * @param  ?Certification  $certification  The certification as read; null for a new one.
+     * @param  RenewalMethod  $method  The refresher course, or retaking the course that grants it.
+     */
+    public static function renewedBy(?Certification $certification, RenewalMethod $method): string
+    {
+        if ($certification === null) {
+            return 'No course is linked yet. Set that on the course\'s page.';
+        }
+        $refresher = $method === RenewalMethod::RefresherCourse;
+        $course = $refresher ? $certification->refresherCourse : $certification->course;
+        if ($course !== null) {
+            return ($refresher ? 'Refreshed by ' : 'Granted by ').$course->name;
+        }
+
+        return $refresher ? 'No course refreshes it yet. Set that on the course\'s page.' : 'No course grants it yet. Set that on the course\'s page.';
     }
 
     /**

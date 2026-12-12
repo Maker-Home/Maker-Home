@@ -36,7 +36,7 @@ final class PersonPowersCardTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view', 'members.personList.view', 'members.secondFactor.reset'])]));
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 200, [
             'id' => A::id('guide'), 'etag' => self::PERSON_TAG, 'name' => 'Orientation instructor', 'description' => '', 'area' => null, 'validityDays' => 365, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null, 'grantedByHand' => true,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'removesFromCourseChannel' => false, 'permissions' => ['members.person.view', 'certifications.certification.edit'], 'permissionsWithin' => 'course', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
         $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));

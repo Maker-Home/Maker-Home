@@ -97,7 +97,7 @@ final class CalendarStatementsTest extends WaitlistTestCase
     {
         $methods = $refreshedBy === null ? [] : [RenewalMethod::RefresherCourse];
 
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, null, 60, 90, $methods, $grantedBy, $refreshedBy, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, null, 60, 90, $methods, $grantedBy, $refreshedBy));
     }
 
     /**

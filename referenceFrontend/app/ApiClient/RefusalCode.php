@@ -246,7 +246,6 @@ enum RefusalCode: string
     case PublicKeyTaken = 'publicKeyTaken';
     case CertificationHeld = 'certificationHeld';
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
-    case NotGrantedByHand = 'notGrantedByHand';
     case CertificationInUse = 'certificationInUse';
     case CourseGrantsNothing = 'courseGrantsNothing';
     case CertificationRequired = 'certificationRequired';

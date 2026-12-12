@@ -45,7 +45,7 @@ final readonly class AddCourseInstructor
      *                                  id of no person to a caller who may not reach every person, `notFound`
      *                                  for an id of no person to one who may,
      *                                  `permissionMissing` for a caller who may not grant the certification or
-     *                                  define it, `notGrantedByHand`, `renewalMethodNotAllowed`, `ownRecord`
+     *                                  define it, `renewalMethodNotAllowed`, `ownRecord`
      *                                  or `permissionNotHeld` for a certification that carries permissions
      *                                  the caller may not grant (PRM-7), or
      *                                  `unknownReference` naming `courseId` for a retired course.

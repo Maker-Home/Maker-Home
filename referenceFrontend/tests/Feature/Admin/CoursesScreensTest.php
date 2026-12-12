@@ -128,7 +128,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A certification as the API answers it: granted by hand, managed from no area, never expiring.
+     * A certification as the API answers it: of no area, never expiring.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
@@ -141,7 +141,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rdb35383489b214fdd142d4b73de3f302"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 
@@ -440,7 +440,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
         $this->api->answer('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
-        $this->api->answer('POST', $this->coursePath('members').'/instructors', 422, A::refusal('notGrantedByHand', 'This certification is not granted by hand.'));
+        $this->api->answer('POST', $this->coursePath('members').'/instructors', 422, A::refusal('renewalMethodNotAllowed', 'This certification is not renewed by a new grant.'));
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertSame([['personId' => A::id('avery')]], array_column($this->api->callsTo('POST', $this->coursePath('members').'/instructors'), 'body'));
 
@@ -448,7 +448,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->from('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'), ['search' => 'avery'])->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new?search=avery');
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
-        $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertSee('This certification is not granted by hand.')->assertSee('Avery Example');
+        $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertSee('This certification is not renewed by a new grant.')->assertSee('Avery Example');
     }
 
     public function test_the_guards_refusal_of_adding_an_instructor_is_drawn_beside_the_search_in_the_servers_words(): void
@@ -808,7 +808,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
 
-    public function test_the_course_page_draws_what_it_grants_and_requires_as_pills_and_links_what_it_refreshes(): void
+    public function test_the_course_page_draws_what_it_grants_refreshes_and_requires_as_pills(): void
     {
         $this->signInHolding([self::VIEW, 'certifications.certification.view']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
@@ -823,7 +823,10 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="grantedCertificationIds[]" value="'.A::id('laser').'"', $grants);
         $this->assertStringContainsString('data-mh-pill-name>Laser engraver</span>', $grants);
         $this->assertStringContainsString('<input type="hidden" name="requiredCertificationIds[]" value="'.A::id('shop').'"', self::line($html, 'courseRequires'));
-        $this->assertStringContainsString('<a href="http://localhost/admin/certifications/'.A::id('engraver').'">Engraver</a>', $grants, 'What it refreshes is read under what it grants.');
+        $refreshes = self::line($html, 'courseRefreshes');
+        $this->assertStringContainsString('<legend class="form-label">Refreshes certifications</legend>', $refreshes);
+        $this->assertStringContainsString('<input type="hidden" name="refreshedCertificationIds[]" value="'.A::id('engraver').'"', $refreshes);
+        $this->assertStringContainsString('data-mh-pill-name>Engraver</span>', $refreshes);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'The lines read no list when the page opens.');
     }
 
@@ -877,6 +880,33 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $edited['drawn'] = [...$edited['drawn'], 'grantedCertificationIds' => A::id('laser'), 'requiredCertificationIds' => ''];
         $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'grantedCertificationIds' => [A::id('laser')], 'requiredCertificationIds' => [A::id('shop')], Pills::NAMES => ['grantedCertificationIds' => [A::id('laser') => 'Laser engraver'], 'requiredCertificationIds' => [A::id('shop') => 'Shop safety']]]);
         $this->assertSame([['requiredCertificationIds' => [A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'The ids are sent as before, and the pills\' names are not.');
+    }
+
+    public function test_refreshes_certifications_is_sent_where_its_pills_changed(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="drawn[refreshedCertificationIds]" value="'.A::id('laser').'"', $html);
+        $this->assertStringContainsString('data-mh-pill-remove aria-label="Remove Laser engraver"', self::line($html, 'courseRefreshes'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $edited = self::edited([]);
+        $edited['drawn'] = [...$edited['drawn'], 'refreshedCertificationIds' => A::id('laser')];
+        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'refreshedCertificationIds' => [A::id('laser'), A::id('shop')], Pills::NAMES => ['refreshedCertificationIds' => [A::id('laser') => 'Laser engraver', A::id('shop') => 'Shop safety']]]);
+        $this->assertSame([['refreshedCertificationIds' => [A::id('laser'), A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_refreshes_certifications_is_drawn_without_controls_for_an_admin_who_may_not_manage_certifications(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+        $closed = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
+        $line = self::line($closed, 'courseRefreshes');
+        $this->assertStringContainsString(NoPermission::WORDS, $line);
+        $this->assertStringContainsString('<input type="hidden" name="refreshedCertificationIds[]" value="'.A::id('laser').'" disabled>', $line, 'Its pill sends nothing.');
+        $this->assertStringNotContainsString('name="drawn[refreshedCertificationIds]"', $closed);
     }
 
     public function test_with_script_off_a_remove_mark_draws_the_form_again_without_its_pill_and_an_add_comes_back_through_the_search_page(): void

@@ -289,7 +289,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
      */
     private function certification(array $requirements, ?Area $area = null, ?Course $course = null, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true, requirements: $requirements));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, requirements: $requirements));
     }
 
     /**

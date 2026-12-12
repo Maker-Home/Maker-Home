@@ -31,15 +31,15 @@ final class CertificationOperationsTest extends CertificationsTestCase
 
         $made->assertStatus(201)->assertJsonPath('name', 'Sample saw')->assertJsonPath('area.id', $areaId)->assertJsonPath('course.id', $courseId)
             ->assertJsonPath('refresherCourse', null)->assertJsonPath('description', '')->assertJsonPath('renewalOpensDays', 60)->assertJsonPath('renewableDaysAfterExpiry', 90)
-            ->assertJsonPath('renewalMethods', ['refresherCourse', 'grant'])->assertJsonPath('grantedByHand', true)->assertJsonPath('validityAppliesFrom', null)->assertJsonPath('retiredAt', null);
+            ->assertJsonPath('renewalMethods', ['refresherCourse', 'grant'])->assertJsonPath('validityAppliesFrom', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $made->headers->get('Cache-Control'));
         $id = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', 365);
         $entry = DB::table('audit_entries')->where('record_type', 'certification')->where('record_public_id', $id)->sole();
         $this->assertSame([$admin['person']->public_id, 'createCertification', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'grantedByHand' => false, 'refresherCourseId' => $courseId, 'areaId' => null], $admin['headers'])
-            ->assertStatus(200)->assertJsonPath('description', 'The guard and the push sticks.')->assertJsonPath('grantedByHand', false)->assertJsonPath('refresherCourse.id', $courseId)
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'refresherCourseId' => $courseId, 'areaId' => null], $admin['headers'])
+            ->assertStatus(200)->assertJsonPath('description', 'The guard and the push sticks.')->assertJsonPath('refresherCourse.id', $courseId)
             ->assertJsonPath('area', null)->assertJsonPath('name', 'Sample saw')->assertJsonPath('validityAppliesFrom', null);
         $deleted = $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers']);
         $deleted->assertStatus(200);

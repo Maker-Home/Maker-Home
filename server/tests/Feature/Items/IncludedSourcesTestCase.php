@@ -80,7 +80,7 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
      */
     protected function certification(?int $validityDays, int $renewalOpensDays, int $renewableDays): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Instructor '.$this->unknownId()->value, '', null, $validityDays, $renewalOpensDays, $renewableDays, [], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Instructor '.$this->unknownId()->value, '', null, $validityDays, $renewalOpensDays, $renewableDays, [], null, null));
     }
 
     /**

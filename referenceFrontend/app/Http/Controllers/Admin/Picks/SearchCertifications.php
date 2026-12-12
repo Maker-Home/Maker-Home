@@ -14,8 +14,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/certifications`: the certifications whose name holds the words searched for, for a line
- * of pills that adds one (a course's Prerequisites and Grants certifications, docs/design.md EVT-1): the
- * server's own search of listCertifications, without the retired ones ({@see PickSearch}).
+ * of pills that adds one (a course's Prerequisites, Grants certifications and Refreshes certifications,
+ * docs/design.md EVT-1, CERT-1): the server's own search of listCertifications, without the retired ones
+ * ({@see PickSearch}). Each names the course that grants it and the one that refreshes it, where one does, so
+ * an admin sees what adding it to a course moves ({@see linked()}).
  */
 #[AnswersWith(PageReason::ScriptCall)]
 final readonly class SearchCertifications
@@ -41,9 +43,28 @@ final readonly class SearchCertifications
             if ($listed instanceof Refusal) {
                 return $listed;
             }
-            $things = array_map(static fn (Certification $certification): array => ['id' => $certification->id, 'name' => $certification->name, 'type' => null], array_values(array_filter($listed->items, static fn (Certification $certification): bool => $certification->retiredAt === null)));
+            $things = array_map(static fn (Certification $certification): array => ['id' => $certification->id, 'name' => $certification->name, 'type' => self::linked($certification)], array_values(array_filter($listed->items, static fn (Certification $certification): bool => $certification->retiredAt === null)));
 
             return PickSearch::matching($things, '');
         }, 'listCertifications');
+    }
+
+    /**
+     * The courses a certification is linked to, in words: `Granted by Laser basics`, `Refreshed by Laser
+     * refresher`, or both joined; null where no course grants or refreshes it.
+     *
+     * @param  Certification  $certification  The certification.
+     */
+    public static function linked(Certification $certification): ?string
+    {
+        $parts = [];
+        if ($certification->course !== null) {
+            $parts[] = 'Granted by '.$certification->course->name;
+        }
+        if ($certification->refresherCourse !== null) {
+            $parts[] = ($parts === [] ? 'Refreshed by ' : 'refreshed by ').$certification->refresherCourse->name;
+        }
+
+        return $parts === [] ? null : implode(', ', $parts);
     }
 }

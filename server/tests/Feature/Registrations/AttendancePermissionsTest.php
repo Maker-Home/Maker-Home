@@ -346,7 +346,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $event = $this->aClass(days: 3);
         $course = $this->courseOf($event);
         $notRenewed = $this->certificationOf($course, validityDays: 30);
-        $renewed = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null, true));
+        $renewed = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null));
         $holder = $this->member(null);
         foreach ([$notRenewed, $renewed] as $certification) {
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $certification, GrantMethod::Hand, ActedBy::system(), 'Checked by hand.'));

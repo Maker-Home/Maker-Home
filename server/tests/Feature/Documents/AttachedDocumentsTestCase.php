@@ -85,7 +85,6 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
             [RenewalMethod::Grant],
             $course,
             null,
-            true,
         )));
     }
 

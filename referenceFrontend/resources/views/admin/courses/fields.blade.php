@@ -13,16 +13,17 @@
     one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never
     sent as zero, which is free.
 
-    Under the description stand four lines of pills (<x-pills-field>), each "None" until something is
+    Under the description stand five lines of pills (<x-pills-field>), each "None" until something is
     added and each adding through a search by name (admin.picks.*): Categories; Prerequisites, the
     certifications a person must hold to register; Grants certifications, what completing a class of it
-    grants, with what it refreshes under it, which each certification sets on its own page and is read
-    here, both drawn with no pills, the add control disabled and the kit's sentence, and never sent, for an
-    admin who may not list the certifications; and, on a course that exists, Agreements required, the agreements it carries (CNT-7), sent with
+    grants, and Refreshes certifications, what completing a class of it renews, each set here and nowhere
+    else (CERT-1), each drawn with no pills, the add control disabled and the kit's sentence, and never sent,
+    for an admin who may not list the certifications; and, on a course that exists, Agreements required, the agreements it carries (CNT-7), sent with
     its other documents (admin.documents.carriedFields), which a new course's form cannot send. A line's
     add control is drawn disabled with the kit's sentence where the admin may not make its search's list
-    call. Grants is drawn with no add control and no remove marks, and with the kit's sentence, where the
-    admin may not call changeCertification ($mayGrant false), and is never sent then. Roster is a choice
+    call. The search names the course that grants or refreshes each certification already, so the admin sees
+    what adding it moves. Grants and Refreshes are drawn with no add control and no remove marks, and with the
+    kit's sentence, where the admin may not call changeCertification ($mayGrant false), and are never sent then. Roster is a choice
     among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new course
     starts on the standard roster, and a course keeps its own type chosen, a key no longer declared listed
     by itself and marked "(not installed)". It is drawn disabled with the kit's sentence, and never sent,
@@ -68,7 +69,7 @@
     $seesCertifications = $fieldsPerson->mayCall('listCertifications');
     if ($drawn !== null && $seesCertifications) {
         $drawn[CourseInput::REQUIRED] = implode(' ', $certificationIds($course->requiredCertifications));
-        $drawn += $mayGrant ? [CourseInput::GRANTED => implode(' ', $certificationIds($course->grantedCertifications))] : [];
+        $drawn += $mayGrant ? [CourseInput::GRANTED => implode(' ', $certificationIds($course->grantedCertifications)), CourseInput::REFRESHED => implode(' ', $certificationIds($course->refreshedCertifications ?? []))] : [];
     }
     $refused = $faults->form === $form;
     $named = static fn (array $things): array => array_map(static fn (object $thing): array => ['id' => $thing->id, 'name' => $thing->name ?? $thing->title], $things);
@@ -102,21 +103,10 @@
                :unseen="! $seesCertifications" testid="courseRequires" />
 <x-pills-field :form="$form" :faults="$faults" :field="CourseInput::GRANTED" :name="CourseInput::GRANTED" label="Grants certifications" :chosen="$named($course?->grantedCertifications ?? [])"
                :search="route('admin.picks.certifications')" add-label="+ Add a certification" hint="Completing a class of it grants these."
-               :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseGrants">
-    @if ($course !== null)
-        <p class="mb-0 mt-2" data-testid="refreshes">
-            <span class="fw-medium">Refreshes:</span>
-            @if ($course->refreshedCertifications === [])
-                None.
-            @else
-                @foreach ($course->refreshedCertifications as $certification)
-                    <a href="{{ route('admin.certifications.show', ['certificationId' => $certification->id]) }}">{{ $certification->name }}</a>@if (! $loop->last), @endif
-                @endforeach
-            @endif
-        </p>
-        <div class="form-hint">Each certification sets the course that refreshes it, on its own page.</div>
-    @endif
-</x-pills-field>
+               :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseGrants" />
+<x-pills-field :form="$form" :faults="$faults" :field="CourseInput::REFRESHED" :name="CourseInput::REFRESHED" label="Refreshes certifications" :chosen="$named($course?->refreshedCertifications ?? [])"
+               :search="route('admin.picks.certifications')" add-label="+ Add a certification" hint="Completing a class of it renews these."
+               :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseRefreshes" />
 @if ($course !== null)
     <x-pills-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" :name="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" label="Agreements required"
                    :chosen="$named(array_values(array_filter($course->documents, static fn (\App\ApiClient\DocumentSummary $document): bool => $document->mustBeSigned)))"

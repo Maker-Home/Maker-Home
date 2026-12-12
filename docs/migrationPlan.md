@@ -565,7 +565,7 @@ The setting `importCertificationMap`, keyed by the source's name, each group's i
 | 886487 | Employee - Site Operations Manager | nothing: a role |
 | 884829 | No Show | nothing: a flag |
 
-The tool certifications were made as granted by hand, never expiring, each attached to the area its group's prefix names: the Wood Shop groups to the wood shop, Electronics to the electronics lab, Laser Cutter to the laser shop, Metal Shop and the machine shop orientation to the machine shop, Sewing to textiles, the welding and plasma orientations to the welding shop.
+The tool certifications were made as never expiring, each attached to the area its group's prefix names: the Wood Shop groups to the wood shop, Electronics to the electronics lab, Laser Cutter to the laser shop, Metal Shop and the machine shop orientation to the machine shop, Sewing to textiles, the welding and plasma orientations to the welding shop.
 
 ### 9.4 Events to courses
 

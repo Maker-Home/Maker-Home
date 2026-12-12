@@ -81,11 +81,8 @@ final readonly class CreateCertification
             $figures['renewalOpensDays'] ?? Omitted::Field,
             $figures['renewableDaysAfterExpiry'] ?? Omitted::Field,
             CertificationInput::methods($request),
-            CertificationInput::course($request, 'courseId', $reads['courses']),
-            CertificationInput::course($request, 'refresherCourseId', $reads['courses']),
-            FormInput::ticked($request, 'grantedByHand'),
-            FormInput::ticked($request, 'removesFromCourseChannel'),
-            $requirements,
+            removesFromCourseChannel: FormInput::ticked($request, 'removesFromCourseChannel'),
+            requirements: $requirements,
         ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, 'createCertification', self::FORM, $backTo);

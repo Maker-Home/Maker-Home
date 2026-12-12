@@ -66,6 +66,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
 #[Describes(CourseFields::DOCUMENTS_WORDS, field: 'documentIds')]
 #[Describes(CourseFields::GRANTED_WORDS.' Left out, it is unchanged.', field: 'grantedCertificationIds')]
+#[Describes(CourseFields::REFRESHED_WORDS.' Left out, it is unchanged.', field: 'refreshedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS.' Left out, it is unchanged.', field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
@@ -163,6 +164,16 @@ final class ChangeCourseRequest extends ApiRequest
     public function grantedCertificationIds(): ?array
     {
         return CourseFields::certificationIds($this, 'grantedCertificationIds');
+    }
+
+    /**
+     * The certifications it refreshes, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function refreshedCertificationIds(): ?array
+    {
+        return CourseFields::certificationIds($this, 'refreshedCertificationIds');
     }
 
     /**

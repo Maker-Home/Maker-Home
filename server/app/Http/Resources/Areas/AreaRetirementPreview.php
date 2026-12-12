@@ -23,7 +23,7 @@ final readonly class AreaRetirementPreview
      * @param  ComingEventsPart  $comingEvents  The events held in it that are not canceled and have a meeting not yet ended, which are held in the area that takes it from then on, their meetings kept. Derived.
      * @param  RetirementPart  $eventAccess  The events that are not canceled and have a meeting not yet ended whose access opens it, which open the area that takes it in its place. Derived.
      * @param  RetirementPart  $courseAccess  The courses that are not retired whose access opens it, which open the area that takes it in its place.
-     * @param  RetirementPart  $certifications  The certifications that are not retired managed from it, which are managed from the area that takes it.
+     * @param  RetirementPart  $certifications  The certifications not retired that belong to it, which belong to the area that takes it.
      * @param  list<RetirementAgeLine>  $ageLines  Its own lines stricter than alone, each of which the area that takes it is given where its own line for the band is less strict; empty where none is.
      * @param  RetirementPart  $eventUnlocksTurnedOff  The events of `eventAccess` whose access keeps this area's door unlocked by itself, which is turned off as their access moves and is not carried to the area that takes it; an admin or an instructor turns it on again by an edit. Derived.
      * @param  RetirementPart  $courseUnlocksTurnedOff  The courses of `courseAccess` whose access keeps this area's door unlocked by itself, which is turned off as their access moves, as for an event.

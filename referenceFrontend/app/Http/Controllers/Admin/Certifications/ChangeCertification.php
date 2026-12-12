@@ -170,12 +170,9 @@ final readonly class ChangeCertification
                     $figures['renewalOpensDays'] ?? Omitted::Field,
                     $figures['renewableDaysAfterExpiry'] ?? Omitted::Field,
                     CertificationInput::methods($request),
-                    CertificationInput::course($request, 'courseId', $reads['courses']),
-                    CertificationInput::course($request, 'refresherCourseId', $reads['courses']),
-                    FormInput::ticked($request, 'grantedByHand'),
-                    FormInput::ticked($request, 'removesFromCourseChannel'),
-                    CertificationInput::requirements($request),
-                    CarriedDocuments::toSend($request) ?? Omitted::Field,
+                    removesFromCourseChannel: FormInput::ticked($request, 'removesFromCourseChannel'),
+                    requirements: CertificationInput::requirements($request),
+                    documentIds: CarriedDocuments::toSend($request) ?? Omitted::Field,
                 ), $tag);
                 if ($changed instanceof Refusal) {
                     return $changed;

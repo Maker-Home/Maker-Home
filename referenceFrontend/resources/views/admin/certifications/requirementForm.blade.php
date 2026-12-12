@@ -46,7 +46,7 @@
             <x-field :form="$form" :faults="$faults" field="certificationId" id="requirementCertification" label="Certification" type="select" required :error="$faults->fieldFor($form, 'certificationIds') ?? $faults->fieldFor($form, 'certifications')">
                 <option value="">Choose a certification</option>
                 @foreach ($certifications as $certification)
-                    <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::managedFrom($certification) }})</option>
+                    <option value="{{ $certification->id }}" @selected($picked === $certification->id)>{{ $certification->name }} ({{ CertificationWords::area($certification) }})</option>
                 @endforeach
             </x-field>
         @endif

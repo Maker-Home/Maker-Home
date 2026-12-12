@@ -31,7 +31,7 @@ use App\Support\Refusal;
  *
  * The machine shop's door requires a certification granted by hand, by a steward or an admin, and by no
  * course ({@see SampleSetWords::MACHINE_SHOP_ACCESS}), beside the metal lathe that the lathe course grants
- * on completion. Where it is not there yet, it is made, managed from the machine shop, the machine shop is
+ * on completion. Where it is not there yet, it is made, in the machine shop, the machine shop is
  * set to require it, and the first few adults of the roster who hold the orientation today are granted
  * it, so the door opens for some members and refuses the rest.
  *
@@ -124,7 +124,7 @@ final readonly class DoorSamples implements SampleChapter
     }
 
     /**
-     * Make the machine shop's certification, managed from the machine shop, set the machine shop to
+     * Make the machine shop's certification, in the machine shop, set the machine shop to
      * require it, and grant it to the first few adults who hold the orientation, where it is not there.
      *
      * @param  SampleContext  $context  The load, whose people are granted it.
@@ -138,7 +138,7 @@ final readonly class DoorSamples implements SampleChapter
             return 0;
         }
         $shop = $this->area(SampleSetWords::EVENT_AREAS['machineShop']);
-        $certification = $this->certifications->create(new CertificationFacts($name, $description, $shop, null, 60, 90, [], null, null, true));
+        $certification = $this->certifications->create(new CertificationFacts($name, $description, $shop, null, 60, 90, [], null, null));
         self::accepted($this->requirements->setForArea($shop, [['certificationId' => $certification->public_id, 'required' => true]]));
 
         return 2 + $this->grant($context, $admin, $certification);

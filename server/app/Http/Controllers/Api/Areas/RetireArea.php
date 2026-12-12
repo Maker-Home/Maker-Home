@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * it, and read and listed, and takes no change. An admin presses Delete on the area's page or the Areas
  * page. Where anything uses it, the call names the area that takes it, and in the same act the areas, tools
  * and hardware inside it move there, its coming events are held there, the access of coming events and of
- * courses opens it in its place, its certifications are managed from there, and it takes the retired area's
+ * courses opens it in its place, its certifications belong to that area, and it takes the retired area's
  * stricter age lines, each as a move made by hand. A coming event moved to a time that area is held is
  * answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as
  * the one retired, so an area's steward moves things only within their own area. Nobody moves through

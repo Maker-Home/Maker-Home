@@ -13,7 +13,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * form's rows drawn from the certification, with the agreements that may be chosen; what the form sends for
  * each type; "+ Add requirement" and Remove with script off; the server's refusal of a row drawn on that
  * row, and of the whole list above the rows; the Requirements card on the certification's page, which an
- * edit redraws in place; and the page drawn for a person who may not manage certifications.
+ * edit redraws in place; the page drawn for a person who may not manage certifications; and an agreement an
+ * area requires, which is the area's, offered neither as a requirement nor as a document it carries.
  */
 final class CertificationRequirementsScreensTest extends AdminScreenTestCase
 {
@@ -51,6 +52,27 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="requirements\[2\]\[type\]".*?<option value="identityCheck" selected>ID check</option>#s', $html);
         $this->assertStringContainsString('data-mh-shown-when="requirements[2][type]:agreement"', $html, 'Each field is shown for its type.');
         $form->assertSee('+ Add requirement')->assertDontSee('Old rules');
+    }
+
+    public function test_an_agreement_an_area_requires_is_not_offered_as_a_requirement_but_one_held_already_is_still_drawn(): void
+    {
+        $this->scriptAreaAgreements();
+
+        $html = self::tidy((string) $this->get('/admin/certifications/'.A::id('jack'))->assertOk()->getContent());
+
+        $this->assertMatchesRegularExpression('#name="requirements\[0\]\[documentId\]"[^>]*>\s*<option value="">Choose an agreement</option>\s*<option value="'.A::id('lift').'">Lifting rules</option>\s*<option value="'.A::id('yard').'" selected>Yard rules</option>\s*</select>#', $html, 'The building rules the area requires are left out, and the yard rules the certification requires already are kept.');
+    }
+
+    public function test_a_document_an_area_requires_is_not_offered_as_a_document_it_carries_but_one_carried_already_is_still_drawn(): void
+    {
+        $this->scriptAreaAgreements();
+
+        $html = (string) $this->get('/admin/certifications/'.A::id('jack'))->assertOk()->getContent();
+
+        $choices = (string) preg_replace('/.*data-testid="carriedDocumentsField"(.*?)<\/fieldset>.*/s', '$1', $html);
+        $this->assertStringContainsString('Lifting rules', $choices);
+        $this->assertStringContainsString('Yard rules', $choices, 'A document it carries is drawn though an area requires it.');
+        $this->assertStringNotContainsString('Building rules', $choices);
     }
 
     public function test_a_new_certifications_form_draws_one_empty_row(): void
@@ -157,7 +179,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A certification as the API answers it, with its requirements: granted by hand, managed from no area,
+     * A certification as the API answers it, with its requirements: of no area,
      * never expiring.
      *
      * @param  string  $word  The word its id is made from.
@@ -171,8 +193,28 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => $requirements, 'retiredAt' => null, 'createdAt' => PlaceScreensTest::moment(), 'updatedAt' => PlaceScreensTest::moment(),
+            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => $requirements, 'retiredAt' => null, 'createdAt' => PlaceScreensTest::moment(), 'updatedAt' => PlaceScreensTest::moment(),
         ];
+    }
+
+    /**
+     * The page of a certification that requires and carries the yard rules, for a manager who may list the areas: the
+     * one area requires the yard rules and the building rules, and the lifting rules are required by none.
+     */
+    private function scriptAreaAgreements(): void
+    {
+        $this->signInHolding([...self::MANAGER, 'access.area.view']);
+        $yard = self::agreementRequired('yard', 'Yard rules');
+        $building = self::agreementRequired('building', 'Building rules');
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('jack'), 200, ['documents' => [$yard['document']]] + self::certification('jack', 'Pallet jack', [$yard]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([
+            A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('yard', 2, ['title' => 'Yard rules']), A::agreement('building', 1, ['title' => 'Building rules']),
+        ]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
+        $this->api->fallback('GET', '/api/v1/areas/'.A::id('main'), 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
+            ['type' => 'agreement', 'document' => $building['document'], 'from' => null], ['type' => 'agreement', 'document' => $yard['document'], 'from' => null], ['type' => 'identityCheck', 'document' => null, 'from' => null],
+        ]] + PlaceScreensTest::area('main', 'Main building'));
+        $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
     }
 
     /**
