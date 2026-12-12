@@ -6,7 +6,7 @@ namespace Tests\Support\Memberships;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentRefund;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
@@ -413,7 +413,7 @@ final class ConcurrentPlanChangeRefund
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         if ($token !== '') {
-            $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+            $company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         }
         $worker = $app->make(ChargeWorker::class);
 

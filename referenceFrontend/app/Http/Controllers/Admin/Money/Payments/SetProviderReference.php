@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\SetPaymentCompanyReferenceRequest;
+use App\ApiClient\SetPaymentProviderReferenceRequest;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -17,9 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/payments/{paymentId}/companyReference`: give the payment company's own id for the charge
- * of a payment the import brought (docs/design.md PAY-10, D217, setPaymentCompanyReference), from its form
- * ({@see ShowCompanyReferenceForm}), so it can be given back from here. The server reads that charge from the
+ * `POST /admin/payments/{paymentId}/providerReference`: give the payment company's own id for the charge
+ * of a payment the import brought (docs/design.md PAY-10, D217, setPaymentProviderReference), from its form
+ * ({@see ShowProviderReferenceForm}), so it can be given back from here. The server reads that charge from the
  * payment company and keeps the id only where it matches the payment; a refusal names what does not match,
  * and goes back to the form, which then offers to refund it at the company and record that here. The API
  * asks a recent reauthentication. Once saved, back on the payment's page,
@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
  */
-final readonly class SetCompanyReference
+final readonly class SetProviderReference
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -45,24 +45,24 @@ final readonly class SetCompanyReference
     /**
      * Send it.
      *
-     * @param  Request  $request  The box, with `companyReference`.
+     * @param  Request  $request  The box, with `providerReference`.
      * @param  string  $paymentId  The payment's id, from the path.
      */
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         // Back to the page as it was opened, its way back and its stepping kept.
         $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
-        $backTo = $this->urls->route('admin.payments.companyReferenceForm', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
-        if ($this->access->knownNotPermitted('setPaymentCompanyReference')) {
-            return $this->outcome->notPermitted($request, ShowPayment::COMPANY_REFERENCE_FORM, $backTo);
+        $backTo = $this->urls->route('admin.payments.providerReferenceForm', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
+        if ($this->access->knownNotPermitted('setPaymentProviderReference')) {
+            return $this->outcome->notPermitted($request, ShowPayment::PROVIDER_REFERENCE_FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setPaymentCompanyReference', ShowPayment::COMPANY_REFERENCE_FORM, $backTo);
+            return $this->outcome->untagged($request, 'setPaymentProviderReference', ShowPayment::PROVIDER_REFERENCE_FORM, $backTo);
         }
-        $set = $this->api->setPaymentCompanyReference($paymentId, new SetPaymentCompanyReferenceRequest(trim(FormInput::text($request, 'companyReference'))), $etag);
+        $set = $this->api->setPaymentProviderReference($paymentId, new SetPaymentProviderReferenceRequest(trim(FormInput::text($request, 'providerReference'))), $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setPaymentCompanyReference', ShowPayment::COMPANY_REFERENCE_FORM, $backTo, ['paymentId' => $paymentId]);
+            return $this->outcome->refused($request, $set, 'setPaymentProviderReference', ShowPayment::PROVIDER_REFERENCE_FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
         return $this->outcome->done($request, $page, 'Reference saved');

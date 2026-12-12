@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MoneyReports;
 
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
@@ -94,7 +94,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $this->assertEquals($byItemBefore, $this->rowsOf(IncomeByItemReport::class, $first, $first), 'A sale is of no item.');
 
         $file = $this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000);
-        $ofSale = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['companyReference'] === $saleId));
+        $ofSale = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['providerReference'] === $saleId));
         $this->assertSame([
             [null, null, null, $plugin->name(), null, null, 'Sales at a register', 'Front desk', 1360],
             [null, null, null, $plugin->name(), null, null, 'Tax collected at a register', 'Front desk', 140],
@@ -166,7 +166,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
             [null, null, null, null, 'Collected at a register', null, 140, 0],
             [null, null, null, null, 'Collected on invoices elsewhere', null, 350, 0],
         ], $this->table(SalesTaxReport::class, $first, $first));
-        $ofInvoice = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['companyReference'] === $invoiceId));
+        $ofInvoice = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['providerReference'] === $invoiceId));
         $this->assertSame([['Invoices paid elsewhere', 4700], ['Tax collected on invoices elsewhere', 350], ['Donation', 300]], array_map(static fn (ReportRowValues $row): array => [$row->cells['account'], self::cents($row->cells['amount'])], $ofInvoice));
         $this->assertSame(['Donation' => 800, 'Sales at a register' => 1360, 'Invoices paid elsewhere' => 4700, 'Tax collected at a register' => 140, 'Tax collected on invoices elsewhere' => 350, 'Total' => 7350], array_map(static fn (array $line): int => $line[0], $this->boardIncome($first, $first)));
 
@@ -200,7 +200,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
         $saleId = $this->sell($plugin, 900, address: $address);
 
-        $rows = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['companyReference'] === $saleId));
+        $rows = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['providerReference'] === $saleId));
         $fresh = $this->stored(Person::class)->whereKey($member->id)->sole();
 
         $this->assertSame([[$member->public_id, $fresh->display_name, $fresh->legal_name, 'Sales at a register', 900]], array_map(static fn (ReportRowValues $row): array => [$row->personId?->value, $row->cells['payer'], $row->cells['payerLegalName'], $row->cells['account'], self::cents($row->cells['amount'])], $rows));
@@ -362,7 +362,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $id ??= 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
         $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
         $now = CarbonImmutable::now()->toDateTimeImmutable();
-        $payment = new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now, $channel);
+        $payment = new ExternalPayment($id, null, new Money($amount, 'USD'), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now, $channel);
         $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $payment), 'The reading writes it.');
 
         return $id;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
@@ -220,12 +220,12 @@ final readonly class PaymentMethods
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave it.
-     * @param  PaymentSavedMethod  $saved  The token and its hints.
+     * @param  SavedPaymentMethod  $saved  The token and its hints.
      * @return PaymentMethod|Refusal A refusal with code `methodAlreadySaved` for a person who has one,
      *                               which is replaced and never added to (PAY-46), or `pluginNotOffered`
      *                               for a plugin that is off or does not fit.
      */
-    public function save(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
+    public function save(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved): PaymentMethod|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
@@ -247,10 +247,10 @@ final readonly class PaymentMethods
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave the new one, which may be another.
-     * @param  PaymentSavedMethod  $saved  The new token and its hints.
+     * @param  SavedPaymentMethod  $saved  The new token and its hints.
      * @return PaymentMethod|Refusal A refusal with code `pluginNotOffered` for a plugin that is off or does not fit.
      */
-    public function replace(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod|Refusal
+    public function replace(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved): PaymentMethod|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($person, $plugin, $saved): PaymentMethod|Refusal {
             $this->lock($person);
@@ -307,8 +307,8 @@ final readonly class PaymentMethods
      */
     public function orderHandOver(InstalledPlugin $receiving, #[\SensitiveParameter] array $pairs): HandOverOrdered|Refusal
     {
-        if (! $receiving->can(PaymentAbility::ReceivesHandedOverMethods)) {
-            return new Refusal(RefusalCode::PluginNotOffered, "The {$receiving->name()} plugin cannot receive payment methods handed over from another payment company.", 'The plugin does not declare '.PaymentAbility::ReceivesHandedOverMethods->value.' (PAY-48).');
+        if (! $receiving->can(PaymentAbility::ImportsSavedMethods)) {
+            return new Refusal(RefusalCode::PluginNotOffered, "The {$receiving->name()} plugin cannot receive payment methods handed over from another payment company.", 'The plugin does not declare '.PaymentAbility::ImportsSavedMethods->value.' (PAY-48).');
         }
         $refusal = $this->refusalToSaveAt($receiving);
         if ($refusal !== null) {
@@ -324,7 +324,7 @@ final readonly class PaymentMethods
             $unmatched = [];
             foreach ($pairs as $place => $pair) {
                 $old = $byToken[$pair['oldToken']] ?? null;
-                if ($old === null || ! PaymentSavedMethod::isToken($pair['newToken']) || $oldGiven[$pair['oldToken']] > 1 || $newGiven[$pair['newToken']] > 1) {
+                if ($old === null || ! SavedPaymentMethod::isToken($pair['newToken']) || $oldGiven[$pair['oldToken']] > 1 || $newGiven[$pair['newToken']] > 1) {
                     $unmatched[] = $place;
 
                     continue;
@@ -343,7 +343,7 @@ final readonly class PaymentMethods
                         $this->end($waiting, PaymentsMethodEnd::Corrected);
                     }
                     $person = Person::query()->whereKey($old->person_id)->firstOrFail();
-                    $new = $this->write($person, $receiving, new PaymentSavedMethod($pair['newToken'], $old->type, $old->brand, $old->last_four, $old->expiry_month, $old->expiry_year), $old, false);
+                    $new = $this->write($person, $receiving, new SavedPaymentMethod($pair['newToken'], $old->type, $old->brand, $old->last_four, $old->expiry_month, $old->expiry_year), $old, false);
                     $this->jobs->dispatch((new CarryOutHandOver($new->public_id))->onQueue($this->queue->name));
                 }
                 $ordered++;
@@ -364,9 +364,9 @@ final readonly class PaymentMethods
      * transaction.
      *
      * @param  PaymentMethod  $waiting  The method waiting.
-     * @param  ?PaymentSavedMethod  $held  What the payment company holds under its token; null for nothing.
+     * @param  ?SavedPaymentMethod  $held  What the payment company holds under its token; null for nothing.
      */
-    public function settleHandOver(PaymentMethod $waiting, #[\SensitiveParameter] ?PaymentSavedMethod $held): void
+    public function settleHandOver(PaymentMethod $waiting, #[\SensitiveParameter] ?SavedPaymentMethod $held): void
     {
         $this->connections->connection()->transaction(function () use ($waiting, $held): void {
             $this->lockKey($waiting->person_id);
@@ -406,10 +406,10 @@ final readonly class PaymentMethods
      *
      * @param  InstalledPlugin  $plugin  The plugin whose company reported it.
      * @param  string  $token  The method's token, as the report names it.
-     * @param  ?PaymentSavedMethod  $now  The method as it now is, for one updated; null for one removed.
+     * @param  ?SavedPaymentMethod  $now  The method as it now is, for one updated; null for one removed.
      * @return ?PaymentMethod The method as it now stands; null where the plugin keeps none with that token.
      */
-    public function changedAtCompany(InstalledPlugin $plugin, #[\SensitiveParameter] string $token, #[\SensitiveParameter] ?PaymentSavedMethod $now): ?PaymentMethod
+    public function changedAtCompany(InstalledPlugin $plugin, #[\SensitiveParameter] string $token, #[\SensitiveParameter] ?SavedPaymentMethod $now): ?PaymentMethod
     {
         $method = $this->keptByToken($plugin)[$token] ?? null;
         if ($method === null) {
@@ -508,11 +508,11 @@ final readonly class PaymentMethods
      * is pushed. The caller is in a transaction.
      *
      * @param  InstalledPlugin  $plugin  The plugin of the payment company that holds the token.
-     * @param  PaymentSavedMethod  $saved  What the company saved, of which only the token is kept.
+     * @param  SavedPaymentMethod  $saved  What the company saved, of which only the token is kept.
      *
      * @throws \LogicException When the plugin has no record, which one that saved a method always has.
      */
-    public function orderRemovalOfToken(InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    public function orderRemovalOfToken(InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved): void
     {
         if ($plugin->recordId === null) {
             throw new \LogicException('A token is removed through the plugin record that saved it.');
@@ -553,13 +553,13 @@ final readonly class PaymentMethods
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin of the payment company that keeps it.
-     * @param  PaymentSavedMethod  $saved  The token and its hints.
+     * @param  SavedPaymentMethod  $saved  The token and its hints.
      * @param  ?PaymentMethod  $from  The method it was handed over from.
      * @param  bool  $savedNow  Whether it is the saved one at once.
      *
      * @throws \LogicException When the plugin has no record, which one in use always has.
      */
-    private function write(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved, ?PaymentMethod $from, bool $savedNow): PaymentMethod
+    private function write(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved, ?PaymentMethod $from, bool $savedNow): PaymentMethod
     {
         if ($plugin->recordId === null) {
             throw new \LogicException('A plugin that keeps a method has a record.');
@@ -619,9 +619,9 @@ final readonly class PaymentMethods
      * and the same last four digits, expiry month and expiry year wherever both give one.
      *
      * @param  PaymentMethod  $old  The method it was handed over from.
-     * @param  PaymentSavedMethod  $held  What the receiving company holds.
+     * @param  SavedPaymentMethod  $held  What the receiving company holds.
      */
-    private static function sameCard(PaymentMethod $old, #[\SensitiveParameter] PaymentSavedMethod $held): bool
+    private static function sameCard(PaymentMethod $old, #[\SensitiveParameter] SavedPaymentMethod $held): bool
     {
         $differs = static fn (string|int|null $was, string|int|null $is): bool => $was !== null && $is !== null && $was !== $is;
 

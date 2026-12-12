@@ -22,8 +22,8 @@ final class PaymentFields
     /** The most characters of words a plugin gives, such as its payment company's code for a failure. */
     public const int WORDS_MAX_LENGTH = 200;
 
-    /** The most characters an address a payer is sent to has. */
-    public const int ADDRESS_MAX_LENGTH = 2048;
+    /** The most characters a URL a payer is sent to has. */
+    public const int URL_MAX_LENGTH = 2048;
 
     /**
      * Whether a text is the system's own id for something, as the payment company keeps it as its reference, or
@@ -47,9 +47,9 @@ final class PaymentFields
      *
      * @param  string  $value  The text.
      */
-    public static function isCompanyReference(string $value): bool
+    public static function isProviderReference(string $value): bool
     {
-        return self::isCompanyRecordId($value) && ! PaymentCardDigits::otherText()->holds($value);
+        return self::isProviderRecordId($value) && ! PaymentCardDigits::otherText()->holds($value);
     }
 
     /**
@@ -62,7 +62,7 @@ final class PaymentFields
      *
      * @param  string  $value  The text.
      */
-    public static function isCompanyRecordId(string $value): bool
+    public static function isProviderRecordId(string $value): bool
     {
         return trim($value) === $value && $value !== '' && mb_strlen($value) <= self::REFERENCE_MAX_LENGTH
             && preg_match('/[\x00-\x1F\x7F]/', $value) === 0;
@@ -124,18 +124,18 @@ final class PaymentFields
     }
 
     /**
-     * Whether a text is an address a payer's browser is sent to: an absolute address with a host, at most
-     * {@see ADDRESS_MAX_LENGTH} characters, with no credentials, no space and no backslash in it, since PHP
+     * Whether a text is a URL a payer's browser is sent to: an absolute URL with a host, at most
+     * {@see URL_MAX_LENGTH} characters, with no credentials, no space and no backslash in it, since PHP
      * and a browser read a backslash in a host differently. It is HTTPS, or HTTP where the host is
      * `localhost` or ends in `.localhost`, which a browser counts as a secure context and which never
      * leaves the machine.
      *
      * @param  string  $value  The text.
      */
-    public static function isAddress(string $value): bool
+    public static function isUrl(string $value): bool
     {
         $parts = parse_url($value);
-        if (strlen($value) > self::ADDRESS_MAX_LENGTH || ! is_array($parts) || ! is_string($parts['host'] ?? null) || $parts['host'] === ''
+        if (strlen($value) > self::URL_MAX_LENGTH || ! is_array($parts) || ! is_string($parts['host'] ?? null) || $parts['host'] === ''
             || isset($parts['user']) || isset($parts['pass']) || preg_match('/[\x00-\x20\x7F\\\\]/', $value) === 1) {
             return false;
         }

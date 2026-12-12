@@ -17,7 +17,7 @@ use App\Support\Memberships\Money;
 final readonly class PaymentChargeRequest implements \JsonSerializable
 {
     /**
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
      * @param  string  $methodToken  The saved method's token, as the payment company gave it.
      * @param  Money  $amount  What to charge, above nothing.
@@ -27,14 +27,14 @@ final readonly class PaymentChargeRequest implements \JsonSerializable
      * @throws \InvalidArgumentException When a value is not of its shape.
      */
     public function __construct(
-        public string $reference,
+        public string $referenceId,
         public string $idempotencyKey,
         #[\SensitiveParameter] public string $methodToken,
         public Money $amount,
         public string $description,
         public bool $recurring = false,
     ) {
-        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey)) {
+        if (! PaymentFields::isReference($referenceId) || ! PaymentFields::isReference($idempotencyKey)) {
             throw new \InvalidArgumentException('A charge names its reference and its key in letters, digits and . _ : -.');
         }
         if ($methodToken === '' || ! PaymentFields::isAmount($amount) || $amount->amount === 0 || ! PaymentFields::isWords($description)) {
@@ -60,6 +60,6 @@ final readonly class PaymentChargeRequest implements \JsonSerializable
     #[\Override]
     public function jsonSerialize(): array
     {
-        return ['reference' => $this->reference, 'idempotencyKey' => $this->idempotencyKey, 'methodToken' => '(hidden)', 'amount' => $this->amount->amount, 'currency' => $this->amount->currency, 'description' => $this->description, 'recurring' => $this->recurring];
+        return ['referenceId' => $this->referenceId, 'idempotencyKey' => $this->idempotencyKey, 'methodToken' => '(hidden)', 'amount' => $this->amount->amount, 'currency' => $this->amount->currency, 'description' => $this->description, 'recurring' => $this->recurring];
     }
 }

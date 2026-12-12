@@ -137,7 +137,7 @@ final readonly class SquareSettings
         if ($this->signatureKey === null || preg_match(self::SIGNATURE_KEY, $this->signatureKey) !== 1) {
             return 'The signature key is not set in the plugin\'s settings, or is not one of Square\'s.';
         }
-        if ($this->notificationUrl === null || ! PaymentFields::isAddress($this->notificationUrl)) {
+        if ($this->notificationUrl === null || ! PaymentFields::isUrl($this->notificationUrl)) {
             return 'The notification address is not set in the plugin\'s settings, or is not an HTTPS address.';
         }
 

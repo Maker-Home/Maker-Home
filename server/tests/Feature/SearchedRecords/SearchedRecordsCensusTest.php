@@ -51,7 +51,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
     /** Each source's class and the fields its collection declares, by its group. */
     private const array DECLARED = [
         'invoices' => [InvoiceSearchSource::class, ['invoiceId']],
-        'payments' => [PaymentSearchSource::class, ['reference', 'companyReference']],
+        'payments' => [PaymentSearchSource::class, ['reference', 'providerReference']],
         'documents' => [DocumentSearchSource::class, ['title', 'body', 'retired', 'audience']],
         'plans' => [PlanSearchSource::class, ['name']],
         'roles' => [RoleSearchSource::class, ['name']],

@@ -52,14 +52,14 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T0106', $this->within(5), '-20.00');
         $withdrawal = $paypal->transacts('T0400', $this->within(6), '-75.55');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertCount(1, $page->settlements, 'The withdrawal before the period is not one of its payouts.');
         $payout = $page->settlements[0];
-        $this->assertSame([$withdrawal, $this->within(6)->getTimestamp(), null], [$payout->companyReference, $payout->paidOutAt->getTimestamp(), $page->nextCursor]);
+        $this->assertSame([$withdrawal, $this->within(6)->getTimestamp(), null], [$payout->providerReference, $payout->paidOutAt->getTimestamp(), $page->nextCursor]);
         $this->assertEquals([new Money(15000, 'USD'), new Money(5000, 'USD'), new Money(2445, 'USD'), null, new Money(7555, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'A refund\'s fee given back is taken off the fees, and a chargeback\'s fee is a fee.');
-        $this->assertSame([$first, $second], $payout->chargeCompanyReferences);
+        $this->assertSame([$first, $second], $payout->chargeProviderReferences);
         $searches = $paypal->searches();
         $this->assertCount(2, $searches, 'The period, then one window before it, where the withdrawal before is found.');
         $this->assertSame(['Y', 'transaction_info', '500', '1'], [$searches[0]['balance_affecting_records_only'] ?? null, $searches[0]['fields'] ?? null, $searches[0]['page_size'] ?? null, $searches[0]['page'] ?? null]);
@@ -78,12 +78,12 @@ final class PayPalReadingTest extends TestCase
         $second = $paypal->transacts('T0006', $this->within(3), '25.00', '-1.03');
         $manual = $paypal->transacts('T0403', $this->within(4), '-23.97');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertSame([$sweep, $manual], self::ids($page->settlements));
         $this->assertEquals([[new Money(4000, 'USD'), new Money(146, 'USD'), new Money(3854, 'USD'), [$first]], [new Money(2500, 'USD'), new Money(103, 'USD'), new Money(2397, 'USD'), [$second]]],
-            array_map(static fn (PaymentSettlement $payout): array => [$payout->gross, $payout->fees, $payout->net, $payout->chargeCompanyReferences], $page->settlements));
+            array_map(static fn (PaymentSettlement $payout): array => [$payout->gross, $payout->fees, $payout->net, $payout->chargeProviderReferences], $page->settlements));
     }
 
     /**
@@ -98,7 +98,7 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T0006', $this->within(3), '50.00');
         $next = $paypal->transacts('T0400', $this->within(4), '-90.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertSame([$partial, $next], self::ids($page->settlements));
@@ -117,11 +117,11 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1107', $this->within(2), '-50.00');
         $back = $paypal->transacts('T0400', $this->within(3), '40.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
-        $this->assertSame([$back, [$small]], [$payout->companyReference, $payout->chargeCompanyReferences]);
+        $this->assertSame([$back, [$small]], [$payout->providerReference, $payout->chargeProviderReferences]);
         $this->assertEquals([new Money(1000, 'USD'), new Money(5000, 'USD'), new Money(0, 'USD'), null, new Money(-4000, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'The money that came into the balance under the withdrawal is what it paid out, below nothing.');
     }
 
@@ -137,11 +137,11 @@ final class PayPalReadingTest extends TestCase
         $recent = $paypal->transacts('T0006', $this->before(10), '30.00');
         $withdrawal = $paypal->transacts('T0400', $this->within(1), '-50.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
-        $this->assertSame([$withdrawal, [$older, $recent]], [$payout->companyReference, $payout->chargeCompanyReferences]);
+        $this->assertSame([$withdrawal, [$older, $recent]], [$payout->providerReference, $payout->chargeProviderReferences]);
         $this->assertEquals([new Money(5000, 'USD'), null, new Money(5000, 'USD')], [$payout->gross, $payout->adjustments, $payout->net]);
         $searches = $paypal->searches();
         $this->assertCount(3, $searches, 'The period and two windows before it.');
@@ -158,10 +158,10 @@ final class PayPalReadingTest extends TestCase
         $old = $paypal->transacts('T0006', $this->before(300), '15.00');
         $withdrawal = $paypal->transacts('T0400', $this->within(1), '-15.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
-        $this->assertSame([$withdrawal, [$old], null], [$page->settlements[0]->companyReference, $page->settlements[0]->chargeCompanyReferences, $page->settlements[0]->adjustments]);
+        $this->assertSame([$withdrawal, [$old], null], [$page->settlements[0]->providerReference, $page->settlements[0]->chargeProviderReferences, $page->settlements[0]->adjustments]);
         $this->assertCount(1 + PayPalReading::WINDOWS_BACK, $paypal->searches(), 'No further back than thirteen windows.');
         $logged = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'info' && ($entry['context']['withdrawalId'] ?? null) === $withdrawal));
         $this->assertCount(1, $logged);
@@ -175,9 +175,9 @@ final class PayPalReadingTest extends TestCase
         $now = $this->harness->clock->now();
         $this->harness->paypal->transacts('T0400', $now->modify('-4 hours'), '-10.00');
 
-        $late = $this->harness->plugin()->readSettlements(new PaymentPeriodRequest($now->modify('-1 day'), $now->modify('-'.(PayPalReading::SHOWN_AFTER_SECONDS - 60).' seconds')));
+        $late = $this->harness->plugin()->listSettlements(new PaymentPeriodRequest($now->modify('-1 day'), $now->modify('-'.(PayPalReading::SHOWN_AFTER_SECONDS - 60).' seconds')));
         $asked = count($this->harness->paypal->searches());
-        $settled = $this->harness->plugin()->readSettlements(new PaymentPeriodRequest($now->modify('-1 day'), $now->modify('-'.PayPalReading::SHOWN_AFTER_SECONDS.' seconds')));
+        $settled = $this->harness->plugin()->listSettlements(new PaymentPeriodRequest($now->modify('-1 day'), $now->modify('-'.PayPalReading::SHOWN_AFTER_SECONDS.' seconds')));
 
         $this->assertInstanceOf(Refusal::class, $late);
         $this->assertSame([RefusalCode::Unavailable, 'PayPal shows a transaction up to three hours after it, so the period is read again later.'], [$late->code, $late->message]);
@@ -202,10 +202,10 @@ final class PayPalReadingTest extends TestCase
         $plugin = $this->harness->plugin();
         $period = $this->period();
 
-        $first = $plugin->readSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest(null, 2)));
+        $first = $plugin->listSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest(null, 2)));
         $this->assertInstanceOf(PaymentSettlementPage::class, $first);
-        $second = $plugin->readSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($first->nextCursor, 2)));
-        $foreign = $plugin->readSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($payment, 2)));
+        $second = $plugin->listSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($first->nextCursor, 2)));
+        $foreign = $plugin->listSettlements(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($payment, 2)));
 
         $this->assertSame([[$withdrawals[0], $withdrawals[1]], $withdrawals[2]], [self::ids($first->settlements), $first->nextCursor]);
         $this->assertInstanceOf(PaymentSettlementPage::class, $second);
@@ -221,8 +221,8 @@ final class PayPalReadingTest extends TestCase
     {
         $this->harness->paypal->refusesSearch();
 
-        $refused = $this->harness->plugin()->readSettlements($this->period());
-        $unset = $this->harness->plugin(['clientSecret' => null])->readSettlements($this->period());
+        $refused = $this->harness->plugin()->listSettlements($this->period());
+        $unset = $this->harness->plugin(['clientSecret' => null])->listSettlements($this->period());
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame([RefusalCode::SettingsNeeded, 'PayPal does not let the plugin search the account\'s transactions. Turn on Transaction search for the account\'s REST app.'], [$refused->code, $refused->message], 'An admin must act, so it is not read as a payout on its way.');
@@ -238,10 +238,10 @@ final class PayPalReadingTest extends TestCase
         $plugin = $this->harness->plugin();
         $this->harness->paypal->refusesSearch();
 
-        $plugin->readSettlements($this->period());
+        $plugin->listSettlements($this->period());
         $problems = $plugin->problems();
         $this->harness->paypal->allowsSearch();
-        $plugin->readSettlements($this->period());
+        $plugin->listSettlements($this->period());
 
         $this->assertEquals([new PluginProblem(
             'Payouts can\'t be read',
@@ -258,7 +258,7 @@ final class PayPalReadingTest extends TestCase
     {
         $this->harness->paypal->refusesSearch(503);
 
-        $refused = $this->harness->plugin()->readSettlements($this->period());
+        $refused = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
@@ -277,7 +277,7 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1111', $this->within(4), '30.00');
         $paypal->transacts('T0400', $this->within(5), '-30.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertEquals([[null, new Money(-3000, 'USD')], [null, new Money(3000, 'USD')]],
@@ -296,7 +296,7 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1101', $this->within(3), '50.00');
         $paypal->transacts('T0400', $this->within(4), '-130.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
@@ -314,7 +314,7 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1109', $this->within(2), '1.00');
         $paypal->transacts('T0400', $this->within(3), '-98.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
@@ -335,7 +335,7 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T0400', $this->within(5), '-40.00');
         $before = $paypal->tokensAsked();
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertCount(4, $paypal->searches(), 'Three pages of the period, and the window before it.');
@@ -353,10 +353,10 @@ final class PayPalReadingTest extends TestCase
         $before = $paypal->tokensAsked();
         $paypal->searchTokenRunsOut();
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
         $asked = $paypal->tokensAsked() - $before;
         $paypal->searchTokenRunsOut(2);
-        $refused = $this->harness->plugin()->readSettlements($this->period());
+        $refused = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertSame(2, $asked, 'One for the read, and one new one after the 401.');
@@ -376,12 +376,12 @@ final class PayPalReadingTest extends TestCase
         $other = $paypal->transacts('T0006', $this->within(3), '15.00');
         $withdrawal = $paypal->transacts('T0400', $this->within(4), '-25.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertCount(3, $paypal->searches(), 'Two pages of the period, and the window before it.');
         $payout = $page->settlements[0];
-        $this->assertSame([$withdrawal, [$payment, $other]], [$payout->companyReference, $payout->chargeCompanyReferences]);
+        $this->assertSame([$withdrawal, [$payment, $other]], [$payout->providerReference, $payout->chargeProviderReferences]);
         $this->assertEquals([new Money(2500, 'USD'), null], [$payout->gross, $payout->adjustments]);
         $this->assertSame([], $this->warnings(), 'A record given again as it was is no clash.');
     }
@@ -397,7 +397,7 @@ final class PayPalReadingTest extends TestCase
             $paypal->transacts('T0006', $this->within($hours), '1.00');
         }
 
-        $refused = $this->harness->plugin()->readSettlements($this->period());
+        $refused = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::SettingsNeeded, $refused->code);
@@ -414,11 +414,11 @@ final class PayPalReadingTest extends TestCase
         $edge = $paypal->transacts('T0006', $this->period()->from, '10.00');
         $paypal->transacts('T0400', $this->within(1), '-10.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertCount(2, $paypal->searches(), 'The period, then the window before it, which ends where the period starts.');
-        $this->assertSame([$edge], $page->settlements[0]->chargeCompanyReferences);
+        $this->assertSame([$edge], $page->settlements[0]->chargeProviderReferences);
         $this->assertEquals([new Money(1000, 'USD'), null], [$page->settlements[0]->gross, $page->settlements[0]->adjustments]);
     }
 
@@ -431,11 +431,11 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T0400', $this->within(1), '-10.00');
         $paypal->transacts('T0400', $this->within(2), '-25.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[1];
-        $this->assertEquals([new Money(0, 'USD'), new Money(0, 'USD'), null, new Money(2500, 'USD'), new Money(2500, 'USD'), []], [$payout->gross, $payout->fees, $payout->returned, $payout->adjustments, $payout->net, $payout->chargeCompanyReferences]);
+        $this->assertEquals([new Money(0, 'USD'), new Money(0, 'USD'), null, new Money(2500, 'USD'), new Money(2500, 'USD'), []], [$payout->gross, $payout->fees, $payout->returned, $payout->adjustments, $payout->net, $payout->chargeProviderReferences]);
     }
 
     /**
@@ -448,11 +448,11 @@ final class PayPalReadingTest extends TestCase
         $payment = $paypal->transacts('T0006', $this->within(1), '1000', '-40', 'JPY');
         $paypal->transacts('T0400', $this->within(2), '-960', null, 'JPY');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
-        $this->assertEquals([new Money(1000, 'JPY'), new Money(40, 'JPY'), null, new Money(960, 'JPY'), [$payment]], [$payout->gross, $payout->fees, $payout->adjustments, $payout->net, $payout->chargeCompanyReferences]);
+        $this->assertEquals([new Money(1000, 'JPY'), new Money(40, 'JPY'), null, new Money(960, 'JPY'), [$payment]], [$payout->gross, $payout->fees, $payout->adjustments, $payout->net, $payout->chargeProviderReferences]);
     }
 
     /**
@@ -469,11 +469,11 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1107', $this->within(4), '-20.00', null, 'USD', 'S', $twice);
         $paypal->transacts('T0400', $this->within(5), '-105.00');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
-        $this->assertNotContains($pending, $payout->chargeCompanyReferences, 'A payment not completed is no charge.');
+        $this->assertNotContains($pending, $payout->chargeProviderReferences, 'A payment not completed is no charge.');
         $this->assertEquals([new Money(9000, 'USD'), new Money(0, 'USD'), new Money(1500, 'USD')], [$payout->gross, $payout->fees, $payout->adjustments], 'The fees given back where kept ones were expected are kept in the arithmetic.');
         $warnings = $this->warnings();
         $this->assertCount(3, $warnings, 'One for each thing, for the whole read.');
@@ -492,7 +492,7 @@ final class PayPalReadingTest extends TestCase
         $sorted = $ids;
         sort($sorted, SORT_STRING);
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertSame($sorted, self::ids($page->settlements));
@@ -511,12 +511,12 @@ final class PayPalReadingTest extends TestCase
         $paypal->transacts('T1107', $this->within(3), '-10.00', null, 'EUR');
         $withdrawal = $paypal->transacts('T0400', $this->within(4), '-28.83');
 
-        $page = $this->harness->plugin()->readSettlements($this->period());
+        $page = $this->harness->plugin()->listSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $this->assertSame([$withdrawal], self::ids($page->settlements));
         $payout = $page->settlements[0];
-        $this->assertEquals([new Money(3000, 'USD'), null, new Money(117, 'USD'), null, new Money(2883, 'USD'), [$dollars]], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net, $payout->chargeCompanyReferences]);
+        $this->assertEquals([new Money(3000, 'USD'), null, new Money(117, 'USD'), null, new Money(2883, 'USD'), [$dollars]], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net, $payout->chargeProviderReferences]);
     }
 
     /**
@@ -577,6 +577,6 @@ final class PayPalReadingTest extends TestCase
      */
     private static function ids(array $settlements): array
     {
-        return array_map(static fn (PaymentSettlement $settlement): string => $settlement->companyReference, $settlements);
+        return array_map(static fn (PaymentSettlement $settlement): string => $settlement->providerReference, $settlements);
     }
 }

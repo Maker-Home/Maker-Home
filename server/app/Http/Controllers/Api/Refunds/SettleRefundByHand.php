@@ -39,7 +39,7 @@ final readonly class SettleRefundByHand
      */
     public function __invoke(SettleRefundByHandRequest $request, RefundOrder $refundOrderId): PaymentReportsRefundOrder|Refusal
     {
-        $settled = $this->worker->settleByHand($refundOrderId, $request->companyReference(), $request->givenBackOn());
+        $settled = $this->worker->settleByHand($refundOrderId, $request->providerReference(), $request->givenBackOn());
 
         return $settled instanceof Refusal ? $settled : PaymentReportsRefundOrder::of($this->orders->view($settled));
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentResultUnknown;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -93,8 +93,8 @@ final readonly class MethodWorker
                 $fresh->fill(['state' => PaymentsRemovalState::Sending, 'sent_at' => $this->clock->now()]);
                 $fresh->save();
             });
-            $answer = $payments->removeMethod($token);
-            if ($answer instanceof PaymentOutcomeUnknown) {
+            $answer = $payments->deletePaymentMethod($token);
+            if ($answer instanceof PaymentResultUnknown) {
                 $this->log->warning('A removal\'s outcome is not known, and it is sent again later', ['methodRemovalId' => $removalId]);
 
                 return;
@@ -135,16 +135,16 @@ final readonly class MethodWorker
                 return;
             }
             $payments = $this->plugin($waiting);
-            if ($payments === null || ! $payments->plugin()->can(PaymentAbility::ReceivesHandedOverMethods)) {
+            if ($payments === null || ! $payments->plugin()->can(PaymentAbility::ImportsSavedMethods)) {
                 return;
             }
-            $held = $payments->readHandedOverMethod($this->methods->tokenOf($waiting));
+            $held = $payments->getImportedMethod($this->methods->tokenOf($waiting));
             if ($held instanceof Refusal) {
                 $this->log->warning('A handed-over method could not be read now', ['paymentMethodId' => $methodId, 'code' => $held->code->value]);
 
                 return;
             }
-            if (! $held instanceof PaymentSavedMethod) {
+            if (! $held instanceof SavedPaymentMethod) {
                 $from = $this->methods->byKey($waiting->handed_over_from_id);
                 $waited = $waiting->created_at->addSeconds($this->settings->integer(PaymentsSettings::HAND_OVER_GIVE_UP_AFTER_SECONDS)) < CarbonImmutable::instance($this->clock->now());
                 if ($from !== null && $from->isLive() && ! $waited) {
@@ -156,7 +156,7 @@ final readonly class MethodWorker
                     $this->log->error('A handed-over method was never held at its new payment company, and is given up', ['paymentMethodId' => $methodId]);
                 }
             }
-            $this->methods->settleHandOver($waiting, $held instanceof PaymentSavedMethod ? $held : null);
+            $this->methods->settleHandOver($waiting, $held instanceof SavedPaymentMethod ? $held : null);
         });
     }
 

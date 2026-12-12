@@ -22,7 +22,7 @@ use App\Support\Refusal;
 interface AccountingExporterInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
      * Whose sales and refunds it posts, and from when (QBO-8), from its settings and its store alone.
@@ -44,7 +44,7 @@ interface AccountingExporterInterface extends PluginInterface
      * @param  AccountingVoided  $posted  The object.
      * @return bool|Refusal A refusal with code `unavailable` when the books cannot be asked now.
      */
-    public function stillThere(AccountingVoided $posted): bool|Refusal;
+    public function exists(AccountingVoided $posted): bool|Refusal;
 
     /**
      * The entries a payment company's own connection wrote in its clearing account over a period (QBO-9).
@@ -56,7 +56,7 @@ interface AccountingExporterInterface extends PluginInterface
      * @return list<AccountingFeedEntry>|Refusal A refusal with code `notFound` where it reads no feed of that company,
      *                                           as one with no clearing account mapped; `unavailable` when the books cannot be asked now.
      */
-    public function feed(string $paymentPlugin, string $from, string $to): array|Refusal;
+    public function listFeed(string $paymentPlugin, string $from, string $to): array|Refusal;
 
     /**
      * The balance of each clearing account of a payment company whose sales it posts (QBO-8). Only a plugin
@@ -64,5 +64,5 @@ interface AccountingExporterInterface extends PluginInterface
      *
      * @return list<AccountingBalance>|Refusal A refusal with code `unavailable` when the books cannot be asked now.
      */
-    public function balances(): array|Refusal;
+    public function listBalances(): array|Refusal;
 }

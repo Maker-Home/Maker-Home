@@ -119,7 +119,7 @@ final class PayPalReadBackTest extends TestCase
         $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::MethodRemoved, 'vtokSampleAccountA', $this->now->getTimestamp()], [$report->type, $report->companyReference, $report->at->getTimestamp()], 'The moment is when it arrived: PayPal keeps none for a token it no longer has.');
+        $this->assertSame([PaymentReportType::MethodRemoved, 'vtokSampleAccountA', $this->now->getTimestamp()], [$report->type, $report->providerReference, $report->at->getTimestamp()], 'The moment is when it arrived: PayPal keeps none for a token it no longer has.');
         $this->assertSame([], $this->errors());
     }
 
@@ -136,7 +136,7 @@ final class PayPalReadBackTest extends TestCase
         $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Refund, self::REFUND, self::CAPTURE, PaymentOutcome::Succeeded, 250, '2027-01-15T09:30:00+00:00'], [$report->type, $report->companyReference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount, $report->at->format('c')], 'The amount and the moment are PayPal\'s, not the body\'s.');
+        $this->assertSame([PaymentReportType::Refund, self::REFUND, self::CAPTURE, PaymentOutcome::Succeeded, 250, '2027-01-15T09:30:00+00:00'], [$report->type, $report->providerReference, $report->chargeProviderReference, $report->outcome, $report->amount?->amount, $report->at->format('c')], 'The amount and the moment are PayPal\'s, not the body\'s.');
         $this->assertSame([], $this->errors());
     }
 
@@ -158,7 +158,7 @@ final class PayPalReadBackTest extends TestCase
         $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', self::CAPTURE, PaymentDisputeState::Opened, 1800], [$report->type, $report->companyReference, $report->chargeCompanyReference, $report->disputeStatus, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', self::CAPTURE, PaymentDisputeState::Opened, 1800], [$report->type, $report->providerReference, $report->chargeProviderReference, $report->disputeStatus, $report->amount?->amount]);
     }
 
     /**

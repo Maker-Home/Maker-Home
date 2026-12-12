@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay;
 
-use App\Contracts\Capabilities\PaymentAdoptableMethod;
+use App\Contracts\Capabilities\ListedPaymentMethod;
 use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PluginContext;
@@ -74,7 +74,7 @@ final readonly class SavedCards
             }
             /** @var array<string, mixed> $card A JSON object's keys are text. */
             $method = GatewayRecords::savedMethod($card);
-            $methods[] = new PaymentAdoptableMethod($method, GatewayRecords::text($card, 'reference') ?? self::customerOf($method->token), GatewayRecords::text($card, 'email'), GatewayRecords::text($card, 'name'));
+            $methods[] = new ListedPaymentMethod($method, GatewayRecords::text($card, 'reference') ?? self::customerOf($method->token), GatewayRecords::text($card, 'email'), GatewayRecords::text($card, 'name'));
         }
         $total = $answer->body['total_entries'] ?? null;
         $more = count($results) === $size && (! is_int($total) || $page * $size < $total);

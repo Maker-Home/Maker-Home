@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
+use App\Contracts\Capabilities\ExternalCharge;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentRefund;
@@ -85,16 +85,16 @@ final class AffiniPaySandboxTest extends TestCase
             $this->markTestSkipped('No chargeMadeElsewhereId is given: a charge another application made at the account.');
         }
         $reference = 'sandbox-'.AffiniPayHarness::randomPart();
-        $own = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $sandbox['savedCardId'], new Money(100, 'USD'), 'A sandbox charge'));
+        $own = $plugin->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $sandbox['savedCardId'], new Money(100, 'USD'), 'A sandbox charge'));
         $this->assertInstanceOf(PaymentCharge::class, $own);
 
-        $read = $plugin->readChargeMadeElsewhere($elsewhere);
-        $ownRead = $plugin->readChargeMadeElsewhere((string) $own->companyReference);
+        $read = $plugin->getExternalCharge($elsewhere);
+        $ownRead = $plugin->getExternalCharge((string) $own->providerReference);
 
-        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $read);
+        $this->assertInstanceOf(ExternalCharge::class, $read);
         $this->assertFalse($read->madeHere, 'A charge another application made carries none of the system\'s ids.');
         $this->assertNotNull($read->cardLastFour, 'The gateway gives the card\'s last four digits.');
-        $this->assertInstanceOf(PaymentChargeMadeElsewhere::class, $ownRead);
+        $this->assertInstanceOf(ExternalCharge::class, $ownRead);
         $this->assertTrue($ownRead->madeHere, 'A charge this system makes carries one of its ids.');
     }
 
@@ -107,18 +107,18 @@ final class AffiniPaySandboxTest extends TestCase
         $reference = 'sandbox-'.AffiniPayHarness::randomPart();
         $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->sandbox()['savedCardId'], new Money(100, 'USD'), 'A sandbox charge');
 
-        $charge = $plugin->chargeSavedMethod($request);
-        $again = $plugin->chargeSavedMethod($request);
-        $read = $plugin->readCharge($reference);
+        $charge = $plugin->chargePaymentMethod($request);
+        $again = $plugin->chargePaymentMethod($request);
+        $read = $plugin->getCharge($reference);
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
         $this->assertInstanceOf(PaymentCharge::class, $again);
-        $this->assertSame($charge->companyReference, $again->companyReference);
+        $this->assertSame($charge->providerReference, $again->providerReference);
         $this->assertInstanceOf(PaymentCharge::class, $read);
-        $this->assertSame($charge->companyReference, $read->companyReference);
-        $this->assertNotNull($charge->companyReference);
-        $refund = $plugin->refund(new PaymentRefundRequest('refund-'.$reference, 'key-refund-'.$reference, $reference, $charge->companyReference, $charge->amount, $charge->amount));
+        $this->assertSame($charge->providerReference, $read->providerReference);
+        $this->assertNotNull($charge->providerReference);
+        $refund = $plugin->refund(new PaymentRefundRequest('refund-'.$reference, 'key-refund-'.$reference, $reference, $charge->providerReference, $charge->amount, $charge->amount));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertNotSame(PaymentOutcome::Failed, $refund->outcome);
     }
@@ -202,11 +202,11 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertTrue($taken->succeeded(), $taken->describe());
 
         $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
-        $read = $this->plugin()->readCharge($reference);
+        $read = $this->plugin()->getCharge($reference);
 
         $this->assertTrue($answer->hasCode('resource_exists') || $answer->hasCode('no_payment_method'), 'Which refusal is given first is what this case shows: '.$answer->describe());
         $this->assertInstanceOf(PaymentCharge::class, $read);
-        $this->assertSame($taken->record()['id'] ?? null, $read->companyReference, 'Either way the first charge stands under the id, which the plugin reads again.');
+        $this->assertSame($taken->record()['id'] ?? null, $read->providerReference, 'Either way the first charge stands under the id, which the plugin reads again.');
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Payments\PaymentsRemovalState;
@@ -144,11 +144,11 @@ final class HandOverTest extends PaymentsTestCase
      * @param  string  $lastFour  Its last four digits.
      * @param  int  $expiryMonth  The month it expires.
      */
-    private function card(string $lastFour, int $expiryMonth): PaymentSavedMethod
+    private function card(string $lastFour, int $expiryMonth): SavedPaymentMethod
     {
         $token = 'fake-pm-succeeded-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
+        return $this->company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
     }
 
     /**
@@ -161,7 +161,7 @@ final class HandOverTest extends PaymentsTestCase
     private function held(?string $lastFour, ?int $expiryMonth, PaymentMethodType $type = PaymentMethodType::Card): string
     {
         $token = 'fake-pm-succeeded-new'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$token] = new PaymentSavedMethod($token, $type, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
+        $this->company->handedOver[$token] = new SavedPaymentMethod($token, $type, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
 
         return $token;
     }

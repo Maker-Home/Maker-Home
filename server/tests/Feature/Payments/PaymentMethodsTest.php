@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
@@ -85,14 +85,14 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $plugin = $this->fakePlugin();
         $person = $this->people->person();
         $method = $this->savedFake($person, $plugin);
-        $this->script->misbehave($plugin->name(), 'removeMethod', 'throw');
+        $this->script->misbehave($plugin->name(), 'deletePaymentMethod', 'throw');
 
         $this->app->make(PaymentMethods::class)->remove($method);
         $this->work();
         $removal = $this->stored(MethodRemoval::class)->where('payment_method_id', $method->id)->sole();
         $this->assertSame(PaymentsRemovalState::Sending, $removal->state);
 
-        $this->script->misbehave($plugin->name(), 'removeMethod', 'none');
+        $this->script->misbehave($plugin->name(), 'deletePaymentMethod', 'none');
         $this->travel(700)->seconds();
         $this->settle();
         $this->work();
@@ -151,7 +151,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $kept = $this->savedFake($other, $old);
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $missing = 'fake-pm-succeeded-missing'.bin2hex(random_bytes(3));
         $notThere = 'fake-pm-succeeded-nowhere'.bin2hex(random_bytes(3));
 
@@ -174,7 +174,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $this->assertSame([null, null], [$waiting->saved_at, $waiting->ended_at], 'A method the new company does not hold yet waits: it may still be bringing them in.');
 
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
-        $this->company->handedOver[$notThere] = new PaymentSavedMethod($notThere, PaymentMethodType::Card, 'Fake', $kept->last_four, $kept->expiry_month, $kept->expiry_year);
+        $this->company->handedOver[$notThere] = new SavedPaymentMethod($notThere, PaymentMethodType::Card, 'Fake', $kept->last_four, $kept->expiry_month, $kept->expiry_year);
         $this->settle();
         $this->work();
         $this->assertSame($waiting->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'Read again on the next run, it is held and becomes the saved one.');
@@ -210,7 +210,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
 
     public function test_a_hand_over_to_a_plugin_that_does_not_take_one_is_refused(): void
     {
-        $receiving = $this->fakePlugin(['abilities' => [PaymentAbility::ChargesSavedMethod->value]]);
+        $receiving = $this->fakePlugin(['abilities' => [PaymentAbility::ChargesPaymentMethods->value]]);
 
         $refused = $this->app->make(PaymentMethods::class)->orderHandOver($receiving, [['oldToken' => 'fake-pm-a-b', 'newToken' => 'fake-pm-c-d']]);
 

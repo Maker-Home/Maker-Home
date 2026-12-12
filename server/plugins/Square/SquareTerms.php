@@ -6,8 +6,8 @@ namespace Plugins\Square;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentRefund;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
@@ -477,7 +477,7 @@ final class SquareTerms
      *
      * @throws PluginNonsense When it is not a card of the form Square documents.
      */
-    public static function method(SquareCard|array $card, ?string $customerId = null): PaymentSavedMethod
+    public static function method(SquareCard|array $card, ?string $customerId = null): SavedPaymentMethod
     {
         if ($card instanceof SquareCard) {
             $card = ['id' => $card->getId(), 'customer_id' => $card->getCustomerId(), 'card_brand' => $card->getCardBrand(), 'last_4' => $card->getLast4(), 'exp_month' => $card->getExpMonth(), 'exp_year' => $card->getExpYear()];
@@ -493,7 +493,7 @@ final class SquareTerms
         $year = $card['exp_year'] ?? null;
         $expires = is_int($month) && is_int($year) && $month >= 1 && $month <= 12 && $year >= 1000 && $year <= 9999;
 
-        return new PaymentSavedMethod(
+        return new SavedPaymentMethod(
             self::token($customer, $id),
             PaymentMethodType::Card,
             $brand === null || preg_match('/^[A-Z_]{1,40}$/', $brand) !== 1 ? null : ucwords(strtolower(str_replace('_', ' ', $brand))),

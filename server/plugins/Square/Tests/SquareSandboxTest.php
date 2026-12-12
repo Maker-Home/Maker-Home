@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ExternalPaymentPage;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -163,16 +163,16 @@ final class SquareSandboxTest extends TestCase
 
         $saved = $this->checkout($plugin, 'sbx-save-'.$run, 0, true, self::GOOD_TOKEN);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNull($saved->charge, 'Nothing is charged.');
-        $this->assertInstanceOf(PaymentSavedMethod::class, $saved->savedMethod);
+        $this->assertInstanceOf(SavedPaymentMethod::class, $saved->savedMethod);
         $parts = SquareTerms::tokenParts($saved->savedMethod->token);
         $this->assertNotNull($parts);
         [$customer, $card] = $parts;
         $read = $this->square()->cards->get(new GetCardsRequest(['cardId' => $card]))->getCard();
         $this->assertNotNull($read);
         $this->assertSame([true, $customer, SquareTerms::cardMark((string) $this->squareSettings()->applicationId, $customer)], [$read->getEnabled(), $read->getCustomerId(), $read->getReferenceId()]);
-        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($saved->savedMethod->token));
     }
 
     /**
@@ -183,17 +183,17 @@ final class SquareSandboxTest extends TestCase
         $plugin = $this->plugin();
         $run = self::runId();
         $kept = $this->checkout($plugin, 'sbx-keep-'.$run, 150, true, self::GOOD_TOKEN);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $kept);
-        $this->assertInstanceOf(PaymentSavedMethod::class, $kept->savedMethod, 'A card is saved from a payment made with no customer.');
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $kept);
+        $this->assertInstanceOf(SavedPaymentMethod::class, $kept->savedMethod, 'A card is saved from a payment made with no customer.');
 
-        $renewal = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-renew-'.$run, 'sbx-renew-'.$run, $kept->savedMethod->token, new Money(4500, 'USD'), 'Sandbox renewal'));
+        $renewal = $plugin->chargePaymentMethod(new PaymentChargeRequest('sbx-renew-'.$run, 'sbx-renew-'.$run, $kept->savedMethod->token, new Money(4500, 'USD'), 'Sandbox renewal'));
 
         $this->assertInstanceOf(PaymentCharge::class, $renewal);
         $this->assertSame([PaymentOutcome::Succeeded, 4500], [$renewal->outcome, $renewal->amount->amount]);
-        $payment = $this->square()->payments->get(new GetPaymentsRequest(['paymentId' => (string) $renewal->companyReference]))->getPayment();
+        $payment = $this->square()->payments->get(new GetPaymentsRequest(['paymentId' => (string) $renewal->providerReference]))->getPayment();
         $this->assertNotNull($payment);
         $this->assertSame(['ON_FILE', 'sbx-renew-'.$run, explode('|', $kept->savedMethod->token)[0]], [$payment->getCardDetails()?->getEntryMethod(), $payment->getReferenceId(), $payment->getCustomerId()]);
-        $this->assertTrue($plugin->removeMethod($kept->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($kept->savedMethod->token));
     }
 
     /**
@@ -213,16 +213,16 @@ final class SquareSandboxTest extends TestCase
         foreach ($tokens as $token => [$reason, $code]) {
             $declined = $this->checkout($plugin, 'sbx-decline-'.$place++.'-'.$run, 100, false, $token);
 
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined);
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $declined);
             $this->assertNotNull($declined->charge);
             $this->assertSame([PaymentOutcome::Failed, $reason, $code], [$declined->charge->outcome, $declined->charge->failureReason, $declined->charge->detail], "{$token} is declined with its reason.");
-            $this->assertNotNull($declined->charge->companyReference, 'The failed payment is answered beside the errors.');
+            $this->assertNotNull($declined->charge->providerReference, 'The failed payment is answered beside the errors.');
         }
         $unsaved = $this->checkout($plugin, 'sbx-unsaved-'.$run, 0, true, 'cnon:card-nonce-declined');
         $unknown = $this->checkout($plugin, 'sbx-unknown-'.$run, 100, false, 'cnon:no-such-token-here');
-        $listed = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin()->readCharge('sbx-decline-0-'.$run)) instanceof PaymentCharge ? $read : null);
+        $listed = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin()->getCharge('sbx-decline-0-'.$run)) instanceof PaymentCharge ? $read : null);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $unsaved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $unsaved);
         $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$unsaved->charge, $unsaved->savedMethod, $unsaved->failureReason], 'A card Square will not save is the payer\'s card, refused as invalid card data.');
         $this->assertInstanceOf(Refusal::class, $unknown, 'A token Square does not know is the entry to make again.');
         $this->assertSame(RefusalCode::Malformed, $unknown->code);
@@ -237,27 +237,27 @@ final class SquareSandboxTest extends TestCase
         $plugin = $this->plugin();
         $run = self::runId();
         $reference = 'sbx-repeat-'.$run;
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
-        $completion = new PaymentCheckoutCompletion($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference);
+        $begun = $plugin->createCheckout(new PaymentCheckoutRequest($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat'));
+        $this->assertInstanceOf(PaymentCheckout::class, $begun);
+        $completion = new PaymentCheckoutCompletion($reference, $reference, new Money(250, 'USD'), true, 'Sandbox repeat', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $begun->providerReference], $begun->providerReference);
 
         $first = $plugin->completeCheckout($completion);
         $again = $this->plugin()->completeCheckout($completion);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
         $this->assertNotNull($first->savedMethod);
         $renewal = new PaymentChargeRequest('sbx-repeat-renew-'.$run, 'sbx-repeat-renew-'.$run, $first->savedMethod->token, new Money(300, 'USD'), 'Sandbox repeat renewal');
-        $charged = $plugin->chargeSavedMethod($renewal);
-        $chargedAgain = $this->plugin()->chargeSavedMethod($renewal);
+        $charged = $plugin->chargePaymentMethod($renewal);
+        $chargedAgain = $this->plugin()->chargePaymentMethod($renewal);
 
-        $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference, 'The repeat answers the payment the first made.');
+        $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference, 'The repeat answers the payment the first made.');
         $this->assertSame($first->savedMethod->token, $again->savedMethod?->token, 'The repeat answers the card the first saved.');
         $this->assertInstanceOf(PaymentCharge::class, $charged);
         $this->assertInstanceOf(PaymentCharge::class, $chargedAgain);
-        $this->assertSame($charged->companyReference, $chargedAgain->companyReference);
+        $this->assertSame($charged->providerReference, $chargedAgain->providerReference);
         $this->waitFor(fn (): ?bool => $this->paymentsUnder($reference) > 0 && $this->paymentsUnder('sbx-repeat-renew-'.$run) > 0 ? true : null);
         $this->assertSame([1, 1], [$this->paymentsUnder($reference), $this->paymentsUnder('sbx-repeat-renew-'.$run)], 'Square holds one payment under each reference.');
-        $this->assertTrue($plugin->removeMethod($first->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($first->savedMethod->token));
     }
 
     /**
@@ -268,8 +268,8 @@ final class SquareSandboxTest extends TestCase
         $plugin = $this->plugin();
         $run = self::runId();
         $paid = $this->checkout($plugin, 'sbx-refunded-'.$run, 300, false, self::GOOD_TOKEN);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $paid);
-        $payment = (string) $paid->charge?->companyReference;
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
+        $payment = (string) $paid->charge?->providerReference;
         $part = new PaymentRefundRequest('sbx-part-'.$run, 'sbx-part-a-'.$run, 'sbx-refunded-'.$run, $payment, new Money(100, 'USD'), new Money(300, 'USD'));
         $rest = new PaymentRefundRequest('sbx-rest-'.$run, 'sbx-rest-'.$run, 'sbx-refunded-'.$run, $payment, new Money(200, 'USD'), new Money(300, 'USD'));
 
@@ -285,10 +285,10 @@ final class SquareSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentRefund::class, $theRest);
         $this->assertInstanceOf(PaymentRefund::class, $restAgain);
         $this->assertNotSame(PaymentOutcome::Failed, $first->outcome, 'Square answers a refund pending, and completes it seconds later.');
-        $this->assertSame($first->companyReference, $partAgain->companyReference, 'The refund the payment lists under the same reference is the answer.');
-        $this->assertSame($theRest->companyReference, $restAgain->companyReference);
+        $this->assertSame($first->providerReference, $partAgain->providerReference, 'The refund the payment lists under the same reference is the answer.');
+        $this->assertSame($theRest->providerReference, $restAgain->providerReference);
         $this->assertInstanceOf(PaymentRefund::class, $past);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->companyReference], 'Nothing is left to give back.');
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->providerReference], 'Nothing is left to give back.');
         $this->assertNotNull($read);
         $this->assertCount(2, $read->getRefundIds() ?? [], 'One refund each.');
         $this->assertSame(300, $read->getRefundedMoney()?->getAmount());
@@ -316,13 +316,13 @@ final class SquareSandboxTest extends TestCase
         $this->assertNotSame(['', '', ''], [$order, $customer, $payment]);
         $this->assertNotNull($refund);
 
-        $read = $this->waitFor(fn (): ?PaymentOutsidePayment => $this->outsidePayment($payment, $from));
+        $read = $this->waitFor(fn (): ?ExternalPayment => $this->outsidePayment($payment, $from));
         $orders = $square->orders->batchGet(new BatchGetOrdersRequest(['locationId' => $location, 'orderIds' => [$order]]))->getOrders() ?? [];
         $square->customers->delete(new DeleteCustomersRequest(['customerId' => $customer]));
 
-        $this->assertNull($read->reference, 'A payment made outside the plugin carries no reference of the system\'s.');
+        $this->assertNull($read->referenceId, 'A payment made outside the plugin carries no reference of the system\'s.');
         $this->assertSame([1075, 75, 500, null], [$read->amount->amount, $read->tax?->amount, $read->givenBack?->amount, $read->givenBackTax], 'A refund of an amount gives back no tax by Square\'s own reckoning.');
-        $this->assertSame(['sample.buyer.'.$run.'@example.org', $customer], [$read->payerAddress, $read->companyCustomerReference], 'The customer is read for the address.');
+        $this->assertSame(['sample.buyer.'.$run.'@example.org', $customer], [$read->payerAddress, $read->providerCustomerReference], 'The customer is read for the address.');
         $this->assertCount(1, $orders);
         $this->assertSame(75, $orders[0]->getNetAmounts()?->getTaxMoney()?->getAmount(), 'The sale\'s order is left as it was.');
     }
@@ -334,7 +334,7 @@ final class SquareSandboxTest extends TestCase
     {
         $now = $this->now();
 
-        $page = $this->plugin()->readOutsidePayments(new PaymentPeriodRequest($now->modify('-1 hour'), $now, new PaymentPageRequest('0:no-such-cursor')));
+        $page = $this->plugin()->listExternalPayments(new PaymentPeriodRequest($now->modify('-1 hour'), $now, new PaymentPageRequest('0:no-such-cursor')));
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Unavailable, $page->code);
@@ -348,13 +348,13 @@ final class SquareSandboxTest extends TestCase
         $plugin = $this->plugin();
         $run = self::runId();
         $saved = $this->checkout($plugin, 'sbx-remove-'.$run, 0, true, self::GOOD_TOKEN);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
-        $this->assertInstanceOf(PaymentSavedMethod::class, $saved->savedMethod);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
+        $this->assertInstanceOf(SavedPaymentMethod::class, $saved->savedMethod);
         $parts = SquareTerms::tokenParts($saved->savedMethod->token);
         $this->assertNotNull($parts);
         [$customer, $card] = $parts;
 
-        $removed = $plugin->removeMethod($saved->savedMethod->token);
+        $removed = $plugin->deletePaymentMethod($saved->savedMethod->token);
         $read = $this->square()->cards->get(new GetCardsRequest(['cardId' => $card]))->getCard();
         try {
             $this->square()->customers->get(new GetCustomersRequest(['customerId' => $customer]));
@@ -362,8 +362,8 @@ final class SquareSandboxTest extends TestCase
         } catch (SquareApiException $refused) {
             $customerStatus = $refused->getStatusCode();
         }
-        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
-        $again = $plugin->removeMethod($saved->savedMethod->token);
+        $after = $plugin->chargePaymentMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
+        $again = $plugin->deletePaymentMethod($saved->savedMethod->token);
 
         $this->assertTrue($removed);
         $this->assertNotNull($read);
@@ -383,28 +383,28 @@ final class SquareSandboxTest extends TestCase
         $run = self::runId();
         $from = $this->now()->modify('-1 minute');
         $sale = $this->checkout($plugin, 'sbx-hour-sale-'.$run, 1234, true, self::GOOD_TOKEN);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $sale);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $sale);
         $this->assertNotNull($sale->charge);
         $this->assertNotNull($sale->savedMethod);
-        $renewal = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-hour-renew-'.$run, 'sbx-hour-renew-'.$run, $sale->savedMethod->token, new Money(567, 'USD'), 'Sandbox hour'));
+        $renewal = $plugin->chargePaymentMethod(new PaymentChargeRequest('sbx-hour-renew-'.$run, 'sbx-hour-renew-'.$run, $sale->savedMethod->token, new Money(567, 'USD'), 'Sandbox hour'));
         $this->assertInstanceOf(PaymentCharge::class, $renewal);
-        $refund = $plugin->refund(new PaymentRefundRequest('sbx-hour-refund-'.$run, 'sbx-hour-refund-'.$run, 'sbx-hour-sale-'.$run, (string) $sale->charge->companyReference, new Money(200, 'USD'), new Money(1234, 'USD')));
+        $refund = $plugin->refund(new PaymentRefundRequest('sbx-hour-refund-'.$run, 'sbx-hour-refund-'.$run, 'sbx-hour-sale-'.$run, (string) $sale->charge->providerReference, new Money(200, 'USD'), new Money(1234, 'USD')));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $recorded = [(string) $sale->charge->companyReference => $sale->charge, (string) $renewal->companyReference => $renewal];
+        $recorded = [(string) $sale->charge->providerReference => $sale->charge, (string) $renewal->providerReference => $renewal];
 
         $listed = $this->waitFor(function () use ($recorded, $from): ?array {
-            $own = array_filter($this->outsidePayments($from), static fn (PaymentOutsidePayment $payment): bool => isset($recorded[$payment->companyReference]));
+            $own = array_filter($this->outsidePayments($from), static fn (ExternalPayment $payment): bool => isset($recorded[$payment->providerReference]));
 
             return count($own) === count($recorded) ? array_values($own) : null;
         });
 
         foreach ($listed as $payment) {
-            $charge = $recorded[$payment->companyReference];
-            $this->assertSame([$charge->reference, $charge->amount->amount, $charge->amount->currency], [$payment->reference, $payment->amount->amount, $payment->amount->currency], 'Each payment Square lists carries the system\'s reference and the amount recorded.');
+            $charge = $recorded[$payment->providerReference];
+            $this->assertSame([$charge->referenceId, $charge->amount->amount, $charge->amount->currency], [$payment->referenceId, $payment->amount->amount, $payment->amount->currency], 'Each payment Square lists carries the system\'s reference and the amount recorded.');
         }
-        $this->assertSame(1234 + 567, array_sum(array_map(static fn (PaymentOutsidePayment $payment): int => $payment->amount->amount, $listed)));
-        $this->assertSame($refund->amount->amount, array_sum(array_map(static fn (PaymentOutsidePayment $payment): int => $payment->givenBack->amount ?? 0, $listed)), 'What was given back is what the refund recorded.');
-        $this->assertTrue($plugin->removeMethod($sale->savedMethod->token));
+        $this->assertSame(1234 + 567, array_sum(array_map(static fn (ExternalPayment $payment): int => $payment->amount->amount, $listed)));
+        $this->assertSame($refund->amount->amount, array_sum(array_map(static fn (ExternalPayment $payment): int => $payment->givenBack->amount ?? 0, $listed)), 'What was given back is what the refund recorded.');
+        $this->assertTrue($plugin->deletePaymentMethod($sale->savedMethod->token));
     }
 
     /**
@@ -426,10 +426,10 @@ final class SquareSandboxTest extends TestCase
         $at = SquareTerms::time($paid[0]->getCreatedAt());
         $this->assertNotNull($at);
 
-        $page = $this->plugin()->readSettlements(new PaymentPeriodRequest($at->modify('-1 second'), $at->modify('+1 second')));
+        $page = $this->plugin()->listSettlements(new PaymentPeriodRequest($at->modify('-1 second'), $at->modify('+1 second')));
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
-        $found = array_values(array_filter($page->settlements, static fn (object $settlement): bool => $settlement->companyReference === $paid[0]->getId()));
+        $found = array_values(array_filter($page->settlements, static fn (object $settlement): bool => $settlement->providerReference === $paid[0]->getId()));
         $this->assertCount(1, $found);
         $settlement = $found[0];
         $this->assertSame($paid[0]->getAmountMoney()?->getAmount(), $settlement->net->amount);
@@ -446,20 +446,20 @@ final class SquareSandboxTest extends TestCase
         $run = self::runId();
         $plugin = $this->plugin($store);
         $saved = $this->checkout($plugin, 'sbx-stretch-'.$run, 0, true, self::GOOD_TOKEN);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
-        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-stretch-charge-'.$run, 'sbx-stretch-charge-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox charge'));
+        $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest('sbx-stretch-charge-'.$run, 'sbx-stretch-charge-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox charge'));
         $this->assertInstanceOf(PaymentCharge::class, $charge);
 
-        $soon = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run);
-        $found = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin($store)->readCharge('sbx-stretch-charge-'.$run)) instanceof PaymentCharge ? $read : null);
-        $elsewhere = $this->plugin($store, ['locationId' => 'LNOSUCHLOCATION1'])->chargeSavedMethod(new PaymentChargeRequest('sbx-elsewhere-'.$run, 'sbx-elsewhere-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox elsewhere'));
+        $soon = $this->plugin($store)->getCharge('sbx-stretch-charge-'.$run);
+        $found = $this->waitFor(fn (): ?PaymentCharge => ($read = $this->plugin($store)->getCharge('sbx-stretch-charge-'.$run)) instanceof PaymentCharge ? $read : null);
+        $elsewhere = $this->plugin($store, ['locationId' => 'LNOSUCHLOCATION1'])->chargePaymentMethod(new PaymentChargeRequest('sbx-elsewhere-'.$run, 'sbx-elsewhere-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox elsewhere'));
 
         $this->assertNotNull($soon, 'Moments after it was sent, a charge Square\'s list may not show yet is never answered as none.');
-        $this->assertSame($charge->companyReference, $found->companyReference, 'Its id forgotten, the charge is read from the payments made while it was sent.');
+        $this->assertSame($charge->providerReference, $found->providerReference, 'Its id forgotten, the charge is read from the payments made while it was sent.');
         $this->assertInstanceOf(Refusal::class, $elsewhere, 'A location Square does not have is never the card gone for good.');
         $this->assertSame(RefusalCode::Unavailable, $elsewhere->code);
-        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($saved->savedMethod->token));
     }
 
     /**
@@ -471,19 +471,19 @@ final class SquareSandboxTest extends TestCase
      * @param  bool  $save  Whether it saves the card.
      * @param  string  $token  The sandbox's test token.
      */
-    private function checkout(SquarePlugin $plugin, string $reference, int $cents, bool $save, string $token): PaymentCheckoutOutcome|Refusal
+    private function checkout(SquarePlugin $plugin, string $reference, int $cents, bool $save, string $token): PaymentCheckoutResult|Refusal
     {
-        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
+        $begun = $plugin->createCheckout(new PaymentCheckoutRequest($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout'));
+        $this->assertInstanceOf(PaymentCheckout::class, $begun);
 
-        return $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout', ['sourceId' => $token, 'checkout' => $begun->companyReference], $begun->companyReference));
+        return $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, $reference, new Money($cents, 'USD'), $save, 'Sandbox checkout', ['sourceId' => $token, 'checkout' => $begun->providerReference], $begun->providerReference));
     }
 
     /**
      * Every payment the plugin reads in from a moment to now, every page.
      *
      * @param  \DateTimeImmutable  $from  The moment.
-     * @return list<PaymentOutsidePayment>
+     * @return list<ExternalPayment>
      */
     private function outsidePayments(\DateTimeImmutable $from): array
     {
@@ -491,8 +491,8 @@ final class SquareSandboxTest extends TestCase
         $payments = [];
         $cursor = null;
         do {
-            $page = $this->plugin()->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor)));
-            $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+            $page = $this->plugin()->listExternalPayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor)));
+            $this->assertInstanceOf(ExternalPaymentPage::class, $page);
             $payments = [...$payments, ...$page->payments];
             $cursor = $page->nextCursor;
         } while ($cursor !== null);
@@ -506,10 +506,10 @@ final class SquareSandboxTest extends TestCase
      * @param  string  $id  Square's id for the payment.
      * @param  \DateTimeImmutable  $from  The moment.
      */
-    private function outsidePayment(string $id, \DateTimeImmutable $from): ?PaymentOutsidePayment
+    private function outsidePayment(string $id, \DateTimeImmutable $from): ?ExternalPayment
     {
         foreach ($this->outsidePayments($from) as $payment) {
-            if ($payment->companyReference === $id) {
+            if ($payment->providerReference === $id) {
                 return $payment;
             }
         }

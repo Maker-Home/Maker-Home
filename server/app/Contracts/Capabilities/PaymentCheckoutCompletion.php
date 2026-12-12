@@ -31,28 +31,28 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
     public const int MAX_ENTRIES = 50;
 
     /**
-     * @param  string  $reference  The system's own id for the checkout's charge, as the checkout was begun with.
+     * @param  string  $referenceId  The system's own id for the checkout's charge, as the checkout was begun with.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
      * @param  Money  $amount  What to charge, as the checkout was begun with.
      * @param  bool  $saveMethod  Whether to save the method, as the checkout was begun with.
      * @param  string  $description  What the charge is for.
      * @param  array<string, mixed>  $entry  What the payer's entry gave: text, whole numbers, yes or no,
      *                                       nothing, and lists and maps of them.
-     * @param  ?string  $companyReference  The payment company's own id for the checkout, as its beginning answered it; null where it gave none.
+     * @param  ?string  $providerReference  The payment company's own id for the checkout, as its beginning answered it; null where it gave none.
      *
      * @throws \InvalidArgumentException When a value is not of its shape, or the entry holds too much or
      *                                   something other than those: {@see refusalOfEntry()} is asked first.
      */
     public function __construct(
-        public string $reference,
+        public string $referenceId,
         public string $idempotencyKey,
         public Money $amount,
         public bool $saveMethod,
         public string $description,
         #[\SensitiveParameter] public array $entry,
-        public ?string $companyReference = null,
+        public ?string $providerReference = null,
     ) {
-        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey)) {
+        if (! PaymentFields::isReference($referenceId) || ! PaymentFields::isReference($idempotencyKey)) {
             throw new \InvalidArgumentException('A completion names its reference and its key in letters, digits and . _ : -.');
         }
         if (! PaymentFields::isAmount($amount) || ($amount->amount === 0 && ! $saveMethod) || ! PaymentFields::isWords($description)) {
@@ -62,7 +62,7 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
         if ($unreadable !== null) {
             throw new \InvalidArgumentException($unreadable->devMessage);
         }
-        if ($companyReference !== null && ! PaymentFields::isCompanyReference($companyReference)) {
+        if ($providerReference !== null && ! PaymentFields::isProviderReference($providerReference)) {
             throw new \InvalidArgumentException('A completion names the payment company\'s own id for its checkout in printable characters.');
         }
     }
@@ -86,14 +86,14 @@ final readonly class PaymentCheckoutCompletion implements \JsonSerializable
     public function jsonSerialize(): array
     {
         return [
-            'reference' => $this->reference,
+            'referenceId' => $this->referenceId,
             'idempotencyKey' => $this->idempotencyKey,
             'amount' => $this->amount->amount,
             'currency' => $this->amount->currency,
             'saveMethod' => $this->saveMethod,
             'description' => $this->description,
             'entry' => '(hidden)',
-            'companyReference' => $this->companyReference,
+            'providerReference' => $this->providerReference,
         ];
     }
 

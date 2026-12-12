@@ -17,29 +17,29 @@ final readonly class LegacySubscriptionDifference
      * @param  LegacySubscriptionDifferenceType|string  $type  How they differ.
      * @param  string|null  $legacySubscriptionId  The subscription on record; null where none has the payment company's id.
      * @param  PersonReference|null  $person  The person it pays for; null where no subscription on record has the payment company's id.
-     * @param  string|null  $companyReference  The payment company's own id for the subscription; null where the record has none.
+     * @param  string|null  $providerReference  The payment company's own id for the subscription; null where the record has none.
      * @param  string|null  $payerEmail  The payer's email address: the record's, or else the one the payment company gave with its newest payment; null where neither is known.
      * @param  Money|null  $amountHere  The amount on record, as last seen, or the shadow row's; null where none is known or none is on record.
      * @param  int|null  $intervalMonthsHere  The interval on record, in months; null where none is known or none is on record.
      * @param  string|null  $lastPaymentOnHere  The day of the newest payment reported on record, or the shadow row's day, in the organization's time zone; null where none was.
-     * @param  Money|null  $amountAtCompany  The amount of the payment company's last payment read, or of the one payment the shadow row is set beside; null where none was read.
-     * @param  int|null  $intervalMonthsAtCompany  The months between the payment company's two newest payments read; null where fewer than two were.
-     * @param  string|null  $lastPaidOnAtCompany  The day of the payment company's last payment read, or of the one payment the shadow row is set beside, in the organization's time zone; null where none was read.
-     * @param  int  $paymentsAtCompany  How many of its payments were read at the payment company.
+     * @param  Money|null  $amountAtProvider  The amount of the payment company's last payment read, or of the one payment the shadow row is set beside; null where none was read.
+     * @param  int|null  $intervalMonthsAtProvider  The months between the payment company's two newest payments read; null where fewer than two were.
+     * @param  string|null  $lastPaidOnAtProvider  The day of the payment company's last payment read, or of the one payment the shadow row is set beside, in the organization's time zone; null where none was read.
+     * @param  int  $paymentsAtProvider  How many of its payments were read at the payment company.
      */
     public function __construct(
         public LegacySubscriptionDifferenceType|string $type,
         public ?string $legacySubscriptionId,
         public ?PersonReference $person,
-        public ?string $companyReference,
+        public ?string $providerReference,
         public ?string $payerEmail,
         public ?Money $amountHere,
         public ?int $intervalMonthsHere,
         public ?string $lastPaymentOnHere,
-        public ?Money $amountAtCompany,
-        public ?int $intervalMonthsAtCompany,
-        public ?string $lastPaidOnAtCompany,
-        public int $paymentsAtCompany,
+        public ?Money $amountAtProvider,
+        public ?int $intervalMonthsAtProvider,
+        public ?string $lastPaidOnAtProvider,
+        public int $paymentsAtProvider,
     ) {}
 
     /**
@@ -55,15 +55,15 @@ final readonly class LegacySubscriptionDifference
             type: Decode::caseOrValue(LegacySubscriptionDifferenceType::class, Decode::asString(Decode::field($data, 'type'))),
             legacySubscriptionId: (Decode::field($data, 'legacySubscriptionId')) === null ? null : Decode::asString(Decode::field($data, 'legacySubscriptionId')),
             person: (Decode::field($data, 'person')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            companyReference: (Decode::field($data, 'companyReference')) === null ? null : Decode::asString(Decode::field($data, 'companyReference')),
+            providerReference: (Decode::field($data, 'providerReference')) === null ? null : Decode::asString(Decode::field($data, 'providerReference')),
             payerEmail: (Decode::field($data, 'payerEmail')) === null ? null : Decode::asString(Decode::field($data, 'payerEmail')),
             amountHere: (Decode::field($data, 'amountHere')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountHere'))),
             intervalMonthsHere: (Decode::field($data, 'intervalMonthsHere')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonthsHere')),
             lastPaymentOnHere: (Decode::field($data, 'lastPaymentOnHere')) === null ? null : Decode::asString(Decode::field($data, 'lastPaymentOnHere')),
-            amountAtCompany: (Decode::field($data, 'amountAtCompany')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountAtCompany'))),
-            intervalMonthsAtCompany: (Decode::field($data, 'intervalMonthsAtCompany')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonthsAtCompany')),
-            lastPaidOnAtCompany: (Decode::field($data, 'lastPaidOnAtCompany')) === null ? null : Decode::asString(Decode::field($data, 'lastPaidOnAtCompany')),
-            paymentsAtCompany: Decode::asInt(Decode::field($data, 'paymentsAtCompany')),
+            amountAtProvider: (Decode::field($data, 'amountAtProvider')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amountAtProvider'))),
+            intervalMonthsAtProvider: (Decode::field($data, 'intervalMonthsAtProvider')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonthsAtProvider')),
+            lastPaidOnAtProvider: (Decode::field($data, 'lastPaidOnAtProvider')) === null ? null : Decode::asString(Decode::field($data, 'lastPaidOnAtProvider')),
+            paymentsAtProvider: Decode::asInt(Decode::field($data, 'paymentsAtProvider')),
         );
     }
 
@@ -78,15 +78,15 @@ final readonly class LegacySubscriptionDifference
         $fields['type'] = ($this->type instanceof LegacySubscriptionDifferenceType ? $this->type->value : $this->type);
         $fields['legacySubscriptionId'] = $this->legacySubscriptionId;
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
-        $fields['companyReference'] = $this->companyReference;
+        $fields['providerReference'] = $this->providerReference;
         $fields['payerEmail'] = $this->payerEmail;
         $fields['amountHere'] = $this->amountHere === null ? null : $this->amountHere->toArray();
         $fields['intervalMonthsHere'] = $this->intervalMonthsHere;
         $fields['lastPaymentOnHere'] = $this->lastPaymentOnHere;
-        $fields['amountAtCompany'] = $this->amountAtCompany === null ? null : $this->amountAtCompany->toArray();
-        $fields['intervalMonthsAtCompany'] = $this->intervalMonthsAtCompany;
-        $fields['lastPaidOnAtCompany'] = $this->lastPaidOnAtCompany;
-        $fields['paymentsAtCompany'] = $this->paymentsAtCompany;
+        $fields['amountAtProvider'] = $this->amountAtProvider === null ? null : $this->amountAtProvider->toArray();
+        $fields['intervalMonthsAtProvider'] = $this->intervalMonthsAtProvider;
+        $fields['lastPaidOnAtProvider'] = $this->lastPaidOnAtProvider;
+        $fields['paymentsAtProvider'] = $this->paymentsAtProvider;
 
         return $fields;
     }

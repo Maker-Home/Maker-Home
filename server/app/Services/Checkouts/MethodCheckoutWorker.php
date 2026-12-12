@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Checkouts;
 
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
+use App\Contracts\Capabilities\PaymentResultUnknown;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -165,7 +165,7 @@ final readonly class MethodCheckoutWorker
             $fresh->save();
         });
         $answer = $payments->completeCheckout($completion);
-        if ($answer instanceof PaymentOutcomeUnknown) {
+        if ($answer instanceof PaymentResultUnknown) {
             $this->log->warning('A checkout\'s outcome is not known, and it is sent again later under the same key', ['checkoutId' => $checkoutId]);
 
             return;
@@ -180,8 +180,8 @@ final readonly class MethodCheckoutWorker
             if ($fresh->settled_at !== null) {
                 return;
             }
-            $saved = $answer instanceof PaymentCheckoutOutcome ? $answer->savedMethod : null;
-            $reason = $answer instanceof PaymentCheckoutOutcome ? ($answer->failureReason ?? PaymentFailureReason::CompanyFault) : PaymentFailureReason::NeverWorks;
+            $saved = $answer instanceof PaymentCheckoutResult ? $answer->savedMethod : null;
+            $reason = $answer instanceof PaymentCheckoutResult ? ($answer->failureReason ?? PaymentFailureReason::CompanyFault) : PaymentFailureReason::NeverWorks;
             $method = null;
             if ($saved !== null) {
                 $payer = Person::query()->whereKey($fresh->person_id)->firstOrFail();

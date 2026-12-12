@@ -6,18 +6,18 @@ namespace Tests\Support\Integrations\DevelopmentPlugins\SamplePayments;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -93,12 +93,12 @@ final readonly class SamplePayments implements PaymentInterface
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
     #[\Override]
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout
     {
-        $id = 'sample-co-'.$request->reference;
-        $this->context->cache->put('checkout:'.$request->reference, json_encode(['amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $id = 'sample-co-'.$request->referenceId;
+        $this->context->cache->put('checkout:'.$request->referenceId, json_encode(['amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'saveMethod' => $request->saveMethod], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
 
-        return new PaymentCheckoutStart(
+        return new PaymentCheckout(
             PaymentPresentation::fields([], new PaymentCheckoutHosts, ['checkout' => $id, 'saveMethod' => $request->saveMethod]),
             $id,
             $this->now()->addSeconds(self::KEEP_SECONDS)->toDateTimeImmutable(),
@@ -111,16 +111,16 @@ final readonly class SamplePayments implements PaymentInterface
      * @param  PaymentCheckoutCompletion  $completion  The checkout and what its fields gave.
      */
     #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
         if (PaymentCardDigits::payerEntry()->anyHolds($completion->entry)) {
             return new Refusal(RefusalCode::Malformed, 'The sample fields take no card.', 'The entry holds what could be a card\'s number.');
         }
-        $kept = $this->context->cache->get('checkout:'.$completion->reference);
+        $kept = $this->context->cache->get('checkout:'.$completion->referenceId);
         $begun = $kept === null ? null : json_decode($kept, true);
-        $id = 'sample-co-'.$completion->reference;
+        $id = 'sample-co-'.$completion->referenceId;
         if (! is_array($begun) || $begun !== ['amount' => $completion->amount->amount, 'currency' => $completion->amount->currency, 'saveMethod' => $completion->saveMethod]
-            || $completion->companyReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
+            || $completion->providerReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
             return new Refusal(RefusalCode::Malformed, 'That entry is not for this checkout.', 'The sample company completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
         $given = $completion->entry['testOutcome'] ?? null;
@@ -133,13 +133,13 @@ final readonly class SamplePayments implements PaymentInterface
         $refundWord = is_string($refunds) && self::outcomeOf($refunds) !== null ? $refunds : PaymentOutcome::Succeeded->value;
         $later = $completion->entry['laterOutcome'] ?? $word;
         $saved = $completion->saveMethod && $chosen[0] !== PaymentOutcome::Failed
-            ? $this->saveMethod(is_string($later) && self::outcomeOf($later) !== null ? $later : $word, $completion->reference, $refundWord)
+            ? $this->saveMethod(is_string($later) && self::outcomeOf($later) !== null ? $later : $word, $completion->referenceId, $refundWord)
             : null;
         if ($completion->amount->amount === 0) {
-            return $saved === null ? new PaymentCheckoutOutcome(null, null, $chosen[1] ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutOutcome(null, $saved);
+            return $saved === null ? new PaymentCheckoutResult(null, null, $chosen[1] ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutResult(null, $saved);
         }
 
-        return new PaymentCheckoutOutcome($this->take($completion->reference, $completion->amount, $chosen[0], $chosen[1], $refundWord), $saved);
+        return new PaymentCheckoutResult($this->take($completion->referenceId, $completion->amount, $chosen[0], $chosen[1], $refundWord), $saved);
     }
 
     /**
@@ -149,13 +149,13 @@ final readonly class SamplePayments implements PaymentInterface
      * @param  PaymentChargeRequest  $request  The charge.
      */
     #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge
     {
         $method = $this->methodOf($request->methodToken);
         $chosen = $method === null ? null : self::outcomeOf($method['later']);
         $refundWord = $method['refunds'] ?? PaymentOutcome::Succeeded->value;
 
-        return $this->take($request->reference, $request->amount, ...($chosen ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks]), refundWord: $refundWord);
+        return $this->take($request->referenceId, $request->amount, ...($chosen ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks]), refundWord: $refundWord);
     }
 
     /**
@@ -167,31 +167,31 @@ final readonly class SamplePayments implements PaymentInterface
     #[\Override]
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal
     {
-        $kept = $this->readRefund($request->reference);
+        $kept = $this->readRefund($request->referenceId);
         if ($kept !== null) {
             return $kept;
         }
-        $charge = $this->readCharge($request->chargeReference);
-        if ($charge === null || $charge->outcome !== PaymentOutcome::Succeeded || $charge->companyReference !== $request->chargeCompanyReference) {
+        $charge = $this->getCharge($request->chargeReferenceId);
+        if ($charge === null || $charge->outcome !== PaymentOutcome::Succeeded || $charge->providerReference !== $request->chargeProviderReference) {
             return new Refusal(RefusalCode::NotFound, 'That charge was not taken by the sample company.', 'No charge that succeeded is held under that reference and id.');
         }
-        $data = $this->kept('charge:'.$request->chargeReference);
-        $given = (int) ($this->context->cache->get('refunded:'.$request->chargeReference) ?? 0);
+        $data = $this->kept('charge:'.$request->chargeReferenceId);
+        $given = (int) ($this->context->cache->get('refunded:'.$request->chargeReferenceId) ?? 0);
         if ($given + $request->amount->amount > $charge->amount->amount) {
             [$outcome, $reason] = [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks];
         } else {
             [$outcome, $reason] = self::outcomeOf(is_string($data['refunds'] ?? null) ? $data['refunds'] : PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
         }
         if ($outcome !== PaymentOutcome::Failed) {
-            $this->context->cache->put('refunded:'.$request->chargeReference, (string) ($given + $request->amount->amount), self::KEEP_SECONDS);
-            $this->context->cache->put('givenBack:'.$request->reference, (string) ($this->timesGivenBack($request->reference) + 1), self::KEEP_SECONDS);
+            $this->context->cache->put('refunded:'.$request->chargeReferenceId, (string) ($given + $request->amount->amount), self::KEEP_SECONDS);
+            $this->context->cache->put('givenBack:'.$request->referenceId, (string) ($this->timesGivenBack($request->referenceId) + 1), self::KEEP_SECONDS);
         }
         $record = ['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'at' => $this->now()->getTimestamp()];
-        $this->context->cache->put('refund:'.$request->reference, json_encode($record, JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $this->context->cache->put('refund:'.$request->referenceId, json_encode($record, JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
 
         // Its memory keeps a value once the transaction it was asked in has ended, so the refund is
         // answered as it was just made, never read back.
-        return $this->refundFrom($request->reference, $record);
+        return $this->refundFrom($request->referenceId, $record);
     }
 
     /**
@@ -200,7 +200,7 @@ final readonly class SamplePayments implements PaymentInterface
      * @param  string  $token  The token.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true
     {
         $key = self::methodKey($token);
         if ($this->context->store->get('removed:'.$key) === null && $this->context->cache->get('method:'.$key) !== null) {
@@ -214,14 +214,14 @@ final readonly class SamplePayments implements PaymentInterface
     /**
      * A charge by the system's own reference; a pending one a minute old is read as succeeded.
      *
-     * @param  string  $reference  The reference.
+     * @param  string  $referenceId  The reference.
      */
     #[\Override]
-    public function readCharge(string $reference): ?PaymentCharge
+    public function getCharge(string $referenceId): ?PaymentCharge
     {
-        $data = $this->kept('charge:'.$reference);
+        $data = $this->kept('charge:'.$referenceId);
 
-        return $data === null ? null : $this->chargeFrom($reference, $data);
+        return $data === null ? null : $this->chargeFrom($referenceId, $data);
     }
 
     /**
@@ -350,7 +350,7 @@ final readonly class SamplePayments implements PaymentInterface
      */
     private function take(string $reference, Money $amount, PaymentOutcome $outcome, ?PaymentFailureReason $reason, string $refundWord = 'succeeded'): PaymentCharge
     {
-        $held = $this->readCharge($reference);
+        $held = $this->getCharge($reference);
         if ($held !== null) {
             return $held;
         }
@@ -372,7 +372,7 @@ final readonly class SamplePayments implements PaymentInterface
      * @param  string  $reference  The checkout's reference, which makes the token its own.
      * @param  string  $refundWord  The word for refunds of its charges.
      */
-    private function saveMethod(string $word, string $reference, string $refundWord): PaymentSavedMethod
+    private function saveMethod(string $word, string $reference, string $refundWord): SavedPaymentMethod
     {
         $body = self::tokenFor($reference).'-'.$word.'-'.$refundWord;
         $token = $body.'-'.self::letters(hash_hmac('sha256', $body, $this->machineKey()));
@@ -382,7 +382,7 @@ final readonly class SamplePayments implements PaymentInterface
             $this->context->cache->put('methodsHeld', (string) ($this->methodsHeld() + 1), self::KEEP_SECONDS);
         }
 
-        return new PaymentSavedMethod($token, PaymentMethodType::Card, self::CARD_BRAND, self::CARD_LAST_FOUR, 12, (int) $this->now()->addYears(3)->format('Y'));
+        return new SavedPaymentMethod($token, PaymentMethodType::Card, self::CARD_BRAND, self::CARD_LAST_FOUR, 12, (int) $this->now()->addYears(3)->format('Y'));
     }
 
     /**

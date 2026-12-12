@@ -123,7 +123,7 @@ final readonly class PaymentPluginOffers
      */
     public static function savesMethod(InstalledPlugin $plugin): bool
     {
-        return $plugin->can(PaymentAbility::ChargesSavedMethod);
+        return $plugin->can(PaymentAbility::ChargesPaymentMethods);
     }
 
     /**

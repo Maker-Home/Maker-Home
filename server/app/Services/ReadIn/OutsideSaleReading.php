@@ -89,7 +89,7 @@ final readonly class OutsideSaleReading
         try {
             $read = [];
             foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
-                if ($plugin->recordId !== null && $plugin->can(PaymentAbility::ReportsOutsidePayments)) {
+                if ($plugin->recordId !== null && $plugin->can(PaymentAbility::ReportsExternalPayments)) {
                     $read[$plugin->name()] = $this->readPlugin($plugin, $plugin->recordId);
                 }
             }
@@ -152,7 +152,7 @@ final readonly class OutsideSaleReading
         $written = ['sales' => 0, 'refunds' => 0];
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_PAGES; $pages++) {
-            $page = $handed->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
+            $page = $handed->listExternalPayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
             if ($page instanceof Refusal) {
                 return $page;
             }

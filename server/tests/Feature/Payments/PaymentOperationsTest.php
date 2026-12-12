@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
@@ -206,11 +206,11 @@ final class PaymentOperationsTest extends PaymentsTestCase
     {
         $old = $this->fakePlugin();
         $receiving = $this->fakePlugin();
-        $plain = $this->fakePlugin(['abilities' => [PaymentAbility::ChargesSavedMethod->value]]);
+        $plain = $this->fakePlugin(['abilities' => [PaymentAbility::ChargesPaymentMethods->value]]);
         $person = $this->people->person();
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 

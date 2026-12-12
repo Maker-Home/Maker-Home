@@ -171,14 +171,14 @@ final readonly class CompanyTransactionReading
         $seen = [];
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_PAGES; $pages++) {
-            $page = $handed->readTransactions(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
+            $page = $handed->listTransactions(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
             if ($page instanceof Refusal) {
                 return $page;
             }
             $unseen = [];
             foreach ($page->transactions as $transaction) {
-                if (! isset($seen[$transaction->companyReference])) {
-                    $seen[$transaction->companyReference] = true;
+                if (! isset($seen[$transaction->providerReference])) {
+                    $seen[$transaction->providerReference] = true;
                     $unseen[] = $transaction;
                 }
             }

@@ -219,7 +219,7 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $this->send($this->paymentReport('I-SUB-OTHER', 'PAY-OTHER', 2500, $email));
         $now = $this->app->make(ClockInterface::class)->now();
 
-        $this->send(new SubscriptionReport(SubscriptionReportType::Other, 'I-SUB-OTHER', $now->modify('+1 hour'), companyStatus: 'subscr_modify'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Other, 'I-SUB-OTHER', $now->modify('+1 hour'), providerStatus: 'subscr_modify'));
 
         $this->assertSame(['paymentReceived', 'other'], array_map(static fn (LegacySubscriptionReport $report): string => $report->type->value, array_values($this->stored(LegacySubscriptionReport::class)->where('subscription_reference', 'I-SUB-OTHER')->orderBy('id')->get()->all())));
         $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-OTHER')->status());

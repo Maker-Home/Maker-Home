@@ -126,7 +126,7 @@ final class ConcurrentLegacySubscriptionActs
                 [, $pluginId, $subscriptionKey, $email, $at] = $values;
                 $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:workIncomingWebhooks')));
                 $plugin = $app->make(PluginRegistry::class)->find($pluginId) ?? throw new \RuntimeException('No such plugin.');
-                $report = new SubscriptionReport(SubscriptionReportType::Ended, $subscriptionKey, new \DateTimeImmutable('@'.$at), companyStatus: 'subscr_cancel', payerAddress: $email);
+                $report = new SubscriptionReport(SubscriptionReportType::Ended, $subscriptionKey, new \DateTimeImmutable('@'.$at), providerStatus: 'subscr_cancel', payerAddress: $email);
                 $taker = $app->make(SubscriptionReports::class);
 
                 return static fn (): true|Refusal => $taker->record($plugin, $report);

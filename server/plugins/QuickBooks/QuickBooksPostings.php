@@ -69,7 +69,7 @@ final readonly class QuickBooksPostings
             AccountingRecordType::Payout => 'O',
         };
 
-        return self::KEY_PREFIX.$letter.strtoupper(substr(hash('sha256', $record->reference), 0, 17));
+        return self::KEY_PREFIX.$letter.strtoupper(substr(hash('sha256', $record->referenceId), 0, 17));
     }
 
     /**
@@ -107,7 +107,7 @@ final readonly class QuickBooksPostings
      *
      * @throws PluginTimedOut When QuickBooks cannot be reached in time.
      */
-    public function stillThere(AccountingVoided $posted, QuickBooksCompany $company): bool|Refusal
+    public function exists(AccountingVoided $posted, QuickBooksCompany $company): bool|Refusal
     {
         $answer = $this->api->call($company, 'GET', strtolower($posted->externalType).'/'.rawurlencode($posted->externalId));
         if ($answer instanceof QuickBooksFault) {
@@ -243,7 +243,7 @@ final readonly class QuickBooksPostings
             if ($account === null) {
                 return self::unmapped('paymentMethodAccounts', 'the account for '.($record->method ?? 'cash'));
             }
-            $lines[] = $this->journalLine($record, $account, -$sum, $record->words, null);
+            $lines[] = $this->journalLine($record, $account, -$sum, $record->memo, null);
         }
 
         $posted = $this->create('JournalEntry', [...$this->heading($record), 'Line' => $lines], $record, $company, $payees);
@@ -324,7 +324,7 @@ final readonly class QuickBooksPostings
             if (in_array($name, $names, true)) {
                 continue;
             }
-            $attached = $this->api->upload($company, ['AttachableRef' => [['EntityRef' => ['type' => $entity, 'value' => $posted->externalId]]], 'FileName' => $name, 'ContentType' => $receipt->contentType, 'Category' => 'Receipt', 'Note' => $record->reference], $name, $receipt->contentType, $receipt->bytes, $record->requestKey().'-a'.$index);
+            $attached = $this->api->upload($company, ['AttachableRef' => [['EntityRef' => ['type' => $entity, 'value' => $posted->externalId]]], 'FileName' => $name, 'ContentType' => $receipt->contentType, 'Category' => 'Receipt', 'Note' => $record->referenceId], $name, $receipt->contentType, $receipt->bytes, $record->requestKey().'-a'.$index);
             if ($attached instanceof QuickBooksFault && $attached->code !== QuickBooksFault::DUPLICATE_REQUEST) {
                 return $attached->refusal();
             }
@@ -352,7 +352,7 @@ final readonly class QuickBooksPostings
         $lines = [];
         $out = 0;
         foreach ($record->payoutItems as $item) {
-            $words = $item->type->value.' '.$item->companyReference;
+            $words = $item->type->value.' '.$item->providerReference;
             if ($item->fee !== 0) {
                 $lines[] = $this->journalLine($record, $processor['feeAccount'], -$item->fee, 'Fee of '.$words, null);
                 $out += $item->fee;
@@ -369,7 +369,7 @@ final readonly class QuickBooksPostings
             return $entry;
         }
         if ($lines !== [] && $entry === null) {
-            $lines[] = $this->journalLine($record, $processor['clearingAccount'], $out, 'Fees and disputes of payout '.$record->companyReference, null);
+            $lines[] = $this->journalLine($record, $processor['clearingAccount'], $out, 'Fees and disputes of payout '.$record->providerReference, null);
             $made = $this->create('JournalEntry', [...$this->heading($record), 'Line' => $lines], $record, $company, [], '-j');
             if ($made instanceof Refusal) {
                 return $made;
@@ -598,7 +598,7 @@ final readonly class QuickBooksPostings
      */
     private static function note(AccountingRecord $record): string
     {
-        return mb_substr(self::docNumber($record).' '.$record->reference.($record->companyReference === null ? '' : ' '.$record->companyReference).' '.$record->words, 0, 4000);
+        return mb_substr(self::docNumber($record).' '.$record->referenceId.($record->providerReference === null ? '' : ' '.$record->providerReference).' '.$record->memo, 0, 4000);
     }
 
     /**

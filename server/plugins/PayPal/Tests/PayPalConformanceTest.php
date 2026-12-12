@@ -6,10 +6,10 @@ namespace Plugins\PayPal\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\WebhookResult;
@@ -109,16 +109,16 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $request = new PaymentCheckoutRequest('chk-save-counted-0001', 'key-chk-save-counted-0001', new Money(0, 'USD'), true, 'An account to save', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
         $before = $this->methodsHeld();
-        $this->harness->paypal->approve((string) $start->companyReference);
+        $this->harness->paypal->approve((string) $start->providerReference);
 
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, 'save-'.$request->reference, $request->amount, true, $request->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->companyReference));
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, 'save-'.$request->referenceId, $request->amount, true, $request->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->providerReference));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertSame([0, 1], [$before, $this->methodsHeld()]);
-        $this->assertTrue($plugin->removeMethod((string) $saved->savedMethod?->token));
+        $this->assertTrue($plugin->deletePaymentMethod((string) $saved->savedMethod?->token));
         $this->assertSame(0, $this->methodsHeld());
     }
 
@@ -139,7 +139,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions, PaymentAbility::ReportsSettlements, PaymentAbility::ReadsSubscriptionPayments];
+        return [PaymentAbility::ChargesPaymentMethods, PaymentAbility::RefundsInPart, PaymentAbility::ReportsDisputes, PaymentAbility::ReportsSubscriptions, PaymentAbility::ReportsSettlements, PaymentAbility::ReadsSubscriptionPayments];
     }
 
     /**
@@ -171,13 +171,13 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * is told how its capture ends, a decline by a response code of the bank's of the reason's class, and
      * the plugin's script hands back the checkout's id and the one PayPal approved.
      *
-     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentCheckout  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How its charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
         $id = (string) $start->presentation->settings['card'];
         $this->harness->paypal->approve($id);
@@ -190,8 +190,8 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         };
 
         return $this->harness->paypal->isSetup($id)
-            ? ['checkout' => (string) $start->companyReference, 'setupToken' => $id]
-            : ['checkout' => (string) $start->companyReference, 'orderId' => $id];
+            ? ['checkout' => (string) $start->providerReference, 'setupToken' => $id]
+            : ['checkout' => (string) $start->providerReference, 'orderId' => $id];
     }
 
     /**
@@ -268,7 +268,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        $event = PayPalHarness::captureEvent('WH-'.substr(hash('sha256', $callId), 0, 20), 'PAYMENT.CAPTURE.COMPLETED', (string) $charge->companyReference, 'COMPLETED', PayPalValues::customId($charge->reference));
+        $event = PayPalHarness::captureEvent('WH-'.substr(hash('sha256', $callId), 0, 20), 'PAYMENT.CAPTURE.COMPLETED', (string) $charge->providerReference, 'COMPLETED', PayPalValues::customId($charge->referenceId));
 
         return PayPalHarness::signed(PayPalHarness::withCardAsSent($event), $at->modify('-2 seconds'), $at);
     }
@@ -277,13 +277,13 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * The recorded company acts on the next capture or refund and its answer never comes back: a charge to
      * a saved method is the capture of the order made for it.
      *
-     * @param  string  $call  `completeCheckout`, `chargeSavedMethod` or `refund`.
+     * @param  string  $call  `completeCheckout`, `chargePaymentMethod` or `refund`.
      */
     #[\Override]
     protected function losesNextAnswer(string $call): bool
     {
         $this->harness->paypal->losesNextAnswer(match ($call) {
-            'completeCheckout', 'chargeSavedMethod' => 'capture',
+            'completeCheckout', 'chargePaymentMethod' => 'capture',
             'refund' => 'refund',
             default => throw new \LogicException("The suite loses no answer of {$call}."),
         });

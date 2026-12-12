@@ -222,7 +222,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
             PaymentReportType::Dispute,
             'sample-dp-'.$settled->public_id,
             $at,
-            chargeCompanyReference: $settled->company_reference,
+            chargeProviderReference: $settled->company_reference,
             amount: new Money($settled->amount, $settled->currency),
             disputeStatus: PaymentDisputeState::Opened,
         )));

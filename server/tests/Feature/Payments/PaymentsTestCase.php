@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
@@ -218,11 +218,11 @@ abstract class PaymentsTestCase extends LedgerTestCase
      * @param  ?int  $expiryYear  The year it expires; three years on when null.
      * @param  int  $expiryMonth  The month it expires.
      */
-    protected function fakeMethod(string $word = 'succeeded', ?int $expiryYear = null, int $expiryMonth = 12): PaymentSavedMethod
+    protected function fakeMethod(string $word = 'succeeded', ?int $expiryYear = null, int $expiryMonth = 12): SavedPaymentMethod
     {
         $token = 'fake-pm-'.$word.'-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
+        return $this->company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
     }
 
     /**
@@ -231,15 +231,15 @@ abstract class PaymentsTestCase extends LedgerTestCase
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $later  How its later charges end.
      */
-    protected function checkoutMethod(InstalledPlugin $plugin, string $later = 'succeeded'): PaymentSavedMethod
+    protected function checkoutMethod(InstalledPlugin $plugin, string $later = 'succeeded'): SavedPaymentMethod
     {
         $payments = $this->handed($plugin);
         $reference = 'save-'.bin2hex(random_bytes(10));
         $request = new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, self::CURRENCY), true, 'Saving a method', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12)));
-        $start = $payments->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $outcome = $payments->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $request->amount, true, 'Saving a method', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded', 'laterOutcome' => $later], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
+        $start = $payments->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $outcome = $payments->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $request->amount, true, 'Saving a method', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'laterOutcome' => $later], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
         $this->assertNotNull($outcome->savedMethod);
 
         return $outcome->savedMethod;

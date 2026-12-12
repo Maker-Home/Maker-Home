@@ -7,7 +7,7 @@ namespace Tests\Feature\Settings;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
@@ -132,7 +132,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $this->swap(FakePaymentCompany::class, new FakePaymentCompany);
         $payments = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
-            'abilities' => [PaymentAbility::ChargesSavedMethod->value], 'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
+            'abilities' => [PaymentAbility::ChargesPaymentMethods->value], 'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
             'scriptHosts' => [FakePaymentCompany::FIELDS_HOST], 'frameHosts' => [FakePaymentCompany::FIELDS_HOST], 'connectHosts' => [FakePaymentCompany::API_HOST],
         ]), settings: [FakePaymentPlugin::SECRET_SETTING => 'census-payments']);
         $purpose = new FilePurpose('census'.$this->ids->next()->value, Person::class, [StoredFileType::Text], 1_000, true);
@@ -152,10 +152,10 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 // storage plugin named is the one chosen whatever other storage plugins earlier classes of the run left in use.
                 $this->app->make(StoredSettings::class)->refresh();
                 // The saved method first: its lock comes before the file's hold of its owner, the ledger's one order.
-                $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodType::Card)));
+                $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new SavedPaymentMethod('fake-pm-succeeded-census', PaymentMethodType::Card)));
                 $kept = $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census'));
                 $this->assertInstanceOf(StoredFile::class, $kept, $kept instanceof StoredFile ? '' : $kept->message);
-                $this->app->make(PaymentMethods::class)->orderRemovalOfToken($payments, new PaymentSavedMethod('fake-pm-succeeded-census-refused', PaymentMethodType::Card));
+                $this->app->make(PaymentMethods::class)->orderRemovalOfToken($payments, new SavedPaymentMethod('fake-pm-succeeded-census-refused', PaymentMethodType::Card));
                 $checkouts = $this->app->make(CheckoutFixture::class);
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);
                 $checkouts->completed($saving, ['checkout' => FakePaymentPlugin::checkoutId($saving->view->checkout->charge_reference), 'testOutcome' => 'succeeded']);

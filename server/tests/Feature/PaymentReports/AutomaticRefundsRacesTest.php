@@ -156,7 +156,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         $token = $this->app->make(PaymentMethods::class)->tokenOf($this->savedFake($payer, $plugin));
         $this->travel(-(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 120))->seconds();
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->company->actsWithoutAnswering = [];
         $this->travelBack();
@@ -252,7 +252,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1300]);
         [$line] = $this->linesOf($invoice);
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->company->actsWithoutAnswering = [];
         $this->travelBack();
@@ -272,7 +272,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
     private function orderedAtOnce(): array
     {
         ['charge' => $charge] = $this->voidedWhileOut();
-        $companyId = (string) $this->company->charges[$charge->public_id]->companyReference;
+        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
         $settled = DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, $companyId, $this->ledgerRows->day(0))));
         $this->assertInstanceOf(Charge::class, $settled);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();

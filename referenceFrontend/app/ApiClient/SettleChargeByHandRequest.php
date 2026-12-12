@@ -13,12 +13,12 @@ final readonly class SettleChargeByHandRequest
      * The fields, as the contract names them.
      *
      * @param  PaymentsHandSettlement  $outcome  What the payment company's own records show of the charge.
-     * @param  string|Omitted  $companyReference  The payment company's own id for the charge it took: given for a charge taken, and left out for one not taken.
+     * @param  string|Omitted  $providerReference  The payment company's own id for the charge it took: given for a charge taken, and left out for one not taken.
      * @param  string|Omitted  $takenOn  The day the payment company took it, in the organization's time zone, today or earlier: given for a charge taken, and left out for one not taken.
      */
     public function __construct(
         public PaymentsHandSettlement $outcome,
-        public string|Omitted $companyReference = Omitted::Field,
+        public string|Omitted $providerReference = Omitted::Field,
         public string|Omitted $takenOn = Omitted::Field,
     ) {}
 
@@ -33,7 +33,7 @@ final readonly class SettleChargeByHandRequest
     {
         return new self(
             outcome: Decode::case(PaymentsHandSettlement::class, Decode::asString(Decode::field($data, 'outcome'))),
-            companyReference: array_key_exists('companyReference', $data) ? (Decode::asString($data['companyReference'])) : Omitted::Field,
+            providerReference: array_key_exists('providerReference', $data) ? (Decode::asString($data['providerReference'])) : Omitted::Field,
             takenOn: array_key_exists('takenOn', $data) ? (Decode::asString($data['takenOn'])) : Omitted::Field,
         );
     }
@@ -47,8 +47,8 @@ final readonly class SettleChargeByHandRequest
     {
         $fields = [];
         $fields['outcome'] = $this->outcome->value;
-        if ($this->companyReference !== Omitted::Field) {
-            $fields['companyReference'] = $this->companyReference;
+        if ($this->providerReference !== Omitted::Field) {
+            $fields['providerReference'] = $this->providerReference;
         }
         if ($this->takenOn !== Omitted::Field) {
             $fields['takenOn'] = $this->takenOn;

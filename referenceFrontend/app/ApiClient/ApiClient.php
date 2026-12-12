@@ -4808,29 +4808,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Give the payment company's own id for the charge of a payment the import brought.
-     *
-     * `PUT /api/v1/payments/{paymentId}/companyReference`, permission money.payment.edit.
-     *
-     * @param  string  $paymentId  The payment's id.
-     * @param  SetPaymentCompanyReferenceRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body, string $ifMatch): LedgerPayment|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return LedgerPayment::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read where a payment stands in the list of payments.
      *
      * `GET /api/v1/payments/{paymentId}/neighbors`, permission money.payment.view.
@@ -4852,6 +4829,29 @@ final readonly class ApiClient
         }
 
         return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give the payment company's own id for the charge of a payment the import brought.
+     *
+     * `PUT /api/v1/payments/{paymentId}/providerReference`, permission money.payment.edit.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  SetPaymentProviderReferenceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPaymentProviderReference(string $paymentId, SetPaymentProviderReferenceRequest $body, string $ifMatch): LedgerPayment|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/providerReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
     }
 
     /**

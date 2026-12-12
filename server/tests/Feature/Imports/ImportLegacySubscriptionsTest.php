@@ -109,7 +109,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'd1', 'Its legacy subscription is not recorded: no payment plugin in use reports subscriptions.')], $this->notPlacedOf($none));
         $this->assertSame(1, $none->unplacedCount);
-        $this->paymentPlugin(abilities: [PaymentAbility::ChargesSavedMethod]);
+        $this->paymentPlugin(abilities: [PaymentAbility::ChargesPaymentMethods]);
 
         $notReporting = $this->importFrom($source);
 

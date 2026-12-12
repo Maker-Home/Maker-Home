@@ -228,8 +228,8 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $steps = DB::table('notification_step_sends')->count();
 
         $at = $this->now();
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at, companyStatus: 'subscr_cancel'));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at->modify('+1 hour'), companyStatus: 'subscr_eot'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at, providerStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at->modify('+1 hour'), providerStatus: 'subscr_eot'));
 
         $subscription = $this->subscription('I-SUB-MOVED');
         $this->assertSame([LegacySubscriptionStatus::Ended, $at->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()], 'It ended at the company\'s own time, the first report of it.');
@@ -249,7 +249,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $told = count($this->notifier->sent);
         $messages = DB::table('messages')->where('person_id', $person->id)->count();
 
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), companyStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), providerStatus: 'subscr_cancel'));
 
         $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-NONE')->status());
         $this->assertSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]), 'The hold lifts.');
@@ -266,7 +266,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         ['membership' => $membership, 'email' => $email, 'today' => $today] = $this->member();
         $this->send($this->paymentReport('I-SUB-LATE-END', 'PAY-LATE-END', 2500, $email));
 
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-LATE-END', $this->now()->modify('-2 days'), companyStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-LATE-END', $this->now()->modify('-2 days'), providerStatus: 'subscr_cancel'));
 
         $this->assertSame(LegacySubscriptionStatus::Active, $this->subscription('I-SUB-LATE-END')->status());
         $this->assertNotSame([], $this->app->make(LegacySubscriptionHold::class)->reasons([['membership' => $membership, 'onDay' => $today]]));
@@ -281,8 +281,8 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->send($this->paymentReport('I-SUB-SHADOW', 'PAY-SHADOW', 2500, $email, $this->now()->modify('-1 hour')));
         $this->send($this->refundReport('I-SUB-SHADOW', 'PAY-SHADOW', 'REFUND-SHADOW', 1000));
         $this->send($this->failedReport('I-SUB-SHADOW', 'TRACK-SHADOW'));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-SHADOW', $this->now()->modify('+1 hour'), companyStatus: 'subscr_cancel'));
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-SHADOW', $this->now()->modify('+1 hour'), companyStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-SHADOW', $this->now()->modify('+1 hour'), providerStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-SHADOW', $this->now()->modify('+1 hour'), providerStatus: 'subscr_cancel'));
 
         $subscription = $this->subscription('I-SUB-SHADOW');
         $rows = $this->app->make(LegacyShadowRows::class)->of($subscription->public_id);

@@ -49,7 +49,7 @@ final readonly class SettleRefund
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `outcome`, `companyReference` and `givenBackOn`.
+     * @param  Request  $request  The form, with `outcome`, `providerReference` and `givenBackOn`.
      * @param  string  $refundOrderId  The order's id, from the path.
      */
     public function __invoke(Request $request, string $refundOrderId): RedirectResponse
@@ -73,7 +73,7 @@ final readonly class SettleRefund
         }
         $settled = $this->api->settleRefundByHand($refundOrderId, new SettleRefundByHandRequest(
             $outcome,
-            $givenBack ? FormInput::text($request, 'companyReference') : Omitted::Field,
+            $givenBack ? FormInput::text($request, 'providerReference') : Omitted::Field,
             $givenBack ? $day : Omitted::Field,
         ), MoneyForms::key($request), $etag);
         if ($settled instanceof Refusal) {

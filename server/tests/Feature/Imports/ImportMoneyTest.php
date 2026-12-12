@@ -139,7 +139,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), ...[
             ...array_slice($rows, 0, 3),
-            self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000009', ImportFields::CARD_LAST_DIGITS => '4242']),
+            self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::PROVIDER_REFERENCE => 'ch_00000000000000000009', ImportFields::CARD_LAST_DIGITS => '4242']),
             ...array_slice($rows, 4),
             self::invoice('inv-3', 'p1', $this->day(-1), [['Workshop fee', 1200]]),
         ]);
@@ -216,7 +216,7 @@ final class ImportMoneyTest extends ImportsTestCase
             self::payment('pay-code', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => '4242 123']),
             self::payment('pay-digits', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => self::CARD_NUMBER]),
             self::payment(self::CARD_NUMBER, 'p1', 1000, $this->day(-1), ['inv-1']),
-            self::payment('pay-company', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::COMPANY_REFERENCE => self::CARD_NUMBER]),
+            self::payment('pay-company', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::PROVIDER_REFERENCE => self::CARD_NUMBER]),
             self::payment('pay-typed', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::NOTE => 'Visa'.self::CARD_NUMBER]),
         );
         $payments = $this->rows('payments');
@@ -456,13 +456,13 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->hold(
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
-            self::payment('pay-a', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']),
-            self::payment('pay-b', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']),
+            self::payment('pay-a', 'p1', 1000, $this->day(-2), [], [ImportFields::PROVIDER_REFERENCE => 'ch_00000000000000000042']),
+            self::payment('pay-b', 'p1', 1000, $this->day(-2), [], [ImportFields::PROVIDER_REFERENCE => 'ch_00000000000000000042']),
         );
 
         $run = $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-c', 'p1', 1000, $this->day(-2), [], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000042']));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-c', 'p1', 1000, $this->day(-2), [], [ImportFields::PROVIDER_REFERENCE => 'ch_00000000000000000042']));
         $later = $this->importFrom($source);
 
         $this->assertSame([2, 1], [$run->madeCount, $run->refusedCount], 'The person and the first payment are made.');
@@ -613,7 +613,7 @@ final class ImportMoneyTest extends ImportsTestCase
             self::personRecord('p1', 'Pell Payer'),
             self::personRecord('p2', 'Pax Other'),
             self::invoice('inv-1', 'p1', $this->day(-30), [['Membership term', 5000, InvoiceLineType::MembershipTerm, [$this->day(-30), $this->day(0)], ['Sales tax', 75000, 375]], ['Cubby', 1000]], [ImportFields::INVOICE_TYPE => 'renewal', ImportFields::PAID_AMOUNT => 6375]),
-            self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000001', ImportFields::CARD_LAST_DIGITS => '4242']),
+            self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::PROVIDER_REFERENCE => 'ch_00000000000000000001', ImportFields::CARD_LAST_DIGITS => '4242']),
             self::invoice('inv-2', 'p2', $this->day(-3), [['Workshop fee', 2000], ['Discount', -500]], [ImportFields::PAID_AMOUNT => 1000]),
             self::payment('pay-2', 'p2', 1000, $this->day(-2), ['inv-2'], [ImportFields::PAYMENT_METHOD => 'check']),
             self::payment('pay-3', 'p2', 500, $this->day(-1), [], [ImportFields::PAYMENT_METHOD => 'cash']),

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\QuickBooks\Tests;
 
-use App\Contracts\Capabilities\OAuthReturn;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use Plugins\QuickBooks\QuickBooksApi;
@@ -90,7 +90,7 @@ final class QuickBooksHarness
     public function connected(array $changes = []): QuickBooksPlugin
     {
         $plugin = $this->plugin($changes);
-        $finished = $plugin->finishConnection(new OAuthReturn('good-code', 'https://frontend.example/admin/plugins/qb/connection', ['realmId' => RecordedQuickBooks::REALM]));
+        $finished = $plugin->handleCallback(new OAuthCallback('good-code', 'https://frontend.example/admin/plugins/qb/connection', ['realmId' => RecordedQuickBooks::REALM]));
         if ($finished !== true) {
             throw new \LogicException('The recorded company refused the connection.');
         }

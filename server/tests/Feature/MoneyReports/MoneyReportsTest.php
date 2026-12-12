@@ -87,9 +87,9 @@ final class MoneyReportsTest extends LedgerTestCase
 
     public function test_the_accounting_file_shows_the_payment_companys_reference_under_the_class_the_payments_own_read_gives_it(): void
     {
-        $declared = ((new \ReflectionProperty(LedgerPayment::class, 'companyReference'))->getAttributes(Visibility::class)[0] ?? null)?->newInstance()->class;
+        $declared = ((new \ReflectionProperty(LedgerPayment::class, 'providerReference'))->getAttributes(Visibility::class)[0] ?? null)?->newInstance()->class;
         $this->assertSame(VisibilityClass::Admin, $declared);
-        $columns = array_values(array_filter($this->app->make(AccountingExportReport::class)->columns(), static fn (ReportColumn $column): bool => $column->key === 'companyReference'));
+        $columns = array_values(array_filter($this->app->make(AccountingExportReport::class)->columns(), static fn (ReportColumn $column): bool => $column->key === 'providerReference'));
         $this->assertCount(1, $columns);
         $this->assertSame($declared, $columns[0]->visibility);
     }

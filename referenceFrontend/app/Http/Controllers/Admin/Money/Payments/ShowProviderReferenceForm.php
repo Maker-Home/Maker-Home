@@ -12,14 +12,14 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments/{paymentId}/companyReference`: the form that gives the payment company's own id for
- * the charge of a payment the import brought (docs/design.md PAY-10, D217, setPaymentCompanyReference),
+ * `GET /admin/payments/{paymentId}/providerReference`: the form that gives the payment company's own id for
+ * the charge of a payment the import brought (docs/design.md PAY-10, D217, setPaymentProviderReference),
  * which Check a charge on the card Refund from here opens in a modal, and which is a page of its own with
  * script off. It asks the charge's id, carries the payment's version tag, and, after a refusal, offers to
  * refund it at the company and record that here. It makes one call, the payment. Its press is
- * {@see SetCompanyReference}, which sends a refusal back here.
+ * {@see SetProviderReference}, which sends a refusal back here.
  */
-final readonly class ShowCompanyReferenceForm
+final readonly class ShowProviderReferenceForm
 {
     /** The form's title. */
     public const string TITLE = 'Check a charge';
@@ -50,6 +50,6 @@ final readonly class ShowCompanyReferenceForm
             return $this->pages->refusedPage($payment, 'readPayment', self::TITLE);
         }
 
-        return new Response($this->views->make('admin.money.payments.companyReference', ['payment' => $payment])->render());
+        return new Response($this->views->make('admin.money.payments.providerReference', ['payment' => $payment])->render());
     }
 }

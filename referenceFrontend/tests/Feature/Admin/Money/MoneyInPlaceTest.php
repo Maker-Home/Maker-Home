@@ -89,24 +89,24 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/payments/'.A::id('payment');
-        $path = '/api/v1/payments/'.A::id('payment').'/companyReference';
-        $matched = M::payment('payment', ['broughtByImport' => true, 'companyReference' => 'ch_sampleCharge01']);
+        $path = '/api/v1/payments/'.A::id('payment').'/providerReference';
+        $matched = M::payment('payment', ['broughtByImport' => true, 'providerReference' => 'ch_sampleCharge01']);
         $this->api->answer('PUT', $path, 200, $matched);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, $matched);
         $this->api->answer('PUT', $path, 422, A::refusal('chargeNotMatched', 'That charge is for $45.00, and this payment is $50.00.'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true]));
 
-        $html = $this->pressed('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/providerReference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
 
-        $this->assertStringContainsString('data-testid="companyReferenceMatched"', InPlace::part($html, 'paymentFacts'));
+        $this->assertStringContainsString('data-testid="providerReferenceMatched"', InPlace::part($html, 'paymentFacts'));
         $this->assertStringContainsString('data-testid="refund">Refund</a>', InPlace::part($html, 'paymentHead'));
         $this->assertNotice($html, 'Reference saved');
 
-        $refused = $this->call('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
-        $refused->assertRedirect($page.'/companyReference');
-        $form = (string) $this->get($page.'/companyReference')->assertOk()->getContent();
+        $refused = $this->call('POST', $page.'/providerReference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
+        $refused->assertRedirect($page.'/providerReference');
+        $form = (string) $this->get($page.'/providerReference')->assertOk()->getContent();
         $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $form, 'A refusal is drawn in the form, beside its field.');
-        $this->assertStringContainsString('data-testid="companyReferenceOutside"', $form);
+        $this->assertStringContainsString('data-testid="providerReferenceExternal"', $form);
     }
 
     public function test_a_refund_ordered_in_the_modal_leads_on_to_its_confirmation_and_one_recorded_outside_redraws_the_payment(): void
@@ -164,7 +164,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge'));
 
-        $html = $this->savedInModal($chargePage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
+        $html = $this->savedInModal($chargePage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'providerReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
 
         $parts = InPlace::parts($html, ShowCharge::HEAD);
         $this->assertStringNotContainsString('data-testid="settleCharge"', $parts['chargeHead']);

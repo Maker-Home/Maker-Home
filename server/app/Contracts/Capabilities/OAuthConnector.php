@@ -22,28 +22,28 @@ interface OAuthConnector
      * The address at the outside system where the admin grants access.
      *
      * @param  string  $state  The state of one use, to send and have sent back.
-     * @param  string  $returnAddress  Where the outside system sends the admin back.
+     * @param  string  $redirectUrl  Where the outside system sends the admin back.
      * @return string|Refusal A refusal with code `settingsNeeded` while the settings it needs to ask are unset.
      */
-    public function authorizationAddress(string $state, string $returnAddress): string|Refusal;
+    public function authorizationUrl(string $state, string $redirectUrl): string|Refusal;
 
     /**
      * Exchange what came back for tokens, and keep them.
      *
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      * @return true|Refusal A refusal with code `unavailable` when the outside system refused the code or
      *                      cannot be asked now, in its own words.
      */
-    public function finishConnection(OAuthReturn $returned): true|Refusal;
+    public function handleCallback(OAuthCallback $callback): true|Refusal;
 
     /**
-     * Renew the tokens now, so a renewal value that ends when unused is used. Nothing is asked when it
+     * Refresh the tokens now, so a refresh token that ends when unused is used. Nothing is asked when it
      * is not connected.
      *
      * @return true|Refusal A refusal with code `unavailable` when the outside system refused it: it must
      *                      then be connected again.
      */
-    public function renewConnection(): true|Refusal;
+    public function refreshToken(): true|Refusal;
 
     /**
      * Revoke the tokens at the outside system, and forget them.
@@ -56,5 +56,5 @@ interface OAuthConnector
     /**
      * Whether it holds tokens, from its own store alone, with no call out.
      */
-    public function connected(): bool;
+    public function isConnected(): bool;
 }

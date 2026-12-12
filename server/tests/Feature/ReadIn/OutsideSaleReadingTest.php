@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
@@ -117,7 +117,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $installed = $this->now();
         $this->company->outside = [
             $this->sale('sq-channel-register', $installed->modify('+1 day'), 1_000),
-            new PaymentOutsidePayment('sq-channel-invoice', null, new Money(4_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', channel: OutsideSaleChannel::Invoice),
+            new ExternalPayment('sq-channel-invoice', null, new Money(4_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', channel: OutsideSaleChannel::Invoice),
         ];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
 
@@ -141,7 +141,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $this->runJob();
 
-        $this->company->outside = [new PaymentOutsidePayment('sq-channel-moved', null, new Money(1_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', changedAt: $installed->modify('+3 days'), channel: OutsideSaleChannel::Invoice)];
+        $this->company->outside = [new ExternalPayment('sq-channel-moved', null, new Money(1_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', changedAt: $installed->modify('+3 days'), channel: OutsideSaleChannel::Invoice)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+4 days')));
         $this->runJob();
 
@@ -161,7 +161,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $marks = $this->app->make(ReadInMarks::class);
 
         foreach (['refuse', 'throw', 'slow'] as $how) {
-            $this->script->misbehave($failing->name(), 'readOutsidePayments', $how);
+            $this->script->misbehave($failing->name(), 'listExternalPayments', $how);
             $this->runJob();
 
             $this->assertSame(0, $this->salesOf($failing), "A plugin that does {$how} has nothing written.");
@@ -170,7 +170,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $this->assertSame(1, $this->salesOf($working), 'The other plugin is read as ever.');
         $this->assertSame(['threw', 'timedOut'], DB::table('plugin_faults')->where('plugin_id', $failing->recordId)->orderBy('id')->pluck('type')->all());
 
-        $this->script->misbehave($failing->name(), 'readOutsidePayments', 'none');
+        $this->script->misbehave($failing->name(), 'listExternalPayments', 'none');
         $this->runJob();
         $this->assertSame(1, $this->salesOf($failing), 'The next run reads the period again.');
     }
@@ -197,14 +197,14 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
 
     public function test_a_plugin_that_does_not_report_sales_taken_outside_or_is_not_in_use_is_not_asked(): void
     {
-        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsOutsidePayments));
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsExternalPayments));
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->payments(state: PluginState::Off);
         $installed = $this->now();
         $this->company->outside = [$this->sale('sq-unasked', $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         foreach ([$silent, $off] as $plugin) {
-            $this->script->misbehave($plugin->name(), 'readOutsidePayments', 'throw');
+            $this->script->misbehave($plugin->name(), 'listExternalPayments', 'throw');
         }
 
         $this->runJob();
@@ -260,9 +260,9 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
      * @param  ?int  $givenBack  What was given back of it so far.
      * @param  ?\DateTimeImmutable  $changedAt  When the company last changed it.
      */
-    private function sale(string $reference, \DateTimeImmutable $at, int $amount, ?int $givenBack = null, ?\DateTimeImmutable $changedAt = null): PaymentOutsidePayment
+    private function sale(string $reference, \DateTimeImmutable $at, int $amount, ?int $givenBack = null, ?\DateTimeImmutable $changedAt = null): ExternalPayment
     {
-        return new PaymentOutsidePayment($reference, null, new Money($amount, 'USD'), null, $at, 'Front desk', givenBack: $givenBack === null ? null : new Money($givenBack, 'USD'), changedAt: $changedAt);
+        return new ExternalPayment($reference, null, new Money($amount, 'USD'), null, $at, 'Front desk', givenBack: $givenBack === null ? null : new Money($givenBack, 'USD'), changedAt: $changedAt);
     }
 
     /**

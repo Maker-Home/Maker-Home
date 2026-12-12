@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\QuickBooks;
 
-use App\Contracts\Capabilities\OAuthReturn;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\PluginContext;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -60,30 +60,30 @@ final readonly class QuickBooksConnection
      *
      * @param  PluginContext  $context  The settings.
      * @param  string  $state  The state.
-     * @param  string  $returnAddress  Where the admin comes back to.
+     * @param  string  $redirectUrl  Where the admin comes back to.
      * @return string|Refusal A refusal with code `settingsNeeded` while the app's id is unset.
      */
-    public function authorizationAddress(PluginContext $context, string $state, string $returnAddress): string|Refusal
+    public function authorizationUrl(PluginContext $context, string $state, string $redirectUrl): string|Refusal
     {
         $client = trim((string) $context->settings->text('clientId'));
         if ($client === '') {
             return new Refusal(RefusalCode::SettingsNeeded, 'Set the app\'s Client ID first.', 'clientId is unset.', ['clientId' => 'Needed to connect.']);
         }
 
-        return QuickBooksApi::AUTHORIZE.'?'.http_build_query(['client_id' => $client, 'response_type' => 'code', 'scope' => QuickBooksApi::SCOPE, 'redirect_uri' => $returnAddress, 'state' => $state]);
+        return QuickBooksApi::AUTHORIZE.'?'.http_build_query(['client_id' => $client, 'response_type' => 'code', 'scope' => QuickBooksApi::SCOPE, 'redirect_uri' => $redirectUrl, 'state' => $state]);
     }
 
     /**
      * Exchange the code for tokens, and keep them with the company's realm id.
      *
      * @param  PluginContext  $context  The settings and the store.
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      * @param  ClockInterface  $clock  The time.
      * @return true|Refusal A refusal with code `unavailable` when Intuit refused the code, or no realm id came back.
      */
-    public function finish(PluginContext $context, OAuthReturn $returned, ClockInterface $clock): true|Refusal
+    public function finish(PluginContext $context, OAuthCallback $callback, ClockInterface $clock): true|Refusal
     {
-        $realm = $returned->field('realmId');
+        $realm = $callback->field('realmId');
         if ($realm === null || preg_match('/^[0-9]{1,30}$/', $realm) !== 1) {
             return new Refusal(RefusalCode::Unavailable, 'QuickBooks sent no company back. Press Connect again and pick the company.', 'No realmId came back.');
         }
@@ -93,7 +93,7 @@ final readonly class QuickBooksConnection
             // book to the wrong accounts and people, so another company is refused rather than half used.
             return new Refusal(RefusalCode::Unavailable, 'This plugin is set up for the QuickBooks company it was first connected to: its mappings are that company\'s. Pick that company when you connect, or install the plugin again for another.', 'The realm id differs from the one first connected.');
         }
-        $answer = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'authorization_code', 'code' => $returned->code, 'redirect_uri' => $returned->returnAddress]);
+        $answer = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'authorization_code', 'code' => $callback->code, 'redirect_uri' => $callback->redirectUrl]);
         if ($answer instanceof QuickBooksFault) {
             return new Refusal(RefusalCode::Unavailable, $answer->message, 'Intuit refused the code.');
         }
@@ -171,7 +171,7 @@ final readonly class QuickBooksConnection
      *
      * @param  PluginContext  $context  The store.
      */
-    public function connected(PluginContext $context): bool
+    public function isConnected(PluginContext $context): bool
     {
         return $context->store->getSecret(self::REFRESH) !== null && $context->store->get(self::REFUSED) === null;
     }

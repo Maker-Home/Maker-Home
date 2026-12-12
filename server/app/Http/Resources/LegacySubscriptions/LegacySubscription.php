@@ -32,7 +32,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The subscription's id.
      * @param  PublicId  $pluginId  The plugin whose payment company runs it.
-     * @param  ?string  $companyReference  The payment company's own id for it; null until a notice of it gives one.
+     * @param  ?string  $providerReference  The payment company's own id for it; null until a notice of it gives one.
      * @param  ?string  $payerEmail  The payer's email address at the payment company; null where none is known.
      * @param  Reference  $person  The person it pays for.
      * @param  PublicId  $membershipId  The membership it pays for.
@@ -45,7 +45,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
      * @param  ?string  $nextPaymentExpectedOn  The day its next payment is expected, one interval after the last; null where it has ended or no payment was reported.
      * @param  ?\DateTimeInterface  $endedAt  When its end was recorded: the payment company's time of its report, or when an admin recorded it; null while it is active.
      * @param  ?string  $savedMethodOn  The first step of the move: the day the membership's payer saved the method the schedule can charge now; null where they have none.
-     * @param  ?string  $canceledAtCompanyOn  The second step: the day it ended at the payment company, as its report or an admin gives it; null while it is active.
+     * @param  ?string  $canceledAtProviderOn  The second step: the day it ended at the payment company, as its report or an admin gives it; null while it is active.
      * @param  ?string  $billedHereFrom  The third step: once it has ended, the day after the membership's paid-through day, from which the membership is billed here; null while it is active, or while the membership has no paid-through day.
      * @param  ?string  $cancelUrl  The https address of the payment company's page where a payer cancels it; null where its plugin is not installed.
      * @param  ?string  $cancelInstructions  The steps there, in plain words; null where its plugin is not installed.
@@ -54,7 +54,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $pluginId,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $companyReference,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $providerReference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $payerEmail,
         #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $membershipId,
@@ -67,7 +67,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $nextPaymentExpectedOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $endedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $savedMethodOn,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $canceledAtCompanyOn,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $canceledAtProviderOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $billedHereFrom,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?string $cancelUrl,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public ?string $cancelInstructions,

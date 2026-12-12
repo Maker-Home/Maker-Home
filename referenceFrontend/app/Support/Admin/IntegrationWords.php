@@ -31,18 +31,18 @@ final readonly class IntegrationWords
 {
     /** What a payment plugin can do, by the value the API sends. */
     private const array PAYMENT_ABILITIES = [
-        'chargesSavedMethod' => 'Charges a saved payment method while the payer is away, as for a renewal',
-        'adoptsSavedMethods' => 'Brings in the saved payment methods already in its account',
+        'chargesPaymentMethods' => 'Charges a saved payment method while the payer is away, as for a renewal',
+        'listsSavedMethods' => 'Brings in the saved payment methods already in its account',
         'authorizesWithoutCapture' => 'Sets an amount aside on a card and charges it later',
         'refundsInPart' => 'Refunds part of a payment',
         'bankDebit' => 'Takes payments from a bank account',
-        'receivesHandedOverMethods' => 'Takes over saved payment methods from another payment company',
+        'importsSavedMethods' => 'Takes over saved payment methods from another payment company',
         'reportsSettlements' => 'Reports its payouts and fees',
         'reportsDisputes' => 'Reports disputed payments',
         'updatesExpiredCards' => 'Keeps a saved card working when the card is renewed',
         'reportsSubscriptions' => 'Reports the subscriptions it runs itself',
-        'endsSubscriptions' => 'Ends a subscription it runs itself',
-        'reportsOutsidePayments' => 'Reports sales taken outside MakerHome, such as at its register',
+        'cancelsSubscriptions' => 'Cancels a subscription it runs itself',
+        'reportsExternalPayments' => 'Reports sales taken outside MakerHome, such as at its register',
         'reportsTransactions' => 'Lists its charges and refunds one by one',
     ];
 

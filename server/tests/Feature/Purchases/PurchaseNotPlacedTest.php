@@ -129,7 +129,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
@@ -188,7 +188,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $purchase = $this->stand($started);
@@ -259,14 +259,14 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
      */
     private function contradictedAndTaken(Charge $charge): TestResponse
     {
-        $companyReference = $this->takenAtCompany($charge);
-        DB::transaction(function () use ($charge, $companyReference): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, $companyReference, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
+        $providerReference = $this->takenAtCompany($charge);
+        DB::transaction(function () use ($charge, $providerReference): void {
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
         });
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => $companyReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
     }
 
     /**
@@ -284,6 +284,6 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
             $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         }
 
-        return (string) $this->company->charges[$charge->public_id]->companyReference;
+        return (string) $this->company->charges[$charge->public_id]->providerReference;
     }
 }

@@ -690,7 +690,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     {
         $reference = (string) $charge->company_reference;
         DB::transaction(function () use ($reference, $state, $at): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable($at), chargeCompanyReference: $reference, amount: new Money(self::PRICE, self::CURRENCY), disputeStatus: $state));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable($at), chargeProviderReference: $reference, amount: new Money(self::PRICE, self::CURRENCY), disputeStatus: $state));
         });
     }
 

@@ -19,14 +19,14 @@ final readonly class RefundSource
      * @param  InstalledPlugin  $plugin  The plugin that gives it back, as installed.
      * @param  int  $pluginRecordId  The row key of its record.
      * @param  ?Charge  $charge  The charge here that took the payment; null for a payment that the import brought.
-     * @param  string  $companyReference  The payment company's own id for the charge.
+     * @param  string  $providerReference  The payment company's own id for the charge.
      * @param  Money  $charged  What the charge took.
      */
     public function __construct(
         public InstalledPlugin $plugin,
         public int $pluginRecordId,
         public ?Charge $charge,
-        public string $companyReference,
+        public string $providerReference,
         public Money $charged,
     ) {}
 }

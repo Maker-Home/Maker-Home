@@ -30,7 +30,7 @@ final class PluginConnectionTest extends IntegrationsTestCase
         $store = $this->app->make(PluginStores::class)->for((int) $this->recordId($plugin));
         $this->assertSame('refresh-1', $store->getSecret('refreshToken'));
         $this->assertSame('9130', $store->get('realmId'));
-        $this->assertSame('https://frontend.example/plugins/back', $store->get('returnAddress'));
+        $this->assertSame('https://frontend.example/plugins/back', $store->get('redirectUrl'));
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%refresh-1%')->count());
         $hook = DB::table('hook_outbox')->where('name', 'plugin.changed')->whereJsonContains('ids->pluginId', $plugin->value)->orderByDesc('id')->value('facts');
         $this->assertTrue(json_decode((string) $hook, true, 8, JSON_THROW_ON_ERROR)['keysChanged']);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\PaymentAdoptableMethod;
+use App\Contracts\Capabilities\ListedPaymentMethod;
 use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Enums\Catalogue\RefusalCode;
@@ -42,8 +42,8 @@ final class SavedCardsTest extends TestCase
         $this->assertSame('2', $first->nextCursor);
         $this->assertNull($second->nextCursor);
         $listed = [...$first->methods, ...$second->methods];
-        $this->assertSame($tokens, array_map(static fn (PaymentAdoptableMethod $method): string => $method->method->token, $listed));
-        $this->assertSame([$references[0], '4242', 'Sample Payer'], [$listed[0]->companyCustomerReference, $listed[0]->method->lastFour, $listed[0]->payerName]);
+        $this->assertSame($tokens, array_map(static fn (ListedPaymentMethod $method): string => $method->method->token, $listed));
+        $this->assertSame([$references[0], '4242', 'Sample Payer'], [$listed[0]->providerCustomerReference, $listed[0]->method->lastFour, $listed[0]->payerName]);
     }
 
     /**
@@ -61,8 +61,8 @@ final class SavedCardsTest extends TestCase
         $this->assertCount(1, $page->methods);
         $listed = $page->methods[0];
         $this->assertSame($card['id'], $listed->method->token);
-        $this->assertStringNotContainsString((string) $card['id'], $listed->companyCustomerReference, 'A card\'s id is its token, which nothing but the method itself carries.');
-        $this->assertSame($listed->companyCustomerReference, $harness->savedCards()->page(new PaymentPageRequest)->methods[0]->companyCustomerReference ?? null, 'The same card is listed under the same customer reference each time.');
+        $this->assertStringNotContainsString((string) $card['id'], $listed->providerCustomerReference, 'A card\'s id is its token, which nothing but the method itself carries.');
+        $this->assertSame($listed->providerCustomerReference, $harness->savedCards()->page(new PaymentPageRequest)->methods[0]->providerCustomerReference ?? null, 'The same card is listed under the same customer reference each time.');
     }
 
     /**

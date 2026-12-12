@@ -16,37 +16,37 @@ use App\Support\Memberships\Money;
  * plugin is asked. A charge its payment company made before this system, which an import brought, is
  * named by the company's own id alone: the system's id for it is that of the payment the import brought,
  * which the company never kept, and only a plugin that declares
- * {@see PaymentAbility::RefundsChargesMadeElsewhere} is asked to give one back.
+ * {@see PaymentAbility::RefundsExternalCharges} is asked to give one back.
  */
 final readonly class PaymentRefundRequest
 {
     /**
-     * @param  string  $reference  The system's own id for the refund.
+     * @param  string  $referenceId  The system's own id for the refund.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
-     * @param  string  $chargeReference  The system's own id for the charge it gives back from; for a charge
-     *                                   made elsewhere, the id of the payment the import brought.
-     * @param  string  $chargeCompanyReference  The payment company's own id for that charge.
+     * @param  string  $chargeReferenceId  The system's own id for the charge it gives back from; for an external
+     *                                     charge, the id of the payment the import brought.
+     * @param  string  $chargeProviderReference  The payment company's own id for that charge.
      * @param  Money  $amount  What to give back, above nothing.
      * @param  Money  $charged  What the charge took, in the same currency, not below the amount.
-     * @param  bool  $chargeMadeElsewhere  Whether the payment company made the charge before this system,
-     *                                     so it carries none of the system's ids and is found by the
-     *                                     company's own id alone.
+     * @param  bool  $externalCharge  Whether the payment company made the charge before this system,
+     *                                so it carries none of the system's ids and is found by the
+     *                                company's own id alone.
      *
      * @throws \InvalidArgumentException When a value is not of its shape, or it gives back more than was taken.
      */
     public function __construct(
-        public string $reference,
+        public string $referenceId,
         public string $idempotencyKey,
-        public string $chargeReference,
-        public string $chargeCompanyReference,
+        public string $chargeReferenceId,
+        public string $chargeProviderReference,
         public Money $amount,
         public Money $charged,
-        public bool $chargeMadeElsewhere = false,
+        public bool $externalCharge = false,
     ) {
-        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isReference($chargeReference)) {
+        if (! PaymentFields::isReference($referenceId) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isReference($chargeReferenceId)) {
             throw new \InvalidArgumentException('A refund names its reference, its key and its charge in letters, digits and . _ : -.');
         }
-        if (! PaymentFields::isCompanyRecordId($chargeCompanyReference)) {
+        if (! PaymentFields::isProviderRecordId($chargeProviderReference)) {
             throw new \InvalidArgumentException('A refund names the payment company\'s own id for its charge.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $charged->currency || $amount->amount > $charged->amount) {

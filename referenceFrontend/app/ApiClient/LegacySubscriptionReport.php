@@ -18,7 +18,7 @@ final readonly class LegacySubscriptionReport
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  SubscriptionReportType|string  $type  What it reports.
      * @param  string|null  $paymentReference  The payment company's own id for the payment it is about; null for a report of no payment.
-     * @param  string|null  $companyStatus  The payment company's own word for the status; null where it gives none.
+     * @param  string|null  $providerStatus  The payment company's own word for the status; null where it gives none.
      * @param  string|null  $refundReference  The payment company's own id for the refund, for a report of one; null otherwise.
      * @param  Money|null  $amount  The amount it gives; null where it gives none.
      * @param  int|null  $intervalMonths  The months it says each payment is for; null where it says none.
@@ -29,7 +29,7 @@ final readonly class LegacySubscriptionReport
         public string $etag,
         public SubscriptionReportType|string $type,
         public ?string $paymentReference,
-        public ?string $companyStatus,
+        public ?string $providerStatus,
         public ?string $refundReference,
         public ?Money $amount,
         public ?int $intervalMonths,
@@ -50,7 +50,7 @@ final readonly class LegacySubscriptionReport
             etag: Decode::asString(Decode::field($data, 'etag')),
             type: Decode::caseOrValue(SubscriptionReportType::class, Decode::asString(Decode::field($data, 'type'))),
             paymentReference: (Decode::field($data, 'paymentReference')) === null ? null : Decode::asString(Decode::field($data, 'paymentReference')),
-            companyStatus: (Decode::field($data, 'companyStatus')) === null ? null : Decode::asString(Decode::field($data, 'companyStatus')),
+            providerStatus: (Decode::field($data, 'providerStatus')) === null ? null : Decode::asString(Decode::field($data, 'providerStatus')),
             refundReference: (Decode::field($data, 'refundReference')) === null ? null : Decode::asString(Decode::field($data, 'refundReference')),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             intervalMonths: (Decode::field($data, 'intervalMonths')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonths')),
@@ -70,7 +70,7 @@ final readonly class LegacySubscriptionReport
         $fields['etag'] = $this->etag;
         $fields['type'] = ($this->type instanceof SubscriptionReportType ? $this->type->value : $this->type);
         $fields['paymentReference'] = $this->paymentReference;
-        $fields['companyStatus'] = $this->companyStatus;
+        $fields['providerStatus'] = $this->providerStatus;
         $fields['refundReference'] = $this->refundReference;
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
         $fields['intervalMonths'] = $this->intervalMonths;

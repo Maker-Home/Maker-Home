@@ -61,13 +61,13 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
 
         $file = $this->app->make(AccountingExportReport::class)->rows($query, 100000);
         $orderRows = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['reference'] === $order->public_id));
-        $this->assertSame([[$order->company_reference, -600]], array_map(static fn (ReportRowValues $row): array => [$row->cells['companyReference'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $orderRows), 'The refund of an untaxed fee is one row, with the company\'s id for it.');
+        $this->assertSame([[$order->company_reference, -600]], array_map(static fn (ReportRowValues $row): array => [$row->cells['providerReference'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $orderRows), 'The refund of an untaxed fee is one row, with the company\'s id for it.');
         $paidRows = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['reference'] === $refunded['payment']->reference));
-        $this->assertSame([[$refunded['charge']->company_reference, 'Online', 1800]], array_map(static fn (ReportRowValues $row): array => [$row->cells['companyReference'], $row->cells['method'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $paidRows));
+        $this->assertSame([[$refunded['charge']->company_reference, 'Online', 1800]], array_map(static fn (ReportRowValues $row): array => [$row->cells['providerReference'], $row->cells['method'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $paidRows));
         $lostRows = array_values(array_filter($file, static fn (ReportRowValues $row): bool => $row->cells['reference'] === $lostRefund->reference));
         $this->assertNotSame([], $lostRows);
         foreach ($lostRows as $row) {
-            $this->assertSame($lostReference, $row->cells['companyReference'], 'A lost dispute\'s refund carries the dispute\'s id at the company.');
+            $this->assertSame($lostReference, $row->cells['providerReference'], 'A lost dispute\'s refund carries the dispute\'s id at the company.');
         }
     }
 
@@ -84,7 +84,7 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
         $this->assertSame($yesterday, (string) $refund->given_back_on);
 
         $lost = $this->paid([1800]);
-        $this->report($lost['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.bin2hex(random_bytes(6)), $late, chargeCompanyReference: $lost['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Lost));
+        $this->report($lost['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.bin2hex(random_bytes(6)), $late, chargeProviderReference: $lost['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Lost));
         $lostRefund = $this->stored(Refund::class)->where('payment_id', $lost['payment']->id)->sole();
         $this->assertSame($yesterday, (string) $lostRefund->given_back_on);
 
@@ -104,7 +104,7 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
     private function dispute(array $paid, PaymentDisputeState $state): string
     {
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, CarbonImmutable::now(), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, CarbonImmutable::now(), chargeProviderReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
         $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', $reference)->count());
 
         return $reference;

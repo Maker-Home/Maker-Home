@@ -25,17 +25,17 @@ use App\Support\Memberships\Money;
  * plugin reads from the payment company's records (docs/design.md PAY-64): a plugin that does not tell
  * them apart reports none, and the payment is read as one taken at a register.
  */
-final readonly class PaymentOutsidePayment
+final readonly class ExternalPayment
 {
     /**
-     * @param  string  $companyReference  The payment company's own id for the payment.
-     * @param  ?string  $reference  The system's own id, for a payment this system started there; null otherwise.
+     * @param  string  $providerReference  The payment company's own id for the payment.
+     * @param  ?string  $referenceId  The system's own id, for a payment this system started there; null otherwise.
      * @param  Money  $amount  What was taken.
      * @param  ?Money  $tax  The tax the payment company collected, of the same currency; null where it does not report it.
      * @param  \DateTimeImmutable  $at  When it was taken.
      * @param  ?string  $place  The payment company's name for where it was taken, such as a register's location.
      * @param  ?string  $payerAddress  The customer's email address, where the payment company knows the customer.
-     * @param  ?string  $companyCustomerReference  The payment company's own id for the customer, where it knows one.
+     * @param  ?string  $providerCustomerReference  The payment company's own id for the customer, where it knows one.
      * @param  ?Money  $givenBack  What has been given back of it, of the same currency and no more than was
      *                             taken; null where nothing has, or the payment company does not report it.
      * @param  ?Money  $givenBackTax  The tax given back with it, of the same currency and no more than the
@@ -53,14 +53,14 @@ final readonly class PaymentOutsidePayment
      * @throws PluginNonsense When a value is not of its shape.
      */
     public function __construct(
-        public string $companyReference,
-        public ?string $reference,
+        public string $providerReference,
+        public ?string $referenceId,
         public Money $amount,
         public ?Money $tax,
         public \DateTimeImmutable $at,
         public ?string $place = null,
         public ?string $payerAddress = null,
-        public ?string $companyCustomerReference = null,
+        public ?string $providerCustomerReference = null,
         public ?Money $givenBack = null,
         public ?Money $givenBackTax = null,
         public ?Money $donation = null,
@@ -68,27 +68,27 @@ final readonly class PaymentOutsidePayment
         public ?\DateTimeImmutable $changedAt = null,
         public OutsideSaleChannel $channel = OutsideSaleChannel::Register,
     ) {
-        if (! PaymentFields::isCompanyRecordId($companyReference) || ($reference !== null && ! PaymentFields::isReference($reference))
-            || ($companyCustomerReference !== null && ! PaymentFields::isCompanyReference($companyCustomerReference))) {
-            throw new PluginNonsense('An outside payment names the payment company\'s own id for it, and the system\'s where it started it.');
+        if (! PaymentFields::isProviderRecordId($providerReference) || ($referenceId !== null && ! PaymentFields::isReference($referenceId))
+            || ($providerCustomerReference !== null && ! PaymentFields::isProviderReference($providerCustomerReference))) {
+            throw new PluginNonsense('An external payment names the payment company\'s own id for it, and the system\'s where it started it.');
         }
         if (! PaymentFields::isAmount($amount) || ($tax !== null && (! PaymentFields::isAmount($tax) || $tax->currency !== $amount->currency))) {
-            throw new PluginNonsense('An outside payment carries an amount, and any tax in the same currency.');
+            throw new PluginNonsense('An external payment carries an amount, and any tax in the same currency.');
         }
         if (($givenBack !== null && (! PaymentFields::isAmount($givenBack) || $givenBack->currency !== $amount->currency || $givenBack->amount > $amount->amount))
             || ($givenBackTax !== null && ($tax === null || ! PaymentFields::isAmount($givenBackTax) || $givenBackTax->currency !== $amount->currency || $givenBackTax->amount > $tax->amount))) {
-            throw new PluginNonsense('An outside payment gives back no more than it took, and no more tax than it collected, in its currency.');
+            throw new PluginNonsense('An external payment gives back no more than it took, and no more tax than it collected, in its currency.');
         }
         if (($donation !== null && (! PaymentFields::isAmount($donation) || $donation->amount === 0 || $donation->currency !== $amount->currency || $donation->amount > $amount->amount))
             || ($givenBackDonation !== null && ($donation === null || $givenBack === null || ! PaymentFields::isAmount($givenBackDonation)
                 || $givenBackDonation->currency !== $amount->currency || $givenBackDonation->amount > $donation->amount || $givenBackDonation->amount > $givenBack->amount))) {
-            throw new PluginNonsense('An outside payment\'s donation is above nothing and no more than it took, and gives back no more of it than it gave back, in its currency.');
+            throw new PluginNonsense('An external payment\'s donation is above nothing and no more than it took, and gives back no more of it than it gave back, in its currency.');
         }
         if ($changedAt !== null && $changedAt < $at) {
-            throw new PluginNonsense('An outside payment was not changed before it was taken.');
+            throw new PluginNonsense('An external payment was not changed before it was taken.');
         }
         if (! PaymentFields::isWords($place) || ! PaymentFields::isWords($payerAddress)) {
-            throw new PluginNonsense('An outside payment gives its place and its payer\'s address as short text.');
+            throw new PluginNonsense('An external payment gives its place and its payer\'s address as short text.');
         }
     }
 }

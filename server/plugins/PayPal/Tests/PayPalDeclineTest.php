@@ -6,10 +6,10 @@ namespace Plugins\PayPal\Tests;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Memberships\Money;
@@ -78,20 +78,20 @@ final class PayPalDeclineTest extends TestCase
         foreach ($cases as $code => $reason) {
             $plugin = $this->harness->plugin();
             $request = new PaymentCheckoutRequest('decline-'.$code.'-0001', 'key-decline-'.$code.'-0001', new Money(2500, 'USD'), false, 'Monthly dues', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
-            $start = $plugin->beginCheckout($request);
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+            $start = $plugin->createCheckout($request);
+            $this->assertInstanceOf(PaymentCheckout::class, $start);
             $card = (string) $start->presentation->settings['card'];
             $this->harness->paypal->approve($card);
             $this->harness->paypal->endWith($card, 'DECLINED', null, (string) $code);
 
-            $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, 'complete-'.$request->reference, $request->amount, false, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference));
-            $read = $plugin->readCharge($request->reference);
+            $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, 'complete-'.$request->referenceId, $request->amount, false, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => $card], $start->providerReference));
+            $read = $plugin->getCharge($request->referenceId);
 
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome, (string) $code);
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, (string) $code);
             $this->assertSame([PaymentOutcome::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], (string) $code);
             $this->assertInstanceOf(PaymentCharge::class, $read);
             $this->assertSame($reason, $read->failureReason, 'A read answers the same reason.');
-            $this->assertSame(0, $this->harness->paypal->timesTaken($request->reference));
+            $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
         }
     }
 
@@ -104,15 +104,15 @@ final class PayPalDeclineTest extends TestCase
         foreach ($cases as $code => $reason) {
             $plugin = $this->harness->plugin();
             $save = new PaymentCheckoutRequest('decline-save-'.$code, 'key-decline-save-'.$code, new Money(0, 'USD'), true, 'A card to save', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
-            $start = $plugin->beginCheckout($save);
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+            $start = $plugin->createCheckout($save);
+            $this->assertInstanceOf(PaymentCheckout::class, $start);
             $card = (string) $start->presentation->settings['card'];
             $this->harness->paypal->approve($card);
             $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, (string) $code);
-            $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->reference, 'complete-'.$save->reference, $save->amount, true, $save->description, ['checkout' => (string) $start->companyReference, 'setupToken' => $card], $start->companyReference));
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+            $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->referenceId, 'complete-'.$save->referenceId, $save->amount, true, $save->description, ['checkout' => (string) $start->providerReference, 'setupToken' => $card], $start->providerReference));
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
 
-            $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('decline-renewal-'.$code, 'key-decline-renewal-'.$code, (string) $saved->savedMethod?->token, new Money(4500, 'USD'), 'Monthly dues'));
+            $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest('decline-renewal-'.$code, 'key-decline-renewal-'.$code, (string) $saved->savedMethod?->token, new Money(4500, 'USD'), 'Monthly dues'));
 
             $this->assertInstanceOf(PaymentCharge::class, $charge);
             $this->assertSame([PaymentOutcome::Failed, $reason], [$charge->outcome, $charge->failureReason], (string) $code);

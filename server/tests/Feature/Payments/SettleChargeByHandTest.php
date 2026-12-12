@@ -44,7 +44,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         [$admin, $as] = $this->signedIn(self::SETTLER);
         $this->reauthentications->given = true;
         $headers = [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value];
-        $body = ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)];
+        $body = ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)];
 
         $response = $this->callOperationFromRead('POST', $this->path($charge), $body, $headers)->assertStatus(200)
             ->assertJsonPath('id', $charge->public_id)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
@@ -84,7 +84,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1800]);
         $charge = $this->payments->charge($invoice);
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'throw');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'throw');
         $this->work();
         $firstSent = $this->stored(Charge::class)->whereKey($charge->id)->sole()->sent_at;
         $this->assertNotNull($firstSent);
@@ -102,7 +102,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         [, $as] = $this->signedIn(self::SETTLER);
         $this->reauthentications->given = true;
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'failed');
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'none');
         $this->assertNotSame($charge->id, $this->payments->charge($invoice)->id, 'Its lines are free.');
     }
 
@@ -161,9 +161,9 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settle');
         $this->callOperationFromRead('POST', '/api/v1/charges/'.$this->unknownId()->value.'/settle', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['providerReference']]]);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'takenOn' => $this->ledgerRows->day(0)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-x', 'takenOn' => $this->ledgerRows->day(1)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
 
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'Nothing was settled.');
     }
@@ -211,7 +211,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
             $statements[] = [$query->sql, $query->bindings];
         });
 
-        $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)], $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
+        $this->callOperation('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)], $headers)->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $workerLock = array_keys(array_filter($statements, static fn (array $statement): bool => str_contains($statement[0], 'advisory') && in_array(ChargeWorker::lockOf($charge->public_id), $statement[1], true)));
         $rowLocks = array_keys(array_filter($statements, static fn (array $statement): bool => str_contains($statement[0], 'from "charges"') && str_contains($statement[0], 'for update')));

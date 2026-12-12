@@ -87,7 +87,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         $this->changePayer($household, $first);
         $this->savedFake($first, $this->plugin);
         $sent = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->assertSame([PaymentsChargeState::Sending, 1], [$sent->refresh()->state, $this->company->taken[$sent->public_id] ?? 0], 'Taken at the company, and the answer lost.');
 
@@ -108,7 +108,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         ['household' => $household, 'former' => $former, 'new' => $new, 'invoice' => $invoice] = $this->household();
         $this->savedFake($former, $this->plugin, 'neverWorks');
         $sent = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
 
         $this->changePayer($household, $new);

@@ -160,7 +160,7 @@ final readonly class ImportFields
 
     public const string PAYMENT_METHOD = 'paymentMethod';
 
-    public const string COMPANY_REFERENCE = 'companyReference';
+    public const string PROVIDER_REFERENCE = 'providerReference';
 
     public const string CARD_LAST_DIGITS = 'cardLastDigits';
 
@@ -215,7 +215,7 @@ final readonly class ImportFields
     public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_TYPE, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::TOTAL, self::VOIDED_ON];
 
     /** Every name of a record of payments that is not an invoice it pays. */
-    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_TYPE];
+    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::PROVIDER_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_TYPE];
 
     /** A plan's price for one term, in minor units. */
     public const string PLAN_PRICE = 'price';

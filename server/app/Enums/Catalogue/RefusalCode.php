@@ -1026,7 +1026,7 @@ enum RefusalCode: string
 
     // The refund of a payment the old system took.
 
-    /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
+    /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.providerReference` names the fact (PAY-10, D217). */
     case ChargeNotMatched = 'chargeNotMatched';
 
     // The badges part.

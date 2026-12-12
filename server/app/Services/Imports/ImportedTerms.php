@@ -257,7 +257,7 @@ final readonly class ImportedTerms
                     return 'the payment company answered more pages than one read takes.';
                 }
                 $time->stopIfNearlyUp(ImportType::Memberships);
-                $page = $handed->readSubscriptionPayments(new PaymentPeriodRequest($start, $end, new PaymentPageRequest($cursor, PaymentPageRequest::MAXIMUM_LIMIT)));
+                $page = $handed->listSubscriptionPayments(new PaymentPeriodRequest($start, $end, new PaymentPageRequest($cursor, PaymentPageRequest::MAXIMUM_LIMIT)));
                 if ($page instanceof Refusal) {
                     return 'the payment company could not be read: '.$page->message;
                 }

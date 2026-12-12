@@ -6,16 +6,16 @@ namespace Tests\Unit\Integrations;
 
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckout;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
@@ -53,18 +53,18 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('settles'), 1800);
         $charged = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded, null, $this->refundsEnd(PaymentOutcome::Pending, null)));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $charged);
-        $this->assertNotNull($charged->charge?->companyReference);
-        $refund = new PaymentRefundRequest($this->reference('refund-settles'), $this->reference('key-settles'), $request->reference, $charged->charge->companyReference, $request->amount, $request->amount);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $charged);
+        $this->assertNotNull($charged->charge?->providerReference);
+        $refund = new PaymentRefundRequest($this->reference('refund-settles'), $this->reference('key-settles'), $request->referenceId, $charged->charge->providerReference, $request->amount, $request->amount);
         $pending = $plugin->refund($refund);
 
-        $this->company->settleRefund($refund->reference, new \DateTimeImmutable('@1800000060'));
+        $this->company->settleRefund($refund->referenceId, new \DateTimeImmutable('@1800000060'));
         $settled = $plugin->refund($refund);
 
         $this->assertInstanceOf(PaymentRefund::class, $pending);
         $this->assertInstanceOf(PaymentRefund::class, $settled);
         $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$pending->outcome, $settled->outcome]);
-        $this->assertSame(1, $this->timesGivenBack($refund->reference));
+        $this->assertSame(1, $this->timesGivenBack($refund->referenceId));
     }
 
     /**
@@ -138,9 +138,9 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * @param  int  $amount  What it took, in minor units.
      */
     #[\Override]
-    protected function chargeMadeElsewhere(int $amount): ?string
+    protected function externalCharge(int $amount): ?string
     {
-        return $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere) ? $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000')) : null;
+        return $this->company->has(PaymentAbility::RefundsExternalCharges) ? $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000')) : null;
     }
 
     /**
@@ -152,15 +152,15 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeMadeElsewhereAs(int $amount, string $as): ?string
     {
-        if (! $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere)) {
+        if (! $this->company->has(PaymentAbility::RefundsExternalCharges)) {
             return null;
         }
-        $companyReference = $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000'), taken: $as !== 'notTaken');
+        $providerReference = $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000'), taken: $as !== 'notTaken');
         if ($as === 'voided') {
-            $this->company->voidedElsewhere[$companyReference] = true;
+            $this->company->voidedElsewhere[$providerReference] = true;
         }
 
-        return $companyReference;
+        return $providerReference;
     }
 
     /**
@@ -176,15 +176,15 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * The fake's entry: the checkout it was given for, by the id the beginning answered, and the test
      * field that names the outcome.
      *
-     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentCheckout  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['checkout' => $start->companyReference, 'testOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
+        return ['checkout' => $start->providerReference, 'testOutcome' => FakePaymentCompany::wordFor($outcome, $reason)];
     }
 
     /**
@@ -252,7 +252,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function runningSubscription(): ?string
     {
-        return $this->company->has(PaymentAbility::EndsSubscriptions) ? $this->company->subscriptions[0] : null;
+        return $this->company->has(PaymentAbility::CancelsSubscriptions) ? $this->company->subscriptions[0] : null;
     }
 
     /**
@@ -292,7 +292,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $refund = new PaymentRefund($this->reference('refund-sample'), 'fake-re-sample', PaymentOutcome::Succeeded, null, new Money(500, self::CURRENCY), $at->modify('-1 hour'));
-        $method = new PaymentSavedMethod('fake-pm-succeeded-sample', PaymentMethodType::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
+        $method = new SavedPaymentMethod('fake-pm-succeeded-sample', PaymentMethodType::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
 
         return [
             [$this->callOf('call-refund-sample', FakePaymentPlugin::refundCallBody('call-refund-sample', $refund, 'fake-ch-sample'), $at), FakePaymentPlugin::neverKept(), 1],

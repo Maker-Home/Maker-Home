@@ -11,18 +11,18 @@ use App\Enums\Integrations\PaymentFailureReason;
  * it made, the method it saved, or both. A checkout that charges nothing and could not save its method
  * says why, in the system's own terms.
  */
-final readonly class PaymentCheckoutOutcome
+final readonly class PaymentCheckoutResult
 {
     /**
      * @param  ?PaymentCharge  $charge  The charge it made; null when the checkout charges nothing.
-     * @param  ?PaymentSavedMethod  $savedMethod  The method it saved; null when it was not asked to, or could not.
+     * @param  ?SavedPaymentMethod  $savedMethod  The method it saved; null when it was not asked to, or could not.
      * @param  ?PaymentFailureReason  $failureReason  Why nothing was saved, for a checkout that charges nothing; null otherwise.
      *
      * @throws PluginNonsense When it holds neither a charge, a method nor a reason, or a reason beside them.
      */
     public function __construct(
         public ?PaymentCharge $charge,
-        public ?PaymentSavedMethod $savedMethod = null,
+        public ?SavedPaymentMethod $savedMethod = null,
         public ?PaymentFailureReason $failureReason = null,
     ) {
         if ($charge === null && $savedMethod === null && $failureReason === null) {

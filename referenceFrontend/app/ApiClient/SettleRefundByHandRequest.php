@@ -13,12 +13,12 @@ final readonly class SettleRefundByHandRequest
      * The fields, as the contract names them.
      *
      * @param  PaymentReportsRefundHandSettlement  $outcome  What the payment company's own records show of the refund.
-     * @param  string|Omitted  $companyReference  The payment company's own id for the refund: given for one given back, and left out for one not given back.
+     * @param  string|Omitted  $providerReference  The payment company's own id for the refund: given for one given back, and left out for one not given back.
      * @param  string|Omitted  $givenBackOn  The day the money went back, in the organization's time zone, today or earlier: given for one given back, and left out for one not given back.
      */
     public function __construct(
         public PaymentReportsRefundHandSettlement $outcome,
-        public string|Omitted $companyReference = Omitted::Field,
+        public string|Omitted $providerReference = Omitted::Field,
         public string|Omitted $givenBackOn = Omitted::Field,
     ) {}
 
@@ -33,7 +33,7 @@ final readonly class SettleRefundByHandRequest
     {
         return new self(
             outcome: Decode::case(PaymentReportsRefundHandSettlement::class, Decode::asString(Decode::field($data, 'outcome'))),
-            companyReference: array_key_exists('companyReference', $data) ? (Decode::asString($data['companyReference'])) : Omitted::Field,
+            providerReference: array_key_exists('providerReference', $data) ? (Decode::asString($data['providerReference'])) : Omitted::Field,
             givenBackOn: array_key_exists('givenBackOn', $data) ? (Decode::asString($data['givenBackOn'])) : Omitted::Field,
         );
     }
@@ -47,8 +47,8 @@ final readonly class SettleRefundByHandRequest
     {
         $fields = [];
         $fields['outcome'] = $this->outcome->value;
-        if ($this->companyReference !== Omitted::Field) {
-            $fields['companyReference'] = $this->companyReference;
+        if ($this->providerReference !== Omitted::Field) {
+            $fields['providerReference'] = $this->providerReference;
         }
         if ($this->givenBackOn !== Omitted::Field) {
             $fields['givenBackOn'] = $this->givenBackOn;

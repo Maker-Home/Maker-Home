@@ -93,7 +93,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->work();
         [$admin, $as] = $this->admin();
         $this->reauthentications->given = true;
-        $body = ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)];
+        $body = ['outcome' => 'givenBack', 'providerReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)];
 
         $this->callOperationFromRead('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
@@ -189,7 +189,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->reauthentications->given = true;
         $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
             ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
-        $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
+        $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['providerReference']]]);
         $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
     }
 
@@ -216,7 +216,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $this->reauthentications->given = true;
         $read = '/api/v1/refundOrders/'.$order->public_id;
-        $settle = fn (array $headers): TestResponse => $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack', 'companyReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)], [...$headers, ...$this->key()]);
+        $settle = fn (array $headers): TestResponse => $this->callOperation('POST', $this->handPath($order), ['outcome' => 'givenBack', 'providerReference' => 'fake-re-found-by-hand', 'givenBackOn' => $this->ledgerRows->day(0)], [...$headers, ...$this->key()]);
         $stored = static fn (): array => [(array) DB::table('refund_orders')->where('public_id', $order->public_id)->first(), DB::table('refunds')->count()];
         $before = $stored();
 

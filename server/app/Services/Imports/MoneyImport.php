@@ -648,9 +648,9 @@ final readonly class MoneyImport
 
             return;
         }
-        if ($imported->companyReference !== null) {
+        if ($imported->providerReference !== null) {
             $prefix = self::paymentKey($source, '');
-            $other = $companies[$imported->companyReference] ?? self::sourceIdOf($this->details->otherWithCompanyReference($prefix, $imported->companyReference, $key), $prefix);
+            $other = $companies[$imported->providerReference] ?? self::sourceIdOf($this->details->otherWithCompanyReference($prefix, $imported->providerReference, $key), $prefix);
             if ($other !== null) {
                 $tally->refused($type, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here manually if it is a payment of its own.");
 
@@ -688,7 +688,7 @@ final readonly class MoneyImport
         $brought = $this->connections->connection()->transaction(function () use ($payment, $imported): Payment|Refusal {
             $brought = $this->ledger->bringPayment($payment);
             if ($brought instanceof Payment) {
-                $this->details->keep($brought, $imported->companyReference, $imported->cardLastDigits, $imported->allocations);
+                $this->details->keep($brought, $imported->providerReference, $imported->cardLastDigits, $imported->allocations);
             }
 
             return $brought;
@@ -698,8 +698,8 @@ final readonly class MoneyImport
 
             return;
         }
-        if ($imported->companyReference !== null) {
-            $companies[$imported->companyReference] = $reference;
+        if ($imported->providerReference !== null) {
+            $companies[$imported->providerReference] = $reference;
         }
         $this->bringRefunds($source, $brought, $imported, $tally);
         $tally->count(ImportOutcome::Made);
@@ -731,7 +731,7 @@ final readonly class MoneyImport
 
             return;
         }
-        $kept = $this->connections->connection()->transaction(fn (): bool => $this->details->keep($existing, $imported->companyReference, $imported->cardLastDigits));
+        $kept = $this->connections->connection()->transaction(fn (): bool => $this->details->keep($existing, $imported->providerReference, $imported->cardLastDigits));
         $refunded = $this->bringRefunds($source, $existing, $imported, $tally);
         $tally->count($kept || $refunded ? ImportOutcome::Changed : ImportOutcome::Unchanged);
     }

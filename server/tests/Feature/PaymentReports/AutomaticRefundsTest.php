@@ -97,7 +97,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         ['charge' => $charge, 'plugin' => $plugin] = $this->voidedWhileOut();
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
-        $companyId = (string) $this->company->charges[$charge->public_id]->companyReference;
+        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
 
         $this->report($plugin, new PaymentReport(PaymentReportType::Charge, $companyId, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1300, self::CURRENCY)));
         $this->work();
@@ -114,9 +114,9 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
-        $companyId = (string) $this->company->charges[$charge->public_id]->companyReference;
+        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => $companyId, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $companyId, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
         $this->work();
 
@@ -407,7 +407,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     private function outCharge(Invoice $invoice): Charge
     {
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->company->actsWithoutAnswering = [];
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);

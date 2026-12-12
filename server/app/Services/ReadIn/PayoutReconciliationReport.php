@@ -103,7 +103,7 @@ final readonly class PayoutReconciliationReport implements ReportDefinition
         return [
             new ReportColumn('day', 'Date', ReportColumnType::Date),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text),
-            new ReportColumn('companyReference', 'Payout ID', ReportColumnType::Text),
+            new ReportColumn('providerReference', 'Payout ID', ReportColumnType::Text),
             new ReportColumn('charges', 'Charges', ReportColumnType::Integer, totaled: true),
             new ReportColumn('gross', 'Gross', ReportColumnType::Money, totaled: true),
             new ReportColumn('onLedger', 'On the ledger', ReportColumnType::Money, totaled: true),
@@ -220,7 +220,7 @@ final readonly class PayoutReconciliationReport implements ReportDefinition
             $cells = [
                 'day' => $reconciled->day,
                 'company' => $reconciled->pluginName,
-                'companyReference' => $reconciled->payout->company_reference,
+                'providerReference' => $reconciled->payout->company_reference,
                 'charges' => $reconciled->charges,
             ];
             foreach (self::amounts($reconciled) as $key => $amount) {

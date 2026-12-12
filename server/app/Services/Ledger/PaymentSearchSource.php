@@ -85,7 +85,7 @@ final readonly class PaymentSearchSource implements SearchSource
     {
         return new SearchCollection('payments', [
             SearchField::searchedText('reference', false),
-            SearchField::searchedText('companyReference', false),
+            SearchField::searchedText('providerReference', false),
         ]);
     }
 
@@ -157,9 +157,9 @@ final readonly class PaymentSearchSource implements SearchSource
         $documents = [];
         foreach ($payments as $payment) {
             $fields = ['reference' => $payment->reference];
-            $companyReference = $charged[$payment->reference] ?? $brought[$payment->id] ?? null;
-            if (is_string($companyReference)) {
-                $fields['companyReference'] = $companyReference;
+            $providerReference = $charged[$payment->reference] ?? $brought[$payment->id] ?? null;
+            if (is_string($providerReference)) {
+                $fields['providerReference'] = $providerReference;
             }
             $documents[] = new SearchDocument($payment->public_id, $fields);
         }
@@ -182,7 +182,7 @@ final readonly class PaymentSearchSource implements SearchSource
             return null;
         }
 
-        return new SearchAsk($this->collection(), $words, [new SearchWeight('reference'), new SearchWeight('companyReference')], [], $limit, $offset);
+        return new SearchAsk($this->collection(), $words, [new SearchWeight('reference'), new SearchWeight('providerReference')], [], $limit, $offset);
     }
 
     /**

@@ -6,10 +6,10 @@ namespace Plugins\PayPal\Tests;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
@@ -186,11 +186,11 @@ final class PayPalSandboxTest extends TestCase
         $plugin = $this->plugin();
         $request = $this->checkout($reference, 100, true);
 
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
         $paypal = $this->api()->getOrder($this->settings(), (string) $start->presentation->settings['paypal']);
         $card = $this->api()->getOrder($this->settings(), (string) $start->presentation->settings['card']);
-        $early = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => (string) $start->presentation->settings['card']], $start->companyReference));
+        $early = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => (string) $start->presentation->settings['card']], $start->providerReference));
 
         $this->assertSame([PaymentPresentationType::Fields, 'data-csp-nonce'], [$start->presentation->type, $start->presentation->nonceAttribute]);
         $this->assertInstanceOf(PayPalAnswer::class, $paypal);
@@ -208,9 +208,9 @@ final class PayPalSandboxTest extends TestCase
     {
         $reference = self::reference();
 
-        $start = $this->plugin()->beginCheckout($this->checkout($reference, 0, true));
+        $start = $this->plugin()->createCheckout($this->checkout($reference, 0, true));
 
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
         $paypal = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['paypal']);
         $card = $this->api()->getSetupToken($this->settings(), (string) $start->presentation->settings['card']);
         $this->assertInstanceOf(PayPalAnswer::class, $paypal);
@@ -228,26 +228,26 @@ final class PayPalSandboxTest extends TestCase
         $api = $this->api();
         $plugin = $this->plugin($api);
         $request = $this->checkout($reference, 100, true);
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
         $card = (string) $start->presentation->settings['card'];
         $this->assertSame(200, $this->attachCard($api, $card, 'Sample Cardholder', self::SANDBOX_CARD));
-        $completion = new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference);
+        $completion = new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => $card], $start->providerReference);
 
         $first = $plugin->completeCheckout($completion);
         $again = $plugin->completeCheckout($completion);
         $twin = $api->getOrder($this->settings(), (string) $start->presentation->settings['paypal']);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first, $first instanceof Refusal ? $first->message.' '.$first->devMessage : '');
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $first, $first instanceof Refusal ? $first->message.' '.$first->devMessage : '');
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
         $this->assertSame([PaymentOutcome::Succeeded, 100], [$first->charge?->outcome, $first->charge?->amount->amount]);
-        $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference, 'A second completion makes no second capture.');
+        $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference, 'A second completion makes no second capture.');
         $this->assertInstanceOf(PayPalAnswer::class, $twin);
         $this->assertSame('PAYER_ACTION_REQUIRED', $twin->body['status'] ?? null, 'The button\'s order is left to run out.');
         $this->assertNotNull($first->savedMethod, 'The card is kept in the vault: '.json_encode($first->charge?->detail));
         $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$first->savedMethod->brand, $first->savedMethod->lastFour]);
         $this->assertSame($first->savedMethod->token, $again->savedMethod?->token);
-        $this->assertTrue($plugin->removeMethod($first->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($first->savedMethod->token));
     }
 
     /**
@@ -261,8 +261,8 @@ final class PayPalSandboxTest extends TestCase
         $plugin = $this->plugin($api, $store);
         $reference = self::reference();
         $request = $this->checkout($reference, 0, true);
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
         // The card fields attach the card by a call of PayPal's own script that no public API offers, so the
         // card is typed into the setup token the plugin's own request makes, here in the test alone.
         $typed = $this->typedInto(PayPalPayments::cardSetup($request));
@@ -277,13 +277,13 @@ final class PayPalSandboxTest extends TestCase
         $unchecked->setVerificationMethod('SCA_WHEN_REQUIRED');
         $stuck = $api->createSetupToken($settings, new SetupTokenRequest($this->cardSource($this->typedInto($unchecked))), 'stuck-'.$reference);
 
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'save-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->companyReference, 'setupToken' => $setupId], $start->companyReference));
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'save-'.$reference, $request->amount, true, $request->description, ['checkout' => (string) $start->providerReference, 'setupToken' => $setupId], $start->providerReference));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved, $saved instanceof Refusal ? $saved->devMessage : '');
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved, $saved instanceof Refusal ? $saved->devMessage : '');
         $this->assertNull($saved->charge, 'Nothing is charged.');
         $this->assertNotNull($saved->savedMethod, 'The card is saved: '.json_encode($saved->failureReason));
         $this->assertSame(['Visa', substr(self::SANDBOX_CARD, -4)], [$saved->savedMethod->brand, $saved->savedMethod->lastFour]);
-        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+        $this->assertTrue($plugin->deletePaymentMethod($saved->savedMethod->token));
         $this->assertInstanceOf(PayPalAnswer::class, $stuck);
         $this->assertSame('CREATED', $stuck->body['status'] ?? null, 'The bank\'s check asked for with no ways back leaves the card unapproved, which a completion read as the payer to act.');
     }
@@ -303,8 +303,8 @@ final class PayPalSandboxTest extends TestCase
         foreach ($cases as $name => [$code, $reason]) {
             $reference = self::reference();
             $request = $this->checkout($reference, 100, false);
-            $start = $plugin->beginCheckout($request);
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $start instanceof Refusal ? $start->message : '');
+            $start = $plugin->createCheckout($request);
+            $this->assertInstanceOf(PaymentCheckout::class, $start, $start instanceof Refusal ? $start->message : '');
             $card = (string) $start->presentation->settings['card'];
             $attached = 0;
             foreach (self::DECLINED_CARDS as $number) {
@@ -315,9 +315,9 @@ final class PayPalSandboxTest extends TestCase
             }
             $this->assertSame(200, $attached, $name.': the sandbox took none of its published cards.');
 
-            $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['checkout' => (string) $start->companyReference, 'orderId' => $card], $start->companyReference));
+            $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => $card], $start->providerReference));
 
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome, $name.($outcome instanceof Refusal ? ': '.$outcome->devMessage : ''));
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, $name.($outcome instanceof Refusal ? ': '.$outcome->devMessage : ''));
             $this->assertSame([PaymentOutcome::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], $name);
         }
     }
@@ -354,7 +354,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PayPalAnswer::class, $read);
         $this->assertInstanceOf(PayPalAnswer::class, $twice);
         $this->assertSame(['VAULTED', 200, $made->body['id'] ?? null], [$read->body['status'] ?? null, $twice->status, $twice->body['id'] ?? null], 'Kept once: '.json_encode([$read->body['status'] ?? null, $twice->status, $twice->issue()]));
-        $this->assertTrue($plugin->removeMethod((string) ($made->body['id'] ?? '')));
+        $this->assertTrue($plugin->deletePaymentMethod((string) ($made->body['id'] ?? '')));
     }
 
     /**
@@ -365,9 +365,9 @@ final class PayPalSandboxTest extends TestCase
         foreach (['HUF' => 500000, 'TWD' => 10000] as $currency => $amount) {
             $reference = self::reference();
 
-            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), false, 'A sandbox checkout', self::RETURN, self::CANCEL, 'state-'.substr(self::reference(), 8)));
+            $start = $this->plugin()->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), false, 'A sandbox checkout', self::RETURN, self::CANCEL, 'state-'.substr(self::reference(), 8)));
 
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $currency.($start instanceof Refusal ? ': '.$start->message : ''));
+            $this->assertInstanceOf(PaymentCheckout::class, $start, $currency.($start instanceof Refusal ? ': '.$start->message : ''));
         }
     }
 
@@ -379,9 +379,9 @@ final class PayPalSandboxTest extends TestCase
         foreach ([100 => false, 0 => true] as $amount => $save) {
             $reference = self::reference();
 
-            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $save, 'A sandbox checkout on the card fields'));
+            $start = $this->plugin()->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, 'USD'), $save, 'A sandbox checkout on the card fields'));
 
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, ($save ? 'A setup token: ' : 'An order: ').($start instanceof Refusal ? $start->message : ''));
+            $this->assertInstanceOf(PaymentCheckout::class, $start, ($save ? 'A setup token: ' : 'An order: ').($start instanceof Refusal ? $start->message : ''));
             $this->assertSame(PaymentPresentationType::Fields, $start->presentation->type);
             $this->assertSame($save, $start->presentation->settings['paypal'] === null, 'Without a way back the button is drawn only where nothing is saved.');
         }
@@ -419,9 +419,9 @@ final class PayPalSandboxTest extends TestCase
         $secondAgain = $this->refunded($plugin->refund($rest));
         $after = $api->getOrder($settings, $orderId);
 
-        $this->assertSame($first->companyReference, $firstAgain->companyReference, 'A refund sent twice is made once.');
-        $this->assertSame($second->companyReference, $secondAgain->companyReference, 'A refund sent twice is made once.');
-        $this->assertNotSame($first->companyReference, $second->companyReference);
+        $this->assertSame($first->providerReference, $firstAgain->providerReference, 'A refund sent twice is made once.');
+        $this->assertSame($second->providerReference, $secondAgain->providerReference, 'A refund sent twice is made once.');
+        $this->assertNotSame($first->providerReference, $second->providerReference);
         $this->assertInstanceOf(PayPalAnswer::class, $after);
         $refunds = $after->body['purchase_units'][0]['payments']['refunds'] ?? [];
         $this->assertCount(2, is_array($refunds) ? $refunds : [], 'PayPal holds one refund for each: '.json_encode($refunds));
@@ -429,33 +429,33 @@ final class PayPalSandboxTest extends TestCase
 
         $this->assertNotNull($vaulted, 'The answer to the capture of an order that saves a card names the vault id: '.json_encode($order->body['payment_source'] ?? null));
         $again = new PaymentChargeRequest('charge-'.$reference, 'key-charge-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge with the payer away');
-        $charge = $plugin->chargeSavedMethod($again);
-        $repeat = $plugin->chargeSavedMethod($again);
+        $charge = $plugin->chargePaymentMethod($again);
+        $repeat = $plugin->chargePaymentMethod($again);
         $this->assertInstanceOf(PaymentCharge::class, $charge, $charge instanceof Refusal ? $charge->message : '');
         $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$charge->outcome, $charge->detail], 'A saved card charged with the payer away, UNSCHEDULED: '.json_encode($charge));
         $this->assertInstanceOf(PaymentCharge::class, $repeat);
-        $this->assertSame($charge->companyReference, $repeat->companyReference, 'A charge sent again takes the money once.');
+        $this->assertSame($charge->providerReference, $repeat->providerReference, 'A charge sent again takes the money once.');
         $series = new PaymentChargeRequest('series-'.$reference, 'key-series-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox renewal with the payer away', true);
-        $renewal = $plugin->chargeSavedMethod($series);
-        $renewalAgain = $plugin->chargeSavedMethod($series);
+        $renewal = $plugin->chargePaymentMethod($series);
+        $renewalAgain = $plugin->chargePaymentMethod($series);
         $this->assertInstanceOf(PaymentCharge::class, $renewal, $renewal instanceof Refusal ? $renewal->message : '');
         $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$renewal->outcome, $renewal->detail], 'A saved card charged with the payer away, RECURRING: '.json_encode($renewal));
         $this->assertInstanceOf(PaymentCharge::class, $renewalAgain);
-        $this->assertSame($renewal->companyReference, $renewalAgain->companyReference, 'A recurring charge sent again takes the money once.');
-        $kept = $store->get('charge:'.$series->reference);
+        $this->assertSame($renewal->providerReference, $renewalAgain->providerReference, 'A recurring charge sent again takes the money once.');
+        $kept = $store->get('charge:'.$series->referenceId);
         $renewalOrders = is_array($kept) && is_array($kept['orders'] ?? null) ? $kept['orders'] : [];
         $this->assertCount(1, $renewalOrders);
         $renewalOrder = $api->getOrder($settings, (string) $renewalOrders[0]);
         $this->assertInstanceOf(PayPalAnswer::class, $renewalOrder);
         $renewalCapture = PayPalTranslation::captureOf($renewalOrder->body);
         $this->assertSame(['COMPLETED', '0000'], [$renewalCapture['status'] ?? null, $renewalCapture['processor_response']['response_code'] ?? null], 'PayPal\'s capture of a recurring charge: '.json_encode($renewalCapture));
-        $this->assertTrue($plugin->removeMethod($vaulted->token));
-        $this->assertTrue($plugin->removeMethod($vaulted->token), 'A method deleted before is removed already.');
+        $this->assertTrue($plugin->deletePaymentMethod($vaulted->token));
+        $this->assertTrue($plugin->deletePaymentMethod($vaulted->token), 'A method deleted before is removed already.');
         $gone = $api->getPaymentToken($settings, $vaulted->token);
         $this->assertInstanceOf(PayPalAnswer::class, $gone);
         // The sandbox has answered a read of a deleted method both 404 and 204 with no body; either holds no method.
         $this->assertTrue($gone->notFound() || ($gone->status === 204 && $gone->body === []), 'A deleted method is gone: '.json_encode([$gone->status, $gone->body]));
-        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('after-'.$reference, 'key-after-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge of a deleted method'));
+        $after = $plugin->chargePaymentMethod(new PaymentChargeRequest('after-'.$reference, 'key-after-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge of a deleted method'));
         $this->assertInstanceOf(PaymentCharge::class, $after);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A deleted method is charged nothing and fails for good.');
     }
@@ -564,7 +564,7 @@ final class PayPalSandboxTest extends TestCase
             }
         }
         $this->assertSame([], array_values(array_diff(array_unique($statuses), ['S', 'P', 'V', 'D'])), 'The statuses a record that changes the balance carries.');
-        $page = $this->plugin($api)->readSettlements(new PaymentPeriodRequest($from, $until));
+        $page = $this->plugin($api)->listSettlements(new PaymentPeriodRequest($from, $until));
         $this->assertInstanceOf(PaymentSettlementPage::class, $page, $page instanceof Refusal ? $page->message : '');
     }
 
@@ -576,7 +576,7 @@ final class PayPalSandboxTest extends TestCase
     {
         $now = $this->app->make(ClockInterface::class)->now();
 
-        $page = $this->plugin()->readSubscriptionPayments(new PaymentPeriodRequest($now->modify('-30 days'), $now));
+        $page = $this->plugin()->listSubscriptionPayments(new PaymentPeriodRequest($now->modify('-30 days'), $now));
 
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page, $page instanceof Refusal ? $page->message : '');
     }

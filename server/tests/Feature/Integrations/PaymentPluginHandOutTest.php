@@ -7,17 +7,17 @@ namespace Tests\Feature\Integrations;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Capabilities\PaymentResultUnknown;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
@@ -108,10 +108,10 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $repeat = $payments->completeCheckout($completion);
 
         $this->assertContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $this->app->make(PluginRegistry::class)->ofCapability(Capability::PaymentInterface)));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $repeat);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $repeat);
         $this->assertSame(PaymentOutcome::Succeeded, $outcome->charge?->outcome);
-        $this->assertSame([$completion->reference => 1], $this->company->taken);
+        $this->assertSame([$completion->referenceId => 1], $this->company->taken);
     }
 
     public function test_every_call_that_acts_answered_after_the_guards_limit_is_kept_with_its_fault(): void
@@ -122,20 +122,20 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $charged = $this->chargedBy($payments, $token);
         $hold = $payments->authorize($this->chargeRequest('held', $token));
         $this->assertInstanceOf(PaymentCharge::class, $hold);
-        $this->assertNotNull($hold->companyReference);
+        $this->assertNotNull($hold->providerReference);
         $toRelease = $payments->authorize($this->chargeRequest('released', $token));
         $this->assertInstanceOf(PaymentCharge::class, $toRelease);
-        $this->assertNotNull($toRelease->companyReference);
+        $this->assertNotNull($toRelease->providerReference);
         $completion = $this->completion($payments, 'late-complete', 1200);
         $calls = [
-            'chargeSavedMethod' => fn (): mixed => $payments->chargeSavedMethod($this->chargeRequest('late-charge', $token)),
+            'chargePaymentMethod' => fn (): mixed => $payments->chargePaymentMethod($this->chargeRequest('late-charge', $token)),
             'completeCheckout' => static fn (): mixed => $payments->completeCheckout($completion),
             'refund' => fn (): mixed => $payments->refund($this->refundRequest($charged, 'late-refund', 1800)),
-            'removeMethod' => static fn (): mixed => $payments->removeMethod($token),
+            'deletePaymentMethod' => static fn (): mixed => $payments->deletePaymentMethod($token),
             'authorize' => fn (): mixed => $payments->authorize($this->chargeRequest('late-hold', $token)),
-            'capture' => fn (): mixed => $payments->capture(new PaymentCaptureRequest($hold->reference, $this->reference('key-late-capture'), (string) $hold->companyReference, $hold->amount, $hold->amount)),
-            'release' => static fn (): mixed => $payments->release($toRelease->reference, (string) $toRelease->companyReference),
-            'endSubscription' => fn (): mixed => $payments->endSubscription($this->company->subscriptions[0]),
+            'capture' => fn (): mixed => $payments->capture(new PaymentCaptureRequest($hold->referenceId, $this->reference('key-late-capture'), (string) $hold->providerReference, $hold->amount, $hold->amount)),
+            'void' => static fn (): mixed => $payments->void($toRelease->referenceId, (string) $toRelease->providerReference),
+            'cancelSubscription' => fn (): mixed => $payments->cancelSubscription($this->company->subscriptions[0]),
         ];
         $before = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count();
 
@@ -148,12 +148,12 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         foreach ($answers as $action => $answer) {
             $this->assertNotInstanceOf(Refusal::class, $answer, "The company acted on {$action}, so its late answer is kept.");
-            $this->assertNotInstanceOf(PaymentOutcomeUnknown::class, $answer, "A late answer of {$action} that the contract allows is an answer.");
+            $this->assertNotInstanceOf(PaymentResultUnknown::class, $answer, "A late answer of {$action} that the contract allows is an answer.");
         }
-        $this->assertInstanceOf(PaymentCharge::class, $answers['chargeSavedMethod']);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $answers['completeCheckout']);
+        $this->assertInstanceOf(PaymentCharge::class, $answers['chargePaymentMethod']);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $answers['completeCheckout']);
         $this->assertInstanceOf(PaymentRefund::class, $answers['refund']);
-        $this->assertSame([true, true, true], [$answers['removeMethod'], $answers['release'], $answers['endSubscription']]);
+        $this->assertSame([true, true, true], [$answers['deletePaymentMethod'], $answers['void'], $answers['cancelSubscription']]);
         $types = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all();
         $this->assertSame(array_fill(0, count($calls), 'timedOut'), array_slice($types, $before), 'Each late call that acts is one fault of its time.');
     }
@@ -161,9 +161,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     public function test_a_checkout_begun_after_the_guards_limit_is_not_used_and_its_time_is_a_fault(): void
     {
         $plugin = $this->enable($this->placePayments());
-        $this->script->misbehave($plugin->name(), 'beginCheckout', 'slow');
+        $this->script->misbehave($plugin->name(), 'createCheckout', 'slow');
 
-        $start = $this->handed($plugin)->beginCheckout($this->checkout($this->reference('late-begin'), 900));
+        $start = $this->handed($plugin)->createCheckout($this->checkout($this->reference('late-begin'), 900));
 
         $this->assertInstanceOf(Refusal::class, $start, 'Beginning moves nothing, so a late beginning is begun again.');
         $this->assertSame(RefusalCode::Unavailable, $start->code);
@@ -179,19 +179,19 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $completion = $this->completion($payments, 'thrown-complete', 1200);
         $this->script->misbehave($name, 'completeCheckout', 'throw');
         $this->script->misbehave($name, 'refund', 'nonsenseValue');
-        $this->script->misbehave($name, 'readCharge', 'throw');
-        $this->script->misbehave($name, 'beginCheckout', 'throw');
+        $this->script->misbehave($name, 'getCharge', 'throw');
+        $this->script->misbehave($name, 'createCheckout', 'throw');
 
         $thrown = $payments->completeCheckout($completion);
-        $nonsense = $payments->refund(new PaymentRefundRequest($this->reference('nonsense-refund'), $this->reference('key-nonsense-refund'), $completion->reference, 'fake-ch-none', new Money(1200, 'USD'), new Money(1200, 'USD')));
-        $read = $payments->readCharge($completion->reference);
-        $begun = $payments->beginCheckout($this->checkout($this->reference('thrown-begin'), 900));
+        $nonsense = $payments->refund(new PaymentRefundRequest($this->reference('nonsense-refund'), $this->reference('key-nonsense-refund'), $completion->referenceId, 'fake-ch-none', new Money(1200, 'USD'), new Money(1200, 'USD')));
+        $read = $payments->getCharge($completion->referenceId);
+        $begun = $payments->createCheckout($this->checkout($this->reference('thrown-begin'), 900));
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count();
-        $charged = $payments->chargeSavedMethod($this->chargeRequest('after-faults', $token));
+        $charged = $payments->chargePaymentMethod($this->chargeRequest('after-faults', $token));
 
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown, 'The plugin was asked and threw: money may have moved.');
+        $this->assertInstanceOf(PaymentResultUnknown::class, $thrown, 'The plugin was asked and threw: money may have moved.');
         $this->assertSame('paymentInterface.completeCheckout', $thrown->action);
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $nonsense);
+        $this->assertInstanceOf(PaymentResultUnknown::class, $nonsense);
         foreach ([$read, $begun] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused, 'A call that moves nothing answers a fault as the core\'s unavailable.');
             $this->assertSame(RefusalCode::Unavailable, $refused->code);
@@ -208,17 +208,17 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $payments = $this->handed($plugin);
         $token = $this->savedToken($payments);
 
-        $this->company->answersWrong['chargeSavedMethod'] = 'refusal';
-        $refused = $payments->chargeSavedMethod($this->chargeRequest('worded-refusal', $token));
-        $this->company->answersWrong['chargeSavedMethod'] = 'throwsWords';
-        $thrown = $payments->chargeSavedMethod($this->chargeRequest('worded-throw', $token));
-        unset($this->company->answersWrong['chargeSavedMethod']);
+        $this->company->answersWrong['chargePaymentMethod'] = 'refusal';
+        $refused = $payments->chargePaymentMethod($this->chargeRequest('worded-refusal', $token));
+        $this->company->answersWrong['chargePaymentMethod'] = 'throwsWords';
+        $thrown = $payments->chargePaymentMethod($this->chargeRequest('worded-throw', $token));
+        unset($this->company->answersWrong['chargePaymentMethod']);
         $own = $payments->refund(new PaymentRefundRequest($this->reference('refund-of-none'), $this->reference('key-refund-of-none'), $this->reference('no-such-charge'), 'fake-ch-none', new Money(100, 'USD'), new Money(100, 'USD')));
 
         $this->assertInstanceOf(Refusal::class, $refused, 'A refusal given in time says nothing was done, whatever its words.');
         $this->assertSame(RefusalCode::Malformed, $refused->code, 'It keeps its code.');
         $this->assertStringNotContainsString('4111', $refused->message.$refused->devMessage, 'Its words are replaced by fixed ones.');
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown);
+        $this->assertInstanceOf(PaymentResultUnknown::class, $thrown);
         $summaries = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('summary')->all();
         $this->assertCount(2, $summaries);
         foreach ($summaries as $summary) {
@@ -235,11 +235,11 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $plugin = $this->enable($name);
         $payments = $this->handed($plugin);
         $token = $this->savedToken($payments);
-        $this->company->answersWrong['chargeSavedMethod'] = 'emptyRefusal';
-        $this->company->answersWrong['beginCheckout'] = 'emptyRefusal';
+        $this->company->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
+        $this->company->answersWrong['createCheckout'] = 'emptyRefusal';
 
-        $charged = $payments->chargeSavedMethod($this->chargeRequest('empty-refusal', $token));
-        $begun = $payments->beginCheckout($this->checkout($this->reference('empty-begin'), 900));
+        $charged = $payments->chargePaymentMethod($this->chargeRequest('empty-refusal', $token));
+        $begun = $payments->createCheckout($this->checkout($this->reference('empty-begin'), 900));
 
         $this->assertInstanceOf(Refusal::class, $charged, 'The plugin said nothing was done, in time: that is a refusal, not an outcome not known.');
         $this->assertSame(RefusalCode::Unavailable, $charged->code);
@@ -256,20 +256,20 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $plugin = $this->enable($name);
         $payments = $this->handed($plugin);
         $token = $this->savedToken($payments);
-        $this->company->answersWrong['chargeSavedMethod'] = 'swallowsDatabaseError';
-        $this->script->misbehave($name, 'chargeSavedMethod', 'slow');
+        $this->company->answersWrong['chargePaymentMethod'] = 'swallowsDatabaseError';
+        $this->script->misbehave($name, 'chargePaymentMethod', 'slow');
 
         $request = $this->chargeRequest('guard-throws', $token);
         DB::beginTransaction();
         try {
-            $answer = $payments->chargeSavedMethod($request);
+            $answer = $payments->chargePaymentMethod($request);
         } finally {
             DB::rollBack();
         }
 
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $answer, 'The late answer\'s fault could not be written, and the company may have acted.');
-        $this->assertSame('paymentInterface.chargeSavedMethod', $answer->action);
-        $this->assertArrayHasKey($request->reference, $this->company->taken);
+        $this->assertInstanceOf(PaymentResultUnknown::class, $answer, 'The late answer\'s fault could not be written, and the company may have acted.');
+        $this->assertSame('paymentInterface.chargePaymentMethod', $answer->action);
+        $this->assertArrayHasKey($request->referenceId, $this->company->taken);
     }
 
     public function test_a_reference_or_a_token_not_of_its_shape_is_refused_before_the_plugin_is_asked(): void
@@ -280,11 +280,11 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $before = $this->company->taken;
 
         $answers = [
-            'a counter read' => $payments->readCharge('17'),
-            'a card number read' => $payments->readCharge('4111-1111-1111-1111'),
-            'a card number charged as a token' => $payments->chargeSavedMethod(new PaymentChargeRequest($this->reference('card-token'), $this->reference('key-card-token'), '4111111111111111', new Money(900, 'USD'), 'Dues')),
-            'a card number removed as a token' => $payments->removeMethod('4111111111111111'),
-            'a counter let go' => $payments->release('17', 'fake-hold-1'),
+            'a counter read' => $payments->getCharge('17'),
+            'a card number read' => $payments->getCharge('4111-1111-1111-1111'),
+            'a card number charged as a token' => $payments->chargePaymentMethod(new PaymentChargeRequest($this->reference('card-token'), $this->reference('key-card-token'), '4111111111111111', new Money(900, 'USD'), 'Dues')),
+            'a card number removed as a token' => $payments->deletePaymentMethod('4111111111111111'),
+            'a counter let go' => $payments->void('17', 'fake-hold-1'),
         ];
 
         foreach ($answers as $what => $answer) {
@@ -301,25 +301,25 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $plugin = $this->enable($name);
         $payments = $this->handed($plugin);
         $token = $this->savedToken($payments);
-        $this->company->answersWrong['chargeSavedMethod'] = 'amount';
+        $this->company->answersWrong['chargePaymentMethod'] = 'amount';
         $request = $this->chargeRequest('settled-wrong', $token);
-        $unknown = $payments->chargeSavedMethod($request);
-        unset($this->company->answersWrong['chargeSavedMethod']);
+        $unknown = $payments->chargePaymentMethod($request);
+        unset($this->company->answersWrong['chargePaymentMethod']);
         $this->company->answersWrong['completeCheckout'] = 'held';
         $completion = $this->completion($payments, 'settled-held', 1200);
         $heldUnknown = $payments->completeCheckout($completion);
         unset($this->company->answersWrong['completeCheckout']);
         $right = $this->chargeRequest('settled-right', $token);
-        $payments->chargeSavedMethod($right);
+        $payments->chargePaymentMethod($right);
 
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $unknown, 'A charge for another amount answers not known on the call.');
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $heldUnknown, 'A checkout\'s charge only held answers not known on the call.');
-        $this->assertInstanceOf(PaymentCharge::class, $payments->readCharge($request->reference), 'A read by the reference alone finds the charge, for reconciliation.');
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $payments->settleCharge($request), 'The read that settles it holds it to the amount asked, and settles nothing.');
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $payments->settleCharge($completion), 'The read that settles a checkout holds its charge to being taken.');
+        $this->assertInstanceOf(PaymentResultUnknown::class, $unknown, 'A charge for another amount answers not known on the call.');
+        $this->assertInstanceOf(PaymentResultUnknown::class, $heldUnknown, 'A checkout\'s charge only held answers not known on the call.');
+        $this->assertInstanceOf(PaymentCharge::class, $payments->getCharge($request->referenceId), 'A read by the reference alone finds the charge, for reconciliation.');
+        $this->assertInstanceOf(PaymentResultUnknown::class, $payments->settleCharge($request), 'The read that settles it holds it to the amount asked, and settles nothing.');
+        $this->assertInstanceOf(PaymentResultUnknown::class, $payments->settleCharge($completion), 'The read that settles a checkout holds its charge to being taken.');
         $settled = $payments->settleCharge($right);
         $this->assertInstanceOf(PaymentCharge::class, $settled);
-        $this->assertSame($right->reference, $settled->reference);
+        $this->assertSame($right->referenceId, $settled->referenceId);
         $this->assertNull($payments->settleCharge($this->chargeRequest('never-charged', $token)));
     }
 
@@ -346,7 +346,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         $refused = $this->app->make(PluginRegistry::class)->paymentPlugin($this->plugin($name));
         $listed = array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $this->app->make(PluginRegistry::class)->ofCapability(Capability::PaymentInterface));
-        $charged = $this->handed($this->enable($name))->chargeSavedMethod($this->chargeRequest('on-again', $token));
+        $charged = $this->handed($this->enable($name))->chargePaymentMethod($this->chargeRequest('on-again', $token));
 
         $this->assertInstanceOf(Refusal::class, $refused, 'A plugin that is off is handed nothing.');
         $this->assertNotContains($name, $listed, 'Nor is it listed among the payment plugins handed out.');
@@ -362,17 +362,17 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $token = $this->savedToken($payments);
         $charge = $this->chargedBy($payments, $token);
         $completions = ['amount' => $this->completion($payments, 'other-amount', 900), 'method' => $this->completion($payments, 'unasked-method', 900), 'held' => $this->completion($payments, 'held-not-taken', 900)];
-        foreach (['beginCheckout', 'chargeSavedMethod', 'readCharge'] as $action) {
+        foreach (['createCheckout', 'chargePaymentMethod', 'getCharge'] as $action) {
             $this->script->misbehave($plugin->name(), $action, 'nonsense');
         }
 
-        $begun = $payments->beginCheckout($this->checkout($this->reference('beyond-hosts'), 900));
-        $charged = $payments->chargeSavedMethod($this->chargeRequest('asked-for', $token));
-        $read = $payments->readCharge($charge->reference);
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'answers');
+        $begun = $payments->createCheckout($this->checkout($this->reference('beyond-hosts'), 900));
+        $charged = $payments->chargePaymentMethod($this->chargeRequest('asked-for', $token));
+        $read = $payments->getCharge($charge->referenceId);
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'answers');
         $wrong = [];
-        $this->company->answersWrong = ['chargeSavedMethod' => 'amount', 'refund' => 'amount'];
-        $wrong[] = $payments->chargeSavedMethod($this->chargeRequest('another-amount', $token));
+        $this->company->answersWrong = ['chargePaymentMethod' => 'amount', 'refund' => 'amount'];
+        $wrong[] = $payments->chargePaymentMethod($this->chargeRequest('another-amount', $token));
         $wrong[] = $payments->refund($this->refundRequest($charge, 'another-amount', 1800));
         foreach ($completions as $how => $completion) {
             $this->company->answersWrong = ['completeCheckout' => $how];
@@ -383,9 +383,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $charged);
+        $this->assertInstanceOf(PaymentResultUnknown::class, $charged);
         foreach ($wrong as $answer) {
-            $this->assertInstanceOf(PaymentOutcomeUnknown::class, $answer, 'Another amount, a method nobody asked to save, and a checkout\'s charge only held, are not answers.');
+            $this->assertInstanceOf(PaymentResultUnknown::class, $answer, 'Another amount, a method nobody asked to save, and a checkout\'s charge only held, are not answers.');
         }
         $this->assertSame(array_fill(0, 8, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->orderBy('id')->pluck('type')->all(), 'Hosts its manifest does not name, another charge, and another amount are not answers.');
     }
@@ -394,18 +394,18 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     {
         $payments = $this->handed($this->enable($this->placePayments(['abilities' => []])));
         $outcome = $payments->completeCheckout($this->completion($payments, 'undeclared', 3000, true));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
         $this->assertNotNull($outcome->savedMethod);
-        $this->assertNotNull($outcome->charge?->companyReference);
+        $this->assertNotNull($outcome->charge?->providerReference);
 
-        $charged = $payments->chargeSavedMethod($this->chargeRequest('undeclared-charge', $outcome->savedMethod->token));
+        $charged = $payments->chargePaymentMethod($this->chargeRequest('undeclared-charge', $outcome->savedMethod->token));
         $part = $payments->refund($this->refundRequest($outcome->charge, 'undeclared-part', 100));
 
         foreach ([$charged, $part] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::Malformed, $refused->code);
         }
-        $this->assertSame([$outcome->charge->reference => 1], $this->company->taken);
+        $this->assertSame([$outcome->charge->referenceId => 1], $this->company->taken);
         $this->assertSame([], $this->company->refunds);
         $this->expectException(\LogicException::class);
         $payments->listSavedMethods(new PaymentPageRequest);
@@ -423,14 +423,14 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $fields = $this->handed($this->enable($names[1]));
         $reference = $this->reference('card-entry');
 
-        $noWayBack = $redirect->beginCheckout(new PaymentCheckoutRequest($this->reference('no-way-back'), $this->reference('key-no-way-back'), new Money(900, 'USD'), false, 'Dues'));
-        $sentAway = $redirect->beginCheckout($this->checkout($this->reference('sent-away'), 900));
+        $noWayBack = $redirect->createCheckout(new PaymentCheckoutRequest($this->reference('no-way-back'), $this->reference('key-no-way-back'), new Money(900, 'USD'), false, 'Dues'));
+        $sentAway = $redirect->createCheckout($this->checkout($this->reference('sent-away'), 900));
         $card = $fields->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(900, 'USD'), false, 'Dues', ['testOutcome' => 'succeeded', 'number' => '4111-1111-1111-1111']));
 
         $this->assertInstanceOf(Refusal::class, $noWayBack);
         $this->assertSame(RefusalCode::Malformed, $noWayBack->code);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $sentAway);
-        $this->assertSame(['https', FakePaymentCompany::PAGE_HOST], [parse_url((string) $sentAway->presentation->address, PHP_URL_SCHEME), parse_url((string) $sentAway->presentation->address, PHP_URL_HOST)]);
+        $this->assertInstanceOf(PaymentCheckout::class, $sentAway);
+        $this->assertSame(['https', FakePaymentCompany::PAGE_HOST], [parse_url((string) $sentAway->presentation->url, PHP_URL_SCHEME), parse_url((string) $sentAway->presentation->url, PHP_URL_HOST)]);
         $this->assertInstanceOf(Refusal::class, $card);
         $this->assertSame(RefusalCode::Malformed, $card->code);
         $this->assertCount(1, $this->company->checkouts);
@@ -450,10 +450,10 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $leaking = $this->placePayments();
         $leaks = $this->enable($leaking, PluginState::InUse, [FakePaymentPlugin::SECRET_SETTING => FakePaymentCompany::FIELDS_HOST]);
         $this->company->presents = PaymentPresentationType::Redirect;
-        $sentElsewhere = $this->handed($elsewhere)->beginCheckout($this->checkout($this->reference('sent-elsewhere'), 900));
+        $sentElsewhere = $this->handed($elsewhere)->createCheckout($this->checkout($this->reference('sent-elsewhere'), 900));
         $this->company->presents = PaymentPresentationType::Fields;
 
-        $leaked = $this->handed($leaks)->beginCheckout($this->checkout($this->reference('leaked'), 900));
+        $leaked = $this->handed($leaks)->createCheckout($this->checkout($this->reference('leaked'), 900));
 
         foreach ([$sentElsewhere, $leaked] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer);
@@ -472,18 +472,18 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $held = $payments->authorize($request);
         $heldAgain = $payments->authorize($request);
         $this->assertInstanceOf(PaymentCharge::class, $held);
-        $capture = new PaymentCaptureRequest($request->reference, $this->reference('key-capture-through'), (string) $held->companyReference, new Money(1500, 'USD'), $held->amount);
+        $capture = new PaymentCaptureRequest($request->referenceId, $this->reference('key-capture-through'), (string) $held->providerReference, new Money(1500, 'USD'), $held->amount);
         $taken = $payments->capture($capture);
         $takenAgain = $payments->capture($capture);
-        $released = $payments->release($request->reference, (string) $held->companyReference);
-        $ended = $payments->endSubscription($this->company->subscriptions[0]);
+        $released = $payments->void($request->referenceId, (string) $held->providerReference);
+        $ended = $payments->cancelSubscription($this->company->subscriptions[0]);
 
         $this->assertInstanceOf(PaymentCharge::class, $heldAgain);
         $this->assertSame([false, false], [$held->captured, $heldAgain->captured]);
         $this->assertInstanceOf(PaymentCharge::class, $taken);
         $this->assertInstanceOf(PaymentCharge::class, $takenAgain);
         $this->assertSame([true, 1500], [$taken->captured, $taken->amount->amount]);
-        $this->assertSame([1, 1], [$this->company->taken[$request->reference], $this->company->captured[$request->reference]]);
+        $this->assertSame([1, 1], [$this->company->taken[$request->referenceId], $this->company->captured[$request->referenceId]]);
         $this->assertInstanceOf(Refusal::class, $released, 'A hold that was taken is never let go.');
         $this->assertSame(RefusalCode::Malformed, $released->code);
         $this->assertTrue($ended);
@@ -491,12 +491,12 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
     public function test_a_plugin_that_declares_an_ability_whose_calls_it_lacks_is_listed_as_not_fitting_and_handed_to_nothing(): void
     {
-        $name = $this->placePayments(['class' => SamplePayments::class, 'abilities' => ['chargesSavedMethod', 'adoptsSavedMethods'], 'services' => [ClockInterface::class], 'webhook' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => []]);
+        $name = $this->placePayments(['class' => SamplePayments::class, 'abilities' => ['chargesPaymentMethods', 'listsSavedMethods'], 'services' => [ClockInterface::class], 'webhook' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => []]);
 
         $installed = $this->plugin($name);
         $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($installed);
 
-        $this->assertStringContainsString('adoptsSavedMethods', (string) $installed->unfit, 'What does not fit is decided in one place, and the plugin is listed with the reason.');
+        $this->assertStringContainsString('listsSavedMethods', (string) $installed->unfit, 'What does not fit is decided in one place, and the plugin is listed with the reason.');
         $this->assertInstanceOf(Refusal::class, $installed->fits());
         $this->assertInstanceOf(Refusal::class, $handed);
         $this->assertSame(RefusalCode::InterfaceVersionMismatch, $handed->code);
@@ -517,7 +517,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         $this->assertCount(1, $reports->reports, 'The second arrival carries the same id of its sender, and is neither stored nor worked again.');
         $this->assertSame([$plugin->name()], $reports->plugins, 'The worker names the plugin whose proven call carried the report.');
-        $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, 1800000000], [$reports->reports[0]->reference, $reports->reports[0]->companyReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
+        $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, 1800000000], [$reports->reports[0]->referenceId, $reports->reports[0]->providerReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
     }
 
     public function test_a_payment_plugins_refusal_of_an_incoming_call_keeps_nothing_of_a_card_on_the_calls_row(): void
@@ -640,7 +640,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     private function savedToken(GuardedPaymentPlugin $payments): string
     {
         $saved = $payments->completeCheckout($this->completion($payments, 'save', 0, true));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
 
         return $saved->savedMethod->token;
@@ -654,9 +654,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
      */
     private function chargedBy(GuardedPaymentPlugin $payments, string $token): PaymentCharge
     {
-        $charge = $payments->chargeSavedMethod($this->chargeRequest('charged', $token));
+        $charge = $payments->chargePaymentMethod($this->chargeRequest('charged', $token));
         $this->assertInstanceOf(PaymentCharge::class, $charge);
-        $this->assertNotNull($charge->companyReference);
+        $this->assertNotNull($charge->providerReference);
 
         return $charge;
     }
@@ -697,7 +697,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     {
         $reference = $this->reference($stem);
 
-        return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->reference, (string) $charge->companyReference, new Money($amount, 'USD'), $charge->amount);
+        return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->referenceId, (string) $charge->providerReference, new Money($amount, 'USD'), $charge->amount);
     }
 
     /**
@@ -723,9 +723,9 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     private function completion(GuardedPaymentPlugin $payments, string $stem, int $amount, bool $saveMethod = false): PaymentCheckoutCompletion
     {
         $request = $this->checkout($this->reference($stem), $amount, $saveMethod);
-        $start = $payments->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $start = $payments->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
 
-        return new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, $saveMethod, 'Dues', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded'], $start->companyReference);
+        return new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, $saveMethod, 'Dues', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded'], $start->providerReference);
     }
 }

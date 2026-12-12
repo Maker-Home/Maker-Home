@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
@@ -220,12 +220,12 @@ final class CardSamples implements SampleChapterOutside
     {
         $reference = 'sample-card-'.$person->public_id;
         $nothing = new Money(0, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY));
-        $start = $handed->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, $nothing, true, 'A saved card'));
-        if (! $start instanceof PaymentCheckoutStart) {
+        $start = $handed->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, $nothing, true, 'A saved card'));
+        if (! $start instanceof PaymentCheckout) {
             return false;
         }
-        $outcome = $handed->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $nothing, true, 'A saved card', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded'], $start->companyReference));
-        if (! $outcome instanceof PaymentCheckoutOutcome || $outcome->savedMethod === null) {
+        $outcome = $handed->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, $nothing, true, 'A saved card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded'], $start->providerReference));
+        if (! $outcome instanceof PaymentCheckoutResult || $outcome->savedMethod === null) {
             return false;
         }
 

@@ -13,8 +13,8 @@ use Illuminate\Validation\Validator;
  * The input of giving the payment company's own id for the charge of a payment the import brought
  * (docs/design.md PAY-10, D217): the id, as the company's dashboard shows it.
  */
-#[Describes('The payment company\'s own id for the charge that took this payment, copied from the company\'s dashboard: 1 to 200 printable characters, with no space at either end.', field: 'companyReference', checkedBeyondRules: true)]
-final class SetPaymentCompanyReferenceRequest extends ApiRequest
+#[Describes('The payment company\'s own id for the charge that took this payment, copied from the company\'s dashboard: 1 to 200 printable characters, with no space at either end.', field: 'providerReference', checkedBeyondRules: true)]
+final class SetPaymentProviderReferenceRequest extends ApiRequest
 {
     /**
      * The field.
@@ -25,7 +25,7 @@ final class SetPaymentCompanyReferenceRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'companyReference' => ['required', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
+            'providerReference' => ['required', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
         ];
     }
 
@@ -37,9 +37,9 @@ final class SetPaymentCompanyReferenceRequest extends ApiRequest
     public function after(): array
     {
         return [
-            'companyReference' => function (Validator $validator): void {
-                if ($validator->errors()->isEmpty() && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))) {
-                    $validator->errors()->add('companyReference', 'A charge ID has printable characters only, with no space at either end.');
+            'providerReference' => function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && ! PaymentFields::isProviderRecordId((string) $this->input('providerReference'))) {
+                    $validator->errors()->add('providerReference', 'A charge ID has printable characters only, with no space at either end.');
                 }
             },
         ];
@@ -48,8 +48,8 @@ final class SetPaymentCompanyReferenceRequest extends ApiRequest
     /**
      * The id given.
      */
-    public function companyReference(): string
+    public function providerReference(): string
     {
-        return (string) $this->validated('companyReference');
+        return (string) $this->validated('providerReference');
     }
 }

@@ -20,7 +20,7 @@ final readonly class ReconciliationDifference
      * @param  ReconciliationDifferenceType  $type  What differs.
      * @param  ?string  $day  The day it is of, `Y-m-d` in the organization's time zone; null for one of a plugin as a whole.
      * @param  string  $pluginName  The name of the plugin.
-     * @param  ?string  $companyReference  The company's id for the payout, the charge or the report; null where there is none.
+     * @param  ?string  $providerReference  The company's id for the payout, the charge or the report; null where there is none.
      * @param  ?string  $paymentId  The public id of the payment here; null for none.
      * @param  ?PublicId  $payerId  Who paid that payment; null for none.
      * @param  ?string  $payerName  Their name; null for none.
@@ -32,7 +32,7 @@ final readonly class ReconciliationDifference
         public ReconciliationDifferenceType $type,
         public ?string $day,
         public string $pluginName,
-        public ?string $companyReference = null,
+        public ?string $providerReference = null,
         public ?string $paymentId = null,
         public ?PublicId $payerId = null,
         public ?string $payerName = null,

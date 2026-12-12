@@ -6,8 +6,8 @@ namespace Plugins\PayPal;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentRefund;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
@@ -395,7 +395,7 @@ final class PayPalTranslation
      *
      * @throws PluginNonsense When the token or a hint is not of its shape.
      */
-    public static function vaultedOf(array $order): ?PaymentSavedMethod
+    public static function vaultedOf(array $order): ?SavedPaymentMethod
     {
         $source = $order['payment_source'] ?? null;
         foreach (['card', 'paypal'] as $type) {
@@ -419,7 +419,7 @@ final class PayPalTranslation
      *
      * @throws PluginNonsense When the token or a hint is not of its shape.
      */
-    public static function savedMethod(string $token, array $paymentToken): PaymentSavedMethod
+    public static function savedMethod(string $token, array $paymentToken): SavedPaymentMethod
     {
         $source = $paymentToken['payment_source'] ?? null;
         $card = is_array($source) ? ($source['card'] ?? null) : null;
@@ -454,13 +454,13 @@ final class PayPalTranslation
      *
      * @throws PluginNonsense When the token is not of a token's shape.
      */
-    public static function savedCard(string $token, array $card): PaymentSavedMethod
+    public static function savedCard(string $token, array $card): SavedPaymentMethod
     {
         $brand = is_string($card['brand'] ?? null) && preg_match('/^[A-Z_]{2,30}$/', $card['brand']) === 1 ? self::cardBrand($card['brand']) : null;
         $lastFour = is_string($card['last_digits'] ?? null) && preg_match('/^\d{4}\z/', $card['last_digits']) === 1 ? $card['last_digits'] : null;
         $expiry = is_string($card['expiry'] ?? null) && preg_match('/^(\d{4})-(0[1-9]|1[0-2])\z/', $card['expiry'], $parts) === 1 ? [(int) $parts[2], (int) $parts[1]] : [null, null];
 
-        return new PaymentSavedMethod($token, PaymentMethodType::Card, $brand, $lastFour, $expiry[0], $expiry[1]);
+        return new SavedPaymentMethod($token, PaymentMethodType::Card, $brand, $lastFour, $expiry[0], $expiry[1]);
     }
 
     /**
@@ -481,9 +481,9 @@ final class PayPalTranslation
      *
      * @throws PluginNonsense When the token is not of a token's shape.
      */
-    public static function savedAccount(string $token): PaymentSavedMethod
+    public static function savedAccount(string $token): SavedPaymentMethod
     {
-        return new PaymentSavedMethod($token, PaymentMethodType::PaymentAccount, self::BRAND);
+        return new SavedPaymentMethod($token, PaymentMethodType::PaymentAccount, self::BRAND);
     }
 
     /**

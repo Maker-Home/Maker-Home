@@ -4,30 +4,30 @@ declare(strict_types=1);
 
 namespace Plugins\Square;
 
+use App\Contracts\Capabilities\ExternalPaymentPage;
+use App\Contracts\Capabilities\ExternalPaymentReports;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsideReporter;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
-use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SettlementReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
@@ -89,7 +89,7 @@ use Square\Types\SearchCustomersResponse;
  * A saved card is charged later with no payer present; one it does not hold fails for good. Every call that acts carries Square's idempotency key, made from the system's own key and the
  * step, so a repeat answers as the first did and moves money once, and every payment carries the
  * system's own id as its `reference_id` ({@see SquareTerms::squareReference()}), so a charge whose answer
- * was lost is found again by that id ({@see readCharge()}), which always asks Square before it answers a
+ * was lost is found again by that id ({@see getCharge()}), which always asks Square before it answers a
  * failure it remembers. It keeps in its own store the first and the last moment it sent a charge under a
  * reference, before Square is asked, so the look reads only the payments made in that stretch, whatever
  * the charge's age, and answers that there is none only once it has read the stretch whole, and not
@@ -115,7 +115,7 @@ use Square\Types\SearchCustomersResponse;
  * the register is read in by the read of outside payments, and is reported here as nothing. Nothing of a
  * call's body, a card or a token is ever logged.
  */
-final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideReporter, PaymentSettlementReporter, WebhookReceiver
+final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInterface, SettlementReports, WebhookReceiver
 {
     /** Square's payment form, which loads the card fields. */
     public const string FORM_SCRIPT = 'https://web.squarecdn.com/v1/square.js';
@@ -236,17 +236,17 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * handed to the script, which hands it back with the token.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
-     * @return PaymentCheckoutStart|Refusal A refusal with code `unavailable` for settings that are not complete.
+     * @return PaymentCheckout|Refusal A refusal with code `unavailable` for settings that are not complete.
      */
     #[\Override]
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
         if ($refused !== null) {
             return $refused;
         }
-        $checkout = self::checkoutId($request->reference, $request->amount, $request->saveMethod, $settings);
+        $checkout = self::checkoutId($request->referenceId, $request->amount, $request->saveMethod, $settings);
         $sandbox = $settings->sandbox;
         $formHost = $sandbox ? 'sandbox.web.squarecdn.com' : 'web.squarecdn.com';
         // As Square's guide to a page's policy lists them, with the form's host for its pictures too, which
@@ -254,7 +254,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         $hosts = new PaymentCheckoutHosts([$formHost], [$formHost], [$formHost, $sandbox ? 'pci-connect.squareupsandbox.com' : 'pci-connect.squareup.com', self::ERROR_REPORT_HOST], [$formHost], [$formHost], self::FONT_HOSTS);
         $intent = $request->amount->amount === 0 ? 'STORE' : ($request->saveMethod ? 'CHARGE_AND_STORE' : 'CHARGE');
 
-        return new PaymentCheckoutStart(PaymentPresentation::fields([$sandbox ? self::SANDBOX_FORM_SCRIPT : self::FORM_SCRIPT], $hosts, [
+        return new PaymentCheckout(PaymentPresentation::fields([$sandbox ? self::SANDBOX_FORM_SCRIPT : self::FORM_SCRIPT], $hosts, [
             'applicationId' => (string) $settings->applicationId,
             'locationId' => (string) $settings->locationId,
             'amount' => SquareTerms::amountText($request->amount),
@@ -270,29 +270,29 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * both. A repeat under the same key answers what the first did, through Square's own keys.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout and what its fields gave.
-     * @return PaymentCheckoutOutcome|Refusal A charge taken whose card could not then be saved is answered
-     *                                        with no method; a refusal with code `malformed` for a
-     *                                        checkout it did not begin, or began otherwise, an entry of
-     *                                        another checkout, an entry that holds no token, or a token
-     *                                        Square says ran out or was used with no charge under the
-     *                                        reference; `unavailable` for settings that are not complete or
-     *                                        Square turning the call away undone.
+     * @return PaymentCheckoutResult|Refusal A charge taken whose card could not then be saved is answered
+     *                                       with no method; a refusal with code `malformed` for a
+     *                                       checkout it did not begin, or began otherwise, an entry of
+     *                                       another checkout, an entry that holds no token, or a token
+     *                                       Square says ran out or was used with no charge under the
+     *                                       reference; `unavailable` for settings that are not complete or
+     *                                       Square turning the call away undone.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
     #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
         if ($refused !== null) {
             return $refused;
         }
-        $checkout = self::checkoutId($completion->reference, $completion->amount, $completion->saveMethod, $settings);
+        $checkout = self::checkoutId($completion->referenceId, $completion->amount, $completion->saveMethod, $settings);
         $named = $completion->entry['checkout'] ?? null;
-        if ($completion->companyReference === null || ! hash_equals($checkout, $completion->companyReference) || ! is_string($named) || ! hash_equals($checkout, $named)) {
+        if ($completion->providerReference === null || ! hash_equals($checkout, $completion->providerReference) || ! is_string($named) || ! hash_equals($checkout, $named)) {
             return new Refusal(RefusalCode::Malformed, 'That card entry is not for this payment. Start the payment again.', 'The completion is not of a checkout this plugin began, as it was begun, with that checkout\'s own entry.');
         }
         $source = $completion->entry['sourceId'] ?? null;
@@ -300,14 +300,14 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             return new Refusal(RefusalCode::Malformed, 'The card could not be read. Enter it again.', 'The entry holds no sourceId, the single-use token Square\'s card fields give.');
         }
         if ($completion->amount->amount === 0) {
-            return $this->saveOnly($completion->reference, $source, $completion->idempotencyKey, $settings);
+            return $this->saveOnly($completion->referenceId, $source, $completion->idempotencyKey, $settings);
         }
-        $charge = $this->pay($completion->reference, $completion->idempotencyKey, $source, null, $completion->amount, $completion->description, $settings);
+        $charge = $this->pay($completion->referenceId, $completion->idempotencyKey, $source, null, $completion->amount, $completion->description, $settings);
         if ($charge instanceof Refusal || ! $completion->saveMethod || $charge->outcome === PaymentOutcome::Failed) {
-            return $charge instanceof Refusal ? $charge : new PaymentCheckoutOutcome($charge);
+            return $charge instanceof Refusal ? $charge : new PaymentCheckoutResult($charge);
         }
 
-        return new PaymentCheckoutOutcome($charge, $this->keepAfterCharge($completion->reference, $charge, $completion->idempotencyKey, $settings));
+        return new PaymentCheckoutResult($charge, $this->keepAfterCharge($completion->referenceId, $charge, $completion->idempotencyKey, $settings));
     }
 
     /**
@@ -325,7 +325,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
     #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
@@ -334,10 +334,10 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         }
         $parts = SquareTerms::tokenParts($request->methodToken);
         if ($parts === null) {
-            return $this->neverWorks($request->reference, $request->amount, 'NOT_A_CARD_ON_FILE');
+            return $this->neverWorks($request->referenceId, $request->amount, 'NOT_A_CARD_ON_FILE');
         }
 
-        return $this->pay($request->reference, $request->idempotencyKey, $parts[1], $parts[0], $request->amount, $request->description, $settings, true);
+        return $this->pay($request->referenceId, $request->idempotencyKey, $parts[1], $parts[0], $request->amount, $request->description, $settings, true);
     }
 
     /**
@@ -369,21 +369,21 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         if ($refused !== null) {
             return $refused;
         }
-        $payment = $this->paymentOf($request->chargeCompanyReference, $settings);
+        $payment = $this->paymentOf($request->chargeProviderReference, $settings);
         if ($payment instanceof Refusal) {
             return $payment;
         }
-        if ($payment === null || ! SquareTerms::ownPayment($payment, $settings->applicationId) || SquareTerms::filled($payment->getReferenceId()) !== SquareTerms::squareReference($request->chargeReference)) {
+        if ($payment === null || ! SquareTerms::ownPayment($payment, $settings->applicationId) || SquareTerms::filled($payment->getReferenceId()) !== SquareTerms::squareReference($request->chargeReferenceId)) {
             return self::noSuchPayment();
         }
-        $reason = mb_substr('Refund '.$request->reference, 0, self::REASON_MAX_LENGTH);
-        $made = $this->refundMade($payment, $reason, $request->reference, $settings);
+        $reason = mb_substr('Refund '.$request->referenceId, 0, self::REASON_MAX_LENGTH);
+        $made = $this->refundMade($payment, $reason, $request->referenceId, $settings);
         if ($made !== null) {
             return $made;
         }
         $asked = new RefundPaymentRequest([
             'idempotencyKey' => SquareTerms::key('refund', $request->idempotencyKey),
-            'paymentId' => $request->chargeCompanyReference,
+            'paymentId' => $request->chargeProviderReference,
             'amountMoney' => SquareTerms::squareMoney($request->amount),
             'reason' => $reason,
         ]);
@@ -393,7 +393,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         }
         $refund = $answer instanceof SquareApiException ? self::carried($answer, RefundPaymentResponse::class)?->getRefund() : $answer->getRefund();
         if ($refund !== null) {
-            return $this->refundNow(SquareTerms::refund($refund, $request->reference, $this->clock->now()), $settings);
+            return $this->refundNow(SquareTerms::refund($refund, $request->referenceId, $this->clock->now()), $settings);
         }
         if (! $answer instanceof SquareApiException) {
             throw new PluginNonsense('Square took the refund and its answer carries no refund.');
@@ -403,7 +403,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             return self::noSuchPayment();
         }
         if (array_intersect($codes, SquareTerms::REFUND_NEVER_WORKS) !== []) {
-            return new PaymentRefund($request->reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
+            return new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
         }
         if (array_intersect(['IDEMPOTENCY_KEY_REUSED', 'CONFLICTING_PARAMETERS'], $codes) !== []) {
             // Square answers a refund asked again under its key with another amount CONFLICTING_PARAMETERS,
@@ -427,7 +427,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
@@ -458,7 +458,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * reference. Only where no payment carries it is the failed charge it remembers answered, one where
      * Square was never asked or kept nothing.
      *
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      * @return PaymentCharge|Refusal|null Null when no payment of the stretch read carries the reference
      *                                    and no failure is remembered; a refusal with code `unavailable`
      *                                    for settings that are not complete, Square refusing the call,
@@ -470,13 +470,13 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
     #[\Override]
-    public function readCharge(string $reference): PaymentCharge|Refusal|null
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
-        return $this->chargeUnder($reference, true);
+        return $this->chargeUnder($referenceId, true);
     }
 
     /**
-     * A charge by the system's own reference ({@see readCharge()}). Where it is asked after Square said a
+     * A charge by the system's own reference ({@see getCharge()}). Where it is asked after Square said a
      * token was used, or a key was used another way, the charge it looks for was sent long before, since
      * Square answers a repeat within that time by its key: so its absence there is not waited for.
      *
@@ -518,7 +518,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
-    public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
+    public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
         return $this->reading->settlements($request, $this->settings());
     }
@@ -529,7 +529,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
-    public function readOutsidePayments(PaymentPeriodRequest $request): PaymentOutsidePage|Refusal
+    public function listExternalPayments(PaymentPeriodRequest $request): ExternalPaymentPage|Refusal
     {
         return $this->reading->outsidePayments($request, $this->settings());
     }
@@ -680,7 +680,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         $now = $this->clock->now();
         if ($payment !== null) {
             $charge = SquareTerms::charge($payment, $reference, $now, $codes);
-            $this->context->cache->put(self::rememberKey($reference), (string) $charge->companyReference, self::REMEMBER_SECONDS);
+            $this->context->cache->put(self::rememberKey($reference), (string) $charge->providerReference, self::REMEMBER_SECONDS);
 
             return $charge;
         }
@@ -729,12 +729,12 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @param  string  $key  The system's idempotency key.
      * @param  SquareSettings  $settings  The settings, which can call.
      */
-    private function keepAfterCharge(string $reference, PaymentCharge $charge, string $key, SquareSettings $settings): ?PaymentSavedMethod
+    private function keepAfterCharge(string $reference, PaymentCharge $charge, string $key, SquareSettings $settings): ?SavedPaymentMethod
     {
         $customer = null;
         try {
             $customer = $this->customerFor($reference, $key, $settings);
-            $saved = $customer instanceof Refusal ? $customer : $this->saveCard((string) $charge->companyReference, $customer, $key, $settings);
+            $saved = $customer instanceof Refusal ? $customer : $this->saveCard((string) $charge->providerReference, $customer, $key, $settings);
             if ($saved instanceof SquareApiException && array_intersect(SquareTerms::refusedCodes($saved), SquareTerms::ENTRY_UNUSABLE) !== []) {
                 // Square answers a payment its card was saved from already SOURCE_USED: the card saved
                 // under the checkout's reference, when an earlier answer was lost, is the answer.
@@ -750,11 +750,11 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         } catch (PluginTimedOut|PluginFailure|PluginNonsense $fault) {
             $saved = $fault;
         }
-        if ($saved instanceof PaymentSavedMethod) {
+        if ($saved instanceof SavedPaymentMethod) {
             return $saved;
         }
         $this->log->warning('Square took the charge and its card could not be kept on file, so no method is saved.', [
-            'paymentId' => $charge->companyReference,
+            'paymentId' => $charge->providerReference,
             'why' => match (true) {
                 // The SDK's exception carries Square's answer: its status and codes, never its body.
                 $saved instanceof SquareApiException => SquareTerms::describe($saved),
@@ -836,14 +836,14 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @param  string  $customer  The customer it is kept under.
      * @param  string  $key  The system's idempotency key.
      * @param  SquareSettings  $settings  The settings, which can call.
-     * @return PaymentSavedMethod|SquareApiException|Refusal The method; Square's answer where it refused,
+     * @return SavedPaymentMethod|SquareApiException|Refusal The method; Square's answer where it refused,
      *                                                       as the SDK throws it.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit, or cannot say whether Square acted.
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
-    private function saveCard(#[\SensitiveParameter] string $source, string $customer, string $key, SquareSettings $settings): PaymentSavedMethod|SquareApiException|Refusal
+    private function saveCard(#[\SensitiveParameter] string $source, string $customer, string $key, SquareSettings $settings): SavedPaymentMethod|SquareApiException|Refusal
     {
         $asked = new CreateCardRequest([
             'idempotencyKey' => SquareTerms::key('card', $key),
@@ -877,15 +877,15 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      * @throws PluginFailure When its answer is cut off past the size limit, or cannot say whether Square acted.
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
-    private function saveOnly(string $reference, #[\SensitiveParameter] string $source, string $key, SquareSettings $settings): PaymentCheckoutOutcome|Refusal
+    private function saveOnly(string $reference, #[\SensitiveParameter] string $source, string $key, SquareSettings $settings): PaymentCheckoutResult|Refusal
     {
         $customer = $this->customerFor($reference, $key, $settings);
         if ($customer instanceof Refusal) {
             return $customer;
         }
         $saved = $this->saveCard($source, $customer, $key, $settings);
-        if ($saved instanceof PaymentSavedMethod) {
-            return new PaymentCheckoutOutcome(null, $saved);
+        if ($saved instanceof SavedPaymentMethod) {
+            return new PaymentCheckoutResult(null, $saved);
         }
         if ($saved instanceof SquareApiException && array_intersect(SquareTerms::refusedCodes($saved), SquareTerms::ENTRY_UNUSABLE) !== []) {
             // A token is used by the card it saved, so the one that says it was used may have saved this
@@ -898,7 +898,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
                 $this->forgetCustomer($customer, $settings);
             }
 
-            return $kept === null ? self::entryRefused() : new PaymentCheckoutOutcome(null, $kept[0]);
+            return $kept === null ? self::entryRefused() : new PaymentCheckoutResult(null, $kept[0]);
         }
         $this->forgetCustomer($customer, $settings);
         if ($saved instanceof Refusal) {
@@ -906,7 +906,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         }
 
         return SquareTerms::refusesTheCard($saved)
-            ? new PaymentCheckoutOutcome(null, null, SquareTerms::reasonOf(SquareTerms::refusedCodes($saved), true))
+            ? new PaymentCheckoutResult(null, null, SquareTerms::reasonOf(SquareTerms::refusedCodes($saved), true))
             : self::squareRefused('saving the card', $saved);
     }
 
@@ -917,7 +917,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      *
      * @param  string  $reference  The checkout's reference.
      * @param  SquareSettings  $settings  The settings, which can call.
-     * @return array{0: PaymentSavedMethod, 1: string}|Refusal|null A refusal with code `unavailable` where
+     * @return array{0: SavedPaymentMethod, 1: string}|Refusal|null A refusal with code `unavailable` where
      *                                                              Square refused a read, or held more
      *                                                              customers than one look reads.
      *
@@ -965,7 +965,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      *
      * @param  string  $customer  The customer's id.
      * @param  SquareSettings  $settings  The settings, which can call.
-     * @return array{0: PaymentSavedMethod, 1: string}|Refusal|null A refusal with code `unavailable` where
+     * @return array{0: SavedPaymentMethod, 1: string}|Refusal|null A refusal with code `unavailable` where
      *                                                              Square refused the read.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
@@ -1116,7 +1116,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
                 }
                 $charge = SquareTerms::charge($payment, $reference, $now);
                 if ($charge->outcome !== PaymentOutcome::Failed) {
-                    $this->context->cache->put(self::rememberKey($reference), (string) $charge->companyReference, self::REMEMBER_SECONDS);
+                    $this->context->cache->put(self::rememberKey($reference), (string) $charge->providerReference, self::REMEMBER_SECONDS);
 
                     return $charge;
                 }
@@ -1248,7 +1248,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
      */
     private function refundNow(PaymentRefund $refund, SquareSettings $settings): PaymentRefund
     {
-        $id = $refund->companyReference;
+        $id = $refund->providerReference;
         if ($refund->outcome !== PaymentOutcome::Pending || ! SquareTerms::isId($id)) {
             return $refund;
         }
@@ -1256,7 +1256,7 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
             $answer = $this->sdk->call($settings, 'refunds', false, static fn (SquareClient $square): GetPaymentRefundResponse => $square->refunds->get(new GetRefundsRequest(['refundId' => (string) $id])));
             $read = $answer instanceof GetPaymentRefundResponse ? $answer->getRefund() : null;
 
-            return $read === null ? $refund : SquareTerms::refund($read, $refund->reference, $this->clock->now());
+            return $read === null ? $refund : SquareTerms::refund($read, $refund->referenceId, $this->clock->now());
         } catch (PluginTimedOut|PluginFailure|PluginNonsense) {
             // The refund was made and answered; a read of it that fails leaves it as it was answered.
             return $refund;

@@ -7,7 +7,7 @@ namespace App\Services\Ledger;
 use App\Contracts\PathRecordAnswer;
 use App\Http\Controllers\Api\Payments\ReadPayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
-use App\Http\Controllers\Api\Payments\SetPaymentCompanyReference;
+use App\Http\Controllers\Api\Payments\SetPaymentProviderReference;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\PaymentAnswers;
@@ -25,7 +25,7 @@ use Illuminate\Routing\Route;
  * that order. Then what {@see ReadPayment} answers. Nothing to a caller without the permission the read declares
  * ({@see ReadPermission}).
  *
- * Giving the payment company's own id for a payment's charge ({@see SetPaymentCompanyReference}) asks the
+ * Giving the payment company's own id for a payment's charge ({@see SetPaymentProviderReference}) asks the
  * company about the charge before it takes the payer's ledger lock, so that no other write of the payer's money
  * waits on the company's answer (PAY-50). Where the request's route is that write, the check takes no ledger
  * lock: it locks the payment's own row (`for no key update`, which a row of another table that points at it
@@ -68,7 +68,7 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
             return null;
         }
         $route = $this->request->route();
-        if ($route instanceof Route && $route->getControllerClass() === SetPaymentCompanyReference::class) {
+        if ($route instanceof Route && $route->getControllerClass() === SetPaymentProviderReference::class) {
             $locked = Payment::query()->whereKey($named->id)->lock('for no key update')->first();
 
             return $locked instanceof Payment ? $this->answers->read($locked) : null;

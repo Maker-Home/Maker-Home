@@ -30,7 +30,7 @@ final readonly class ImportedPayment
      * @param  string  $currency  Its currency.
      * @param  string  $receivedOn  The day it was received, `Y-m-d`.
      * @param  LedgerPaymentMethod  $method  How it was paid.
-     * @param  ?string  $companyReference  The payment company's own id for it; null where the source has none.
+     * @param  ?string  $providerReference  The payment company's own id for it; null where the source has none.
      * @param  ?string  $cardLastDigits  The card's last four digits; null where the source has none.
      * @param  ?string  $note  A note, as the source keeps it.
      * @param  list<array{0: string, 1: ?int}>  $allocations  The source's ids of the invoices it pays, in
@@ -53,7 +53,7 @@ final readonly class ImportedPayment
         public string $currency,
         public string $receivedOn,
         public LedgerPaymentMethod $method,
-        public ?string $companyReference,
+        public ?string $providerReference,
         public ?string $cardLastDigits,
         public ?string $note,
         public array $allocations,
@@ -128,8 +128,8 @@ final readonly class ImportedPayment
             // A whole number, or the last digits with a security code beside them: nothing of the record is kept.
             return ImportRowProblem::cardDetails();
         }
-        $company = ImportFields::text($fields, ImportFields::COMPANY_REFERENCE);
-        if ($company !== null && ! PaymentFields::isCompanyRecordId($company)) {
+        $company = ImportFields::text($fields, ImportFields::PROVIDER_REFERENCE);
+        if ($company !== null && ! PaymentFields::isProviderRecordId($company)) {
             return new ImportRowProblem('The payment company\'s id for it is not one.');
         }
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);

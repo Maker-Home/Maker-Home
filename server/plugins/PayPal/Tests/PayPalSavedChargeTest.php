@@ -7,10 +7,10 @@ namespace Plugins\PayPal\Tests;
 use apimatic\jsonmapper\JsonMapperException;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginFailure;
@@ -67,10 +67,10 @@ final class PayPalSavedChargeTest extends TestCase
         $token = $this->savedCard('charged-card-save-0001');
         $request = $this->charge('charged-card-0001', $token);
 
-        $charge = $this->harness->plugin()->chargeSavedMethod($request);
+        $charge = $this->harness->plugin()->chargePaymentMethod($request);
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
-        $this->assertSame([PaymentOutcome::Succeeded, $request->reference, 1800, true], [$charge->outcome, $charge->reference, $charge->amount->amount, $charge->captured]);
+        $this->assertSame([PaymentOutcome::Succeeded, $request->referenceId, 1800, true], [$charge->outcome, $charge->referenceId, $charge->amount->amount, $charge->captured]);
         $created = $this->made()[0];
         $this->assertArrayNotHasKey('payment_source', $created->data(), 'An order made with no payment source takes nothing by itself.');
         $this->assertSame(['currency_code' => 'USD', 'value' => '18.00'], $created->data()['purchase_units'][0]['amount']);
@@ -79,7 +79,7 @@ final class PayPalSavedChargeTest extends TestCase
         $this->assertCount(1, $captures);
         $this->assertSame(['card' => ['vault_id' => $token, 'stored_credential' => ['payment_initiator' => 'MERCHANT', 'payment_type' => 'UNSCHEDULED', 'usage' => 'SUBSEQUENT']]], $captures[0]->data()['payment_source']);
         $this->assertSame([$request->idempotencyKey], $captures[0]->header('PayPal-Request-Id'));
-        $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+        $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
     /**
@@ -91,7 +91,7 @@ final class PayPalSavedChargeTest extends TestCase
         $plugin = $this->harness->plugin();
         $sent = [];
         foreach (['charged-series-0001' => true, 'charged-single-0001' => false] as $reference => $recurring) {
-            $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(1800, 'USD'), 'Monthly dues', $recurring));
+            $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(1800, 'USD'), 'Monthly dues', $recurring));
             $this->assertInstanceOf(PaymentCharge::class, $charge);
             $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
             $orderId = (string) array_key_last($this->harness->paypal->orders());
@@ -111,14 +111,14 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $plugin = $this->harness->plugin();
         $save = new PaymentCheckoutRequest('charged-acct-series-save-0001', 'key-charged-acct-series-save-0001', new Money(0, 'USD'), true, 'Save an account', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
-        $start = $plugin->beginCheckout($save);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $this->harness->paypal->approve((string) $start->companyReference);
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->reference, 'done-'.$save->reference, $save->amount, true, $save->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $start = $plugin->createCheckout($save);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $this->harness->paypal->approve((string) $start->providerReference);
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->referenceId, 'done-'.$save->referenceId, $save->amount, true, $save->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $token = (string) $saved->savedMethod?->token;
 
-        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest('charged-acct-series-0001', 'key-charged-acct-series-0001', $token, new Money(1800, 'USD'), 'Monthly dues', true));
+        $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest('charged-acct-series-0001', 'key-charged-acct-series-0001', $token, new Money(1800, 'USD'), 'Monthly dues', true));
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
@@ -134,14 +134,14 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $plugin = $this->harness->plugin();
         $save = new PaymentCheckoutRequest('charged-acct-save-0001', 'key-charged-acct-save-0001', new Money(0, 'USD'), true, 'Save an account', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'Zq3x9KfT2mWbN8vRpL4s');
-        $start = $plugin->beginCheckout($save);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $this->harness->paypal->approve((string) $start->companyReference);
-        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->reference, 'done-'.$save->reference, $save->amount, true, $save->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $start = $plugin->createCheckout($save);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $this->harness->paypal->approve((string) $start->providerReference);
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($save->referenceId, 'done-'.$save->referenceId, $save->amount, true, $save->description, ['state' => 'Zq3x9KfT2mWbN8vRpL4s'], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $token = (string) $saved->savedMethod?->token;
 
-        $charge = $plugin->chargeSavedMethod($this->charge('charged-acct-0001', $token));
+        $charge = $plugin->chargePaymentMethod($this->charge('charged-acct-0001', $token));
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
@@ -160,10 +160,10 @@ final class PayPalSavedChargeTest extends TestCase
         $request = $this->charge('charged-declined-0001', $token);
         $plugin = $this->harness->plugin();
 
-        $first = $plugin->chargeSavedMethod($request);
+        $first = $plugin->chargePaymentMethod($request);
         $sent = count($this->harness->paypal->requests());
-        $again = $this->harness->plugin()->chargeSavedMethod($request);
-        $read = $plugin->readCharge($request->reference);
+        $again = $this->harness->plugin()->chargePaymentMethod($request);
+        $read = $plugin->getCharge($request->referenceId);
 
         foreach ([$first, $again, $read] as $answer) {
             $this->assertInstanceOf(PaymentCharge::class, $answer);
@@ -172,7 +172,7 @@ final class PayPalSavedChargeTest extends TestCase
         $orderId = (string) array_key_last($this->harness->paypal->orders());
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$orderId.'/capture'), 'The repeat reads the order and captures nothing.');
         $this->assertSame([], array_values(array_filter(array_slice($this->harness->paypal->requests(), $sent), static fn (Request $made): bool => $made->method() === 'POST' && $made->url() !== PayPalSettings::API['sandbox'].'/v1/oauth2/token')));
-        $this->assertSame(0, $this->harness->paypal->timesTaken($request->reference));
+        $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
     /**
@@ -182,10 +182,10 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $token = $this->savedCard('charged-removed-save-0001');
         $plugin = $this->harness->plugin();
-        $this->assertTrue($plugin->removeMethod($token));
+        $this->assertTrue($plugin->deletePaymentMethod($token));
         $before = count($this->made());
 
-        $charge = $plugin->chargeSavedMethod($this->charge('charged-removed-0001', $token));
+        $charge = $plugin->chargePaymentMethod($this->charge('charged-removed-0001', $token));
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason]);
@@ -202,7 +202,7 @@ final class PayPalSavedChargeTest extends TestCase
         $before = count($this->made());
         $this->harness->paypal->answerNext('GET', '#^/v3/vault/payment-tokens/#', 204, '', 'text/plain');
 
-        $charge = $plugin->chargeSavedMethod($this->charge('charged-empty-0001', $token));
+        $charge = $plugin->chargePaymentMethod($this->charge('charged-empty-0001', $token));
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason]);
@@ -219,19 +219,19 @@ final class PayPalSavedChargeTest extends TestCase
         $this->harness->paypal->captureFault = 'afterTaking';
 
         try {
-            $this->harness->plugin()->chargeSavedMethod($request);
+            $this->harness->plugin()->chargePaymentMethod($request);
             $this->fail('A capture PayPal failed on its side after taking the money is never answered.');
         } catch (PluginFailure $failure) {
             $this->assertStringNotContainsString($token, $failure->getMessage(), 'A fault names no token.');
         }
-        $read = $this->harness->plugin()->readCharge($request->reference);
-        $again = $this->harness->plugin()->chargeSavedMethod($request);
+        $read = $this->harness->plugin()->getCharge($request->referenceId);
+        $again = $this->harness->plugin()->chargePaymentMethod($request);
 
         $this->assertInstanceOf(PaymentCharge::class, $read, 'The order was kept before it was captured, so the charge is read by its reference.');
         $this->assertSame([PaymentOutcome::Succeeded, 1800], [$read->outcome, $read->amount->amount]);
         $this->assertInstanceOf(PaymentCharge::class, $again);
-        $this->assertSame($read->companyReference, $again->companyReference);
-        $this->assertSame(1, $this->harness->paypal->timesTaken($request->reference));
+        $this->assertSame($read->providerReference, $again->providerReference);
+        $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
         $this->assertCount(1, $this->made(), 'The repeat made no second order.');
         $this->assertSame([], array_values(array_filter($this->harness->log->messages('error'), static fn (string $line): bool => str_contains($line, $token))));
     }
@@ -243,9 +243,9 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $token = $this->savedCard('charged-other-save-0001');
         $plugin = $this->harness->plugin();
-        $plugin->chargeSavedMethod($this->charge('charged-other-0001', $token));
+        $plugin->chargePaymentMethod($this->charge('charged-other-0001', $token));
 
-        $other = $plugin->chargeSavedMethod(new PaymentChargeRequest('charged-other-0001', 'key-charged-other-0001', $token, new Money(2000, 'USD'), 'Monthly dues'));
+        $other = $plugin->chargePaymentMethod(new PaymentChargeRequest('charged-other-0001', 'key-charged-other-0001', $token, new Money(2000, 'USD'), 'Monthly dues'));
 
         $this->assertInstanceOf(Refusal::class, $other);
         $this->assertSame(RefusalCode::Malformed, $other->code);
@@ -259,10 +259,10 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $token = $this->savedCard('charged-refund-save-0001');
         $plugin = $this->harness->plugin();
-        $charge = $plugin->chargeSavedMethod($this->charge('charged-refund-0001', $token));
+        $charge = $plugin->chargePaymentMethod($this->charge('charged-refund-0001', $token));
         $this->assertInstanceOf(PaymentCharge::class, $charge);
 
-        $refund = $plugin->refund(new PaymentRefundRequest('charged-refund-back-0001', 'key-charged-refund-back-0001', $charge->reference, (string) $charge->companyReference, new Money(800, 'USD'), $charge->amount));
+        $refund = $plugin->refund(new PaymentRefundRequest('charged-refund-back-0001', 'key-charged-refund-back-0001', $charge->referenceId, (string) $charge->providerReference, new Money(800, 'USD'), $charge->amount));
 
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame([PaymentOutcome::Succeeded, 800], [$refund->outcome, $refund->amount->amount]);
@@ -274,7 +274,7 @@ final class PayPalSavedChargeTest extends TestCase
      */
     public function test_a_part_of_a_unit_paypal_takes_whole_fails_for_good_and_asks_nobody(): void
     {
-        $charge = $this->harness->plugin()->chargeSavedMethod(new PaymentChargeRequest('charged-forint-0001', 'key-charged-forint-0001', 'vsampletoken', new Money(500050, 'HUF'), 'Monthly dues'));
+        $charge = $this->harness->plugin()->chargePaymentMethod(new PaymentChargeRequest('charged-forint-0001', 'key-charged-forint-0001', 'vsampletoken', new Money(500050, 'HUF'), 'Monthly dues'));
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason]);
@@ -355,12 +355,12 @@ final class PayPalSavedChargeTest extends TestCase
     {
         $plugin = $this->harness->plugin();
         $request = new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Save a card');
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $id = (string) $start->companyReference;
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $id = (string) $start->providerReference;
         $this->harness->paypal->approve($id);
         $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'done-'.$reference, $request->amount, true, $request->description, ['checkout' => $id, 'setupToken' => $id], $id));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
 
         return $saved->savedMethod->token;

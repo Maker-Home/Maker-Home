@@ -48,7 +48,7 @@ final readonly class CheckoutsPresentation
             array_map(static fn (string $script): CheckoutsOutsideScript => new CheckoutsOutsideScript($script, $presentation->integrity[$script] ?? null), $presentation->scripts),
             CheckoutsHosts::of($presentation->hosts),
             $presentation->settings,
-            $presentation->address,
+            $presentation->url,
             $presentation->nonceAttribute,
         );
     }

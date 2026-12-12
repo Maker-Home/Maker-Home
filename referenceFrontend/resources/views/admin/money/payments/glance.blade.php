@@ -56,8 +56,8 @@
                         <a href="#paymentSummary">None</a>
                     @endif
                 </dd>
-                @if ($payment->companyReference !== null)
-                    <dt>Reference</dt><dd data-testid="glanceReference">{{ $payment->companyReference }}</dd>
+                @if ($payment->providerReference !== null)
+                    <dt>Reference</dt><dd data-testid="glanceReference">{{ $payment->providerReference }}</dd>
                 @endif
                 @if ($payment->payerLegalName !== null && $payment->payerLegalName !== $payment->payer->name)
                     <dt>Billed to</dt><dd data-testid="billedTo">{{ $payment->payerLegalName }}</dd>

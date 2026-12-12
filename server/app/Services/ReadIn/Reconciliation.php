@@ -196,8 +196,8 @@ final readonly class Reconciliation
         $differences = [...$this->ofPlugins($plugins, $query), ...$this->ofPayouts($query), ...$this->notPaidOut($paidOut, $query), ...$this->ofTransactions($listing, $installed, $query),
             ...$this->unmatchedReports($plugins, $query), ...$this->contradictingReports($plugins, $query)];
         $order = array_flip(self::TYPE_ORDER);
-        usort($differences, static fn (ReconciliationDifference $one, ReconciliationDifference $other): int => [$one->day !== null, $one->day, $order[$one->type->value], $one->companyReference]
-            <=> [$other->day !== null, $other->day, $order[$other->type->value], $other->companyReference]);
+        usort($differences, static fn (ReconciliationDifference $one, ReconciliationDifference $other): int => [$one->day !== null, $one->day, $order[$one->type->value], $one->providerReference]
+            <=> [$other->day !== null, $other->day, $order[$other->type->value], $other->providerReference]);
 
         return $differences;
     }
@@ -890,7 +890,7 @@ final readonly class Reconciliation
                 if ($plugin === null || $report->at <= $start || $report->at > $query->at) {
                     continue;
                 }
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::ReportUnmatched, $this->days->dayOf($report->at), $plugin->name, $report->companyReference, reportedAmount: $report->amount);
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::ReportUnmatched, $this->days->dayOf($report->at), $plugin->name, $report->providerReference, reportedAmount: $report->amount);
             }
         } while (count($batch) === KeptPaymentReports::BATCH);
 
@@ -937,14 +937,14 @@ final readonly class Reconciliation
      *
      * @param  ?\DateTimeInterface  $reportedAt  When the report came, which a contradicted one always has.
      * @param  PluginRecord  $plugin  The plugin.
-     * @param  ?string  $companyReference  The company's id for the charge or the refund.
+     * @param  ?string  $providerReference  The company's id for the charge or the refund.
      * @param  ?Payment  $payment  The payment here; null for none.
      * @param  ?Person  $payer  Who paid it; null for none.
      * @param  ?Money  $ledgerAmount  What the ledger has of it.
      */
-    private function contradiction(?\DateTimeInterface $reportedAt, PluginRecord $plugin, ?string $companyReference, ?Payment $payment, ?Person $payer, ?Money $ledgerAmount): ReconciliationDifference
+    private function contradiction(?\DateTimeInterface $reportedAt, PluginRecord $plugin, ?string $providerReference, ?Payment $payment, ?Person $payer, ?Money $ledgerAmount): ReconciliationDifference
     {
-        return new ReconciliationDifference(ReconciliationDifferenceType::ReportContradicts, $reportedAt === null ? null : $this->days->dayOf($reportedAt), $plugin->name, $companyReference,
+        return new ReconciliationDifference(ReconciliationDifferenceType::ReportContradicts, $reportedAt === null ? null : $this->days->dayOf($reportedAt), $plugin->name, $providerReference,
             $payment?->public_id, $payer?->publicId(), $payer?->display_name, $ledgerAmount);
     }
 

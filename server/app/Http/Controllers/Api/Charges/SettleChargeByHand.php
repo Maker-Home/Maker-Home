@@ -39,7 +39,7 @@ final readonly class SettleChargeByHand
      */
     public function __invoke(SettleChargeByHandRequest $request, Charge $chargeId): PaymentsCharge|Refusal
     {
-        $settled = $this->worker->settleByHand($chargeId, $request->companyReference(), $request->takenOn());
+        $settled = $this->worker->settleByHand($chargeId, $request->providerReference(), $request->takenOn());
 
         return $settled instanceof Refusal ? $settled : PaymentsCharge::of($this->reader->chargeView($settled));
     }

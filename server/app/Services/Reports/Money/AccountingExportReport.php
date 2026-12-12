@@ -133,7 +133,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
             new ReportColumn('method', 'Method', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('reference', 'Reference', ReportColumnType::Text, VisibilityClass::Money),
-            new ReportColumn('companyReference', 'Company reference', ReportColumnType::Text, VisibilityClass::Admin),
+            new ReportColumn('providerReference', 'Company reference', ReportColumnType::Text, VisibilityClass::Admin),
             new ReportColumn('invoice', 'Invoice', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('account', 'Account', ReportColumnType::Text, VisibilityClass::Money),
             new ReportColumn('words', 'Description', ReportColumnType::Text, VisibilityClass::Money),
@@ -282,7 +282,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
                 'method' => $payment !== null ? MoneyReportWords::method($payment->method) : ($payout === null ? null : MoneyReportWords::method($payout->method)),
                 'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
                 'reference' => $refund !== null ? $refund->reference : ($payment !== null ? $payment->reference : $payout?->public_id),
-                'companyReference' => self::companyReference($payment, $refund, $charges, $orders, $disputes),
+                'providerReference' => self::providerReference($payment, $refund, $charges, $orders, $disputes),
                 'invoice' => $movement->invoiceKey === null ? null : $invoices->get($movement->invoiceKey)?->public_id,
                 'account' => MoneyReportWords::account($movement),
                 'words' => $movement->words,
@@ -311,7 +311,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
             'method' => null,
             'company' => $company,
             'reference' => null,
-            'companyReference' => $sale->company_reference,
+            'providerReference' => $sale->company_reference,
             'invoice' => null,
             'account' => MoneyReportWords::account($movement),
             'words' => $movement->words,
@@ -349,7 +349,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
      * @param  array<string, ?string>  $orders  The company's id of each refund ordered here, by the order's public id.
      * @param  array<int, string>  $disputes  The company's id of each dispute, by row key.
      */
-    private static function companyReference(?Payment $payment, ?Refund $refund, array $charges, array $orders, array $disputes): ?string
+    private static function providerReference(?Payment $payment, ?Refund $refund, array $charges, array $orders, array $disputes): ?string
     {
         if ($refund !== null) {
             return $orders[$refund->reference] ?? ($refund->dispute_id === null ? null : ($disputes[$refund->dispute_id] ?? null));

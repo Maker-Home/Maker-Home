@@ -121,12 +121,12 @@ final class PayoutReadingTest extends IntegrationsTestCase
         }
         $this->company->settlements = $settlements;
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
-        $this->company->answersWrong['readSettlements'] = 'unavailableAfterFirstPage';
+        $this->company->answersWrong['listSettlements'] = 'unavailableAfterFirstPage';
         $this->runJob();
         $payouts = $this->app->make(Payouts::class);
         $this->assertSame(PayoutReading::PAGE_LIMIT, $payouts->countOf($this->key($plugin)), 'The first page is written.');
         $this->assertNull($this->app->make(ReadInMarks::class)->readUntil($this->key($plugin), ReadInType::Payouts), 'A period not read whole moves no mark.');
-        unset($this->company->answersWrong['readSettlements']);
+        unset($this->company->answersWrong['listSettlements']);
 
         $this->runJob();
 
@@ -146,7 +146,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $this->assertSame($this->now()->getTimestamp(), $markedAt?->getTimestamp());
 
         $this->company->settlements[] = $this->settlement('po-on-its-way', $installed->modify('+3 days'), 2_000, 88, ['ch-later']);
-        $this->company->answersWrong['readSettlements'] = 'unavailable';
+        $this->company->answersWrong['listSettlements'] = 'unavailable';
         Carbon::setTestNow(Carbon::instance($installed->modify('+5 days')));
         $this->runJob();
 
@@ -154,7 +154,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $this->assertSame(1, $payouts->countOf($this->key($plugin)));
         $this->assertSame($markedAt->getTimestamp(), $marks->readUntil($this->key($plugin), ReadInType::Payouts)?->getTimestamp(), 'A refused page leaves the mark.');
 
-        unset($this->company->answersWrong['readSettlements']);
+        unset($this->company->answersWrong['listSettlements']);
         $this->runJob();
 
         $this->assertSame(2, $payouts->countOf($this->key($plugin)), 'The next run reads the period again.');
@@ -172,7 +172,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $marks = $this->app->make(ReadInMarks::class);
 
         foreach (['throw', 'slow'] as $how) {
-            $this->script->misbehave($failing->name(), 'readSettlements', $how);
+            $this->script->misbehave($failing->name(), 'listSettlements', $how);
             $this->runJob();
 
             $this->assertSame(0, $payouts->countOf($this->key($failing)), "A plugin that does {$how} has nothing written.");

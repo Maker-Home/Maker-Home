@@ -62,7 +62,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentOutcome::Succeeded, 1800], [$report->type, $report->companyReference, $report->reference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentOutcome::Succeeded, 1800], [$report->type, $report->providerReference, $report->referenceId, $report->outcome, $report->amount?->amount]);
         $this->assertSame('2027-01-15T08:00:01+00:00', $report->at->format('c'));
     }
 
@@ -311,7 +311,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame('2GG279541U471931P', $proof->recordKey, 'A refund is ordered with the other calls about its charge.');
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentOutcome::Succeeded, 1000], [$report->type, $report->companyReference, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentOutcome::Succeeded, 1000], [$report->type, $report->providerReference, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
     }
 
     /**
@@ -330,7 +330,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertInstanceOf(PaymentReport::class, $charge);
         $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$charge->type, $charge->outcome, $charge->failureReason]);
         $this->assertInstanceOf(PaymentReport::class, $disputed);
-        $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+        $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->providerReference, $disputed->chargeProviderReference, $disputed->amount?->amount, $disputed->disputeStatus]);
     }
 
     /**

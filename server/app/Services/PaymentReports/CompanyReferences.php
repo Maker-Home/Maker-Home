@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
+use App\Contracts\Capabilities\ExternalCharge;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
@@ -83,36 +83,36 @@ final readonly class CompanyReferences
      * matches. The same id again changes nothing; another takes its place by the same steps.
      *
      * @param  Payment  $payment  The payment.
-     * @param  string  $companyReference  The company's own id for the charge, as its dashboard shows it.
+     * @param  string  $providerReference  The company's own id for the charge, as its dashboard shows it.
      * @return true|Refusal A refusal with code `notRefundableHere` for a payment the import did not bring,
      *                      one a charge here took, or one whose source names no plugin that gives back a
      *                      charge made elsewhere; `pluginNotOffered` where that plugin cannot be asked now;
-     *                      `chargeNotMatched` naming in `fields.companyReference` what does not match, or
+     *                      `chargeNotMatched` naming in `fields.providerReference` what does not match, or
      *                      that another payment carries the id; what the company's read refuses, as
      *                      `unavailable`; `refundUnderWay` once a refund of the payment is confirmed.
      */
-    public function set(Payment $payment, string $companyReference): true|Refusal
+    public function set(Payment $payment, string $providerReference): true|Refusal
     {
         if (! $payment->brought_by_import || $this->refunds->chargeOf($payment) !== null || Charge::query()->where('public_id', $payment->reference)->exists()) {
             return RefundOrders::notRefundable();
         }
         $named = $this->refunds->importedPaymentsPlugin($payment);
-        if ($named === null || ! $named->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
+        if ($named === null || ! $named->can(PaymentAbility::RefundsExternalCharges)) {
             return new Refusal(RefusalCode::NotRefundableHere, 'The payment company this payment was charged through is not set up here to refund payments.', 'No plugin is named for the payment\'s import source, or the one named does not refund a charge made elsewhere (PAY-50, D217).');
         }
         $plugin = $this->registry->paymentPlugin($named);
         if (! $plugin instanceof GuardedPaymentPlugin) {
             return new Refusal(RefusalCode::PluginNotOffered, 'The payment company that took this payment cannot be asked about it now.', 'The plugin named for the payment\'s import source is off or does not fit (PAY-50).');
         }
-        if (! $this->locks->takeForTransaction('paymentReports.companyReference.'.hash('sha256', $companyReference), self::LOCK_WAIT_SECONDS)) {
+        if (! $this->locks->takeForTransaction('paymentReports.providerReference.'.hash('sha256', $providerReference), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another check of this charge is being made. Try again shortly.', 'Another write of the same id held its lock past the wait.');
         }
-        $carried = ImportedPaymentDetail::query()->where('company_reference', $companyReference)->where('payment_id', '!=', $payment->id)->exists()
-            || Charge::query()->where('company_reference', $companyReference)->exists();
+        $carried = ImportedPaymentDetail::query()->where('company_reference', $providerReference)->where('payment_id', '!=', $payment->id)->exists()
+            || Charge::query()->where('company_reference', $providerReference)->exists();
         if ($carried) {
             return self::notMatched('Another payment carries this charge ID already.', 'The id is kept for another imported payment, or a charge here carries it.');
         }
-        $read = $plugin->readChargeMadeElsewhere($companyReference);
+        $read = $plugin->getExternalCharge($providerReference);
         if ($read instanceof Refusal) {
             return $read;
         }
@@ -120,7 +120,7 @@ final readonly class CompanyReferences
         if ($mismatch !== null) {
             $this->log->warning('A charge id given for an imported payment did not match it', ['paymentId' => $payment->public_id]);
 
-            return self::notMatched($mismatch, 'The charge the payment company holds under that id is not this payment\'s: read fields.companyReference.');
+            return self::notMatched($mismatch, 'The charge the payment company holds under that id is not this payment\'s: read fields.providerReference.');
         }
         if (! $this->locks->takeForTransaction(Ledger::payerLock($payment->payer_person_id), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another change of this payer\'s money is being made. Try again shortly.', 'The payer\'s ledger lock was held past the wait.');
@@ -130,7 +130,7 @@ final readonly class CompanyReferences
         if ($confirmed) {
             return new Refusal(RefusalCode::RefundUnderWay, 'A refund of this payment is confirmed already, so its charge ID is not changed now.', 'A refund order of the payment is confirmed and not failed (PAY-10).');
         }
-        if ($this->imported->keep($payment, $companyReference, null)) {
+        if ($this->imported->keep($payment, $providerReference, null)) {
             $this->log->info('The payment company\'s id for an imported payment\'s charge was given', ['paymentId' => $payment->public_id]);
         }
 
@@ -141,10 +141,10 @@ final readonly class CompanyReferences
      * What of a charge read from the payment company does not match a payment, in an admin's words; null
      * where it matches.
      *
-     * @param  PaymentChargeMadeElsewhere  $charge  The charge.
+     * @param  ExternalCharge  $charge  The charge.
      * @param  Payment  $payment  The payment.
      */
-    private function mismatchOf(PaymentChargeMadeElsewhere $charge, Payment $payment): ?string
+    private function mismatchOf(ExternalCharge $charge, Payment $payment): ?string
     {
         $paid = new Money($payment->amount, $payment->currency);
         $kept = $this->imported->of($payment)?->card_last_digits;
@@ -170,6 +170,6 @@ final readonly class CompanyReferences
      */
     private static function notMatched(string $fact, string $devMessage): Refusal
     {
-        return new Refusal(RefusalCode::ChargeNotMatched, $fact, $devMessage, ['companyReference' => $fact]);
+        return new Refusal(RefusalCode::ChargeNotMatched, $fact, $devMessage, ['providerReference' => $fact]);
     }
 }

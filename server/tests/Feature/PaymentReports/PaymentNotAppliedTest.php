@@ -352,7 +352,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     private function outCharge(Invoice $invoice): Charge
     {
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
 

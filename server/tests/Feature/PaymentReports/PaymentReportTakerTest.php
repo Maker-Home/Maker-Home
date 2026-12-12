@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
@@ -87,7 +87,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->charge($charge)->state);
 
@@ -111,9 +111,9 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
-        $dispute = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-early', new \DateTimeImmutable('-1 minute'), chargeCompanyReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
+        $dispute = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-early', new \DateTimeImmutable('-1 minute'), chargeProviderReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
         $kept = $this->kept();
 
         $this->report($plugin, $dispute, $dispute, $this->chargeReport(null, 'fake-ch-never-seen'));
@@ -157,7 +157,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $report = $this->disputeReport('fake-ch-never-'.$this->unknownId()->value, PaymentDisputeState::Opened, '-1 minute');
         $this->app->make(KeptPaymentReports::class)->keep($plugin, $report);
-        $mine = static fn (): int => DB::table('unmatched_payment_reports')->where('company_reference', $report->companyReference)->count();
+        $mine = static fn (): int => DB::table('unmatched_payment_reports')->where('company_reference', $report->providerReference)->count();
         $this->travel(PaymentReportsSettings::DEFAULT_KEPT_SECONDS - 60)->seconds();
         $this->app->make(PaymentReportTaker::class)->takeKeptAgain();
         $this->assertSame(1, $mine(), 'Still inside its age.');
@@ -295,7 +295,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $method = $this->payments->savedMethod($payer, $plugin, $saved);
         $removals = $this->stored(MethodRemoval::class)->count();
 
-        $this->report($plugin, new PaymentReport(PaymentReportType::MethodUpdated, $saved->token, new \DateTimeImmutable, method: new PaymentSavedMethod($saved->token, PaymentMethodType::Card, 'Fake', '4242', 3, 2099)));
+        $this->report($plugin, new PaymentReport(PaymentReportType::MethodUpdated, $saved->token, new \DateTimeImmutable, method: new SavedPaymentMethod($saved->token, PaymentMethodType::Card, 'Fake', '4242', 3, 2099)));
         $updated = $this->stored(PaymentMethod::class)->whereKey($method->id)->sole();
         $this->assertSame([3, 2099, null], [$updated->expiry_month, $updated->expiry_year, $updated->ended_at]);
 
@@ -327,35 +327,35 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
      * A report that a charge succeeded.
      *
      * @param  ?string  $reference  The system's own id.
-     * @param  string  $companyReference  The company's own id.
+     * @param  string  $providerReference  The company's own id.
      */
-    private function chargeReport(?string $reference, string $companyReference): PaymentReport
+    private function chargeReport(?string $reference, string $providerReference): PaymentReport
     {
-        return new PaymentReport(PaymentReportType::Charge, $companyReference, new \DateTimeImmutable('-1 minute'), $reference, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
+        return new PaymentReport(PaymentReportType::Charge, $providerReference, new \DateTimeImmutable('-1 minute'), $reference, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
     }
 
     /**
      * A report of a dispute of a charge.
      *
-     * @param  string  $chargeCompanyReference  The company's own id for the charge.
+     * @param  string  $chargeProviderReference  The company's own id for the charge.
      * @param  PaymentDisputeState  $status  Where it stands.
      * @param  string  $when  When, relative to now.
      */
-    private function disputeReport(string $chargeCompanyReference, PaymentDisputeState $status, string $when): PaymentReport
+    private function disputeReport(string $chargeProviderReference, PaymentDisputeState $status, string $when): PaymentReport
     {
-        return new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeCompanyReference), new \DateTimeImmutable($when), chargeCompanyReference: $chargeCompanyReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
+        return new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeProviderReference), new \DateTimeImmutable($when), chargeProviderReference: $chargeProviderReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
     }
 
     /**
      * A report of a refund made at the company.
      *
-     * @param  string  $chargeCompanyReference  The company's own id for the charge.
-     * @param  string  $companyReference  The company's own id for the refund.
+     * @param  string  $chargeProviderReference  The company's own id for the charge.
+     * @param  string  $providerReference  The company's own id for the refund.
      * @param  int  $amount  What went back.
      */
-    private function refundReport(string $chargeCompanyReference, string $companyReference, int $amount): PaymentReport
+    private function refundReport(string $chargeProviderReference, string $providerReference, int $amount): PaymentReport
     {
-        return new PaymentReport(PaymentReportType::Refund, $companyReference, new \DateTimeImmutable('-1 minute'), null, $chargeCompanyReference, PaymentOutcome::Succeeded, amount: new Money($amount, self::CURRENCY));
+        return new PaymentReport(PaymentReportType::Refund, $providerReference, new \DateTimeImmutable('-1 minute'), null, $chargeProviderReference, PaymentOutcome::Succeeded, amount: new Money($amount, self::CURRENCY));
     }
 
     /**

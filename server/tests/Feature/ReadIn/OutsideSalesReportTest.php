@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ReadIn;
 
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\ReadIn\OutsideSaleChannel;
@@ -127,9 +127,9 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
      * Write a payment as the reading does.
      *
      * @param  InstalledPlugin  $plugin  The plugin that reported it.
-     * @param  PaymentOutsidePayment  $payment  The payment.
+     * @param  ExternalPayment  $payment  The payment.
      */
-    private function record(InstalledPlugin $plugin, PaymentOutsidePayment $payment): void
+    private function record(InstalledPlugin $plugin, ExternalPayment $payment): void
     {
         $this->assertNotNull($plugin->recordId);
         $this->app->make(OutsideSales::class)->record($plugin->recordId, $payment);
@@ -151,11 +151,11 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
      * @param  string  $place  Where it was taken.
      * @param  OutsideSaleChannel  $channel  On which channel.
      */
-    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $address = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null, string $place = 'Front desk', OutsideSaleChannel $channel = OutsideSaleChannel::Register): PaymentOutsidePayment
+    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $address = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null, string $place = 'Front desk', OutsideSaleChannel $channel = OutsideSaleChannel::Register): ExternalPayment
     {
         $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
 
-        return new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at, $place, $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt, $channel);
+        return new ExternalPayment($id, null, new Money($amount, 'USD'), $money($tax), $at, $place, $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt, $channel);
     }
 
     /**

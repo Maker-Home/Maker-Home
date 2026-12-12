@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ReadIn;
 
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonMerger;
@@ -205,16 +205,16 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         $companyId = (string) $charge->company_reference;
         $other = $this->fakePlugin();
 
-        $carryingReference = $this->record($plugin, new PaymentOutsidePayment('sq-own-marked', 'mh-own-'.bin2hex(random_bytes(8)), new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
+        $carryingReference = $this->record($plugin, new ExternalPayment('sq-own-marked', 'mh-own-'.bin2hex(random_bytes(8)), new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
         $aCharge = $this->record($plugin, $this->payment($companyId, 1_800, $this->hoursAgo(3)));
-        $chargesId = $this->record($plugin, new PaymentOutsidePayment('sq-own-public', $charge->public_id, new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
+        $chargesId = $this->record($plugin, new ExternalPayment('sq-own-public', $charge->public_id, new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
         $elsewhere = $this->record($other, $this->payment($companyId, 1_800, $this->hoursAgo(3)));
 
         $this->assertSame([[], [], []], [$carryingReference, $aCharge, $chargesId], 'Each is on the ledger already, through its charge.');
         $this->assertSame(0, $this->stored(OutsideSale::class)->where('plugin_id', $this->keyOf($plugin))->count());
         $this->assertCount(1, $elsewhere, 'A charge of another plugin with the same company id does not stop it.');
         $this->assertSame(
-            [['companyReference' => 'sq-own-marked'], ['companyReference' => $companyId], ['companyReference' => 'sq-own-public']],
+            [['providerReference' => 'sq-own-marked'], ['providerReference' => $companyId], ['providerReference' => 'sq-own-public']],
             array_values(array_map(static fn (array $entry): array => $entry['context'], array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'debug' && str_contains($entry['message'], 'started')))),
             'Each one skipped is logged with the company\'s id alone.',
         );
@@ -351,10 +351,10 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      * Write a payment as the reading does.
      *
      * @param  InstalledPlugin  $plugin  The plugin that reported it.
-     * @param  PaymentOutsidePayment  $payment  The payment.
+     * @param  ExternalPayment  $payment  The payment.
      * @return list<OutsideSale|OutsideSaleRefund>
      */
-    private function record(InstalledPlugin $plugin, PaymentOutsidePayment $payment): array
+    private function record(InstalledPlugin $plugin, ExternalPayment $payment): array
     {
         return $this->sales()->record($this->keyOf($plugin), $payment);
     }
@@ -412,11 +412,11 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?\DateTimeImmutable  $changedAt  When the company last changed it.
      */
-    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $place = null, ?string $address = null, ?string $customer = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): PaymentOutsidePayment
+    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $place = null, ?string $address = null, ?string $customer = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): ExternalPayment
     {
         $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
 
-        return new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at, $place, $address, $customer, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt);
+        return new ExternalPayment($id, null, new Money($amount, 'USD'), $money($tax), $at, $place, $address, $customer, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt);
     }
 
     /**

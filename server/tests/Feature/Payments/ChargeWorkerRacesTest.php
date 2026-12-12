@@ -40,7 +40,7 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
         $token = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $this->travel(-(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 120))->seconds();
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [2100]));
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'throw');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'throw');
         $this->work();
         $this->travelBack();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);

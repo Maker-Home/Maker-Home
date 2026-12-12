@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\PaymentAdoptableMethod;
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ExternalPaymentPage;
+use App\Contracts\Capabilities\ListedPaymentMethod;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentMethodPage;
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Capabilities\WebhookResult;
@@ -194,7 +194,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertFalse(PaymentCardDigits::otherText()->holds('4242424242424241'), 'A run that fails the Luhn check is no card number, read whole.');
         $this->assertFalse(PaymentCardDigits::otherText()->holds('42424242424242424242'), 'A run longer than any card number is an id, read whole.');
         $this->assertTrue(PaymentCardDigits::payerEntry()->holds('42424242424242424242'), 'In a payer\'s entry it is tried by its ends.');
-        $this->assertTrue(PaymentFields::isCompanyReference('7302918475612027'), 'A payment company\'s numeric id is its id.');
+        $this->assertTrue(PaymentFields::isProviderReference('7302918475612027'), 'A payment company\'s numeric id is its id.');
     }
 
     /**
@@ -222,14 +222,14 @@ final class PaymentContractValuesTest extends TestCase
         $dispute = new PaymentReport(PaymentReportType::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeState::Opened);
         $request = new PaymentRefundRequest('refund-reference-1', 'refund-key-0000001', 'charge-reference-1', $id, $money, $money);
 
-        $this->assertSame([$id, $id, $id, $id, $id], [$charge->companyReference, $refund->companyReference, $payout->companyReference, $dispute->companyReference, $request->chargeCompanyReference]);
+        $this->assertSame([$id, $id, $id, $id, $id], [$charge->providerReference, $refund->providerReference, $payout->providerReference, $dispute->providerReference, $request->chargeProviderReference]);
     }
 
     public function test_a_token_and_a_checkouts_id_are_still_held_to_the_card_check(): void
     {
-        $this->assertFalse(PaymentFields::isCompanyReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
+        $this->assertFalse(PaymentFields::isProviderReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
         $this->expectException(PluginNonsense::class);
-        new PaymentSavedMethod('4712345678901232', PaymentMethodType::Card);
+        new SavedPaymentMethod('4712345678901232', PaymentMethodType::Card);
     }
 
     public function test_a_currency_with_a_line_feed_after_it_is_no_amount_and_a_reference_holds_no_card_number(): void
@@ -242,14 +242,14 @@ final class PaymentContractValuesTest extends TestCase
 
     public function test_an_address_is_https_or_http_on_a_localhost_name_alone(): void
     {
-        $this->assertTrue(PaymentFields::isAddress('http://frontend.localhost:8191/x'), 'A name under localhost never leaves the machine.');
-        $this->assertTrue(PaymentFields::isAddress('http://localhost/x'));
-        $this->assertFalse(PaymentFields::isAddress('http://example.org/x'), 'Any other host is HTTPS.');
-        $this->assertFalse(PaymentFields::isAddress('http://notlocalhost.example/x'));
-        $this->assertFalse(PaymentFields::isAddress('http://evil.localhost.example/x'));
-        $this->assertFalse(PaymentFields::isAddress('http://evil.example@localhost/x'), 'An address with credentials is refused on any host.');
-        $this->assertTrue(PaymentFields::isAddress('http://LOCALHOST/x'), 'A host is read in any case.');
-        $this->assertFalse(PaymentFields::isAddress('http://127.0.0.1/x'), 'A loopback address is not a localhost name.');
+        $this->assertTrue(PaymentFields::isUrl('http://frontend.localhost:8191/x'), 'A name under localhost never leaves the machine.');
+        $this->assertTrue(PaymentFields::isUrl('http://localhost/x'));
+        $this->assertFalse(PaymentFields::isUrl('http://example.org/x'), 'Any other host is HTTPS.');
+        $this->assertFalse(PaymentFields::isUrl('http://notlocalhost.example/x'));
+        $this->assertFalse(PaymentFields::isUrl('http://evil.localhost.example/x'));
+        $this->assertFalse(PaymentFields::isUrl('http://evil.example@localhost/x'), 'An address with credentials is refused on any host.');
+        $this->assertTrue(PaymentFields::isUrl('http://LOCALHOST/x'), 'A host is read in any case.');
+        $this->assertFalse(PaymentFields::isUrl('http://127.0.0.1/x'), 'A loopback address is not a localhost name.');
     }
 
     public function test_one_decider_answers_a_refusal_for_an_entry_that_holds_too_much_something_unreadable_or_a_card_number(): void
@@ -295,14 +295,14 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $money = new Money(100, 'USD');
-        $method = new PaymentSavedMethod('tok-1', PaymentMethodType::Card);
+        $method = new SavedPaymentMethod('tok-1', PaymentMethodType::Card);
         $reference = 'charge-reference-1';
 
         return [
-            'a token that is a card number' => [static fn (): object => new PaymentSavedMethod('4242424242424242', PaymentMethodType::Card)],
-            'a hint of more than four digits' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, 'Network', '42424')],
-            'a hint with a line feed after it' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, 'Network', "4242\n")],
-            'an expiry month with no year' => [static fn (): object => new PaymentSavedMethod('tok-1', PaymentMethodType::Card, null, null, 12)],
+            'a token that is a card number' => [static fn (): object => new SavedPaymentMethod('4242424242424242', PaymentMethodType::Card)],
+            'a hint of more than four digits' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, 'Network', '42424')],
+            'a hint with a line feed after it' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, 'Network', "4242\n")],
+            'an expiry month with no year' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, null, null, 12)],
             'a charge under a counter' => [static fn (): object => new PaymentCharge('17', null, PaymentOutcome::Pending, null, $money, $at)],
             'a reference with a line feed after it' => [static fn (): object => new PaymentCharge($reference."\n", null, PaymentOutcome::Pending, null, $money, $at)],
             'a failed charge with no reason' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Failed, null, $money, $at)],
@@ -311,7 +311,7 @@ final class PaymentContractValuesTest extends TestCase
             'a failed authorization not captured' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater, $money, $at, false)],
             'a hold let go that was taken' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentOutcome::Succeeded, null, $money, $at, true, null, true)],
             'words that carry a card number' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentOutcome::Succeeded, null, $money, $at, true, 'paid with 4242424242424242')],
-            'a completed checkout that did nothing and says nothing' => [static fn (): object => new PaymentCheckoutOutcome(null)],
+            'a completed checkout that did nothing and says nothing' => [static fn (): object => new PaymentCheckoutResult(null)],
             'a redirect to a plain address' => [static fn (): object => PaymentPresentation::redirect('http://pay.example/checkout')],
             'a redirect with a backslash in its host' => [static fn (): object => PaymentPresentation::redirect('https://pay.example\\@other.example/checkout')],
             'a script from a host it does not name' => [static fn (): object => PaymentPresentation::fields(['https://other.example/fields.js'], new PaymentCheckoutHosts(['fields.example']))],
@@ -348,7 +348,7 @@ final class PaymentContractValuesTest extends TestCase
             'a payout whose refunds are in another currency' => [static fn (): object => new PaymentSettlement('po-1', $at, new Money(1000, 'USD'), new Money(30, 'USD'), new Money(570, 'USD'), [], new Money(400, 'EUR'))],
             'a page of raw rows' => [static fn (): object => new PaymentMethodPage(self::untyped([['card' => 'a customer record']]), null)],
             'a page of another value' => [static fn (): object => new PaymentSettlementPage(self::untyped([$method]), null)],
-            'a page whose cursor is a line' => [static fn (): object => new PaymentOutsidePage([], "next\npage")],
+            'a page whose cursor is a line' => [static fn (): object => new ExternalPaymentPage([], "next\npage")],
             'a donation of nothing' => [static fn (): object => self::outside($at, donation: new Money(0, 'USD'))],
             'a donation below nothing' => [static fn (): object => self::outside($at, donation: new Money(-100, 'USD'))],
             'a donation past what was taken' => [static fn (): object => self::outside($at, donation: new Money(2001, 'USD'))],
@@ -376,9 +376,9 @@ final class PaymentContractValuesTest extends TestCase
      * @param  ?Money  $givenBackDonation  What of the donation was given back.
      * @param  ?\DateTimeImmutable  $changedAt  When it last changed.
      */
-    private static function outside(\DateTimeImmutable $at, ?Money $givenBack = null, ?Money $donation = null, ?Money $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): PaymentOutsidePayment
+    private static function outside(\DateTimeImmutable $at, ?Money $givenBack = null, ?Money $donation = null, ?Money $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): ExternalPayment
     {
-        return new PaymentOutsidePayment('PAYOUTSIDE1', null, new Money(2000, 'USD'), null, $at, null, null, null, $givenBack, null, $donation, $givenBackDonation, $changedAt);
+        return new ExternalPayment('PAYOUTSIDE1', null, new Money(2000, 'USD'), null, $at, null, null, null, $givenBack, null, $donation, $givenBackDonation, $changedAt);
     }
 
     /**
@@ -416,7 +416,7 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $year = (int) $at->format('Y') + 3;
-        $method = new PaymentSavedMethod('pm_1Nabc', PaymentMethodType::Card, 'Network', '4242', 12, $year);
+        $method = new SavedPaymentMethod('pm_1Nabc', PaymentMethodType::Card, 'Network', '4242', 12, $year);
         $report = new PaymentReport(PaymentReportType::MethodUpdated, 'pm_1Nabc', $at, null, null, null, null, null, $method);
         $dispute = new PaymentReport(PaymentReportType::Dispute, 'dp_1', $at, null, 'ch_1', null, null, new Money(1800, 'USD'), null, PaymentDisputeState::Lost);
         $hosts = new PaymentCheckoutHosts(['*.fields.example'], ['frame.fields.example']);
@@ -438,14 +438,14 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertSame('data-csp-nonce', PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts, [], [], 'data-csp-nonce')->nonceAttribute);
         $this->assertSame('data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5), PaymentPresentation::fields([], $hosts, [], [], 'data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5))->nonceAttribute, 'A name of the most characters is taken.');
         $this->assertNull(PaymentPresentation::redirect('https://pay.example/checkout')->nonceAttribute);
-        $this->assertSame([2, '2'], [count((new PaymentMethodPage([new PaymentAdoptableMethod($method, 'cus_1'), new PaymentAdoptableMethod($method, 'cus_2')], '2'))->methods), '2']);
+        $this->assertSame([2, '2'], [count((new PaymentMethodPage([new ListedPaymentMethod($method, 'cus_1'), new ListedPaymentMethod($method, 'cus_2')], '2'))->methods), '2']);
         $whole = self::outside($at, new Money(2000, 'USD'), new Money(2000, 'USD'), new Money(2000, 'USD'), $at);
         $this->assertEquals([new Money(2000, 'USD'), new Money(2000, 'USD'), $at], [$whole->donation, $whole->givenBackDonation, $whole->changedAt], 'A donation of the whole, given back whole, and changed as it was taken, are held at their bounds.');
         $paid = new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(1, 'USD'), $at, 'payer@example.org');
         $this->assertSame(['I-SUB0000001', 'PAYSUB1', 1, 'payer@example.org'], [$paid->subscriptionKey, $paid->paymentReference, $paid->amount->amount, $paid->payerAddress], 'A subscription\'s payment of the least amount is held as given.');
         $this->assertNull((new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB2', new Money(100, 'USD'), $at))->payerAddress, 'A payment that gives no address carries none.');
         $this->assertSame([[$paid], 'next-page'], [(new PaymentSubscriptionPaymentPage([$paid], 'next-page'))->payments, 'next-page']);
-        $plain = new PaymentOutsidePayment('PAYOUTSIDE2', null, new Money(500, 'USD'), null, $at);
+        $plain = new ExternalPayment('PAYOUTSIDE2', null, new Money(500, 'USD'), null, $at);
         $this->assertSame([null, null, null], [$plain->donation, $plain->givenBackDonation, $plain->changedAt], 'A payment that says nothing of them carries none.');
     }
 
@@ -453,7 +453,7 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $token = 'pm_secretToken42';
-        $method = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Network', '4242');
+        $method = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Network', '4242');
         $values = [
             'method' => $method,
             'request' => new PaymentChargeRequest('charge-reference-1', 'charge-key-000001', $token, new Money(1800, 'USD'), 'Dues'),
@@ -505,7 +505,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertTrue((new PaymentRefundRequest($reference, $key, $charge, 'ch-1', new Money(100, 'USD'), $money))->isPartial());
         $this->assertFalse((new PaymentRefundRequest($reference, $key, $charge, 'ch-1', $money, $money))->isPartial());
         $this->assertSame(500, (new PaymentCaptureRequest($charge, $key, 'hold-1', $money, $money))->held->amount);
-        $this->assertSame('co_1', (new PaymentCheckoutCompletion($charge, $key, $money, false, 'Dues', ['checkout' => 'co_1'], 'co_1'))->companyReference);
+        $this->assertSame('co_1', (new PaymentCheckoutCompletion($charge, $key, $money, false, 'Dues', ['checkout' => 'co_1'], 'co_1'))->providerReference);
         $this->assertTrue((new PaymentCheckoutRequest($charge, $key, new Money(0, 'USD'), true, 'Save'))->amount->amount === 0, 'A checkout that only saves charges nothing.');
     }
 

@@ -71,9 +71,9 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
      * @param  AccountingVoided  $posted  The object.
      */
     #[\Override]
-    public function stillThere(AccountingVoided $posted): bool|Refusal
+    public function exists(AccountingVoided $posted): bool|Refusal
     {
-        return $this->guard->call($this->plugin, 'accountingExporterInterface.stillThere', fn (): bool|Refusal => $this->inner->stillThere($posted), static fn (mixed $answer): bool => is_bool($answer));
+        return $this->guard->call($this->plugin, 'accountingExporterInterface.exists', fn (): bool|Refusal => $this->inner->exists($posted), static fn (mixed $answer): bool => is_bool($answer));
     }
 
     /**
@@ -87,11 +87,11 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
      * @throws \LogicException When the plugin does not declare that it reconciles a feed.
      */
     #[\Override]
-    public function feed(string $paymentPlugin, string $from, string $to): array|Refusal
+    public function listFeed(string $paymentPlugin, string $from, string $to): array|Refusal
     {
         $this->demand(AccountingExporterAbility::ReconcilesFeed);
 
-        return $this->guard->call($this->plugin, 'accountingExporterInterface.feed', fn (): array|Refusal => $this->inner->feed($paymentPlugin, $from, $to), static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && array_filter($answer, static fn (mixed $entry): bool => ! $entry instanceof AccountingFeedEntry) === []);
+        return $this->guard->call($this->plugin, 'accountingExporterInterface.listFeed', fn (): array|Refusal => $this->inner->listFeed($paymentPlugin, $from, $to), static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && array_filter($answer, static fn (mixed $entry): bool => ! $entry instanceof AccountingFeedEntry) === []);
     }
 
     /**
@@ -102,11 +102,11 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
      * @throws \LogicException When the plugin does not declare that it reports balances.
      */
     #[\Override]
-    public function balances(): array|Refusal
+    public function listBalances(): array|Refusal
     {
         $this->demand(AccountingExporterAbility::ReportsBalances);
 
-        return $this->guard->call($this->plugin, 'accountingExporterInterface.balances', fn (): array|Refusal => $this->inner->balances(), static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && array_filter($answer, static fn (mixed $balance): bool => ! $balance instanceof AccountingBalance) === []);
+        return $this->guard->call($this->plugin, 'accountingExporterInterface.listBalances', fn (): array|Refusal => $this->inner->listBalances(), static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && array_filter($answer, static fn (mixed $balance): bool => ! $balance instanceof AccountingBalance) === []);
     }
 
     /**

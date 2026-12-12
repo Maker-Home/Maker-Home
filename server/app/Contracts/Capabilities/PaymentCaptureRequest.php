@@ -15,22 +15,22 @@ use App\Support\Memberships\Money;
 final readonly class PaymentCaptureRequest
 {
     /**
-     * @param  string  $reference  The system's own id for the charge that was held.
+     * @param  string  $referenceId  The system's own id for the charge that was held.
      * @param  string  $idempotencyKey  The key the call is made under, made from the row it serves.
-     * @param  string  $companyReference  The payment company's own id for the hold.
+     * @param  string  $providerReference  The payment company's own id for the hold.
      * @param  Money  $amount  What to take, above nothing and no more than was held.
      * @param  Money  $held  What was held, as the hold was answered.
      *
      * @throws \InvalidArgumentException When a value is not of its shape, or it takes more than was held.
      */
     public function __construct(
-        public string $reference,
+        public string $referenceId,
         public string $idempotencyKey,
-        public string $companyReference,
+        public string $providerReference,
         public Money $amount,
         public Money $held,
     ) {
-        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isCompanyRecordId($companyReference)) {
+        if (! PaymentFields::isReference($referenceId) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isProviderRecordId($providerReference)) {
             throw new \InvalidArgumentException('A capture names its reference, its key and the payment company\'s id for the hold.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $held->currency || $amount->amount > $held->amount) {

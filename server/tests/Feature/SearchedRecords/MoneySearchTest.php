@@ -208,21 +208,21 @@ final class MoneySearchTest extends SearchedRecordsTestCase
      * A payment an import brought, with the payment company's own id for it and a card's last digits.
      *
      * @param  Person  $payer  Who paid it.
-     * @param  string  $companyReference  The payment company's own id for it.
+     * @param  string  $providerReference  The payment company's own id for it.
      * @return array{payment: Payment, company: string}
      */
-    private function brought(Person $payer, string $companyReference): array
+    private function brought(Person $payer, string $providerReference): array
     {
-        $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $companyReference): Payment {
+        $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $providerReference): Payment {
             $payment = $this->ledger()->bringPayment(new NewPayment($payer, $this->rows()->money(800), LedgerPaymentMethod::Plugin, 'import.payment.'.$this->ids->next()->value, $this->rows()->day(-3), []));
             $this->assertInstanceOf(Payment::class, $payment);
-            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $companyReference, '4242', []);
+            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $providerReference, '4242', []);
 
             return $payment;
         }));
         $this->actors->actAs(FakeActorContext::person());
 
-        return ['payment' => $payment, 'company' => $companyReference];
+        return ['payment' => $payment, 'company' => $providerReference];
     }
 
     /**

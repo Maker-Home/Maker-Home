@@ -165,7 +165,7 @@ final readonly class PayPalSubscriptionPayments
             return null;
         }
         $key = $info['paypal_reference_id'] ?? null;
-        if (! is_string($key) || ! PaymentFields::isCompanyReference($key)) {
+        if (! is_string($key) || ! PaymentFields::isProviderReference($key)) {
             throw new PluginNonsense('A subscription\'s payment in PayPal\'s transaction search does not name its subscription.');
         }
         $payer = is_array($detail) && is_array($detail['payer_info'] ?? null) ? $detail['payer_info'] : [];

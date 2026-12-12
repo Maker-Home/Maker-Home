@@ -80,7 +80,7 @@ final class ConcurrentSubscriptionReports
         $type = SubscriptionReportType::from($values[6] ?? SubscriptionReportType::PaymentReceived->value);
         $plugin = $app->make(PluginRegistry::class)->find($pluginId) ?? throw new \RuntimeException('No such plugin.');
         $report = $type === SubscriptionReportType::Ended
-            ? new SubscriptionReport($type, $subscriptionKey, new \DateTimeImmutable('@'.$at), companyStatus: 'subscr_cancel', payerAddress: $email)
+            ? new SubscriptionReport($type, $subscriptionKey, new \DateTimeImmutable('@'.$at), providerStatus: 'subscr_cancel', payerAddress: $email)
             : new SubscriptionReport($type, $subscriptionKey, new \DateTimeImmutable('@'.$at), $paymentReference, 'Completed', new Money((int) $amount, $currency), 1, $email);
         $taker = $app->make(SubscriptionReports::class);
         $database = $app->make(ConnectionInterface::class);

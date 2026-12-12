@@ -378,7 +378,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
     {
         $reference = (string) $charge->company_reference;
         DB::transaction(function () use ($reference, $charge): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: new Money($charge->amount, $charge->currency), disputeStatus: PaymentDisputeState::Opened));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money($charge->amount, $charge->currency), disputeStatus: PaymentDisputeState::Opened));
         });
     }
 }

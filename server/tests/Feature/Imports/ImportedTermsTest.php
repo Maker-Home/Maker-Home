@@ -240,7 +240,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $source = $this->moneySource();
         $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
         $this->mapPlans($source, ['level' => $this->memberships->plan()]);
-        $this->company->answersWrong['readSubscriptionPayments'] = 'settingsNeeded';
+        $this->company->answersWrong['listSubscriptionPayments'] = 'settingsNeeded';
         $key = $this->subscriber($source, 'h1');
 
         $run = $this->importFrom($source);

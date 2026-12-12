@@ -27,47 +27,47 @@ final readonly class PaymentReport implements \JsonSerializable
 {
     /**
      * @param  PaymentReportType  $type  What it is about.
-     * @param  string  $companyReference  The payment company's own id for what it is about: the charge, the
-     *                                    refund, the dispute, or the saved method's token.
+     * @param  string  $providerReference  The payment company's own id for what it is about: the charge, the
+     *                                     refund, the dispute, or the saved method's token.
      * @param  \DateTimeImmutable  $at  When it happened, by the payment company's time, which orders one report against another.
-     * @param  ?string  $reference  The system's own id for the charge or the refund, where the call carries it.
-     * @param  ?string  $chargeCompanyReference  For a refund or a dispute, the payment company's own id for its charge.
+     * @param  ?string  $referenceId  The system's own id for the charge or the refund, where the call carries it.
+     * @param  ?string  $chargeProviderReference  For a refund or a dispute, the payment company's own id for its charge.
      * @param  ?PaymentOutcome  $outcome  Where a charge or a refund stands, as the call said; given for those two.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  ?Money  $amount  The amount the call names: charged, given back, or disputed.
-     * @param  ?PaymentSavedMethod  $method  The method as it now is; given for a method the payment company updated.
+     * @param  ?SavedPaymentMethod  $method  The method as it now is; given for a method the payment company updated.
      * @param  ?PaymentDisputeState  $disputeStatus  Where a dispute stands; given for a dispute and only then.
      *
      * @throws PluginNonsense When it does not hold what its type needs, or a value is not of its shape.
      */
     public function __construct(
         public PaymentReportType $type,
-        #[\SensitiveParameter] public string $companyReference,
+        #[\SensitiveParameter] public string $providerReference,
         public \DateTimeImmutable $at,
-        public ?string $reference = null,
-        public ?string $chargeCompanyReference = null,
+        public ?string $referenceId = null,
+        public ?string $chargeProviderReference = null,
         public ?PaymentOutcome $outcome = null,
         public ?PaymentFailureReason $failureReason = null,
         public ?Money $amount = null,
-        public ?PaymentSavedMethod $method = null,
+        public ?SavedPaymentMethod $method = null,
         public ?PaymentDisputeState $disputeStatus = null,
     ) {
         $aboutMethod = $type === PaymentReportType::MethodUpdated || $type === PaymentReportType::MethodRemoved;
-        if ($aboutMethod ? ! PaymentSavedMethod::isToken($companyReference) : ! PaymentFields::isCompanyRecordId($companyReference)) {
+        if ($aboutMethod ? ! SavedPaymentMethod::isToken($providerReference) : ! PaymentFields::isProviderRecordId($providerReference)) {
             throw new PluginNonsense('A report names what it is about by the payment company\'s own id, or a method by its token.');
         }
-        if ($method !== null && $method->token !== $companyReference) {
+        if ($method !== null && $method->token !== $providerReference) {
             throw new PluginNonsense('A report of a method names it by its token.');
         }
-        if (($reference !== null && ! PaymentFields::isReference($reference))
-            || ($chargeCompanyReference !== null && ! PaymentFields::isCompanyRecordId($chargeCompanyReference))) {
+        if (($referenceId !== null && ! PaymentFields::isReference($referenceId))
+            || ($chargeProviderReference !== null && ! PaymentFields::isProviderRecordId($chargeProviderReference))) {
             throw new PluginNonsense('A report\'s ids are of their shapes.');
         }
         $movesMoney = $type === PaymentReportType::Charge || $type === PaymentReportType::Refund;
         if ($movesMoney !== ($outcome !== null) || (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null))) {
             throw new PluginNonsense('A report of a charge or a refund says where it stands, with a reason when it failed, and no other report does.');
         }
-        if (($type === PaymentReportType::Refund || $type === PaymentReportType::Dispute) && $chargeCompanyReference === null) {
+        if (($type === PaymentReportType::Refund || $type === PaymentReportType::Dispute) && $chargeProviderReference === null) {
             throw new PluginNonsense('A report of a refund or a dispute names its charge.');
         }
         if (($type === PaymentReportType::MethodUpdated) !== ($method !== null)) {
@@ -103,10 +103,10 @@ final readonly class PaymentReport implements \JsonSerializable
 
         return [
             'type' => $this->type->value,
-            'companyReference' => $aboutMethod ? '(hidden)' : $this->companyReference,
+            'providerReference' => $aboutMethod ? '(hidden)' : $this->providerReference,
             'at' => $this->at->format(\DateTimeInterface::ATOM),
-            'reference' => $this->reference,
-            'chargeCompanyReference' => $this->chargeCompanyReference,
+            'referenceId' => $this->referenceId,
+            'chargeProviderReference' => $this->chargeProviderReference,
             'outcome' => $this->outcome?->value,
             'failureReason' => $this->failureReason?->value,
             'amount' => $this->amount?->amount,

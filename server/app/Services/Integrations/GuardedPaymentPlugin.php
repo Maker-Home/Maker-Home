@@ -4,37 +4,37 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\Capabilities\PaymentAuthorizer;
+use App\Contracts\Capabilities\ExternalCharge;
+use App\Contracts\Capabilities\ExternalCharges;
+use App\Contracts\Capabilities\ExternalPaymentPage;
+use App\Contracts\Capabilities\ExternalPaymentReports;
+use App\Contracts\Capabilities\PaymentAuthorization;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentMethodAdopter;
 use App\Contracts\Capabilities\PaymentMethodPage;
-use App\Contracts\Capabilities\PaymentMethodReceiver;
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsideReporter;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentResultUnknown;
 use App\Contracts\Capabilities\PaymentSettlementPage;
-use App\Contracts\Capabilities\PaymentSettlementReporter;
-use App\Contracts\Capabilities\PaymentSubscriptionEnder;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
-use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransactionPage;
-use App\Contracts\Capabilities\PaymentTransactionReporter;
+use App\Contracts\Capabilities\SavedMethodImport;
+use App\Contracts\Capabilities\SavedMethodListing;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SettlementReports;
+use App\Contracts\Capabilities\SubscriptionCancellation;
+use App\Contracts\Capabilities\SubscriptionPaymentReports;
+use App\Contracts\Capabilities\TransactionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentOutcome;
@@ -55,16 +55,16 @@ use Psr\Log\LoggerInterface;
  * to keep its answer when it comes after the time limit: its fault is recorded and the answer is passed
  * on, so what the company did is recorded and never done twice. When such a call was put to the plugin
  * and no answer the contract allows came back (it threw, it was late with nothing usable, it answered
- * nonsense), the money may have moved, and the call answers {@see PaymentOutcomeUnknown}, never a
+ * nonsense), the money may have moved, and the call answers {@see PaymentResultUnknown}, never a
  * refusal: a refusal says nothing was done, and comes only from the plugin itself, for a call it did
  * not carry out, or from this wrapper, before the plugin is asked. Beginning a checkout moves nothing,
  * so a late answer to it is not used, a fault there is the core's `unavailable`, and a checkout begun at
  * the payment company runs out there.
  *
  * It refuses before the plugin is asked what its manifest does not let it do: a charge to a
- * saved method without {@see PaymentAbility::ChargesSavedMethod}, a part refund without
+ * saved method without {@see PaymentAbility::ChargesPaymentMethods}, a part refund without
  * {@see PaymentAbility::RefundsInPart}, a refund of a charge made elsewhere without
- * {@see PaymentAbility::RefundsChargesMadeElsewhere}, a checkout that sends the payer away and gives no way
+ * {@see PaymentAbility::RefundsExternalCharges}, a checkout that sends the payer away and gives no way
  * back, a payer's entry that {@see PaymentCheckoutCompletion::refusalOfEntry()} refuses, as one that holds
  * what could be a card's number (PAY-1), which it says at warning with the plugin's name and the
  * checkout's reference and never the entry, a reference that is not the system's own and a token that is
@@ -123,18 +123,18 @@ final readonly class GuardedPaymentPlugin
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
         $presents = $this->plugin->manifest->presents;
         if ($presents === PaymentPresentationType::Redirect && ! $request->givesReturn()) {
             return new Refusal(RefusalCode::Malformed, "The {$this->plugin->name()} plugin sends the payer away, and was given no address to send them back to.", 'A checkout of a plugin that presents redirect gives its return and cancel addresses and its state.');
         }
 
-        /** @var PaymentCheckoutStart|Refusal */
+        /** @var PaymentCheckout|Refusal */
         return $this->asked(
-            'paymentInterface.beginCheckout',
-            fn (): PaymentCheckoutStart|Refusal => $this->inner->beginCheckout($request),
-            fn (mixed $answer): bool => $answer instanceof PaymentCheckoutStart && $this->presentable($answer),
+            'paymentInterface.createCheckout',
+            fn (): PaymentCheckout|Refusal => $this->inner->createCheckout($request),
+            fn (mixed $answer): bool => $answer instanceof PaymentCheckout && $this->presentable($answer),
         );
     }
 
@@ -143,21 +143,21 @@ final readonly class GuardedPaymentPlugin
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
      */
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|PaymentResultUnknown|Refusal
     {
         $entryRefused = PaymentCheckoutCompletion::refusalOfEntry($completion->entry);
         if ($entryRefused !== null) {
-            $this->log->warning('A payer\'s entry that holds what could be a card number was refused', ['plugin' => $this->plugin->name(), 'reference' => $completion->reference]);
+            $this->log->warning('A payer\'s entry that holds what could be a card number was refused', ['plugin' => $this->plugin->name(), 'reference' => $completion->referenceId]);
 
             return $entryRefused;
         }
 
-        /** @var PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal */
+        /** @var PaymentCheckoutResult|PaymentResultUnknown|Refusal */
         return $this->acting(
             'paymentInterface.completeCheckout',
-            fn (): PaymentCheckoutOutcome|Refusal => $this->inner->completeCheckout($completion),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCheckoutOutcome
-                && ($completion->amount->amount === 0 ? $answer->charge === null : self::takes($answer->charge, $completion->reference, $completion))
+            fn (): PaymentCheckoutResult|Refusal => $this->inner->completeCheckout($completion),
+            static fn (mixed $answer): bool => $answer instanceof PaymentCheckoutResult
+                && ($completion->amount->amount === 0 ? $answer->charge === null : self::takes($answer->charge, $completion->referenceId, $completion))
                 && ($completion->saveMethod || $answer->savedMethod === null),
         );
     }
@@ -167,20 +167,20 @@ final readonly class GuardedPaymentPlugin
      *
      * @param  PaymentChargeRequest  $request  The charge.
      */
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|PaymentResultUnknown|Refusal
     {
-        if (! $this->plugin->can(PaymentAbility::ChargesSavedMethod)) {
-            return $this->undeclared(PaymentAbility::ChargesSavedMethod);
+        if (! $this->plugin->can(PaymentAbility::ChargesPaymentMethods)) {
+            return $this->undeclared(PaymentAbility::ChargesPaymentMethods);
         }
-        if (! PaymentSavedMethod::isToken($request->methodToken)) {
+        if (! SavedPaymentMethod::isToken($request->methodToken)) {
             return self::notAToken();
         }
 
-        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        /** @var PaymentCharge|PaymentResultUnknown|Refusal */
         return $this->acting(
-            'paymentInterface.chargeSavedMethod',
-            fn (): PaymentCharge|Refusal => $this->inner->chargeSavedMethod($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && self::takes($answer, $request->reference, $request),
+            'paymentInterface.chargePaymentMethod',
+            fn (): PaymentCharge|Refusal => $this->inner->chargePaymentMethod($request),
+            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && self::takes($answer, $request->referenceId, $request),
         );
     }
 
@@ -190,20 +190,20 @@ final readonly class GuardedPaymentPlugin
      *
      * @param  PaymentRefundRequest  $request  The refund.
      */
-    public function refund(PaymentRefundRequest $request): PaymentRefund|PaymentOutcomeUnknown|Refusal
+    public function refund(PaymentRefundRequest $request): PaymentRefund|PaymentResultUnknown|Refusal
     {
         if ($request->isPartial() && ! $this->plugin->can(PaymentAbility::RefundsInPart)) {
             return $this->undeclared(PaymentAbility::RefundsInPart);
         }
-        if ($request->chargeMadeElsewhere && ! $this->plugin->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
-            return $this->undeclared(PaymentAbility::RefundsChargesMadeElsewhere);
+        if ($request->externalCharge && ! $this->plugin->can(PaymentAbility::RefundsExternalCharges)) {
+            return $this->undeclared(PaymentAbility::RefundsExternalCharges);
         }
 
-        /** @var PaymentRefund|PaymentOutcomeUnknown|Refusal */
+        /** @var PaymentRefund|PaymentResultUnknown|Refusal */
         return $this->acting(
             'paymentInterface.refund',
             fn (): PaymentRefund|Refusal => $this->inner->refund($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentRefund && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
+            static fn (mixed $answer): bool => $answer instanceof PaymentRefund && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
         );
     }
 
@@ -212,16 +212,16 @@ final readonly class GuardedPaymentPlugin
      *
      * @param  string  $token  The saved method's token.
      */
-    public function removeMethod(#[\SensitiveParameter] string $token): true|PaymentOutcomeUnknown|Refusal
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|PaymentResultUnknown|Refusal
     {
-        if (! PaymentSavedMethod::isToken($token)) {
+        if (! SavedPaymentMethod::isToken($token)) {
             return self::notAToken();
         }
 
-        /** @var true|PaymentOutcomeUnknown|Refusal */
+        /** @var true|PaymentResultUnknown|Refusal */
         return $this->acting(
-            'paymentInterface.removeMethod',
-            fn (): true|Refusal => $this->inner->removeMethod($token),
+            'paymentInterface.deletePaymentMethod',
+            fn (): true|Refusal => $this->inner->deletePaymentMethod($token),
             static fn (mixed $answer): bool => $answer === true,
         );
     }
@@ -229,19 +229,19 @@ final readonly class GuardedPaymentPlugin
     /**
      * Read a charge by the system's own id, guarded.
      *
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      */
-    public function readCharge(string $reference): PaymentCharge|Refusal|null
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
-        if (! PaymentFields::isReference($reference)) {
+        if (! PaymentFields::isReference($referenceId)) {
             return self::notAReference();
         }
 
         /** @var PaymentCharge|Refusal|null */
         return $this->asked(
-            'paymentInterface.readCharge',
-            fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && $answer->reference === $reference),
+            'paymentInterface.getCharge',
+            fn (): PaymentCharge|Refusal|null => $this->inner->getCharge($referenceId),
+            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && $answer->referenceId === $referenceId),
         );
     }
 
@@ -251,24 +251,24 @@ final readonly class GuardedPaymentPlugin
      * another amount, or a checkout's charge only held, settles nothing, and is answered as not known again, with its fault recorded.
      *
      * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $asked  The charge or the completion whose outcome is not known.
-     * @return PaymentCharge|PaymentOutcomeUnknown|Refusal|null The charge as it stands; null when the payment company
-     *                                                          has none under that reference; a refusal
-     *                                                          with code `unavailable` when it cannot be asked now.
+     * @return PaymentCharge|PaymentResultUnknown|Refusal|null The charge as it stands; null when the payment company
+     *                                                         has none under that reference; a refusal
+     *                                                         with code `unavailable` when it cannot be asked now.
      */
-    public function settleCharge(PaymentChargeRequest|PaymentCheckoutCompletion $asked): PaymentCharge|PaymentOutcomeUnknown|Refusal|null
+    public function settleCharge(PaymentChargeRequest|PaymentCheckoutCompletion $asked): PaymentCharge|PaymentResultUnknown|Refusal|null
     {
-        $reference = $asked->reference;
+        $reference = $asked->referenceId;
         $called = false;
         $own = null;
         $answer = $this->guard->call(
             $this->plugin,
-            'paymentInterface.readCharge',
-            $this->held('paymentInterface.readCharge', fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference), $called, $own),
+            'paymentInterface.getCharge',
+            $this->held('paymentInterface.getCharge', fn (): PaymentCharge|Refusal|null => $this->inner->getCharge($reference), $called, $own),
             static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && self::takes($answer, $reference, $asked)),
         );
 
-        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal|null */
-        return $own instanceof PaymentCharge && $answer !== $own ? new PaymentOutcomeUnknown('paymentInterface.readCharge') : $answer;
+        /** @var PaymentCharge|PaymentResultUnknown|Refusal|null */
+        return $own instanceof PaymentCharge && $answer !== $own ? new PaymentResultUnknown('paymentInterface.getCharge') : $answer;
     }
 
     /**
@@ -280,7 +280,7 @@ final readonly class GuardedPaymentPlugin
      */
     public function listSavedMethods(PaymentPageRequest $request): PaymentMethodPage|Refusal
     {
-        $inner = $this->demand(PaymentAbility::AdoptsSavedMethods, PaymentMethodAdopter::class);
+        $inner = $this->demand(PaymentAbility::ListsSavedMethods, SavedMethodListing::class);
 
         /** @var PaymentMethodPage|Refusal */
         return $this->asked(
@@ -297,16 +297,16 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it authorizes without capturing.
      */
-    public function authorize(PaymentChargeRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
+    public function authorize(PaymentChargeRequest $request): PaymentCharge|PaymentResultUnknown|Refusal
     {
-        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
+        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorization::class);
 
-        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        /** @var PaymentCharge|PaymentResultUnknown|Refusal */
         return $this->acting(
             'paymentInterface.authorize',
             static fn (): PaymentCharge|Refusal => $inner->authorize($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentCharge && ($answer->outcome === PaymentOutcome::Failed || ! $answer->captured)
-                && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
+                && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
         );
     }
 
@@ -317,40 +317,40 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it authorizes without capturing.
      */
-    public function capture(PaymentCaptureRequest $request): PaymentCharge|PaymentOutcomeUnknown|Refusal
+    public function capture(PaymentCaptureRequest $request): PaymentCharge|PaymentResultUnknown|Refusal
     {
-        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
+        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorization::class);
 
-        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
+        /** @var PaymentCharge|PaymentResultUnknown|Refusal */
         return $this->acting(
             'paymentInterface.capture',
             static fn (): PaymentCharge|Refusal => $inner->capture($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && $answer->reference === $request->reference && PaymentFields::same($answer->amount, $request->amount),
+            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
         );
     }
 
     /**
      * Let a hold go, guarded. Its late answer is kept.
      *
-     * @param  string  $reference  The system's own id for the charge that was held.
-     * @param  string  $companyReference  The payment company's own id for the hold.
+     * @param  string  $referenceId  The system's own id for the charge that was held.
+     * @param  string  $providerReference  The payment company's own id for the hold.
      *
      * @throws \LogicException When the plugin does not declare that it authorizes without capturing.
      */
-    public function release(string $reference, string $companyReference): true|PaymentOutcomeUnknown|Refusal
+    public function void(string $referenceId, string $providerReference): true|PaymentResultUnknown|Refusal
     {
-        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
-        if (! PaymentFields::isReference($reference)) {
+        $inner = $this->demand(PaymentAbility::AuthorizesWithoutCapture, PaymentAuthorization::class);
+        if (! PaymentFields::isReference($referenceId)) {
             return self::notAReference();
         }
-        if (! PaymentFields::isCompanyRecordId($companyReference)) {
+        if (! PaymentFields::isProviderRecordId($providerReference)) {
             return new Refusal(RefusalCode::Malformed, 'That hold cannot be released.', 'A hold is named by the payment company\'s own id for it, in printable characters.');
         }
 
-        /** @var true|PaymentOutcomeUnknown|Refusal */
+        /** @var true|PaymentResultUnknown|Refusal */
         return $this->acting(
-            'paymentInterface.release',
-            static fn (): true|Refusal => $inner->release($reference, $companyReference),
+            'paymentInterface.void',
+            static fn (): true|Refusal => $inner->void($referenceId, $providerReference),
             static fn (mixed $answer): bool => $answer === true,
         );
     }
@@ -362,18 +362,18 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it receives handed-over methods.
      */
-    public function readHandedOverMethod(#[\SensitiveParameter] string $token): PaymentSavedMethod|Refusal|null
+    public function getImportedMethod(#[\SensitiveParameter] string $token): SavedPaymentMethod|Refusal|null
     {
-        $inner = $this->demand(PaymentAbility::ReceivesHandedOverMethods, PaymentMethodReceiver::class);
-        if (! PaymentSavedMethod::isToken($token)) {
+        $inner = $this->demand(PaymentAbility::ImportsSavedMethods, SavedMethodImport::class);
+        if (! SavedPaymentMethod::isToken($token)) {
             return self::notAToken();
         }
 
-        /** @var PaymentSavedMethod|Refusal|null */
+        /** @var SavedPaymentMethod|Refusal|null */
         return $this->asked(
-            'paymentInterface.readHandedOverMethod',
-            static fn (): PaymentSavedMethod|Refusal|null => $inner->readHandedOverMethod($token),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentSavedMethod && $answer->token === $token),
+            'paymentInterface.getImportedMethod',
+            static fn (): SavedPaymentMethod|Refusal|null => $inner->getImportedMethod($token),
+            static fn (mixed $answer): bool => $answer === null || ($answer instanceof SavedPaymentMethod && $answer->token === $token),
         );
     }
 
@@ -384,14 +384,14 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it reports settlements.
      */
-    public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
+    public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
-        $inner = $this->demand(PaymentAbility::ReportsSettlements, PaymentSettlementReporter::class);
+        $inner = $this->demand(PaymentAbility::ReportsSettlements, SettlementReports::class);
 
         /** @var PaymentSettlementPage|Refusal */
         return $this->asked(
-            'paymentInterface.readSettlements',
-            static fn (): PaymentSettlementPage|Refusal => $inner->readSettlements($request),
+            'paymentInterface.listSettlements',
+            static fn (): PaymentSettlementPage|Refusal => $inner->listSettlements($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentSettlementPage && count($answer->settlements) <= $request->page->limit,
         );
     }
@@ -403,15 +403,15 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it reports outside payments.
      */
-    public function readOutsidePayments(PaymentPeriodRequest $request): PaymentOutsidePage|Refusal
+    public function listExternalPayments(PaymentPeriodRequest $request): ExternalPaymentPage|Refusal
     {
-        $inner = $this->demand(PaymentAbility::ReportsOutsidePayments, PaymentOutsideReporter::class);
+        $inner = $this->demand(PaymentAbility::ReportsExternalPayments, ExternalPaymentReports::class);
 
-        /** @var PaymentOutsidePage|Refusal */
+        /** @var ExternalPaymentPage|Refusal */
         return $this->asked(
-            'paymentInterface.readOutsidePayments',
-            static fn (): PaymentOutsidePage|Refusal => $inner->readOutsidePayments($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentOutsidePage && count($answer->payments) <= $request->page->limit,
+            'paymentInterface.listExternalPayments',
+            static fn (): ExternalPaymentPage|Refusal => $inner->listExternalPayments($request),
+            static fn (mixed $answer): bool => $answer instanceof ExternalPaymentPage && count($answer->payments) <= $request->page->limit,
         );
     }
 
@@ -423,14 +423,14 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it reports its transactions.
      */
-    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    public function listTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
     {
-        $inner = $this->demand(PaymentAbility::ReportsTransactions, PaymentTransactionReporter::class);
+        $inner = $this->demand(PaymentAbility::ReportsTransactions, TransactionReports::class);
 
         /** @var PaymentTransactionPage|Refusal */
         return $this->asked(
-            'paymentInterface.readTransactions',
-            static fn (): PaymentTransactionPage|Refusal => $inner->readTransactions($request),
+            'paymentInterface.listTransactions',
+            static fn (): PaymentTransactionPage|Refusal => $inner->listTransactions($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentTransactionPage && count($answer->transactions) <= $request->page->limit,
         );
     }
@@ -443,14 +443,14 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it reads subscription payments.
      */
-    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
+    public function listSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
     {
-        $inner = $this->demand(PaymentAbility::ReadsSubscriptionPayments, PaymentSubscriptionPaymentReader::class);
+        $inner = $this->demand(PaymentAbility::ReadsSubscriptionPayments, SubscriptionPaymentReports::class);
 
         /** @var PaymentSubscriptionPaymentPage|Refusal */
         return $this->asked(
-            'paymentInterface.readSubscriptionPayments',
-            static fn (): PaymentSubscriptionPaymentPage|Refusal => $inner->readSubscriptionPayments($request),
+            'paymentInterface.listSubscriptionPayments',
+            static fn (): PaymentSubscriptionPaymentPage|Refusal => $inner->listSubscriptionPayments($request),
             static fn (mixed $answer): bool => $answer instanceof PaymentSubscriptionPaymentPage && count($answer->payments) <= $request->page->limit,
         );
     }
@@ -459,19 +459,19 @@ final readonly class GuardedPaymentPlugin
      * Read a charge the payment company made before this system, by the company's own id, guarded. It is
      * handed as a refund is, to the plugin of the company that made the charge, while it is on.
      *
-     * @param  string  $companyReference  The payment company's own id for the charge.
+     * @param  string  $providerReference  The payment company's own id for the charge.
      *
      * @throws \LogicException When the plugin does not declare that it refunds charges made elsewhere.
      */
-    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    public function getExternalCharge(string $providerReference): ExternalCharge|Refusal|null
     {
-        $inner = $this->demand(PaymentAbility::RefundsChargesMadeElsewhere, PaymentChargeMadeElsewhereReader::class);
+        $inner = $this->demand(PaymentAbility::RefundsExternalCharges, ExternalCharges::class);
 
-        /** @var PaymentChargeMadeElsewhere|Refusal|null */
+        /** @var ExternalCharge|Refusal|null */
         return $this->asked(
-            'paymentInterface.readChargeMadeElsewhere',
-            static fn (): PaymentChargeMadeElsewhere|Refusal|null => $inner->readChargeMadeElsewhere($companyReference),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentChargeMadeElsewhere && $answer->companyReference === $companyReference),
+            'paymentInterface.getExternalCharge',
+            static fn (): ExternalCharge|Refusal|null => $inner->getExternalCharge($providerReference),
+            static fn (mixed $answer): bool => $answer === null || ($answer instanceof ExternalCharge && $answer->providerReference === $providerReference),
         );
     }
 
@@ -482,14 +482,14 @@ final readonly class GuardedPaymentPlugin
      *
      * @throws \LogicException When the plugin does not declare that it ends subscriptions.
      */
-    public function endSubscription(string $subscriptionKey): true|PaymentOutcomeUnknown|Refusal
+    public function cancelSubscription(string $subscriptionKey): true|PaymentResultUnknown|Refusal
     {
-        $inner = $this->demand(PaymentAbility::EndsSubscriptions, PaymentSubscriptionEnder::class);
+        $inner = $this->demand(PaymentAbility::CancelsSubscriptions, SubscriptionCancellation::class);
 
-        /** @var true|PaymentOutcomeUnknown|Refusal */
+        /** @var true|PaymentResultUnknown|Refusal */
         return $this->acting(
-            'paymentInterface.endSubscription',
-            static fn (): true|Refusal => $inner->endSubscription($subscriptionKey),
+            'paymentInterface.cancelSubscription',
+            static fn (): true|Refusal => $inner->cancelSubscription($subscriptionKey),
             static fn (mixed $answer): bool => $answer === true,
         );
     }
@@ -504,16 +504,16 @@ final readonly class GuardedPaymentPlugin
      */
     private static function takes(?PaymentCharge $charge, string $reference, PaymentChargeRequest|PaymentCheckoutCompletion $request): bool
     {
-        return $charge !== null && $charge->captured && $charge->reference === $reference && PaymentFields::same($charge->amount, $request->amount);
+        return $charge !== null && $charge->captured && $charge->referenceId === $reference && PaymentFields::same($charge->amount, $request->amount);
     }
 
     /**
      * Whether a checkout's beginning may be shown as it is: of the type the manifest presents, within the
      * hosts it declares, sending a payer away only to a host it names, and carrying none of its secrets.
      *
-     * @param  PaymentCheckoutStart  $start  The beginning.
+     * @param  PaymentCheckout  $start  The beginning.
      */
-    private function presentable(PaymentCheckoutStart $start): bool
+    private function presentable(PaymentCheckout $start): bool
     {
         $presentation = $start->presentation;
         $manifest = $this->plugin->manifest;
@@ -521,12 +521,12 @@ final readonly class GuardedPaymentPlugin
             return false;
         }
         if ($presentation->type === PaymentPresentationType::Redirect) {
-            $host = parse_url((string) $presentation->address, PHP_URL_HOST);
+            $host = parse_url((string) $presentation->url, PHP_URL_HOST);
             if (! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $manifest->redirectHosts)) {
                 return false;
             }
         }
-        $shown = [...$presentation->scripts, (string) $presentation->address, (string) $presentation->nonceAttribute];
+        $shown = [...$presentation->scripts, (string) $presentation->url, (string) $presentation->nonceAttribute];
         foreach ($presentation->settings as $key => $value) {
             $shown[] = $key;
             $shown[] = is_string($value) ? $value : '';
@@ -545,7 +545,7 @@ final readonly class GuardedPaymentPlugin
     /**
      * Put a call that acts to the plugin, keeping its late answer: what it answered, a refusal made
      * before it was asked or that it gave itself, or, when it was asked and nothing usable came back,
-     * {@see PaymentOutcomeUnknown}.
+     * {@see PaymentResultUnknown}.
      *
      * @param  string  $action  What it is asked to do, as `paymentInterface.<call>`.
      * @param  \Closure(): mixed  $call  The call.
@@ -565,10 +565,10 @@ final readonly class GuardedPaymentPlugin
             // savepoint could not be let go), so what the plugin did is not known.
             $this->log->error('A payment call\'s guard failed after the plugin was asked', ['plugin' => $this->plugin->name(), 'action' => $action, 'thrown' => $thrown::class]);
 
-            return new PaymentOutcomeUnknown($action);
+            return new PaymentResultUnknown($action);
         }
 
-        return $asked && $answer instanceof Refusal && $answer !== $own ? new PaymentOutcomeUnknown($action) : $answer;
+        return $asked && $answer instanceof Refusal && $answer !== $own ? new PaymentResultUnknown($action) : $answer;
     }
 
     /**
@@ -616,7 +616,7 @@ final readonly class GuardedPaymentPlugin
      */
     private static function notAToken(): Refusal
     {
-        return new Refusal(RefusalCode::Malformed, 'That saved payment method cannot be used.', 'A saved method is named by its token: 1 to '.PaymentSavedMethod::TOKEN_MAX_LENGTH.' printable characters, no space and no card number (PAY-1).');
+        return new Refusal(RefusalCode::Malformed, 'That saved payment method cannot be used.', 'A saved method is named by its token: 1 to '.SavedPaymentMethod::TOKEN_MAX_LENGTH.' printable characters, no space and no card number (PAY-1).');
     }
 
     /**

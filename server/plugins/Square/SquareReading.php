@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Square;
 
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ExternalPaymentPage;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementItem;
@@ -189,16 +189,16 @@ final readonly class SquareReading
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      * @param  SquareSettings  $settings  The settings.
-     * @return PaymentOutsidePage|Refusal A refusal with code `malformed` for a cursor it did not give;
-     *                                    `unavailable` for settings that are not complete, or Square
-     *                                    refusing a call, its catalogue's among them, or no longer taking
-     *                                    the cursor.
+     * @return ExternalPaymentPage|Refusal A refusal with code `malformed` for a cursor it did not give;
+     *                                     `unavailable` for settings that are not complete, or Square
+     *                                     refusing a call, its catalogue's among them, or no longer taking
+     *                                     the cursor.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
-    public function outsidePayments(PaymentPeriodRequest $request, SquareSettings $settings): PaymentOutsidePage|Refusal
+    public function outsidePayments(PaymentPeriodRequest $request, SquareSettings $settings): ExternalPaymentPage|Refusal
     {
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -274,7 +274,7 @@ final readonly class SquareReading
             $payments[] = $this->outsidePayment($payment, $figures, $allotted, $addresses, $names, $settings);
         }
 
-        return new PaymentOutsidePage($payments, self::next($index, SquareTerms::filled($answer->getCursor()), 2 * count($locations)));
+        return new ExternalPaymentPage($payments, self::next($index, SquareTerms::filled($answer->getCursor()), 2 * count($locations)));
     }
 
     /**
@@ -320,7 +320,7 @@ final readonly class SquareReading
                 $sums = self::summed($sums, $entry, $net->currency);
                 $items[] = self::item($entry, $net->currency);
                 $payment = SquareTerms::filled($entry->getTypeChargeDetails()?->getPaymentId());
-                if ($entry->getType() === 'CHARGE' && $payment !== null && PaymentFields::isCompanyReference($payment)) {
+                if ($entry->getType() === 'CHARGE' && $payment !== null && PaymentFields::isProviderReference($payment)) {
                     $charges[] = $payment;
                 }
             }
@@ -346,7 +346,7 @@ final readonly class SquareReading
         $fee = SquareTerms::moneyOf($entry->getFeeAmountMoney()) ?? new Money(0, $currency);
         $type = SquareTerms::filled($entry->getType());
         $own = SquareTerms::filled($entry->getId());
-        if ($own === null || ! PaymentFields::isCompanyRecordId($own)) {
+        if ($own === null || ! PaymentFields::isProviderRecordId($own)) {
             throw new PluginNonsense('Square\'s payout entry has no id.');
         }
         [$itemType, $reference] = match (true) {
@@ -359,7 +359,7 @@ final readonly class SquareReading
         if ($itemType === PaymentSettlementItemType::Payment && $gross->amount < 0) {
             $itemType = PaymentSettlementItemType::Adjustment;
         }
-        $reference = $reference !== null && PaymentFields::isCompanyRecordId($reference) ? $reference : $own;
+        $reference = $reference !== null && PaymentFields::isProviderRecordId($reference) ? $reference : $own;
 
         return new PaymentSettlementItem($itemType, $reference, $gross, $fee);
     }
@@ -473,7 +473,7 @@ final readonly class SquareReading
      *
      * @throws PluginNonsense When the payment is not of the form Square documents.
      */
-    private function outsidePayment(SquarePayment $payment, array $figures, array $allotted, array $addresses, array $names, SquareSettings $settings): PaymentOutsidePayment
+    private function outsidePayment(SquarePayment $payment, array $figures, array $allotted, array $addresses, array $names, SquareSettings $settings): ExternalPayment
     {
         $figure = $figures[(string) SquareTerms::filled($payment->getId())] ?? null;
         $at = SquareTerms::time($payment->getCreatedAt());
@@ -489,7 +489,7 @@ final readonly class SquareReading
         $givenBackDonation = $figure['donation'] === null ? null : self::heldTo($allotted[$id]['donation'] ?? null, $figure['donation'], $figure['givenBack']);
         $changedAt = SquareTerms::time($payment->getUpdatedAt());
 
-        return new PaymentOutsidePayment(
+        return new ExternalPayment(
             $id,
             SquareTerms::ownReference($payment, $settings->applicationId),
             $figure['amount'],
@@ -497,7 +497,7 @@ final readonly class SquareReading
             $at,
             $location === null ? null : mb_substr($names[$location] ?? $location, 0, PaymentFields::WORDS_MAX_LENGTH),
             $email,
-            $customer !== null && PaymentFields::isCompanyReference($customer) ? $customer : null,
+            $customer !== null && PaymentFields::isProviderReference($customer) ? $customer : null,
             $figure['givenBack'],
             $givenBackTax,
             $figure['donation'],
@@ -1014,7 +1014,7 @@ final readonly class SquareReading
         $ids = [];
         foreach ($payments as $payment) {
             $customer = SquareTerms::filled($payment->getCustomerId());
-            if ($customer !== null && ! self::isAddress(SquareTerms::filled($payment->getBuyerEmailAddress())) && PaymentFields::isCompanyReference($customer)) {
+            if ($customer !== null && ! self::isAddress(SquareTerms::filled($payment->getBuyerEmailAddress())) && PaymentFields::isProviderReference($customer)) {
                 $ids[$customer] = true;
             }
         }

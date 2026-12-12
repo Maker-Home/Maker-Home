@@ -4,50 +4,50 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\ExternalCharge;
+use App\Contracts\Capabilities\ExternalCharges;
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ExternalPaymentPage;
+use App\Contracts\Capabilities\ExternalPaymentReports;
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\PaymentAuthorizer;
+use App\Contracts\Capabilities\PaymentAuthorization;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentMethodAdopter;
 use App\Contracts\Capabilities\PaymentMethodPage;
-use App\Contracts\Capabilities\PaymentMethodReceiver;
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
-use App\Contracts\Capabilities\PaymentOutsideReporter;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
-use App\Contracts\Capabilities\PaymentSettlementReporter;
-use App\Contracts\Capabilities\PaymentSubscriptionEnder;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
-use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransaction;
 use App\Contracts\Capabilities\PaymentTransactionPage;
-use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\SavedMethodImport;
+use App\Contracts\Capabilities\SavedMethodListing;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SettlementReports;
+use App\Contracts\Capabilities\SubscriptionCancellation;
+use App\Contracts\Capabilities\SubscriptionPaymentReports;
 use App\Contracts\Capabilities\SubscriptionReport;
+use App\Contracts\Capabilities\TransactionReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
@@ -102,7 +102,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentSubscriptionPaymentReader, PaymentTransactionReporter, PluginStatus, WebhookReceiver
+final readonly class FakePaymentPlugin implements ExternalCharges, ExternalPaymentReports, PaymentAuthorization, PaymentInterface, PluginStatus, SavedMethodImport, SavedMethodListing, SettlementReports, SubscriptionCancellation, SubscriptionPaymentReports, TransactionReports, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -156,8 +156,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     {
         return json_encode([
             'id' => $callId,
-            'record' => $charge->companyReference,
-            'reference' => $charge->reference,
+            'record' => $charge->providerReference,
+            'reference' => $charge->referenceId,
             'outcome' => FakePaymentCompany::wordFor($charge->outcome, $charge->failureReason),
             'amount' => $charge->amount->amount,
             'currency' => $charge->amount->currency,
@@ -172,16 +172,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      *
      * @param  string  $callId  The call's own id.
      * @param  PaymentRefund  $refund  The refund it reports, which the company has given an id.
-     * @param  string  $chargeCompanyReference  The company's own id for the charge it gives back from.
+     * @param  string  $chargeProviderReference  The company's own id for the charge it gives back from.
      */
-    public static function refundCallBody(string $callId, PaymentRefund $refund, string $chargeCompanyReference): string
+    public static function refundCallBody(string $callId, PaymentRefund $refund, string $chargeProviderReference): string
     {
         return json_encode([
             'id' => $callId,
             'type' => self::REFUND_CALL,
-            'record' => $refund->companyReference,
-            'charge' => $chargeCompanyReference,
-            'reference' => $refund->reference,
+            'record' => $refund->providerReference,
+            'charge' => $chargeProviderReference,
+            'reference' => $refund->referenceId,
             'outcome' => FakePaymentCompany::wordFor($refund->outcome, $refund->failureReason),
             'amount' => $refund->amount->amount,
             'currency' => $refund->amount->currency,
@@ -195,10 +195,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * the card's new display hints beside its holder's name, its billing address and its fingerprint.
      *
      * @param  string  $callId  The call's own id.
-     * @param  PaymentSavedMethod  $method  The method as it now is.
+     * @param  SavedPaymentMethod  $method  The method as it now is.
      * @param  \DateTimeImmutable  $at  When the company updated it.
      */
-    public static function methodCallBody(string $callId, PaymentSavedMethod $method, \DateTimeImmutable $at): string
+    public static function methodCallBody(string $callId, SavedPaymentMethod $method, \DateTimeImmutable $at): string
     {
         return json_encode([
             'id' => $callId,
@@ -238,7 +238,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             'subscription' => [
                 'type' => $report->type->value,
                 'payment' => $report->paymentReference,
-                'status' => $report->companyStatus,
+                'status' => $report->providerStatus,
                 'refund' => $report->refundReference,
                 'intervalMonths' => $report->intervalMonths,
                 'payerEmail' => $report->payerAddress,
@@ -303,25 +303,25 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
     #[\Override]
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
-        if ($this->script->before($this->context->name, 'beginCheckout')) {
-            return new PaymentCheckoutStart(PaymentPresentation::fields(['https://elsewhere.example/fields.js'], new PaymentCheckoutHosts(['elsewhere.example'])));
+        if ($this->script->before($this->context->name, 'createCheckout')) {
+            return new PaymentCheckout(PaymentPresentation::fields(['https://elsewhere.example/fields.js'], new PaymentCheckoutHosts(['elsewhere.example'])));
         }
-        if (($this->company->answersWrong['beginCheckout'] ?? null) === 'emptyRefusal') {
+        if (($this->company->answersWrong['createCheckout'] ?? null) === 'emptyRefusal') {
             return new Refusal(RefusalCode::Malformed, 'That checkout cannot be begun.', '');
         }
-        $id = self::checkoutId($request->reference);
-        $this->company->checkouts[$request->reference] = $request;
+        $id = self::checkoutId($request->referenceId);
+        $this->company->checkouts[$request->referenceId] = $request;
         if ($this->company->presents === PaymentPresentationType::Redirect) {
             if (! $request->givesReturn()) {
                 return new Refusal(RefusalCode::Malformed, 'A payer sent away needs a way back.', 'The fake company sends the payer to its own page.');
             }
 
-            return new PaymentCheckoutStart(PaymentPresentation::redirect('https://'.FakePaymentCompany::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id, $this->company->checkoutsExpireAt);
+            return new PaymentCheckout(PaymentPresentation::redirect('https://'.FakePaymentCompany::PAGE_HOST.'/checkout/'.$id.'?state='.$request->state), $id, $this->company->checkoutsExpireAt);
         }
 
-        return new PaymentCheckoutStart(PaymentPresentation::fields(
+        return new PaymentCheckout(PaymentPresentation::fields(
             ['https://'.FakePaymentCompany::FIELDS_HOST.'/v1/fields.js'],
             new PaymentCheckoutHosts([FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::FIELDS_HOST], [FakePaymentCompany::API_HOST]),
             ['checkout' => $id],
@@ -336,23 +336,23 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  PaymentCheckoutCompletion  $completion  The checkout and the payer's entry.
      */
     #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
         $this->script->before($this->context->name, 'completeCheckout');
-        $begun = $this->company->checkouts[$completion->reference] ?? null;
-        $id = self::checkoutId($completion->reference);
+        $begun = $this->company->checkouts[$completion->referenceId] ?? null;
+        $id = self::checkoutId($completion->referenceId);
         if ($begun === null || ! PaymentFields::same($begun->amount, $completion->amount) || $begun->saveMethod !== $completion->saveMethod
-            || $completion->companyReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
+            || $completion->providerReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
             return new Refusal(RefusalCode::Malformed, 'That entry is not for this checkout.', 'The fake completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
-        $kept = $this->company->completed[$completion->reference] ?? null;
+        $kept = $this->company->completed[$completion->referenceId] ?? null;
         if ($kept !== null) {
             $method = $kept->savedMethod;
             if (($this->company->answersWrong['completeCheckout'] ?? null) === 'savesAgain' && $method !== null && ! isset($this->company->methods[$method->token])) {
-                $method = $this->savedMethodFor(PaymentOutcome::Succeeded->value, $completion->reference.'-again', PaymentOutcome::Succeeded->value);
+                $method = $this->savedMethodFor(PaymentOutcome::Succeeded->value, $completion->referenceId.'-again', PaymentOutcome::Succeeded->value);
             }
 
-            return new PaymentCheckoutOutcome($kept->charge === null ? null : $this->company->charges[$completion->reference] ?? $kept->charge, $method, $kept->failureReason);
+            return new PaymentCheckoutResult($kept->charge === null ? null : $this->company->charges[$completion->referenceId] ?? $kept->charge, $method, $kept->failureReason);
         }
         $given = $completion->entry['testOutcome'] ?? null;
         $word = is_string($given) ? $given : '';
@@ -366,15 +366,15 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         $saved = null;
         if (($completion->saveMethod || ($this->company->answersWrong['completeCheckout'] ?? null) === 'method') && $outcome !== PaymentOutcome::Failed) {
             $later = $completion->entry['laterOutcome'] ?? null;
-            $saved = $this->savedMethodFor(is_string($later) && FakePaymentCompany::outcomeOf($later) !== null ? $later : $word, $completion->reference, $refundWord);
+            $saved = $this->savedMethodFor(is_string($later) && FakePaymentCompany::outcomeOf($later) !== null ? $later : $word, $completion->referenceId, $refundWord);
         }
         if ($completion->amount->amount === 0) {
-            return $this->completed($completion->reference, $saved === null ? new PaymentCheckoutOutcome(null, null, $reason ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutOutcome(null, $saved));
+            return $this->completed($completion->referenceId, $saved === null ? new PaymentCheckoutResult(null, null, $reason ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutResult(null, $saved));
         }
-        $this->company->refundsEnd[$completion->reference] ??= $refundWord;
+        $this->company->refundsEnd[$completion->referenceId] ??= $refundWord;
         $held = ($this->company->answersWrong['completeCheckout'] ?? null) === 'held';
 
-        return $this->completed($completion->reference, new PaymentCheckoutOutcome($this->take($completion->reference, $this->amountFor('completeCheckout', $completion->amount), $outcome, $reason, ! $held), $saved));
+        return $this->completed($completion->referenceId, new PaymentCheckoutResult($this->take($completion->referenceId, $this->amountFor('completeCheckout', $completion->amount), $outcome, $reason, ! $held), $saved));
     }
 
     /**
@@ -384,25 +384,25 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  PaymentChargeRequest  $request  The charge.
      */
     #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
     {
-        $this->company->recurring[$request->reference] = $request->recurring;
-        if ($this->script->before($this->context->name, 'chargeSavedMethod')) {
-            return new PaymentCharge('another-'.$request->reference, 'fake-ch-other', PaymentOutcome::Succeeded, null, $request->amount, $this->now());
+        $this->company->recurring[$request->referenceId] = $request->recurring;
+        if ($this->script->before($this->context->name, 'chargePaymentMethod')) {
+            return new PaymentCharge('another-'.$request->referenceId, 'fake-ch-other', PaymentOutcome::Succeeded, null, $request->amount, $this->now());
         }
-        if (! $this->company->has(PaymentAbility::ChargesSavedMethod)) {
-            return $this->refused(PaymentAbility::ChargesSavedMethod->value);
+        if (! $this->company->has(PaymentAbility::ChargesPaymentMethods)) {
+            return $this->refused(PaymentAbility::ChargesPaymentMethods->value);
         }
-        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'refusal') {
+        if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'refusal') {
             return new Refusal(RefusalCode::Malformed, 'Card 4111 1111 1111 1111 was declined.', 'The company\'s own words.');
         }
-        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'throwsWords') {
+        if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'throwsWords') {
             throw new PluginFailure('The company says card 4111 1111 1111 1111 was declined.');
         }
-        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'emptyRefusal') {
+        if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'emptyRefusal') {
             return new Refusal(RefusalCode::Unavailable, 'The company is busy.', '');
         }
-        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'swallowsDatabaseError') {
+        if (($this->company->answersWrong['chargePaymentMethod'] ?? null) === 'swallowsDatabaseError') {
             try {
                 DB::statement('select * from a_table_there_is_not');
             } catch (QueryException) {
@@ -410,10 +410,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             }
         }
         [$outcome, $reason] = $this->methodOutcome($request->methodToken) ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks];
-        $this->company->refundsEnd[$request->reference] ??= $this->company->methodRefundsEnd[$request->methodToken] ?? PaymentOutcome::Succeeded->value;
+        $this->company->refundsEnd[$request->referenceId] ??= $this->company->methodRefundsEnd[$request->methodToken] ?? PaymentOutcome::Succeeded->value;
 
-        $charge = $this->take($request->reference, $this->amountFor('chargeSavedMethod', $request->amount), $outcome, $reason, true);
-        $this->answerLost('chargeSavedMethod');
+        $charge = $this->take($request->referenceId, $this->amountFor('chargePaymentMethod', $request->amount), $outcome, $reason, true);
+        $this->answerLost('chargePaymentMethod');
 
         return $charge;
     }
@@ -432,40 +432,40 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         if ($request->isPartial() && ! $this->company->has(PaymentAbility::RefundsInPart)) {
             return $this->refused(PaymentAbility::RefundsInPart->value);
         }
-        if (isset($this->company->refunds[$request->reference])) {
-            return $this->company->refunds[$request->reference];
+        if (isset($this->company->refunds[$request->referenceId])) {
+            return $this->company->refunds[$request->referenceId];
         }
         $finds = $this->company->answersWrong['refund'] ?? null;
-        if ($request->chargeMadeElsewhere) {
+        if ($request->externalCharge) {
             // A charge made before the system is found by the company's own id alone, and only where the company
             // made it so; it is given back only while it was taken, is not voided, and took exactly what the
             // refund says it charged.
-            $elsewhere = $this->company->has(PaymentAbility::RefundsChargesMadeElsewhere) ? $this->company->madeElsewhere[$request->chargeCompanyReference] ?? null : null;
+            $elsewhere = $this->company->has(PaymentAbility::RefundsExternalCharges) ? $this->company->madeElsewhere[$request->chargeProviderReference] ?? null : null;
             $charge = $elsewhere === null ? null : $this->company->charges[$elsewhere];
-            if ($charge !== null && (isset($this->company->voidedElsewhere[$request->chargeCompanyReference]) || ! PaymentFields::same($charge->amount, $request->charged))) {
+            if ($charge !== null && (isset($this->company->voidedElsewhere[$request->chargeProviderReference]) || ! PaymentFields::same($charge->amount, $request->charged))) {
                 $charge = null;
             }
         } else {
-            $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeCompanyReference) : $this->company->charges[$request->chargeReference] ?? null;
+            $charge = $finds === 'byCompanyIdAlone' ? $this->company->chargeByCompanyReference($request->chargeProviderReference) : $this->company->charges[$request->chargeReferenceId] ?? null;
         }
-        if ($charge === null || ($finds !== 'byReferenceAlone' && $charge->companyReference !== $request->chargeCompanyReference) || $charge->outcome !== PaymentOutcome::Succeeded || ! $charge->captured) {
+        if ($charge === null || ($finds !== 'byReferenceAlone' && $charge->providerReference !== $request->chargeProviderReference) || $charge->outcome !== PaymentOutcome::Succeeded || ! $charge->captured) {
             return new Refusal(RefusalCode::NotFound, 'That charge is not held here.', 'The fake holds no charge it took under that reference and id.');
         }
         $amount = $this->amountFor('refund', $request->amount);
-        $left = $this->company->leftOf($charge->reference);
-        $this->company->refundOf[$request->reference] = $charge->reference;
+        $left = $this->company->leftOf($charge->referenceId);
+        $this->company->refundOf[$request->referenceId] = $charge->referenceId;
         if ($request->amount->amount > $left) {
-            return $this->company->refunds[$request->reference] = new PaymentRefund($request->reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $this->now());
+            return $this->company->refunds[$request->referenceId] = new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $this->now());
         }
-        [$outcome, $reason] = FakePaymentCompany::outcomeOf($this->company->refundsEnd[$charge->reference] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
+        [$outcome, $reason] = FakePaymentCompany::outcomeOf($this->company->refundsEnd[$charge->referenceId] ?? PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
         if ($outcome !== PaymentOutcome::Failed) {
-            $this->company->givenBack[$request->reference] = ($this->company->givenBack[$request->reference] ?? 0) + 1;
+            $this->company->givenBack[$request->referenceId] = ($this->company->givenBack[$request->referenceId] ?? 0) + 1;
         }
 
-        $this->company->refunds[$request->reference] = new PaymentRefund($request->reference, $outcome === PaymentOutcome::Failed ? null : 'fake-re-'.$request->reference, $outcome, $reason, $amount, $this->now());
+        $this->company->refunds[$request->referenceId] = new PaymentRefund($request->referenceId, $outcome === PaymentOutcome::Failed ? null : 'fake-re-'.$request->referenceId, $outcome, $reason, $amount, $this->now());
         $this->answerLost('refund');
 
-        return $this->company->refunds[$request->reference];
+        return $this->company->refunds[$request->referenceId];
     }
 
     /**
@@ -475,10 +475,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  string  $token  The token.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal
     {
-        $this->script->before($this->context->name, 'removeMethod');
-        if ($this->script->refuses($this->context->name, 'removeMethod')) {
+        $this->script->before($this->context->name, 'deletePaymentMethod');
+        if ($this->script->refuses($this->context->name, 'deletePaymentMethod')) {
             return new Refusal(RefusalCode::Malformed, 'The company will not remove that.', 'The fake was told to refuse the removal.');
         }
         unset($this->company->methods[$token]);
@@ -488,53 +488,53 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
 
     /**
      * A charge by the system's own reference; a refusal with code `unavailable` where its company is told
-     * to answer one (`answersWrong['readCharge'] = 'unavailable'`).
+     * to answer one (`answersWrong['getCharge'] = 'unavailable'`).
      *
-     * @param  string  $reference  The reference.
+     * @param  string  $referenceId  The reference.
      */
     #[\Override]
-    public function readCharge(string $reference): PaymentCharge|Refusal|null
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
-        if ($this->script->before($this->context->name, 'readCharge')) {
-            return new PaymentCharge('another-'.$reference, null, PaymentOutcome::Pending, null, new Money(1, 'USD'), $this->now());
+        if ($this->script->before($this->context->name, 'getCharge')) {
+            return new PaymentCharge('another-'.$referenceId, null, PaymentOutcome::Pending, null, new Money(1, 'USD'), $this->now());
         }
-        if (($this->company->answersWrong['readCharge'] ?? null) === 'unavailable') {
+        if (($this->company->answersWrong['getCharge'] ?? null) === 'unavailable') {
             return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', 'The fake was told to answer that it cannot be read now.');
         }
 
-        return $this->company->charges[$reference] ?? null;
+        return $this->company->charges[$referenceId] ?? null;
     }
 
     /**
      * A charge by the company's own id: one it made before the system, which carries none of the system's
      * ids, or one the system made through it, which does; null for none. A refusal with code `unavailable`
-     * where its company is told to answer one (`answersWrong['readChargeMadeElsewhere'] = 'unavailable'`).
+     * where its company is told to answer one (`answersWrong['getExternalCharge'] = 'unavailable'`).
      *
-     * @param  string  $companyReference  The company's own id.
+     * @param  string  $providerReference  The company's own id.
      */
     #[\Override]
-    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    public function getExternalCharge(string $providerReference): ExternalCharge|Refusal|null
     {
-        $this->script->before($this->context->name, 'readChargeMadeElsewhere');
-        if (isset($this->company->whileAsked['readChargeMadeElsewhere'])) {
-            ($this->company->whileAsked['readChargeMadeElsewhere'])();
+        $this->script->before($this->context->name, 'getExternalCharge');
+        if (isset($this->company->whileAsked['getExternalCharge'])) {
+            ($this->company->whileAsked['getExternalCharge'])();
         }
-        if (($this->company->answersWrong['readChargeMadeElsewhere'] ?? null) === 'unavailable') {
+        if (($this->company->answersWrong['getExternalCharge'] ?? null) === 'unavailable') {
             return new Refusal(RefusalCode::Unavailable, 'The company cannot be asked now.', 'The fake was told to answer that it cannot be read now.');
         }
-        $elsewhere = $this->company->madeElsewhere[$companyReference] ?? null;
-        $charge = $elsewhere === null ? $this->company->chargeByCompanyReference($companyReference) : $this->company->charges[$elsewhere];
+        $elsewhere = $this->company->madeElsewhere[$providerReference] ?? null;
+        $charge = $elsewhere === null ? $this->company->chargeByCompanyReference($providerReference) : $this->company->charges[$elsewhere];
         if ($charge === null) {
             return null;
         }
 
-        return new PaymentChargeMadeElsewhere(
-            $companyReference,
+        return new ExternalCharge(
+            $providerReference,
             $charge->amount,
             $charge->outcome,
-            isset($this->company->voidedElsewhere[$companyReference]),
+            isset($this->company->voidedElsewhere[$providerReference]),
             $charge->at,
-            $elsewhere === null ? self::CARD['lastFour'] : $this->company->madeElsewhereCards[$companyReference] ?? null,
+            $elsewhere === null ? self::CARD['lastFour'] : $this->company->madeElsewhereCards[$providerReference] ?? null,
             $elsewhere === null,
         );
     }
@@ -548,8 +548,8 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     public function listSavedMethods(PaymentPageRequest $request): PaymentMethodPage|Refusal
     {
         $this->script->before($this->context->name, 'listSavedMethods');
-        if (! $this->company->has(PaymentAbility::AdoptsSavedMethods)) {
-            return $this->refused(PaymentAbility::AdoptsSavedMethods->value);
+        if (! $this->company->has(PaymentAbility::ListsSavedMethods)) {
+            return $this->refused(PaymentAbility::ListsSavedMethods->value);
         }
         $start = $request->cursor === null ? 0 : (int) $request->cursor;
         $page = array_slice($this->company->adoptable, $start, $request->limit);
@@ -571,9 +571,9 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             return $this->refused(PaymentAbility::AuthorizesWithoutCapture->value);
         }
         [$outcome, $reason] = $this->methodOutcome($request->methodToken) ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks];
-        $this->company->refundsEnd[$request->reference] ??= $this->company->methodRefundsEnd[$request->methodToken] ?? PaymentOutcome::Succeeded->value;
+        $this->company->refundsEnd[$request->referenceId] ??= $this->company->methodRefundsEnd[$request->methodToken] ?? PaymentOutcome::Succeeded->value;
 
-        return $this->take($request->reference, $this->amountFor('authorize', $request->amount), $outcome, $reason, false);
+        return $this->take($request->referenceId, $this->amountFor('authorize', $request->amount), $outcome, $reason, false);
     }
 
     /**
@@ -588,42 +588,42 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         if (! $this->company->has(PaymentAbility::AuthorizesWithoutCapture)) {
             return $this->refused(PaymentAbility::AuthorizesWithoutCapture->value);
         }
-        $held = $this->company->charges[$request->reference] ?? null;
-        if ($held === null || $held->companyReference !== $request->companyReference || $held->outcome !== PaymentOutcome::Succeeded) {
+        $held = $this->company->charges[$request->referenceId] ?? null;
+        if ($held === null || $held->providerReference !== $request->providerReference || $held->outcome !== PaymentOutcome::Succeeded) {
             return new Refusal(RefusalCode::NotFound, 'That hold is not held here.', 'The fake holds no authorization under that reference and id.');
         }
         if ($held->captured) {
             return $held;
         }
-        if ($held->released || $request->amount->currency !== $held->amount->currency || $request->amount->amount > $held->amount->amount) {
+        if ($held->voided || $request->amount->currency !== $held->amount->currency || $request->amount->amount > $held->amount->amount) {
             return new Refusal(RefusalCode::Malformed, 'That hold cannot be taken so.', 'The fake takes no hold it let go, and no more than it holds, in its currency.');
         }
-        $this->company->captured[$request->reference] = ($this->company->captured[$request->reference] ?? 0) + 1;
+        $this->company->captured[$request->referenceId] = ($this->company->captured[$request->referenceId] ?? 0) + 1;
 
-        return $this->company->charges[$request->reference] = new PaymentCharge($request->reference, $held->companyReference, PaymentOutcome::Succeeded, null, $this->amountFor('capture', $request->amount), $this->now());
+        return $this->company->charges[$request->referenceId] = new PaymentCharge($request->referenceId, $held->providerReference, PaymentOutcome::Succeeded, null, $this->amountFor('capture', $request->amount), $this->now());
     }
 
     /**
      * Let a hold go, keeping it as let go; a hold it took is never let go.
      *
-     * @param  string  $reference  The charge's reference.
-     * @param  string  $companyReference  The hold's id.
+     * @param  string  $referenceId  The charge's reference.
+     * @param  string  $providerReference  The hold's id.
      */
     #[\Override]
-    public function release(string $reference, string $companyReference): true|Refusal
+    public function void(string $referenceId, string $providerReference): true|Refusal
     {
-        $this->script->before($this->context->name, 'release');
+        $this->script->before($this->context->name, 'void');
         if (! $this->company->has(PaymentAbility::AuthorizesWithoutCapture)) {
             return $this->refused(PaymentAbility::AuthorizesWithoutCapture->value);
         }
-        $held = $this->company->charges[$reference] ?? null;
-        if ($held === null || $held->companyReference !== $companyReference || $held->outcome !== PaymentOutcome::Succeeded) {
+        $held = $this->company->charges[$referenceId] ?? null;
+        if ($held === null || $held->providerReference !== $providerReference || $held->outcome !== PaymentOutcome::Succeeded) {
             return new Refusal(RefusalCode::NotFound, 'That hold is not held here.', 'The fake holds no authorization under that reference and id.');
         }
         if ($held->captured) {
             return new Refusal(RefusalCode::Malformed, 'That hold was taken, and is not let go.', 'The fake took this hold; a refund gives it back.');
         }
-        $this->company->charges[$reference] = new PaymentCharge($reference, $held->companyReference, PaymentOutcome::Succeeded, null, $held->amount, $held->released ? $held->at : $this->now(), false, null, true);
+        $this->company->charges[$referenceId] = new PaymentCharge($referenceId, $held->providerReference, PaymentOutcome::Succeeded, null, $held->amount, $held->voided ? $held->at : $this->now(), false, null, true);
 
         return true;
     }
@@ -634,11 +634,11 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  string  $token  Its token here.
      */
     #[\Override]
-    public function readHandedOverMethod(#[\SensitiveParameter] string $token): PaymentSavedMethod|Refusal|null
+    public function getImportedMethod(#[\SensitiveParameter] string $token): SavedPaymentMethod|Refusal|null
     {
-        $this->script->before($this->context->name, 'readHandedOverMethod');
-        if (! $this->company->has(PaymentAbility::ReceivesHandedOverMethods)) {
-            return $this->refused(PaymentAbility::ReceivesHandedOverMethods->value);
+        $this->script->before($this->context->name, 'getImportedMethod');
+        if (! $this->company->has(PaymentAbility::ImportsSavedMethods)) {
+            return $this->refused(PaymentAbility::ImportsSavedMethods->value);
         }
 
         return $this->company->handedOver[$token] ?? null;
@@ -647,20 +647,20 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     /**
      * The payouts paid out in a period, in its company's order, a page of the limit asked at a time. A
      * refusal with code `unavailable` where its company is told to answer one
-     * (`answersWrong['readSettlements'] = 'unavailable'`), as a company does for a payout still on its way,
+     * (`answersWrong['listSettlements'] = 'unavailable'`), as a company does for a payout still on its way,
      * or for every page but the first (`'unavailableAfterFirstPage'`), as one does that no longer takes a
      * cursor; with code `malformed` for a cursor it did not give.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
-    public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
+    public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal
     {
-        $this->script->before($this->context->name, 'readSettlements');
+        $this->script->before($this->context->name, 'listSettlements');
         if (! $this->company->has(PaymentAbility::ReportsSettlements)) {
             return $this->refused(PaymentAbility::ReportsSettlements->value);
         }
-        $wrong = $this->company->answersWrong['readSettlements'] ?? null;
+        $wrong = $this->company->answersWrong['listSettlements'] ?? null;
         if ($wrong === 'unavailable' || ($wrong === 'unavailableAfterFirstPage' && $request->page->cursor !== null)) {
             return new Refusal(RefusalCode::Unavailable, 'A payout of the period is still on its way.', 'The fake was told to answer that it cannot be read now.');
         }
@@ -688,19 +688,19 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  PaymentPeriodRequest  $request  The period.
      */
     #[\Override]
-    public function readOutsidePayments(PaymentPeriodRequest $request): PaymentOutsidePage|Refusal
+    public function listExternalPayments(PaymentPeriodRequest $request): ExternalPaymentPage|Refusal
     {
-        $this->script->before($this->context->name, 'readOutsidePayments');
-        if (! $this->company->has(PaymentAbility::ReportsOutsidePayments)) {
-            return $this->refused(PaymentAbility::ReportsOutsidePayments->value);
+        $this->script->before($this->context->name, 'listExternalPayments');
+        if (! $this->company->has(PaymentAbility::ReportsExternalPayments)) {
+            return $this->refused(PaymentAbility::ReportsExternalPayments->value);
         }
-        if ($this->script->refuses($this->context->name, 'readOutsidePayments')) {
+        if ($this->script->refuses($this->context->name, 'listExternalPayments')) {
             return new Refusal(RefusalCode::Malformed, 'The company will not report its sales now.', 'The fake was told to refuse reading the payments taken outside.');
         }
 
-        return new PaymentOutsidePage(array_values(array_filter(
+        return new ExternalPaymentPage(array_values(array_filter(
             $this->company->outside,
-            static fn (PaymentOutsidePayment $payment): bool => ($payment->at >= $request->from && $payment->at < $request->until)
+            static fn (ExternalPayment $payment): bool => ($payment->at >= $request->from && $payment->at < $request->until)
                 || ($payment->changedAt !== null && $payment->at < $request->from && $payment->changedAt >= $request->from && $payment->changedAt < $request->until),
         )), null);
     }
@@ -708,7 +708,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     /**
      * The charges and refunds its company made in a period, in its company's order, a page of the limit
      * asked at a time. A refusal with code `unavailable` or `settingsNeeded` where its company is told to
-     * answer one (`answersWrong['readTransactions']`), or where the script says so; with code `malformed`
+     * answer one (`answersWrong['listTransactions']`), or where the script says so; with code `malformed`
      * for a cursor it did not give. Told `repeatsAcrossPages`, each page after the first begins with the
      * last transaction of the page before, as a company whose list moved under its pages does; told
      * `includesEnd`, a period also lists what was made at its end, as a company whose dates take in both
@@ -717,16 +717,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
-    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    public function listTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
     {
-        $this->script->before($this->context->name, 'readTransactions');
+        $this->script->before($this->context->name, 'listTransactions');
         if (! $this->company->has(PaymentAbility::ReportsTransactions)) {
             return $this->refused(PaymentAbility::ReportsTransactions->value);
         }
-        if ($this->script->refuses($this->context->name, 'readTransactions')) {
+        if ($this->script->refuses($this->context->name, 'listTransactions')) {
             return new Refusal(RefusalCode::Malformed, 'The company will not list its transactions now.', 'The fake was told to refuse reading its transactions.');
         }
-        $wrong = $this->company->answersWrong['readTransactions'] ?? null;
+        $wrong = $this->company->answersWrong['listTransactions'] ?? null;
         if ($wrong === 'unavailable') {
             return new Refusal(RefusalCode::Unavailable, 'The period is read once its payments have settled.', 'The fake was told to answer that it cannot be read now.');
         }
@@ -754,27 +754,27 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * The payments its company took in a period for the subscriptions it runs itself, in its company's
      * order, a page of the limit asked at a time, each request kept as it was asked. A refusal with code
      * `unavailable` or `settingsNeeded` where its company is told to answer one
-     * (`answersWrong['readSubscriptionPayments']`), or with code `malformed` where the script says so or for
+     * (`answersWrong['listSubscriptionPayments']`), or with code `malformed` where the script says so or for
      * a cursor it did not give. Told `onePerPage`, a page holds one payment whatever its limit; told
      * `neverEnds`, every page gives a cursor to another, as a company whose list never ends does.
      *
      * @param  PaymentPeriodRequest  $request  The period and the page.
      */
     #[\Override]
-    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
+    public function listSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal
     {
         $this->company->subscriptionPaymentsAsked[] = $request;
-        $this->script->before($this->context->name, 'readSubscriptionPayments');
-        if (isset($this->company->whileAsked['readSubscriptionPayments'])) {
-            ($this->company->whileAsked['readSubscriptionPayments'])();
+        $this->script->before($this->context->name, 'listSubscriptionPayments');
+        if (isset($this->company->whileAsked['listSubscriptionPayments'])) {
+            ($this->company->whileAsked['listSubscriptionPayments'])();
         }
         if (! $this->company->has(PaymentAbility::ReadsSubscriptionPayments)) {
             return $this->refused(PaymentAbility::ReadsSubscriptionPayments->value);
         }
-        if ($this->script->refuses($this->context->name, 'readSubscriptionPayments')) {
+        if ($this->script->refuses($this->context->name, 'listSubscriptionPayments')) {
             return new Refusal(RefusalCode::Malformed, 'The company will not list its subscriptions\' payments now.', 'The fake was told to refuse reading the subscriptions\' payments.');
         }
-        $wrong = $this->company->answersWrong['readSubscriptionPayments'] ?? null;
+        $wrong = $this->company->answersWrong['listSubscriptionPayments'] ?? null;
         if ($wrong === 'unavailable') {
             return new Refusal(RefusalCode::Unavailable, 'The company cannot list its subscriptions\' payments now. Try again later.', 'The fake was told to answer that it cannot be read now.');
         }
@@ -804,11 +804,11 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  string  $subscriptionKey  The subscription.
      */
     #[\Override]
-    public function endSubscription(string $subscriptionKey): true|Refusal
+    public function cancelSubscription(string $subscriptionKey): true|Refusal
     {
-        $this->script->before($this->context->name, 'endSubscription');
-        if (! $this->company->has(PaymentAbility::EndsSubscriptions)) {
-            return $this->refused(PaymentAbility::EndsSubscriptions->value);
+        $this->script->before($this->context->name, 'cancelSubscription');
+        if (! $this->company->has(PaymentAbility::CancelsSubscriptions)) {
+            return $this->refused(PaymentAbility::CancelsSubscriptions->value);
         }
         if (in_array($subscriptionKey, $this->company->endedSubscriptions, true)) {
             return true;
@@ -998,7 +998,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
             PaymentReportType::MethodUpdated,
             $token,
             new \DateTimeImmutable('@'.$data['at']),
-            method: new PaymentSavedMethod($token, PaymentMethodType::Card, $brand, $lastFour, $month, $year),
+            method: new SavedPaymentMethod($token, PaymentMethodType::Card, $brand, $lastFour, $month, $year),
         )]);
     }
 
@@ -1037,11 +1037,11 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * saves nothing a second time, and answer it.
      *
      * @param  string  $reference  The checkout's reference.
-     * @param  PaymentCheckoutOutcome  $outcome  What it answered.
+     * @param  PaymentCheckoutResult  $outcome  What it answered.
      *
      * @throws PluginTimedOut When the company is told to complete it and give no answer.
      */
-    private function completed(string $reference, PaymentCheckoutOutcome $outcome): PaymentCheckoutOutcome
+    private function completed(string $reference, PaymentCheckoutResult $outcome): PaymentCheckoutResult
     {
         $this->company->completed[$reference] = $outcome;
         $this->answerLost('completeCheckout');
@@ -1086,12 +1086,12 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      * @param  string  $reference  The checkout's reference, which makes the token its own.
      * @param  string  $refundWord  How a refund of a charge to it ends.
      */
-    private function savedMethodFor(string $word, string $reference, string $refundWord): PaymentSavedMethod
+    private function savedMethodFor(string $word, string $reference, string $refundWord): SavedPaymentMethod
     {
         $token = 'fake-pm-'.$word.'-'.hash('crc32b', $reference);
         $this->company->methodRefundsEnd[$token] ??= $refundWord;
 
-        return $this->company->methods[$token] ??= new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) CarbonImmutable::instance($this->now())->addYears(3)->format('Y'));
+        return $this->company->methods[$token] ??= new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) CarbonImmutable::instance($this->now())->addYears(3)->format('Y'));
     }
 
     /**

@@ -140,7 +140,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $this->work();
         $reference = (string) $this->stored(Charge::class)->where('person_id', $member->id)->sole()->company_reference;
         DB::transaction(function () use ($reference): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
         });
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
         $gate = 'test.gate:disputedEventCancel-'.bin2hex(random_bytes(4));

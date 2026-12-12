@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  * own records show of it, and for one given back, the company's id for it and the day it went back.
  */
 #[Describes('What the payment company\'s own records show of the refund.', field: 'outcome')]
-#[Describes('The payment company\'s own id for the refund: given for one given back, and left out for one not given back.', field: 'companyReference', checkedBeyondRules: true)]
+#[Describes('The payment company\'s own id for the refund: given for one given back, and left out for one not given back.', field: 'providerReference', checkedBeyondRules: true)]
 #[Describes('The day the money went back, in the organization\'s time zone, today or earlier: given for one given back, and left out for one not given back.', field: 'givenBackOn', checkedBeyondRules: true)]
 final class SettleRefundByHandRequest extends ApiRequest
 {
@@ -32,7 +32,7 @@ final class SettleRefundByHandRequest extends ApiRequest
     {
         return [
             'outcome' => ['required', Rule::enum(PaymentReportsRefundHandSettlement::class)],
-            'companyReference' => ['sometimes', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
+            'providerReference' => ['sometimes', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
             'givenBackOn' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
         ];
     }
@@ -47,9 +47,9 @@ final class SettleRefundByHandRequest extends ApiRequest
     public function after(MembershipDays $days): array
     {
         return [
-            'companyReference' => function (Validator $validator): void {
-                if ($validator->errors()->isEmpty() && ($this->givenBack() !== $this->has('companyReference') || ($this->has('companyReference') && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))))) {
-                    $validator->errors()->add('companyReference', 'A refund that went through is given the company\'s id for it, and one that did not is given none.');
+            'providerReference' => function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && ($this->givenBack() !== $this->has('providerReference') || ($this->has('providerReference') && ! PaymentFields::isProviderRecordId((string) $this->input('providerReference'))))) {
+                    $validator->errors()->add('providerReference', 'A refund that went through is given the company\'s id for it, and one that did not is given none.');
                 }
             },
             'givenBackOn' => function (Validator $validator) use ($days): void {
@@ -63,9 +63,9 @@ final class SettleRefundByHandRequest extends ApiRequest
     /**
      * The company's id for the refund; null for one not given back.
      */
-    public function companyReference(): ?string
+    public function providerReference(): ?string
     {
-        return $this->givenBack() ? (string) $this->validated('companyReference') : null;
+        return $this->givenBack() ? (string) $this->validated('providerReference') : null;
     }
 
     /**

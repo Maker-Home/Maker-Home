@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\MemoryPluginCache;
@@ -106,16 +106,16 @@ final class AffiniPayHarness
      * @param  string  $token  The one-time token.
      * @param  string  $currency  The currency it charges in.
      */
-    public function complete(string $reference, int $amount, bool $saveMethod, string $token, string $currency = 'USD'): PaymentCheckoutOutcome|Refusal
+    public function complete(string $reference, int $amount, bool $saveMethod, string $token, string $currency = 'USD'): PaymentCheckoutResult|Refusal
     {
         $plugin = $this->plugin();
         $request = new PaymentCheckoutRequest($reference, 'key-'.PaymentInterfaceConformance::randomPart(substr(hash('sha256', $reference, true), 0, 16)), new Money($amount, $currency), $saveMethod, 'Dues');
-        $start = $plugin->beginCheckout($request);
-        if (! $start instanceof PaymentCheckoutStart) {
+        $start = $plugin->createCheckout($request);
+        if (! $start instanceof PaymentCheckout) {
             return $start;
         }
 
-        return $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, $request->idempotencyKey, $request->amount, $saveMethod, 'Dues', ['token' => $token, 'checkout' => $start->companyReference], $start->companyReference));
+        return $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, $request->idempotencyKey, $request->amount, $saveMethod, 'Dues', ['token' => $token, 'checkout' => $start->providerReference], $start->providerReference));
     }
 
     /**

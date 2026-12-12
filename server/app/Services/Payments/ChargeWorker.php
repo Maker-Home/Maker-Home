@@ -7,9 +7,9 @@ namespace App\Services\Payments;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
+use App\Contracts\Capabilities\PaymentResultUnknown;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
@@ -288,7 +288,7 @@ final readonly class ChargeWorker
      * what the report said is cleared. Called in the operation's transaction, under the acting admin.
      *
      * @param  Charge  $charge  The charge.
-     * @param  ?string  $companyReference  The company's own id for the charge it took; null for one not taken.
+     * @param  ?string  $providerReference  The company's own id for the charge it took; null for one not taken.
      * @param  ?string  $takenOn  The day the company took it, `Y-m-d` in the organization's time zone; null for one not taken.
      * @return Charge|Refusal The charge as it now stands. A refusal with code `chargeNotStuck` for a charge
      *                        that is not sent or pending past the setting's age and that no report
@@ -297,28 +297,28 @@ final readonly class ChargeWorker
      *
      * @throws \LogicException Outside a transaction, or for a reference given without its day.
      */
-    public function settleByHand(Charge $charge, ?string $companyReference, ?string $takenOn): Charge|Refusal
+    public function settleByHand(Charge $charge, ?string $providerReference, ?string $takenOn): Charge|Refusal
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A charge is settled by hand inside the operation\'s transaction.');
         }
-        if (($companyReference === null) !== ($takenOn === null)) {
+        if (($providerReference === null) !== ($takenOn === null)) {
             throw new \LogicException('A charge taken is settled with its company\'s reference and its day, and one not taken with neither.');
         }
         $notStuck = new Refusal(RefusalCode::ChargeNotStuck, 'This charge is still being settled, and is not settled manually.', 'Only a charge sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
-        $fresh = $this->lockToSettleByHand($charge, $companyReference !== null);
+        $fresh = $this->lockToSettleByHand($charge, $providerReference !== null);
         if ($fresh === null) {
             return $notStuck;
         }
         if ($fresh->reported_outcome !== null && $fresh->state->isSettled()) {
-            return $this->settleContradicted($fresh, $companyReference, $takenOn);
+            return $this->settleContradicted($fresh, $providerReference, $takenOn);
         }
         if (! $this->isStuck($fresh)) {
             return $notStuck;
         }
-        if ($companyReference !== null && $takenOn !== null) {
+        if ($providerReference !== null && $takenOn !== null) {
             // One try, the last: a purchase that cannot be placed now ends unfulfilled, its money refunded.
-            $this->succeededByHand($fresh, new PaymentCharge($fresh->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $this->succeededByHand($fresh, new PaymentCharge($fresh->public_id, $providerReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
         } else {
             $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
         }
@@ -331,15 +331,15 @@ final readonly class ChargeWorker
      * what the report said. A word that agrees with how it was settled changes nothing else.
      *
      * @param  Charge  $charge  The charge, locked and read afresh.
-     * @param  ?string  $companyReference  The company's own id for the charge it took; null for one not taken.
+     * @param  ?string  $providerReference  The company's own id for the charge it took; null for one not taken.
      * @param  ?string  $takenOn  The day the company took it; null for one not taken.
      * @return Charge|Refusal The charge as it now stands, or `notFound` for a payer merged away.
      */
-    private function settleContradicted(Charge $charge, ?string $companyReference, ?string $takenOn): Charge|Refusal
+    private function settleContradicted(Charge $charge, ?string $providerReference, ?string $takenOn): Charge|Refusal
     {
-        $taken = $companyReference !== null && $takenOn !== null;
+        $taken = $providerReference !== null && $takenOn !== null;
         if ($taken && $charge->state !== PaymentsChargeState::Succeeded) {
-            $this->succeededByHand($charge, new PaymentCharge($charge->public_id, $companyReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $this->succeededByHand($charge, new PaymentCharge($charge->public_id, $providerReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
             $charge = $this->fresh($charge);
         } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
             $payment = $this->reader->paymentByReference($charge->public_id);
@@ -476,7 +476,7 @@ final readonly class ChargeWorker
     private function sendTo(Charge $charge, GuardedPaymentPlugin $payments, int $putBacks): void
     {
         if ($charge->payment_method_id !== null) {
-            $this->record($charge, $payments->chargeSavedMethod($this->request($charge)), $putBacks);
+            $this->record($charge, $payments->chargePaymentMethod($this->request($charge)), $putBacks);
 
             return;
         }
@@ -485,9 +485,9 @@ final readonly class ChargeWorker
             return;
         }
         $answer = $payments->completeCheckout($completion);
-        if ($answer instanceof PaymentCheckoutOutcome) {
+        if ($answer instanceof PaymentCheckoutResult) {
             $made = $answer->charge;
-            $this->record($charge, $made ?? new PaymentOutcomeUnknown('paymentInterface.completeCheckout'), $putBacks, $answer->savedMethod);
+            $this->record($charge, $made ?? new PaymentResultUnknown('paymentInterface.completeCheckout'), $putBacks, $answer->savedMethod);
 
             return;
         }
@@ -637,13 +637,13 @@ final readonly class ChargeWorker
      * for the settling job to read and record again from the start.
      *
      * @param  Charge  $charge  The charge.
-     * @param  PaymentCharge|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
+     * @param  PaymentCharge|PaymentResultUnknown|Refusal  $answer  What it answered.
      * @param  int  $putBacks  How many times in a row it was put back before this call.
-     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
+     * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      */
-    private function record(Charge $charge, PaymentCharge|PaymentOutcomeUnknown|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
+    private function record(Charge $charge, PaymentCharge|PaymentResultUnknown|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null): void
     {
-        if ($answer instanceof PaymentOutcomeUnknown) {
+        if ($answer instanceof PaymentResultUnknown) {
             $this->log->warning('A charge\'s outcome is not known, and it is left to be settled by reading it', ['chargeId' => $charge->public_id, 'action' => $answer->action]);
 
             return;
@@ -672,14 +672,14 @@ final readonly class ChargeWorker
      * @param  Charge  $charge  The charge.
      * @param  PaymentCharge|Refusal  $answer  What it answered.
      * @param  int  $putBacks  How many times in a row it was put back before this call.
-     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
+     * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      * @param  int  $try  Which try this is, from 1.
      * @param  bool  $placeNothing  Whether the purchase it pays is ended unfulfilled with nothing placed.
      *
      * @throws PlacingFailed When placing the purchase it pays failed on a try that is not the last, after the transaction is rolled back.
      * @throws PaidLineHandlerFailed When the purchase it pays was placed and a handler of its paid line threw, after the transaction is rolled back.
      */
-    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?PaymentSavedMethod $saved, int $try, bool $placeNothing = false): void
+    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved, int $try, bool $placeNothing = false): void
     {
         $this->connections->connection()->transaction(function () use ($charge, $answer, $putBacks, $saved, $try, $placeNothing): void {
             if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
@@ -757,7 +757,7 @@ final readonly class ChargeWorker
      * @param  PaymentCharge  $answer  What the plugin answered.
      * @param  int  $try  Which try of recording it this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a purchase that cannot be placed ends unfulfilled.
-     * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved; null for none.
+     * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved; null for none.
      * @param  bool  $placeNothing  Whether the purchase it pays is ended unfulfilled with nothing placed.
      *
      * @throws \LogicException When the ledger refuses the payment, which it does only for another currency, or
@@ -765,7 +765,7 @@ final readonly class ChargeWorker
      * @throws PlacingFailed When the purchase it pays could not be placed on a try that is not the last.
      * @throws PaidLineHandlerFailed When the purchase it pays was placed now and a handler of its paid line threw.
      */
-    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null, bool $placeNothing = false): void
+    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null, bool $placeNothing = false): void
     {
         $placedBefore = $this->placing->purchaseOfCharge($charge)?->completed_at !== null;
         $placed = $this->placing->placeForCharge($charge, $try, $last, $placeNothing);
@@ -791,7 +791,7 @@ final readonly class ChargeWorker
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
         // A charge that failed and is settled by hand as taken keeps no reason it failed.
-        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
+        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->providerReference, 'detail' => $answer->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
         $charge->save();
         // What the payment could not apply goes back at once to the method that paid (PAY-24).
         $this->refunds->ofUnapplied($recorded);
@@ -820,7 +820,7 @@ final readonly class ChargeWorker
      */
     private function pending(Charge $charge, PaymentCharge $answer): void
     {
-        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $answer->companyReference, 'detail' => $answer->detail]);
+        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $answer->providerReference, 'detail' => $answer->detail]);
         $charge->save();
         $this->log->info('Charge pending at its payment company', ['chargeId' => $charge->public_id]);
     }
@@ -877,9 +877,9 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge, succeeded.
      * @param  Person  $payer  Whose method it is: the person the payment was recorded for.
-     * @param  PaymentSavedMethod  $saved  The method the plugin saved.
+     * @param  SavedPaymentMethod  $saved  The method the plugin saved.
      */
-    private function saveEntered(Charge $charge, Person $payer, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    private function saveEntered(Charge $charge, Person $payer, #[\SensitiveParameter] SavedPaymentMethod $saved): void
     {
         $saving = $this->entries->methodSavingOf($charge);
         $plugin = $this->methods->installedPlugin($charge->plugin_id);
@@ -912,9 +912,9 @@ final readonly class ChargeWorker
      *
      * @param  Charge  $charge  The charge whose checkout entered it.
      * @param  InstalledPlugin  $plugin  Its plugin.
-     * @param  PaymentSavedMethod  $saved  What the company saved.
+     * @param  SavedPaymentMethod  $saved  What the company saved.
      */
-    private function removeUnsaved(Charge $charge, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): void
+    private function removeUnsaved(Charge $charge, InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved): void
     {
         try {
             $this->methods->orderRemovalOfToken($plugin, $saved);

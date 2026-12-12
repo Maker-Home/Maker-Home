@@ -19,7 +19,7 @@ use Illuminate\Validation\Validator;
  * records show of it, and for a charge taken, the company's id for it and the day it was taken.
  */
 #[Describes('What the payment company\'s own records show of the charge.', field: 'outcome')]
-#[Describes('The payment company\'s own id for the charge it took: given for a charge taken, and left out for one not taken.', field: 'companyReference', checkedBeyondRules: true)]
+#[Describes('The payment company\'s own id for the charge it took: given for a charge taken, and left out for one not taken.', field: 'providerReference', checkedBeyondRules: true)]
 #[Describes('The day the payment company took it, in the organization\'s time zone, today or earlier: given for a charge taken, and left out for one not taken.', field: 'takenOn', checkedBeyondRules: true)]
 final class SettleChargeByHandRequest extends ApiRequest
 {
@@ -33,7 +33,7 @@ final class SettleChargeByHandRequest extends ApiRequest
     {
         return [
             'outcome' => ['required', Rule::enum(PaymentsHandSettlement::class)],
-            'companyReference' => ['sometimes', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
+            'providerReference' => ['sometimes', 'string', 'min:1', 'max:'.PaymentFields::REFERENCE_MAX_LENGTH],
             'takenOn' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
         ];
     }
@@ -48,9 +48,9 @@ final class SettleChargeByHandRequest extends ApiRequest
     public function after(MembershipDays $days): array
     {
         return [
-            'companyReference' => function (Validator $validator): void {
-                if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('companyReference') || ($this->has('companyReference') && ! PaymentFields::isCompanyRecordId((string) $this->input('companyReference'))))) {
-                    $validator->errors()->add('companyReference', 'A charge that went through is given the company\'s id for it, and one that did not is given none.');
+            'providerReference' => function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && ($this->taken() !== $this->has('providerReference') || ($this->has('providerReference') && ! PaymentFields::isProviderRecordId((string) $this->input('providerReference'))))) {
+                    $validator->errors()->add('providerReference', 'A charge that went through is given the company\'s id for it, and one that did not is given none.');
                 }
             },
             'takenOn' => function (Validator $validator) use ($days): void {
@@ -64,9 +64,9 @@ final class SettleChargeByHandRequest extends ApiRequest
     /**
      * The company's id for the charge it took; null for one not taken.
      */
-    public function companyReference(): ?string
+    public function providerReference(): ?string
     {
-        return $this->taken() ? (string) $this->validated('companyReference') : null;
+        return $this->taken() ? (string) $this->validated('providerReference') : null;
     }
 
     /**

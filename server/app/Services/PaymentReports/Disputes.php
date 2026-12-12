@@ -87,16 +87,16 @@ final readonly class Disputes
      *
      * @param  InstalledPlugin  $plugin  The plugin whose company reported it, with a record.
      * @param  Charge  $charge  The charge it disputes.
-     * @param  string  $companyReference  The company's own id for the dispute.
+     * @param  string  $providerReference  The company's own id for the dispute.
      * @param  PaymentDisputeState  $state  Where the report says it stands.
      * @param  \DateTimeImmutable  $at  When it came to stand so, by the company.
      * @param  ?Money  $amount  The amount it names.
      */
-    public function record(InstalledPlugin $plugin, Charge $charge, string $companyReference, PaymentDisputeState $state, \DateTimeImmutable $at, ?Money $amount): Dispute
+    public function record(InstalledPlugin $plugin, Charge $charge, string $providerReference, PaymentDisputeState $state, \DateTimeImmutable $at, ?Money $amount): Dispute
     {
-        $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $companyReference)->lockForUpdate()->first();
+        $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->lockForUpdate()->first();
         if ($dispute === null) {
-            $dispute = new Dispute(['plugin_id' => $plugin->recordId, 'company_reference' => $companyReference, 'charge_id' => $charge->id, 'person_id' => $charge->person_id]);
+            $dispute = new Dispute(['plugin_id' => $plugin->recordId, 'company_reference' => $providerReference, 'charge_id' => $charge->id, 'person_id' => $charge->person_id]);
             $dispute->save();
             $payer = Person::query()->whereKey($charge->person_id)->value('public_id');
             $this->hooks->announce(HookName::PaymentDisputed, [

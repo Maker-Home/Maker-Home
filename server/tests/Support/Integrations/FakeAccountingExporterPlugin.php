@@ -12,8 +12,8 @@ use App\Contracts\Capabilities\AccountingPosted;
 use App\Contracts\Capabilities\AccountingRecord;
 use App\Contracts\Capabilities\AccountingScope;
 use App\Contracts\Capabilities\AccountingVoided;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
@@ -62,9 +62,9 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
     public function post(AccountingRecord $record): AccountingPosted|Refusal
     {
         $this->books->tries[] = $record->requestKey();
-        $refusal = $this->books->refusals[$record->reference] ?? null;
+        $refusal = $this->books->refusals[$record->referenceId] ?? null;
         if ($refusal !== null) {
-            unset($this->books->refusals[$record->reference]);
+            unset($this->books->refusals[$record->referenceId]);
 
             return $refusal;
         }
@@ -75,7 +75,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
 
             return new AccountingPosted('', '');
         }
-        $found = $this->books->idOf($record->reference);
+        $found = $this->books->idOf($record->referenceId);
         if ($found === null) {
             $found = 'fb-'.(++$this->books->made);
             $this->books->objects[$found] = $record;
@@ -88,7 +88,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
             $payees[] = new AccountingPayee($record->party->personId, $type, $this->books->payees[$key], $record->party->name);
         }
 
-        return new AccountingPosted('fakeObject', $found, 'https://books.example/'.$found, substr(hash('sha256', $record->reference), 0, 20), $payees);
+        return new AccountingPosted('fakeObject', $found, 'https://books.example/'.$found, substr(hash('sha256', $record->referenceId), 0, 20), $payees);
     }
 
     /**
@@ -97,7 +97,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * @param  AccountingVoided  $posted  The object.
      */
     #[\Override]
-    public function stillThere(AccountingVoided $posted): bool
+    public function exists(AccountingVoided $posted): bool
     {
         return isset($this->books->objects[$posted->externalId]);
     }
@@ -111,7 +111,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * @return list<AccountingFeedEntry>
      */
     #[\Override]
-    public function feed(string $paymentPlugin, string $from, string $to): array
+    public function listFeed(string $paymentPlugin, string $from, string $to): array
     {
         return array_values(array_filter($this->books->feed, static fn (AccountingFeedEntry $entry): bool => $entry->day >= $from && $entry->day <= $to));
     }
@@ -122,7 +122,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * @return list<AccountingBalance>
      */
     #[\Override]
-    public function balances(): array
+    public function listBalances(): array
     {
         return $this->books->balances;
     }
@@ -131,10 +131,10 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * The fake company's address.
      *
      * @param  string  $state  The state.
-     * @param  string  $returnAddress  The return address.
+     * @param  string  $redirectUrl  The redirect URL.
      */
     #[\Override]
-    public function authorizationAddress(string $state, string $returnAddress): string
+    public function authorizationUrl(string $state, string $redirectUrl): string
     {
         return 'https://books.example/authorize?state='.$state;
     }
@@ -142,10 +142,10 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
     /**
      * Connected.
      *
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      */
     #[\Override]
-    public function finishConnection(OAuthReturn $returned): true
+    public function handleCallback(OAuthCallback $callback): true
     {
         $this->books->connected = true;
 
@@ -156,7 +156,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * Nothing to renew.
      */
     #[\Override]
-    public function renewConnection(): true
+    public function refreshToken(): true
     {
         return true;
     }
@@ -176,7 +176,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * Whether the books say it is connected.
      */
     #[\Override]
-    public function connected(): bool
+    public function isConnected(): bool
     {
         return $this->books->connected;
     }

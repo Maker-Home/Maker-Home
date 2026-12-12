@@ -73,7 +73,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
-            'method' => 'cash', 'refunded' => M::money(1000), 'refundable' => M::money(4000), 'companyReference' => 'ch_sample', 'openRefundOrders' => [],
+            'method' => 'cash', 'refunded' => M::money(1000), 'refundable' => M::money(4000), 'providerReference' => 'ch_sample', 'openRefundOrders' => [],
             'paidLines' => [M::paidLine('invoice', 'line', 3000), M::paidLine('invoice', 'second', 1000), M::paidLine('other', 'line', 1000)],
             'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'won'],
         ]));
@@ -213,7 +213,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $charge = '/admin/charges/'.A::id('charge');
         $fromList = static fn (string $list): string => '?'.ListAddress::FIELD.'='.rawurlencode($list);
         $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
-        $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/companyReference', 422, A::refusal('chargeNotMatched', 'That charge is for $45.00.'));
+        $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/providerReference', 422, A::refusal('chargeNotMatched', 'That charge is for $45.00.'));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/settle', 200, M::refundOrder('order', ['state' => 'succeeded']));
         $this->api->answer('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
@@ -221,8 +221,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
 
         $this->post($payment.'/creditRelease'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
-        $this->post($payment.'/companyReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'])
-            ->assertRedirect('http://localhost'.$payment.'/companyReference'.$fromList('/admin/people'));
+        $this->post($payment.'/providerReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'])
+            ->assertRedirect('http://localhost'.$payment.'/providerReference'.$fromList('/admin/people'));
         $this->post($payment.'/outsideRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
         $this->post($order.'/confirmation'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])

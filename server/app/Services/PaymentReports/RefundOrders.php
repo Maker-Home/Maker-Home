@@ -320,7 +320,7 @@ final readonly class RefundOrders
             $order = new RefundOrder([
                 'payment_id' => $payment->id,
                 'charge_id' => $from->charge?->id,
-                'charge_company_reference' => $from->charge === null ? $from->companyReference : null,
+                'charge_company_reference' => $from->charge === null ? $from->providerReference : null,
                 'plugin_id' => $from->pluginRecordId,
                 'person_id' => $payment->payer_person_id,
                 'amount' => $amount->amount,
@@ -793,14 +793,14 @@ final readonly class RefundOrders
 
             return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $charge->plugin_id, $charge, (string) $charge->company_reference, new Money($charge->amount, $charge->currency));
         }
-        $companyReference = $payment->brought_by_import ? $this->imported->of($payment)?->company_reference : null;
-        $named = $companyReference === null ? null : $this->importedPaymentsPlugin($payment);
-        if ($companyReference === null || $named === null || $named->recordId === null || ! $named->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
+        $providerReference = $payment->brought_by_import ? $this->imported->of($payment)?->company_reference : null;
+        $named = $providerReference === null ? null : $this->importedPaymentsPlugin($payment);
+        if ($providerReference === null || $named === null || $named->recordId === null || ! $named->can(PaymentAbility::RefundsExternalCharges)) {
             return self::notRefundableHere();
         }
         $plugin = $this->offered($named->recordId);
 
-        return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $named->recordId, null, $companyReference, new Money($payment->amount, $payment->currency));
+        return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $named->recordId, null, $providerReference, new Money($payment->amount, $payment->currency));
     }
 
     /**

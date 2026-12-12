@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ReadIn;
 
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NamedLock;
 use App\Contracts\People\AddressOnFile;
@@ -78,14 +78,14 @@ final readonly class OutsideSales
      * it was last read.
      *
      * @param  int  $pluginKey  The row key of the plugin that reported it.
-     * @param  PaymentOutsidePayment  $payment  The payment, as the plugin reported it.
+     * @param  ExternalPayment  $payment  The payment, as the plugin reported it.
      * @return list<OutsideSale|OutsideSaleRefund> The rows written, the sale first where it was new; none
      *                                             where the payment is this system's own, or nothing of it
      *                                             is new.
      *
      * @throws \RuntimeException When another write of the same sale holds its lock past the wait.
      */
-    public function record(int $pluginKey, PaymentOutsidePayment $payment): array
+    public function record(int $pluginKey, ExternalPayment $payment): array
     {
         return $this->recordAll($pluginKey, [$payment]);
     }
@@ -95,7 +95,7 @@ final readonly class OutsideSales
      * ledger holds already is asked once for the whole page.
      *
      * @param  int  $pluginKey  The row key of the plugin that reported them.
-     * @param  list<PaymentOutsidePayment>  $payments  The payments, as the plugin reported them.
+     * @param  list<ExternalPayment>  $payments  The payments, as the plugin reported them.
      * @return list<OutsideSale|OutsideSaleRefund> The rows written, in the page's order, each new sale before its refund.
      *
      * @throws \RuntimeException When another write of one of the sales holds its lock past the wait.
@@ -105,8 +105,8 @@ final readonly class OutsideSales
         $onLedger = $this->onLedger($pluginKey, $payments);
         $written = [];
         foreach ($payments as $payment) {
-            if ($payment->reference !== null || isset($onLedger[$payment->companyReference])) {
-                $this->log->debug('A payment this system started at the payment company is on the ledger already, so it is not read in', ['companyReference' => $payment->companyReference]);
+            if ($payment->referenceId !== null || isset($onLedger[$payment->providerReference])) {
+                $this->log->debug('A payment this system started at the payment company is on the ledger already, so it is not read in', ['providerReference' => $payment->providerReference]);
 
                 continue;
             }
@@ -120,18 +120,18 @@ final readonly class OutsideSales
      * Write one sale that is not on the ledger, or what was given back of it since it was last read.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  PaymentOutsidePayment  $payment  The payment.
+     * @param  ExternalPayment  $payment  The payment.
      * @return list<OutsideSale|OutsideSaleRefund>
      *
      * @throws \RuntimeException When another write of the same sale holds its lock past the wait.
      */
-    private function write(int $pluginKey, PaymentOutsidePayment $payment): array
+    private function write(int $pluginKey, ExternalPayment $payment): array
     {
         return $this->connections->connection()->transaction(function () use ($pluginKey, $payment): array {
-            if (! $this->locks->takeForTransaction('readIn.outsideSale.'.$pluginKey.'.'.hash('sha256', $payment->companyReference), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->takeForTransaction('readIn.outsideSale.'.$pluginKey.'.'.hash('sha256', $payment->providerReference), self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this sale is still at work.');
             }
-            $sale = $this->find($pluginKey, $payment->companyReference);
+            $sale = $this->find($pluginKey, $payment->providerReference);
             if ($sale !== null) {
                 $this->sayChanged($sale, $payment);
                 $refund = $this->givenBackSince($sale, $payment);
@@ -141,7 +141,7 @@ final readonly class OutsideSales
             $at = CarbonImmutable::instance($payment->at)->utc();
             $sale = new OutsideSale([
                 'plugin_id' => $pluginKey,
-                'company_reference' => $payment->companyReference,
+                'company_reference' => $payment->providerReference,
                 'sold_at' => $at,
                 'sold_on' => $this->days->dayOf($at),
                 'currency' => $payment->amount->currency,
@@ -163,11 +163,11 @@ final readonly class OutsideSales
      * A sale of a plugin, by the payment company's own id for it; null where none was read.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  string  $companyReference  The company's id for the payment.
+     * @param  string  $providerReference  The company's id for the payment.
      */
-    public function find(int $pluginKey, string $companyReference): ?OutsideSale
+    public function find(int $pluginKey, string $providerReference): ?OutsideSale
     {
-        return OutsideSale::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->first();
+        return OutsideSale::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->first();
     }
 
     /**
@@ -187,15 +187,15 @@ final readonly class OutsideSales
      * (PAY-62), by the one rule of {@see ledgerHolds()}. One statement for each batch of ids.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  list<PaymentOutsidePayment>  $payments  The payments.
+     * @param  list<ExternalPayment>  $payments  The payments.
      * @return array<string, true> The company ids the ledger holds, as keys.
      */
     private function onLedger(int $pluginKey, array $payments): array
     {
         $references = [];
         foreach ($payments as $payment) {
-            if ($payment->reference === null) {
-                $references[$payment->companyReference] = true;
+            if ($payment->referenceId === null) {
+                $references[$payment->providerReference] = true;
             }
         }
         $held = [];
@@ -252,9 +252,9 @@ final readonly class OutsideSales
      * names the sale by its public id here and which values differ, never an amount.
      *
      * @param  OutsideSale  $sale  The sale, as written.
-     * @param  PaymentOutsidePayment  $payment  The payment, as it now stands.
+     * @param  ExternalPayment  $payment  The payment, as it now stands.
      */
-    private function sayChanged(OutsideSale $sale, PaymentOutsidePayment $payment): void
+    private function sayChanged(OutsideSale $sale, ExternalPayment $payment): void
     {
         $differ = array_keys(array_filter([
             'amount' => $payment->amount->amount !== $sale->amount,
@@ -281,9 +281,9 @@ final readonly class OutsideSales
      * it back. The plugin's reading of the figure cites its company's page.
      *
      * @param  OutsideSale  $sale  The sale, as written.
-     * @param  PaymentOutsidePayment  $payment  The payment, as it now stands.
+     * @param  ExternalPayment  $payment  The payment, as it now stands.
      */
-    private function givenBackSince(OutsideSale $sale, PaymentOutsidePayment $payment): ?OutsideSaleRefund
+    private function givenBackSince(OutsideSale $sale, ExternalPayment $payment): ?OutsideSaleRefund
     {
         if ($payment->amount->currency !== $sale->currency) {
             $this->log->warning('A sale read again is in another currency than when it was first read, so nothing given back of it is written', ['sale' => $sale->public_id]);
@@ -329,9 +329,9 @@ final readonly class OutsideSales
      * one who holds a membership at the payment's moment, a standing other than ended; null where there is
      * no address, nobody holds one, or more than one does.
      *
-     * @param  PaymentOutsidePayment  $payment  The payment.
+     * @param  ExternalPayment  $payment  The payment.
      */
-    private function memberOf(PaymentOutsidePayment $payment): ?Person
+    private function memberOf(ExternalPayment $payment): ?Person
     {
         if ($payment->payerAddress === null || $payment->payerAddress === '') {
             return null;

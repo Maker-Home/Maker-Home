@@ -143,7 +143,7 @@ final class SystemRefundTest extends AttendanceTestCase
         $charge = $this->stored(Charge::class)->where('person_id', $person->id)->sole();
         $reference = (string) $charge->company_reference;
         DB::transaction(function () use ($reference): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
         });
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);

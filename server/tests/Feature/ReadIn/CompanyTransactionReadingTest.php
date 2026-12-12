@@ -114,7 +114,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
             $listed[] = $this->transaction('tx-paged-'.$index, PaymentTransactionType::Charge, $installed->modify('+1 day +'.$index.' seconds'), 1_000);
         }
         $this->company->transactions = $listed;
-        $this->company->answersWrong['readTransactions'] = 'repeatsAcrossPages';
+        $this->company->answersWrong['listTransactions'] = 'repeatsAcrossPages';
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
 
         $this->runJob();
@@ -129,7 +129,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $installed = $this->now();
         $boundary = $installed->modify('+'.CompanyTransactionReading::PERIOD_SECONDS.' seconds');
         $this->company->transactions = [$this->transaction('tx-on-the-boundary', PaymentTransactionType::Charge, $boundary, 1_000)];
-        $this->company->answersWrong['readTransactions'] = 'includesEnd';
+        $this->company->answersWrong['listTransactions'] = 'includesEnd';
         Carbon::setTestNow(Carbon::instance($installed->modify('+10 days')));
 
         $this->runJob();
@@ -276,7 +276,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $transactions = $this->app->make(CompanyTransactions::class);
 
         foreach (['unavailable' => 'info', 'settingsNeeded' => 'warning'] as $code => $level) {
-            $this->company->answersWrong['readTransactions'] = $code;
+            $this->company->answersWrong['listTransactions'] = $code;
             $this->runJob();
 
             $this->assertSame($markedAt, $marks->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp(), "A refusal {$code} leaves the mark.");
@@ -287,7 +287,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $this->assertSame('Enter the account\'s secret key in the plugin\'s settings.', $entries[0]['context']['words'], 'The warning carries the plugin\'s words for what to do.');
         $this->assertSame(1, $transactions->countOf($this->key($plugin)));
 
-        unset($this->company->answersWrong['readTransactions']);
+        unset($this->company->answersWrong['listTransactions']);
         $this->runJob();
         $this->assertSame(2, $transactions->countOf($this->key($plugin)), 'The next run reads the period again.');
     }
@@ -303,7 +303,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $marks = $this->app->make(ReadInMarks::class);
 
         foreach (['throw', 'slow'] as $how) {
-            $this->script->misbehave($failing->name(), 'readTransactions', $how);
+            $this->script->misbehave($failing->name(), 'listTransactions', $how);
             $this->runJob();
 
             $this->assertSame(0, $transactions->countOf($this->key($failing)), "A plugin that does {$how} has nothing written.");
@@ -468,16 +468,16 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     /**
      * A transaction as the fake's company lists it, in dollars.
      *
-     * @param  string  $companyReference  The company's id for it.
+     * @param  string  $providerReference  The company's id for it.
      * @param  PaymentTransactionType  $type  Its type.
      * @param  \DateTimeImmutable  $at  When it was made.
      * @param  int  $amount  Its amount, in cents.
      * @param  ?string  $charge  The charge a refund gives back from.
      * @param  ?string  $reference  The system's own id it carries.
      */
-    private function transaction(string $companyReference, PaymentTransactionType $type, \DateTimeImmutable $at, int $amount, ?string $charge = null, ?string $reference = null): PaymentTransaction
+    private function transaction(string $providerReference, PaymentTransactionType $type, \DateTimeImmutable $at, int $amount, ?string $charge = null, ?string $reference = null): PaymentTransaction
     {
-        return new PaymentTransaction($companyReference, $type, $charge, new Money($amount, 'USD'), $at, $reference);
+        return new PaymentTransaction($providerReference, $type, $charge, new Money($amount, 'USD'), $at, $reference);
     }
 
     /**

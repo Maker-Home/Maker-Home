@@ -32,13 +32,13 @@ final readonly class ImportedPaymentDetails
      * where none does.
      *
      * @param  string  $referencePrefix  The front every reference of a payment brought from the source has.
-     * @param  string  $companyReference  The payment company's id.
+     * @param  string  $providerReference  The payment company's id.
      * @param  string  $except  The reference of the payment asked about, which is not counted.
      */
-    public function otherWithCompanyReference(string $referencePrefix, string $companyReference, string $except): ?string
+    public function otherWithCompanyReference(string $referencePrefix, string $providerReference, string $except): ?string
     {
         $reference = Payment::query()
-            ->whereIn('id', ImportedPaymentDetail::query()->where('company_reference', $companyReference)->select('payment_id'))
+            ->whereIn('id', ImportedPaymentDetail::query()->where('company_reference', $providerReference)->select('payment_id'))
             ->where('reference', 'like', addcslashes($referencePrefix, '\\%_').'%')
             ->where('reference', '!=', $except)
             ->orderBy('id')
@@ -53,7 +53,7 @@ final readonly class ImportedPaymentDetails
      * was allocated to is written with the row, when the payment is brought, and never replaced.
      *
      * @param  Payment  $payment  The payment, brought by the import.
-     * @param  ?string  $companyReference  The payment company's own id for it; null where the source has none.
+     * @param  ?string  $providerReference  The payment company's own id for it; null where the source has none.
      * @param  ?string  $cardLastDigits  The card's last four digits; null where the source has none.
      * @param  ?list<array{0: string, 1: ?int}>  $allocations  The source's ids of the invoices it pays, each
      *                                                         with its amount where given, as it is
@@ -61,24 +61,24 @@ final readonly class ImportedPaymentDetails
      *
      * @throws \LogicException When the payment is not one an import brought.
      */
-    public function keep(Payment $payment, ?string $companyReference, ?string $cardLastDigits, ?array $allocations = null): bool
+    public function keep(Payment $payment, ?string $providerReference, ?string $cardLastDigits, ?array $allocations = null): bool
     {
         if (! $payment->brought_by_import) {
             throw new \LogicException('Only a payment an import brought has details from its source.');
         }
         $row = $this->of($payment);
         if ($row === null) {
-            if ($companyReference === null && $cardLastDigits === null && $allocations === null) {
+            if ($providerReference === null && $cardLastDigits === null && $allocations === null) {
                 return false;
             }
             $row = new ImportedPaymentDetail;
-            $row->fill(['payment_id' => $payment->id, 'company_reference' => $companyReference, 'card_last_digits' => $cardLastDigits, 'source_allocations' => $allocations]);
+            $row->fill(['payment_id' => $payment->id, 'company_reference' => $providerReference, 'card_last_digits' => $cardLastDigits, 'source_allocations' => $allocations]);
             $row->save();
 
             return true;
         }
         $row->fill([
-            'company_reference' => $companyReference ?? $row->company_reference,
+            'company_reference' => $providerReference ?? $row->company_reference,
             'card_last_digits' => $cardLastDigits ?? $row->card_last_digits,
         ]);
         if (! $row->isDirty()) {

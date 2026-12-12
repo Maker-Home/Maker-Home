@@ -48,7 +48,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
     public function test_the_plugin_declares_that_it_lists_its_transactions_and_implements_the_call(): void
     {
         $this->assertContains(PaymentAbility::ReportsTransactions, AffiniPayHarness::manifest()->abilities);
-        $this->assertNotInstanceOf(Refusal::class, $this->harness->plugin()->readTransactions($this->period()));
+        $this->assertNotInstanceOf(Refusal::class, $this->harness->plugin()->listTransactions($this->period()));
     }
 
     /**
@@ -58,7 +58,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
     {
         $period = $this->period();
 
-        $this->harness->plugin()->readTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest(null, 250)));
+        $this->harness->plugin()->listTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest(null, 250)));
 
         $requests = $this->harness->gateway->requests();
         $this->assertCount(1, $requests, 'One call asks the gateway once.');
@@ -201,7 +201,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
 
         $page = $this->read();
 
-        $this->assertSame([$known['id']], array_map(static fn (PaymentTransaction $transaction): string => $transaction->companyReference, $page->transactions));
+        $this->assertSame([$known['id']], array_map(static fn (PaymentTransaction $transaction): string => $transaction->providerReference, $page->transactions));
         $warnings = $this->warnings();
         $this->assertCount(1, $warnings);
         $this->assertSame(['types' => ['PAYOUT_REVERSAL']], $warnings[0]['context']);
@@ -220,7 +220,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
 
         $page = $this->read();
 
-        $this->assertSame([$atStart['id']], array_map(static fn (PaymentTransaction $transaction): string => $transaction->companyReference, $page->transactions), 'From the period\'s start, up to but not including its end.');
+        $this->assertSame([$atStart['id']], array_map(static fn (PaymentTransaction $transaction): string => $transaction->providerReference, $page->transactions), 'From the period\'s start, up to but not including its end.');
     }
 
     /**
@@ -232,7 +232,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
 
         $this->expectException(PluginNonsense::class);
 
-        $this->harness->plugin()->readTransactions($this->period());
+        $this->harness->plugin()->listTransactions($this->period());
     }
 
     /**
@@ -242,7 +242,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
     {
         $until = $this->harness->clock->now()->modify('-'.(TransactionReading::SETTLED_AFTER_SECONDS - 60).' seconds');
 
-        $page = $this->harness->plugin()->readTransactions(new PaymentPeriodRequest($until->modify('-1 day'), $until));
+        $page = $this->harness->plugin()->listTransactions(new PaymentPeriodRequest($until->modify('-1 day'), $until));
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Unavailable, $page->code);
@@ -272,7 +272,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
     {
         $period = $this->period();
 
-        $page = $this->harness->plugin()->readTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor)));
+        $page = $this->harness->plugin()->listTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor)));
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Malformed, $page->code);
@@ -299,7 +299,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
     {
         $this->harness->gateway->failNext('GET /v1/transactions', $status, 'refused_for_the_test');
 
-        $page = $this->harness->plugin()->readTransactions($this->period());
+        $page = $this->harness->plugin()->listTransactions($this->period());
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame($code, $page->code);
@@ -315,7 +315,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
      */
     public function test_settings_without_a_key_need_an_admin_and_the_gateway_is_not_called(): void
     {
-        $page = $this->harness->plugin(['secretKey' => null])->readTransactions($this->period());
+        $page = $this->harness->plugin(['secretKey' => null])->listTransactions($this->period());
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::SettingsNeeded, $page->code);
@@ -340,7 +340,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
             $this->assertStringNotContainsString($detail, $value.$logged);
         }
         foreach ($page->transactions as $transaction) {
-            $this->assertStringNotContainsString($transaction->companyReference, $logged, 'The log names no id.');
+            $this->assertStringNotContainsString($transaction->providerReference, $logged, 'The log names no id.');
         }
         $this->assertStringNotContainsString('1000', $logged, 'The log names no amount.');
         $this->assertStringNotContainsString('4242', $value.$logged);
@@ -352,7 +352,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
      */
     private function read(): PaymentTransactionPage
     {
-        $page = $this->harness->plugin()->readTransactions($this->period());
+        $page = $this->harness->plugin()->listTransactions($this->period());
         $this->assertInstanceOf(PaymentTransactionPage::class, $page);
 
         return $page;
@@ -371,7 +371,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
         $cursors = [];
         $cursor = null;
         do {
-            $page = $this->harness->plugin()->readTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor, $limit)));
+            $page = $this->harness->plugin()->listTransactions(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor, $limit)));
             $this->assertInstanceOf(PaymentTransactionPage::class, $page);
             $this->assertLessThanOrEqual($limit, count($page->transactions), 'No page reports more than the limit.');
             array_push($read, ...$page->transactions);
@@ -446,12 +446,12 @@ final class AffiniPayTransactionReadingTest extends TestCase
     private function rows(PaymentTransactionPage $page): array
     {
         return array_map(static fn (PaymentTransaction $transaction): array => [
-            $transaction->companyReference,
+            $transaction->providerReference,
             $transaction->type->value,
-            $transaction->chargeCompanyReference,
+            $transaction->chargeProviderReference,
             $transaction->amount->amount,
             $transaction->amount->currency,
-            $transaction->reference,
+            $transaction->referenceId,
             $transaction->at->getTimestamp(),
         ], $page->transactions);
     }

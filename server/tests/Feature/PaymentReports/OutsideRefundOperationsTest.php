@@ -81,7 +81,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800]);
         $other = $this->paid([900]);
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$paid['charge']->public_id, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$paid['charge']->public_id, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
         $dispute = $this->stored(Dispute::class)->where('charge_id', $paid['charge']->id)->sole();
         [, $as] = $this->refunder();
         $body = ['amount' => ['amount' => 1800, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(-1), 'reason' => 'The chargeback was taken at the bank.', 'disputeId' => $dispute->public_id];

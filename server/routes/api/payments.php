@@ -21,7 +21,7 @@ use App\Http\Controllers\Api\Payments\ReadPayment;
 use App\Http\Controllers\Api\Payments\ReadPaymentNeighbors;
 use App\Http\Controllers\Api\Payments\RecordOutsidePayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
-use App\Http\Controllers\Api\Payments\SetPaymentCompanyReference;
+use App\Http\Controllers\Api\Payments\SetPaymentProviderReference;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -63,7 +63,7 @@ Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'
 ]);
 // The payment company's id for the charge of a payment the old system took, read from the company and held
 // to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
-Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference::class, '__invoke'])->middleware([
+Route::put('/payments/{paymentId}/providerReference', [SetPaymentProviderReference::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'payment'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

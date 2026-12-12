@@ -84,9 +84,9 @@ abstract class AccountingExporterInterfaceConformance extends TestCase
         $object = new AccountingVoided($posted->externalType, $posted->externalId);
         $void = new AccountingRecord(AccountingRecordType::PersonPaymentVoid, 'personPaymentVoid:'.bin2hex(random_bytes(6)), 'PostingVoid000000000004', '2026-11-03', 'USD', [], 'Void', voids: $object);
 
-        $this->assertTrue($exporter->stillThere($object));
+        $this->assertTrue($exporter->exists($object));
         $this->assertInstanceOf(AccountingPosted::class, $exporter->post($void));
-        $this->assertFalse($exporter->stillThere($object));
+        $this->assertFalse($exporter->exists($object));
         $this->assertInstanceOf(AccountingPosted::class, $exporter->post($void), 'A void of an object already gone is done.');
     }
 }

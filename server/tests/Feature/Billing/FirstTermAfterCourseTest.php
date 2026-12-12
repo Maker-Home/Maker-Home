@@ -701,7 +701,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
     {
         $reference = (string) $this->stored(Charge::class)->where('public_id', $payment->reference)->sole()->company_reference;
         DB::transaction(function () use ($reference): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
         });
     }
 

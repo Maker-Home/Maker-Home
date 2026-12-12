@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Plugins\Square\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
@@ -119,8 +119,8 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         [$refunded, $disputed] = self::reports($plugin, $refundCall, $disputeCall);
 
         $this->assertSame([$paid, $paid], array_map(static fn (WebhookVerification|Refusal $proof): ?string => $proof instanceof WebhookVerification ? $proof->recordKey : null, $proofs));
-        $this->assertSame([PaymentReportType::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->type, $refunded->companyReference, $refunded->chargeCompanyReference, $refunded->outcome, $refunded->amount?->amount]);
-        $this->assertSame([PaymentReportType::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+        $this->assertSame([PaymentReportType::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->type, $refunded->providerReference, $refunded->chargeProviderReference, $refunded->outcome, $refunded->amount?->amount]);
+        $this->assertSame([PaymentReportType::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->providerReference, $disputed->chargeProviderReference, $disputed->amount?->amount, $disputed->disputeStatus]);
         $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
     }
 
@@ -227,8 +227,8 @@ final class SquareReceiverTest extends WebhookReceiverConformance
             SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $card, 'event-card-1', $at), $at),
             SquareHarness::call(SquareHarness::notification('card.disabled', 'card', [...$card, 'enabled' => false], 'event-card-2', $at), $at),
         );
-        $this->assertSame([PaymentReportType::MethodUpdated, $customer.'|'.$id, 'Mastercard', '4444'], [$updated->type, $updated->companyReference, $updated->method?->brand, $updated->method?->lastFour]);
-        $this->assertSame([PaymentReportType::MethodRemoved, $token], [$removed->type, $removed->companyReference]);
+        $this->assertSame([PaymentReportType::MethodUpdated, $customer.'|'.$id, 'Mastercard', '4444'], [$updated->type, $updated->providerReference, $updated->method?->brand, $updated->method?->lastFour]);
+        $this->assertSame([PaymentReportType::MethodRemoved, $token], [$removed->type, $removed->providerReference]);
     }
 
     /**
@@ -258,7 +258,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
 
         $report = self::reports($this->harness->plugin(), SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $failed, 'event-failed', $at), $at))[0];
 
-        $this->assertSame([PaymentReportType::Charge, 'reference-of-PAYDECLINED', PaymentOutcome::Failed, 'payerMustAct'], [$report->type, $report->reference, $report->outcome, $report->failureReason?->value]);
+        $this->assertSame([PaymentReportType::Charge, 'reference-of-PAYDECLINED', PaymentOutcome::Failed, 'payerMustAct'], [$report->type, $report->referenceId, $report->outcome, $report->failureReason?->value]);
     }
 
     /**
@@ -271,7 +271,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
 
         $report = self::reports($this->harness->plugin(), SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $digested, 'event-digest', $at), $at))[0];
 
-        $this->assertSame([PaymentReportType::Charge, 'PAYDIGESTED', null, PaymentOutcome::Succeeded], [$report->type, $report->companyReference, $report->reference, $report->outcome], 'A digest is never taken for the system\'s own reference.');
+        $this->assertSame([PaymentReportType::Charge, 'PAYDIGESTED', null, PaymentOutcome::Succeeded], [$report->type, $report->providerReference, $report->referenceId, $report->outcome], 'A digest is never taken for the system\'s own reference.');
     }
 
     /**
@@ -400,12 +400,12 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     {
         $plugin = $this->harness->plugin();
         $reference = 'dues-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
-        $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $start = $plugin->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues'));
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->providerReference], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
 
-        return (string) $made->charge?->companyReference;
+        return (string) $made->charge?->providerReference;
     }
 
     /**
@@ -417,10 +417,10 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     {
         $plugin = $this->harness->plugin();
         $reference = 'card-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
-        $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card'));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $start = $plugin->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card'));
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->providerReference], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertNotNull($made->savedMethod);
 
         return $made->savedMethod->token;

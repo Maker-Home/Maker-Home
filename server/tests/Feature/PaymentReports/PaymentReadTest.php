@@ -52,7 +52,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $this->assertSame($paid['charge']->public_id, $rows[0]['chargeId']);
         $this->assertSame(['id' => $dispute->public_id, 'state' => 'opened'], ApiTestCase::withoutTags($rows[0]['dispute']));
         $this->assertArrayNotHasKey('openRefundOrders', $rows[0], 'A row holds no field given by the read alone.');
-        $this->assertArrayNotHasKey('companyReference', $rows[0]);
+        $this->assertArrayNotHasKey('providerReference', $rows[0]);
     }
 
     public function test_the_dispute_is_left_out_for_a_caller_who_may_not_read_disputes_and_null_where_there_is_none(): void
@@ -96,7 +96,7 @@ final class PaymentReadTest extends PaymentReportsTestCase
     private function disputed(array $paid, PaymentDisputeState $state = PaymentDisputeState::Opened): Dispute
     {
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
 
         return $this->stored(Dispute::class)->where('company_reference', $reference)->sole();
     }

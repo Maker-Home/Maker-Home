@@ -635,11 +635,11 @@ final readonly class AccountingRecords
      * The public id of the payment here a payment company's charge paid; null where none.
      *
      * @param  string  $pluginPublicId  The payment plugin's public id.
-     * @param  string  $companyReference  The company's id for the charge.
+     * @param  string  $providerReference  The company's id for the charge.
      */
-    private function paymentOfCharge(string $pluginPublicId, string $companyReference): ?string
+    private function paymentOfCharge(string $pluginPublicId, string $providerReference): ?string
     {
-        $charge = Charge::query()->where('company_reference', $companyReference)->value('public_id');
+        $charge = Charge::query()->where('company_reference', $providerReference)->value('public_id');
         $id = $charge === null ? null : Payment::query()->where('plugin', $pluginPublicId)->where('reference', (string) $charge)->value('public_id');
 
         return $id === null ? null : (string) $id;
@@ -649,12 +649,12 @@ final readonly class AccountingRecords
      * The public id of the refund here a payment company's refund is; null where none.
      *
      * @param  string  $pluginPublicId  The payment plugin's public id.
-     * @param  string  $companyReference  The company's id for the refund.
+     * @param  string  $providerReference  The company's id for the refund.
      */
-    private function refundOfCompany(string $pluginPublicId, string $companyReference): ?string
+    private function refundOfCompany(string $pluginPublicId, string $providerReference): ?string
     {
-        $order = RefundOrder::query()->where('company_reference', $companyReference)->value('public_id');
-        $id = Refund::query()->whereIn('reference', array_values(array_filter([$order === null ? null : (string) $order, 'company:'.$pluginPublicId.':'.$companyReference])))->value('public_id');
+        $order = RefundOrder::query()->where('company_reference', $providerReference)->value('public_id');
+        $id = Refund::query()->whereIn('reference', array_values(array_filter([$order === null ? null : (string) $order, 'company:'.$pluginPublicId.':'.$providerReference])))->value('public_id');
 
         return $id === null ? null : (string) $id;
     }

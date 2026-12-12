@@ -90,7 +90,7 @@ final readonly class ImportedPaymentsPlugins
         if ($plugin->fits() !== true) {
             return PaymentPluginUses::UNFIT_REASON;
         }
-        if (! $plugin->can(PaymentAbility::RefundsChargesMadeElsewhere)) {
+        if (! $plugin->can(PaymentAbility::RefundsExternalCharges)) {
             return self::NO_REFUND_REASON;
         }
 

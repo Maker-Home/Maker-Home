@@ -12,7 +12,7 @@ use App\Support\Refusal;
  * payment company paid out over a period, the fees it kept, and the charges each payout carried. It only
  * reads.
  */
-interface PaymentSettlementReporter
+interface SettlementReports
 {
     /**
      * Read one page of the payouts made over a period.
@@ -21,5 +21,5 @@ interface PaymentSettlementReporter
      * @return PaymentSettlementPage|Refusal A refusal with code `malformed` for a cursor it did not give;
      *                                       `unavailable` when it cannot be asked now.
      */
-    public function readSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal;
+    public function listSettlements(PaymentPeriodRequest $request): PaymentSettlementPage|Refusal;
 }

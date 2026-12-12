@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\Capabilities\OAuthReturn;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\NamedLock;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\RefusalCode;
@@ -122,7 +122,7 @@ final readonly class PluginConnections
             'created_at' => $now,
         ]));
 
-        return $this->underLock($plugin, static fn (): string|Refusal => $connector->authorizationAddress($state, $returnAddress));
+        return $this->underLock($plugin, static fn (): string|Refusal => $connector->authorizationUrl($state, $returnAddress));
     }
 
     /**
@@ -156,8 +156,8 @@ final readonly class PluginConnections
         if ($row === null || (int) $row->plugin_id !== $plugin->recordId || (string) $row->caller !== $caller || CarbonImmutable::parse((string) $row->expires_at)->lessThan($now)) {
             return new Refusal(RefusalCode::ConnectionStateRefused, 'That sign-in at the company has run out or was not started here. Press Connect again.', 'The state is unknown, was used, is past its ten minutes, or belongs to another plugin or caller (INT-17).');
         }
-        $returned = new OAuthReturn($code, (string) $row->return_address, $fields);
-        $finished = $this->underLock($plugin, static fn (): true|Refusal => $connector->finishConnection($returned));
+        $callback = new OAuthCallback($code, (string) $row->return_address, $fields);
+        $finished = $this->underLock($plugin, static fn (): true|Refusal => $connector->handleCallback($callback));
         if ($finished === true) {
             $this->administration->connectionChanged($plugin, true);
         }
@@ -197,7 +197,7 @@ final readonly class PluginConnections
             return $connector;
         }
 
-        return $this->underLock($plugin, static fn (): true|Refusal => $connector->renewConnection());
+        return $this->underLock($plugin, static fn (): true|Refusal => $connector->refreshToken());
     }
 
     /**
@@ -213,6 +213,6 @@ final readonly class PluginConnections
         }
         $connector = $this->registry->oauthConnector($plugin);
 
-        return $connector instanceof Refusal ? false : $connector->connected();
+        return $connector instanceof Refusal ? false : $connector->isConnected();
     }
 }

@@ -56,9 +56,9 @@ final readonly class CompanyTransactions
         $byReference = [];
         $differed = 0;
         foreach ($transactions as $transaction) {
-            $first = $byReference[$transaction->companyReference] ?? null;
+            $first = $byReference[$transaction->providerReference] ?? null;
             if ($first === null) {
-                $byReference[$transaction->companyReference] = $transaction;
+                $byReference[$transaction->providerReference] = $transaction;
             } elseif (self::differs($first, $transaction)) {
                 $differed++;
             }
@@ -107,11 +107,11 @@ final readonly class CompanyTransactions
      * A transaction of a plugin, by the payment company's own id for it; null where none was read.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  string  $companyReference  The company's id for it.
+     * @param  string  $providerReference  The company's id for it.
      */
-    public function find(int $pluginKey, string $companyReference): ?CompanyTransaction
+    public function find(int $pluginKey, string $providerReference): ?CompanyTransaction
     {
-        return CompanyTransaction::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->first();
+        return CompanyTransaction::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->first();
     }
 
     /**
@@ -130,9 +130,9 @@ final readonly class CompanyTransactions
             $this->connections->connection()->transaction(static function () use ($pluginKey, $transaction): void {
                 (new CompanyTransaction([
                     'plugin_id' => $pluginKey,
-                    'company_reference' => $transaction->companyReference,
+                    'company_reference' => $transaction->providerReference,
                     'type' => $transaction->type,
-                    'charge_company_reference' => $transaction->chargeCompanyReference,
+                    'charge_company_reference' => $transaction->chargeProviderReference,
                     'currency' => $transaction->amount->currency,
                     'amount' => $transaction->amount->amount,
                     'happened_at' => CarbonImmutable::instance($transaction->at)->utc(),
@@ -141,7 +141,7 @@ final readonly class CompanyTransactions
 
             return null;
         } catch (UniqueConstraintViolationException) {
-            return $this->find($pluginKey, $transaction->companyReference)
+            return $this->find($pluginKey, $transaction->providerReference)
                 ?? throw new \LogicException('A transaction the unique key refused is not on file.');
         }
     }
@@ -174,7 +174,7 @@ final readonly class CompanyTransactions
     private static function differsFromRow(CompanyTransaction $row, PaymentTransaction $transaction): bool
     {
         return $row->type !== $transaction->type
-            || $row->charge_company_reference !== $transaction->chargeCompanyReference
+            || $row->charge_company_reference !== $transaction->chargeProviderReference
             || $row->currency !== $transaction->amount->currency
             || $row->amount !== $transaction->amount->amount
             || $row->happened_at->format(self::MOMENT) !== CarbonImmutable::instance($transaction->at)->format(self::MOMENT);
@@ -189,7 +189,7 @@ final readonly class CompanyTransactions
     private static function differs(PaymentTransaction $one, PaymentTransaction $other): bool
     {
         return $one->type !== $other->type
-            || $one->chargeCompanyReference !== $other->chargeCompanyReference
+            || $one->chargeProviderReference !== $other->chargeProviderReference
             || $one->amount->currency !== $other->amount->currency
             || $one->amount->amount !== $other->amount->amount
             || $one->at->format(self::MOMENT) !== $other->at->format(self::MOMENT);

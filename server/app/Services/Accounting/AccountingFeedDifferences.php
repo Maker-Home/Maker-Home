@@ -58,7 +58,7 @@ final readonly class AccountingFeedDifferences
             if (isset($posted[$company->name()]) || ($only !== null && $only !== $company->id->value)) {
                 continue;
             }
-            $feed = $this->connections->underLock($plugin, static fn (): mixed => $exporter->feed($company->name(), $query->from, $query->to));
+            $feed = $this->connections->underLock($plugin, static fn (): mixed => $exporter->listFeed($company->name(), $query->from, $query->to));
             if (! is_array($feed)) {
                 continue;
             }
@@ -90,7 +90,7 @@ final readonly class AccountingFeedDifferences
         foreach ($feed as $entry) {
             $found = null;
             foreach ($open as $id => $payment) {
-                if ($entry->companyReference !== null && ($references[$payment->reference] ?? null) === $entry->companyReference && $payment->amount === $entry->amount) {
+                if ($entry->providerReference !== null && ($references[$payment->reference] ?? null) === $entry->providerReference && $payment->amount === $entry->amount) {
                     $found = $id;
 
                     break;
@@ -112,7 +112,7 @@ final readonly class AccountingFeedDifferences
 
                 continue;
             }
-            $unmatched[] = new ReconciliationDifference(ReconciliationDifferenceType::InBooksNotOnLedger, $entry->day, $name, $entry->companyReference ?? $entry->externalId, reportedAmount: new Money($entry->amount, $entry->currency));
+            $unmatched[] = new ReconciliationDifference(ReconciliationDifferenceType::InBooksNotOnLedger, $entry->day, $name, $entry->providerReference ?? $entry->externalId, reportedAmount: new Money($entry->amount, $entry->currency));
         }
         foreach ($open as $payment) {
             $unmatched[] = new ReconciliationDifference(ReconciliationDifferenceType::NotInBooks, $payment->received_on, $name, $references[$payment->reference] ?? null, $payment->public_id, ledgerAmount: new Money($payment->amount, $payment->currency));

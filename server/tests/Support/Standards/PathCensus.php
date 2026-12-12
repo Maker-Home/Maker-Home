@@ -48,7 +48,7 @@ final class PathCensus
         '/memberships/*/renewalByInvoice' => ['PUT', 'DELETE'],
         '/memberships/*/renewalHold' => ['DELETE'],
         '/people/*/referralCode' => ['PUT'],
-        '/payments/*/companyReference' => ['PUT'],
+        '/payments/*/providerReference' => ['PUT'],
         '/legacySubscriptions/*/membership' => ['PUT'],
         '/hardware/*/health' => ['PUT'],
         '/hardware/*/credentialTypes' => ['PUT'],

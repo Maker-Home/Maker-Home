@@ -6,7 +6,7 @@ namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
@@ -105,7 +105,7 @@ final class AffiniPayReceiverTest extends TestCase
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame([WebhookVerificationStatus::Verified, $transaction['id'], 'evt_changed'], [$proof->status, $proof->recordKey, $proof->eventId]);
         $this->assertSame($before + 1, count($this->harness->gateway->requestsTo('GET', '/v1/events/evt_changed')), 'Processing reads the event from the gateway again.');
-        $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Succeeded, 1800], [$report->type, $report->reference, $report->companyReference, $report->outcome, $report->amount?->amount], 'What is reported is the gateway\'s copy, never what the caller wrote.');
+        $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Succeeded, 1800], [$report->type, $report->referenceId, $report->providerReference, $report->outcome, $report->amount?->amount], 'What is reported is the gateway\'s copy, never what the caller wrote.');
     }
 
     /**
@@ -225,7 +225,7 @@ final class AffiniPayReceiverTest extends TestCase
 
         $report = $this->onlyReport($this->harness->plugin()->handle($call));
 
-        $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, 1800], [$report->type, $report->reference, $report->companyReference, $report->outcome, $report->failureReason, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, 1800], [$report->type, $report->referenceId, $report->providerReference, $report->outcome, $report->failureReason, $report->amount?->amount]);
     }
 
     /**
@@ -246,7 +246,7 @@ final class AffiniPayReceiverTest extends TestCase
         $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($call)));
 
         $this->assertSame($charge['id'], $proof->recordKey);
-        $this->assertSame([PaymentReportType::Refund, $refundReference, $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, $refundReference, $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
     }
 
     /**
@@ -263,7 +263,7 @@ final class AffiniPayReceiverTest extends TestCase
 
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame([WebhookVerificationStatus::Verified, $charge['id']], [$proof->status, $proof->recordKey], 'A genuine refund the system did not make is never refused as forged.');
-        $this->assertSame([PaymentReportType::Refund, null, $refund['id'], $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->reference, $report->companyReference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, null, $refund['id'], $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->referenceId, $report->providerReference, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
     }
 
     /**
@@ -339,7 +339,7 @@ final class AffiniPayReceiverTest extends TestCase
     public function test_a_call_that_differs_from_the_gateway_s_copy_in_its_time_alone_is_proven_and_reported_at_the_gateway_s_time(): void
     {
         $saved = $this->harness->complete('timed-card-'.AffiniPayHarness::randomPart(), 0, true, $this->harness->gateway->issueToken());
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $card = $this->harness->gateway->changeCard($saved->savedMethod->token, ['exp_year' => (int) $this->harness->clock->now()->format('Y') + 6]);
         $event = $this->harness->gateway->recordEvent('evt_timed', 'payment_method.updated', $card);
@@ -370,13 +370,13 @@ final class AffiniPayReceiverTest extends TestCase
 
         $proof = $this->harness->plugin()->verifyWithSender($call);
         $report = $this->onlyReport($this->harness->plugin()->handle($call));
-        $read = $this->harness->plugin()->readCharge($reference);
+        $read = $this->harness->plugin()->getCharge($reference);
 
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame([WebhookVerificationStatus::Verified, $charge['id']], [$proof->status, $proof->recordKey]);
-        $this->assertSame([PaymentReportType::Refund, null, $charge['id'], PaymentOutcome::Succeeded, null, 1800], [$report->type, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->failureReason, $report->amount?->amount], 'A void of a charge taken gives it back in full, and is never a failure to be retried.');
+        $this->assertSame([PaymentReportType::Refund, null, $charge['id'], PaymentOutcome::Succeeded, null, 1800], [$report->type, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->failureReason, $report->amount?->amount], 'A void of a charge taken gives it back in full, and is never a failure to be retried.');
         $this->assertEquals($this->harness->clock->now(), $report->at);
-        $this->assertNotSame($charge['id'], $report->companyReference);
+        $this->assertNotSame($charge['id'], $report->providerReference);
         $this->assertInstanceOf(PaymentCharge::class, $read);
         $this->assertSame([PaymentOutcome::Succeeded, null], [$read->outcome, $read->failureReason], 'The charge was taken; what was given back is the refund the event reports.');
     }
@@ -397,7 +397,7 @@ final class AffiniPayReceiverTest extends TestCase
 
         $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($call)));
 
-        $this->assertSame([PaymentReportType::Refund, $charge['id'], PaymentOutcome::Succeeded, 1300], [$report->type, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount], 'A void gives back what was left of the charge, never the whole on top of the refund already given.');
+        $this->assertSame([PaymentReportType::Refund, $charge['id'], PaymentOutcome::Succeeded, 1300], [$report->type, $report->chargeProviderReference, $report->outcome, $report->amount?->amount], 'A void gives back what was left of the charge, never the whole on top of the refund already given.');
     }
 
     /**
@@ -406,7 +406,7 @@ final class AffiniPayReceiverTest extends TestCase
     public function test_a_card_the_account_updater_changed_is_handed_with_its_new_hints(): void
     {
         $saved = $this->harness->complete('saved-card-'.AffiniPayHarness::randomPart(), 0, true, $this->harness->gateway->issueToken());
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $year = (int) $this->harness->clock->now()->format('Y') + 5;
         $card = $this->harness->gateway->changeCard($saved->savedMethod->token, ['number' => '************1881', 'exp_month' => 3, 'exp_year' => $year]);
@@ -417,7 +417,7 @@ final class AffiniPayReceiverTest extends TestCase
 
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame([WebhookVerificationStatus::Verified, $saved->savedMethod->token], [$proof->status, $proof->recordKey]);
-        $this->assertSame([PaymentReportType::MethodUpdated, $saved->savedMethod->token, '1881', 3, $year], [$report->type, $report->companyReference, $report->method?->lastFour, $report->method?->expiryMonth, $report->method?->expiryYear]);
+        $this->assertSame([PaymentReportType::MethodUpdated, $saved->savedMethod->token, '1881', 3, $year], [$report->type, $report->providerReference, $report->method?->lastFour, $report->method?->expiryMonth, $report->method?->expiryYear]);
     }
 
     /**
@@ -460,7 +460,7 @@ final class AffiniPayReceiverTest extends TestCase
      */
     private function charged(string $reference): array
     {
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $this->harness->complete($reference, 1800, false, $this->harness->gateway->issueToken()));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $this->harness->complete($reference, 1800, false, $this->harness->gateway->issueToken()));
         $transaction = $this->harness->gateway->transactionBySource($reference);
         $this->assertNotNull($transaction);
 

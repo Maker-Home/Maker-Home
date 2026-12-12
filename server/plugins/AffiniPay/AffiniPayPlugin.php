@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay;
 
+use App\Contracts\Capabilities\ExternalCharge;
+use App\Contracts\Capabilities\ExternalCharges;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
-use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentTransactionPage;
-use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\TransactionReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
@@ -101,7 +101,7 @@ use Psr\Log\LoggerInterface;
  * gateway reports no payout to the bank and no fee. No card number, token, key or call body is ever
  * logged.
  */
-final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentTransactionReporter, WebhookReceiver
+final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterface, TransactionReports, WebhookReceiver
 {
     /** The gateway's hosted fields, at the version the plugin's script is written for. */
     public const string FIELDS_SCRIPT = 'https://cdn.affinipay.com/hostedfields/1.5.3/fieldGen_1.5.3.js';
@@ -204,16 +204,16 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
     #[\Override]
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
         $settings = AffiniPaySettings::read($this->context->settings);
         $refused = $settings->checkoutRefusal();
         if ($refused !== null) {
             return $refused;
         }
-        $id = self::checkoutId($request->reference, $request->amount, $request->saveMethod, (string) $settings->secretKey);
+        $id = self::checkoutId($request->referenceId, $request->amount, $request->saveMethod, (string) $settings->secretKey);
 
-        return new PaymentCheckoutStart(PaymentPresentation::fields([self::FIELDS_SCRIPT], self::checkoutHosts(), [
+        return new PaymentCheckout(PaymentPresentation::fields([self::FIELDS_SCRIPT], self::checkoutHosts(), [
             'publicKey' => $settings->publicKey,
             'saveMethod' => $request->saveMethod,
             self::CHECKOUT_KEY => $id,
@@ -238,37 +238,37 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
-        $id = self::checkoutId($completion->reference, $completion->amount, $completion->saveMethod, $secretKey);
-        if ($completion->companyReference !== $id || ($completion->entry[self::CHECKOUT_KEY] ?? null) !== $id) {
+        $id = self::checkoutId($completion->referenceId, $completion->amount, $completion->saveMethod, $secretKey);
+        if ($completion->providerReference !== $id || ($completion->entry[self::CHECKOUT_KEY] ?? null) !== $id) {
             return new Refusal(RefusalCode::Malformed, 'That card entry is not for this checkout. Begin the checkout again.', 'The plugin completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
         $token = $completion->entry['token'] ?? null;
         if (! is_string($token) || preg_match(self::GATEWAY_ID, $token) !== 1) {
             return new Refusal(RefusalCode::Malformed, 'The card fields gave nothing to pay with.', 'The entry holds no one-time token of the gateway\'s form under token.');
         }
-        $claim = 'completing:'.hash('sha256', $completion->reference);
+        $claim = 'completing:'.hash('sha256', $completion->referenceId);
         if (! $completion->saveMethod) {
-            $charge = $this->charge($completion->reference, $token, $completion->amount, $completion->description, $secretKey, $claim);
+            $charge = $this->charge($completion->referenceId, $token, $completion->amount, $completion->description, $secretKey, $claim);
 
-            return $charge === null ? self::entryUsed() : ($charge instanceof Refusal ? $charge : new PaymentCheckoutOutcome($charge));
+            return $charge === null ? self::entryUsed() : ($charge instanceof Refusal ? $charge : new PaymentCheckoutResult($charge));
         }
-        $card = $this->cardSavedFor($completion->reference, $secretKey);
+        $card = $this->cardSavedFor($completion->referenceId, $secretKey);
         if ($card === null) {
-            $made = $completion->amount->amount === 0 ? null : $this->bySource($completion->reference, $secretKey);
+            $made = $completion->amount->amount === 0 ? null : $this->bySource($completion->referenceId, $secretKey);
             if ($made instanceof Refusal) {
                 return $made;
             }
             if ($made !== null) {
                 // Charged already, and its card gone since: deleted after a decline, or by its payer.
-                return new PaymentCheckoutOutcome(self::inCurrency(GatewayRecords::charge($made, $completion->reference, $this->clock->now()), $completion->amount));
+                return new PaymentCheckoutResult(self::inCurrency(GatewayRecords::charge($made, $completion->referenceId, $this->clock->now()), $completion->amount));
             }
-            $kept = $this->context->store->get(self::declinedKey($completion->reference));
+            $kept = $this->context->store->get(self::declinedKey($completion->referenceId));
             $declined = is_string($kept) ? PaymentFailureReason::tryFrom($kept) : null;
             if ($declined !== null) {
                 // The gateway declined to save the card the first time, and that is what is answered again.
@@ -277,9 +277,9 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
             if (! $this->context->cache->claim($claim, self::CLAIM_SECONDS)) {
                 return self::completing();
             }
-            $card = $this->saveCard($completion->reference, $token, $secretKey);
+            $card = $this->saveCard($completion->referenceId, $token, $secretKey);
             if ($card instanceof PaymentFailureReason) {
-                $this->context->store->put(self::declinedKey($completion->reference), $card->value);
+                $this->context->store->put(self::declinedKey($completion->referenceId), $card->value);
             }
         }
         if ($card instanceof Refusal) {
@@ -293,9 +293,9 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         }
         $method = GatewayRecords::savedMethod($card);
         if ($completion->amount->amount === 0) {
-            return new PaymentCheckoutOutcome(null, $method);
+            return new PaymentCheckoutResult(null, $method);
         }
-        $charge = $this->charge($completion->reference, $method->token, $completion->amount, $completion->description, $secretKey, null, true);
+        $charge = $this->charge($completion->referenceId, $method->token, $completion->amount, $completion->description, $secretKey, null, true);
         if ($charge === null) {
             // The card was saved, so the call did something: its outcome is not known, and a repeat
             // finds the card by the checkout's reference and charges it.
@@ -304,23 +304,23 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         if ($charge instanceof Refusal) {
             // Refused before the gateway acted, so nothing was charged: the card saved for the checkout
             // is deleted, and the call is unavailable only once nothing of it stands.
-            if ($this->removeMethod($method->token) !== true) {
+            if ($this->deletePaymentMethod($method->token) !== true) {
                 throw new PluginFailure('The payment gateway refused the charge and did not delete the card saved for it.');
             }
 
             return $charge;
         }
         if ($charge->outcome === PaymentOutcome::Failed) {
-            if ($this->removeMethod($method->token) !== true) {
+            if ($this->deletePaymentMethod($method->token) !== true) {
                 // The card would stay at the gateway with no record of it: a repeat finds it by the
                 // checkout's reference, reads the declined charge, and deletes it again.
                 throw new PluginFailure('The payment gateway declined the charge and did not delete the card saved for it.');
             }
 
-            return new PaymentCheckoutOutcome($charge);
+            return new PaymentCheckoutResult($charge);
         }
 
-        return new PaymentCheckoutOutcome($charge, $method);
+        return new PaymentCheckoutResult($charge, $method);
     }
 
     /**
@@ -334,22 +334,22 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
     {
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
         $charge = preg_match(self::GATEWAY_ID, $request->methodToken) === 1
-            ? $this->charge($request->reference, $request->methodToken, $request->amount, $request->description, $secretKey)
+            ? $this->charge($request->referenceId, $request->methodToken, $request->amount, $request->description, $secretKey)
             : null;
         if ($charge !== null) {
             return $charge;
         }
         $now = $this->clock->now();
-        $this->context->cache->put(self::goneKey($request->reference), json_encode(['amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'at' => $now->getTimestamp()], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $this->context->cache->put(self::goneKey($request->referenceId), json_encode(['amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'at' => $now->getTimestamp()], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
 
-        return self::neverWorks($request->reference, $request->amount, $now);
+        return self::neverWorks($request->referenceId, $request->amount, $now);
     }
 
     /**
@@ -378,41 +378,41 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
             return $secretKey;
         }
         $now = $this->clock->now();
-        $made = $this->bySource($request->reference, $secretKey);
+        $made = $this->bySource($request->referenceId, $secretKey);
         if ($made instanceof Refusal || is_array($made)) {
             return $made instanceof Refusal ? $made : self::refundOf($made, $request, $now);
         }
-        if (preg_match(self::GATEWAY_ID, $request->chargeCompanyReference) !== 1) {
+        if (preg_match(self::GATEWAY_ID, $request->chargeProviderReference) !== 1) {
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge\'s id is not of the gateway\'s form.');
         }
-        $charge = $this->transaction($request->chargeCompanyReference, $secretKey);
+        $charge = $this->transaction($request->chargeProviderReference, $secretKey);
         if ($charge instanceof Refusal) {
             return $charge;
         }
         $data = is_array($charge) ? ($charge['data'] ?? null) : null;
         $madeUnder = is_array($data) ? ($data[GatewayEvent::REFERENCE_KEY] ?? null) : null;
-        if (($charge['type'] ?? null) !== 'CHARGE' || ($request->chargeMadeElsewhere ? $madeUnder !== null : $madeUnder !== $request->chargeReference)) {
+        if (($charge['type'] ?? null) !== 'CHARGE' || ($request->externalCharge ? $madeUnder !== null : $madeUnder !== $request->chargeReferenceId)) {
             // The charge of the id the refund names was not made under the system's id for its charge, or,
             // for one made before this system, was made by it after all and is given back as its own.
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge of the gateway\'s id the refund names was not made under the system\'s id for it, or one said to be made elsewhere carries one.');
         }
-        if ($request->chargeMadeElsewhere && ! self::givesBackAsMadeElsewhere($charge, $request, $now)) {
+        if ($request->externalCharge && ! self::givesBackAsMadeElsewhere($charge, $request, $now)) {
             // A charge made before this system is given back only while it was taken, is not voided, and took
             // exactly what the payment the import brought says it charged.
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge made elsewhere was not taken, was voided, or took another amount than the refund says it charged.');
         }
-        $answer = $this->api->post('/v1/charges/'.$request->chargeCompanyReference.'/refund', [
+        $answer = $this->api->post('/v1/charges/'.$request->chargeProviderReference.'/refund', [
             'amount' => $request->amount->amount,
             'currency' => $request->amount->currency,
-            'source_id' => $request->reference,
-            'data' => [GatewayEvent::REFERENCE_KEY => $request->reference],
+            'source_id' => $request->referenceId,
+            'data' => [GatewayEvent::REFERENCE_KEY => $request->referenceId],
         ], $secretKey);
         $refund = $answer->record();
         if ($answer->succeeded() && $refund !== null) {
             return self::refundOf($refund, $request, $now);
         }
         if ($answer->hasCode('resource_exists')) {
-            $again = $this->bySource($request->reference, $secretKey);
+            $again = $this->bySource($request->referenceId, $secretKey);
             if (! is_array($again)) {
                 throw new PluginFailure('The payment gateway holds a refund under the system\'s id and did not answer it when read, so its status is not known.');
             }
@@ -442,19 +442,19 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * was taken and since voided, when, the card's last four digits, and whether it carries the system's
      * own id, as a charge this system made does. A transaction that is not a charge is no such charge.
      *
-     * @param  string  $companyReference  The gateway's own id for the charge.
+     * @param  string  $providerReference  The gateway's own id for the charge.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginNonsense When it answers another transaction, or one not of its reference's form.
      */
     #[\Override]
-    public function readChargeMadeElsewhere(string $companyReference): PaymentChargeMadeElsewhere|Refusal|null
+    public function getExternalCharge(string $providerReference): ExternalCharge|Refusal|null
     {
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
-        $charge = $this->transaction($companyReference, $secretKey);
+        $charge = $this->transaction($providerReference, $secretKey);
         if (! is_array($charge) || ($charge['type'] ?? null) !== 'CHARGE') {
             return $charge instanceof Refusal ? $charge : null;
         }
@@ -463,8 +463,8 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         $method = $charge['method'] ?? null;
         $number = is_array($method) ? GatewayRecords::text($method, 'number') : null;
 
-        return new PaymentChargeMadeElsewhere(
-            $companyReference,
+        return new ExternalCharge(
+            $providerReference,
             $standing['amount'],
             $standing['captured'] ? $standing['outcome'] : PaymentOutcome::Pending,
             ($charge['status'] ?? null) === 'VOIDED',
@@ -503,7 +503,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @throws PluginNonsense When a record it lists is not of its reference's form.
      */
     #[\Override]
-    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
+    public function listTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal
     {
         return (new TransactionReading($this->api, $this->clock, $this->log))->page($request, AffiniPaySettings::read($this->context->settings));
     }
@@ -518,7 +518,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @throws PluginFailure When the gateway's answer cannot be read.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal
     {
         if (preg_match(self::GATEWAY_ID, $token) !== 1) {
             return true;
@@ -536,31 +536,31 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * Read a charge by the system's own id for it, its `source_id`, or as the charge to a card it does not
      * hold that it answered under that id.
      *
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginNonsense When what it answers under the system's id is a transaction made under another.
      */
     #[\Override]
-    public function readCharge(string $reference): PaymentCharge|Refusal|null
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
-        $found = $this->bySource($reference, $secretKey);
+        $found = $this->bySource($referenceId, $secretKey);
         if (is_array($found)) {
-            return ($found['type'] ?? null) === 'CHARGE' ? GatewayRecords::charge($found, $reference, $this->clock->now()) : null;
+            return ($found['type'] ?? null) === 'CHARGE' ? GatewayRecords::charge($found, $referenceId, $this->clock->now()) : null;
         }
         if ($found instanceof Refusal) {
             return $found;
         }
-        $gone = json_decode((string) $this->context->cache->get(self::goneKey($reference)), true);
+        $gone = json_decode((string) $this->context->cache->get(self::goneKey($referenceId)), true);
         if (! is_array($gone) || ! is_int($gone['amount'] ?? null) || ! is_string($gone['currency'] ?? null) || ! is_int($gone['at'] ?? null)) {
             return null;
         }
 
-        return self::neverWorks($reference, new Money($gone['amount'], $gone['currency']), new \DateTimeImmutable('@'.$gone['at']));
+        return self::neverWorks($referenceId, new Money($gone['amount'], $gone['currency']), new \DateTimeImmutable('@'.$gone['at']));
     }
 
     /**
@@ -990,11 +990,11 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      */
     private static function refundOf(array $refund, PaymentRefundRequest $request, \DateTimeImmutable $now): PaymentRefund
     {
-        if (($refund['type'] ?? null) === 'REFUND' && ($refund['charge_id'] ?? null) !== $request->chargeCompanyReference) {
+        if (($refund['type'] ?? null) === 'REFUND' && ($refund['charge_id'] ?? null) !== $request->chargeProviderReference) {
             throw new PluginNonsense('The payment gateway answered a refund of another charge under the system\'s id.');
         }
 
-        return GatewayRecords::refund($refund, $request->reference, $now);
+        return GatewayRecords::refund($refund, $request->referenceId, $now);
     }
 
     /**
@@ -1011,13 +1011,13 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      */
     private function refundStanding(PaymentRefundRequest $request, #[\SensitiveParameter] string $secretKey, PaymentFailureReason $reason): PaymentRefund
     {
-        $kept = $this->bySource($request->reference, $secretKey);
+        $kept = $this->bySource($request->referenceId, $secretKey);
         if ($kept instanceof Refusal) {
             throw new PluginFailure('The payment gateway refused the refund and could not be read for one under the system\'s id, so whether it was refunded is not known.');
         }
 
         return $kept === null
-            ? new PaymentRefund($request->reference, null, PaymentOutcome::Failed, $reason, $request->amount, $this->clock->now())
+            ? new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, $reason, $request->amount, $this->clock->now())
             : self::refundOf($kept, $request, $this->clock->now());
     }
 
@@ -1036,7 +1036,7 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      */
     private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayAnswer $answer, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
     {
-        $charge = $this->transaction($request->chargeCompanyReference, $secretKey);
+        $charge = $this->transaction($request->chargeProviderReference, $secretKey);
         if (is_array($charge) && in_array($charge['status'] ?? null, ['VOIDED', 'FAILED'], true)) {
             return $this->refundStanding($request, $secretKey, PaymentFailureReason::NeverWorks);
         }
@@ -1213,11 +1213,11 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
      * @param  PaymentFailureReason  $reason  Why the gateway declined.
      * @param  \DateTimeImmutable  $now  The time now.
      */
-    private static function declinedAtSaving(PaymentCheckoutCompletion $completion, PaymentFailureReason $reason, \DateTimeImmutable $now): PaymentCheckoutOutcome
+    private static function declinedAtSaving(PaymentCheckoutCompletion $completion, PaymentFailureReason $reason, \DateTimeImmutable $now): PaymentCheckoutResult
     {
         return $completion->amount->amount === 0
-            ? new PaymentCheckoutOutcome(null, null, $reason)
-            : new PaymentCheckoutOutcome(new PaymentCharge($completion->reference, null, PaymentOutcome::Failed, $reason, $completion->amount, $now));
+            ? new PaymentCheckoutResult(null, null, $reason)
+            : new PaymentCheckoutResult(new PaymentCharge($completion->referenceId, null, PaymentOutcome::Failed, $reason, $completion->amount, $now));
     }
 
     /**

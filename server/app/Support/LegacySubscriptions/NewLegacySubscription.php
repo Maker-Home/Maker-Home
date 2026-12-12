@@ -15,7 +15,7 @@ final readonly class NewLegacySubscription
     /**
      * @param  string  $pluginId  The plugin's public id.
      * @param  string  $membershipId  The membership's public id.
-     * @param  ?string  $companyReference  The payment company's own id for it; null where it is not known yet.
+     * @param  ?string  $providerReference  The payment company's own id for it; null where it is not known yet.
      * @param  ?string  $payerEmail  The payer's email address at the payment company; null where it is not known.
      * @param  ?Money  $amount  The amount it takes; null where it is not known.
      * @param  ?int  $intervalMonths  The months each payment is for; null where it is not known.
@@ -23,7 +23,7 @@ final readonly class NewLegacySubscription
     public function __construct(
         public string $pluginId,
         public string $membershipId,
-        public ?string $companyReference,
+        public ?string $providerReference,
         public ?string $payerEmail,
         public ?Money $amount,
         public ?int $intervalMonths,

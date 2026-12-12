@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsChargeState;
@@ -62,7 +62,7 @@ final class NoCardDataTest extends PaymentsTestCase
         $paid = $this->payments->charge($this->ledgerRows->invoice($payer, [2500]));
         $payloads = $this->payloads();
         $this->work();
-        $this->company->answersWrong['chargeSavedMethod'] = 'refusal';
+        $this->company->answersWrong['chargePaymentMethod'] = 'refusal';
         $refused = $this->payments->charge($this->ledgerRows->invoice($payer, [900]));
         $payloads = [...$payloads, ...$this->payloads()];
         $this->work();
@@ -109,7 +109,7 @@ final class NoCardDataTest extends PaymentsTestCase
         $method = $this->payments->savedMethod($person, $old, $this->fakeMethod());
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->company->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $strangers = ['fake-pm-nobody-'.bin2hex(random_bytes(4)), 'fake-pm-nobody-'.bin2hex(random_bytes(4))];
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
         $answers = [];
@@ -117,7 +117,7 @@ final class NoCardDataTest extends PaymentsTestCase
         $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
             ->assertStatus(202)->assertJsonPath('ordered', 1);
         $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', PaymentSavedMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
+        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', SavedPaymentMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
         $payloads = $this->payloads();
         $this->work();
 

@@ -22,12 +22,12 @@ use App\Support\Memberships\Money;
 final readonly class PaymentSettlement
 {
     /**
-     * @param  string  $companyReference  The payment company's own id for the payout.
+     * @param  string  $providerReference  The payment company's own id for the payout.
      * @param  \DateTimeImmutable  $paidOutAt  When it was paid out.
      * @param  Money  $gross  What the charges it carried came to.
      * @param  Money  $fees  What the company kept.
      * @param  Money  $net  What it paid out; below nothing where it took more back than it carried.
-     * @param  list<string>  $chargeCompanyReferences  The payment company's own ids for the charges it carried.
+     * @param  list<string>  $chargeProviderReferences  The payment company's own ids for the charges it carried.
      * @param  ?Money  $returned  What it took back of earlier charges, not below nothing; null for nothing.
      * @param  ?Money  $adjustments  Any other change it made to the payout, above or below nothing; null for none.
      * @param  list<PaymentSettlementItem>  $items  Its items (INT-18), all of them, or none where the plugin cannot read them.
@@ -36,17 +36,17 @@ final readonly class PaymentSettlement
      *                        what it paid out, or an id is not of its shape.
      */
     public function __construct(
-        public string $companyReference,
+        public string $providerReference,
         public \DateTimeImmutable $paidOutAt,
         public Money $gross,
         public Money $fees,
         public Money $net,
-        public array $chargeCompanyReferences = [],
+        public array $chargeProviderReferences = [],
         public ?Money $returned = null,
         public ?Money $adjustments = null,
         public array $items = [],
     ) {
-        if (! PaymentFields::isCompanyRecordId($companyReference)) {
+        if (! PaymentFields::isProviderRecordId($providerReference)) {
             throw new PluginNonsense('A payout names the payment company\'s own id for it.');
         }
         $currencies = array_unique(array_map(static fn (Money $money): string => $money->currency, array_filter([$gross, $fees, $net, $returned, $adjustments])));
@@ -65,8 +65,8 @@ final readonly class PaymentSettlement
         if ($items !== [] && $sum->compareTo($net) !== 0) {
             throw new PluginNonsense('A payout\'s items, each less its fee, add up to what it paid out.');
         }
-        foreach ($chargeCompanyReferences as $charge) {
-            if (! PaymentFields::isCompanyRecordId($charge)) {
+        foreach ($chargeProviderReferences as $charge) {
+            if (! PaymentFields::isProviderRecordId($charge)) {
                 throw new PluginNonsense('A payout names each charge it carried by the payment company\'s own id.');
             }
         }
@@ -99,10 +99,10 @@ final readonly class PaymentSettlement
      */
     public function charges(): array
     {
-        $charges = $this->chargeCompanyReferences;
+        $charges = $this->chargeProviderReferences;
         foreach ($this->items as $item) {
             if ($item->type === PaymentSettlementItemType::Payment) {
-                $charges[] = $item->companyReference;
+                $charges[] = $item->providerReference;
             }
         }
 

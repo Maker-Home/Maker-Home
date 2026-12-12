@@ -20,7 +20,7 @@ use App\Support\Integrations\PaymentFields;
  * into the page, which a strict policy blocks, the presentation names the `data-` attribute that script
  * reads the page's nonce from: the page then makes a nonce for that one answer, allows it in its policy
  * and writes it on each outside script, both as `nonce` and under that attribute. A
- * `redirect`: the address the payer is sent to, which brings them back to the checkout's return or
+ * `redirect`: the URL the payer is sent to, which brings them back to the checkout's return or
  * cancel address. Either way no card reaches the system (PAY-1).
  */
 final readonly class PaymentPresentation
@@ -48,7 +48,7 @@ final readonly class PaymentPresentation
      * @param  list<string>  $scripts  The outside scripts the page loads, each an address, HTTPS or HTTP on a localhost name, on one of the script hosts; fields only.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given; fields only.
-     * @param  ?string  $address  Where the payer is sent; a redirect only.
+     * @param  ?string  $url  The URL the payer is sent to; a redirect only.
      * @param  array<string, string>  $integrity  The integrity value of each script that has one, by its address; fields only.
      * @param  ?string  $nonceAttribute  The `data-` attribute the company's script reads the page's nonce from; null where it needs none, and always for a redirect.
      *
@@ -59,13 +59,13 @@ final readonly class PaymentPresentation
         public array $scripts,
         public PaymentCheckoutHosts $hosts,
         public array $settings,
-        public ?string $address,
+        public ?string $url,
         public array $integrity = [],
         public ?string $nonceAttribute = null,
     ) {
         if ($type === PaymentPresentationType::Redirect) {
-            if ($address === null || ! PaymentFields::isAddress($address)) {
-                throw new PluginNonsense('A redirect sends the payer to an absolute address, HTTPS or HTTP on a localhost name.');
+            if ($url === null || ! PaymentFields::isUrl($url)) {
+                throw new PluginNonsense('A redirect sends the payer to an absolute URL, HTTPS or HTTP on a localhost name.');
             }
 
             return;
@@ -75,8 +75,8 @@ final readonly class PaymentPresentation
         }
         foreach ($scripts as $script) {
             $host = parse_url($script, PHP_URL_HOST);
-            if (! PaymentFields::isAddress($script) || ! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $hosts->scriptHosts)) {
-                throw new PluginNonsense('Each outside script is an address, HTTPS or HTTP on a localhost name, on one of the script hosts it names.');
+            if (! PaymentFields::isUrl($script) || ! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $hosts->scriptHosts)) {
+                throw new PluginNonsense('Each outside script is a URL, HTTPS or HTTP on a localhost name, on one of the script hosts it names.');
             }
         }
         if (! self::isIntegrityOf($integrity, $scripts)) {
@@ -164,12 +164,12 @@ final readonly class PaymentPresentation
     /**
      * The payment company's own page, which the payer is sent to.
      *
-     * @param  string  $address  Where the payer is sent.
+     * @param  string  $url  The URL the payer is sent to.
      *
      * @throws PluginNonsense As the constructor.
      */
-    public static function redirect(string $address): self
+    public static function redirect(string $url): self
     {
-        return new self(PaymentPresentationType::Redirect, [], new PaymentCheckoutHosts, [], $address);
+        return new self(PaymentPresentationType::Redirect, [], new PaymentCheckoutHosts, [], $url);
     }
 }

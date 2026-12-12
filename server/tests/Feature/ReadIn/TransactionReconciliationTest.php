@@ -103,7 +103,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $rows = $this->rows();
 
         $this->assertSame(['notOnLedger', 'notOnLedger'], $this->types($rows));
-        $this->assertSame(['CHARGEELSEWHERE01', 'REFUNDELSEWHERE01'], [$rows[0]->cells['companyReference'], $rows[1]->cells['companyReference']]);
+        $this->assertSame(['CHARGEELSEWHERE01', 'REFUNDELSEWHERE01'], [$rows[0]->cells['providerReference'], $rows[1]->cells['providerReference']]);
         $this->assertEquals([new Money(700, 'USD'), new Money(300, 'USD')], [$rows[0]->cells['reportedAmount'], $rows[1]->cells['reportedAmount']]);
         $this->assertSame([null, null, null], [$rows[0]->personId, $rows[0]->cells['payment'], $rows[0]->cells['possibleMatches']], 'It names nobody, and no imported payment could be it.');
         $this->assertSame($this->plugin->name(), $rows[0]->cells['company']);
@@ -125,7 +125,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertSame(['amountDiffers', 'amountDiffers'], $this->types($rows));
         $byReference = [];
         foreach ($rows as $row) {
-            $byReference[$this->text($row, 'companyReference')] = $row;
+            $byReference[$this->text($row, 'providerReference')] = $row;
         }
         $charge = $byReference[$this->companyId($taken['charge'])];
         $refund = $byReference[$order->company_reference];
@@ -153,7 +153,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertSame(['notListed', 'notListed', 'notListed'], $this->types($rows));
         $named = [];
         foreach ($rows as $row) {
-            $named[$this->text($row, 'payment')] = [$row->cells['companyReference'], $row->cells['ledgerAmount'], $row->cells['reportedAmount'], $row->cells['possibleMatches']];
+            $named[$this->text($row, 'payment')] = [$row->cells['providerReference'], $row->cells['ledgerAmount'], $row->cells['reportedAmount'], $row->cells['possibleMatches']];
         }
         $this->assertEquals([
             $taken['payment']->public_id => [$this->companyId($taken['charge']), new Money(1800, 'USD'), null, null],
@@ -175,7 +175,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $rows = $this->rows();
 
         $this->assertSame(['notListed'], $this->types($rows), 'The order awaiting confirmation gave nothing back.');
-        $this->assertSame([$succeeded->company_reference, $taken['payment']->public_id, $taken['payer']->display_name], [$rows[0]->cells['companyReference'], $rows[0]->cells['payment'], $rows[0]->cells['payer']]);
+        $this->assertSame([$succeeded->company_reference, $taken['payment']->public_id, $taken['payer']->display_name], [$rows[0]->cells['providerReference'], $rows[0]->cells['payment'], $rows[0]->cells['payer']]);
         $this->assertEquals(new Money(500, 'USD'), $rows[0]->cells['ledgerAmount']);
         $this->assertSame($succeeded->given_back_on, $rows[0]->cells['day']);
 
@@ -192,7 +192,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $rows = $this->rows();
 
         $this->assertSame(['matchedByAmount'], $this->types($rows));
-        $this->assertSame(['CHARGEBYAMOUNT01', $imported['payment']->public_id, null], [$rows[0]->cells['companyReference'], $rows[0]->cells['payment'], $rows[0]->cells['possibleMatches']]);
+        $this->assertSame(['CHARGEBYAMOUNT01', $imported['payment']->public_id, null], [$rows[0]->cells['providerReference'], $rows[0]->cells['payment'], $rows[0]->cells['possibleMatches']]);
         $this->assertEquals([new Money(2700, 'USD'), new Money(2700, 'USD')], [$rows[0]->cells['ledgerAmount'], $rows[0]->cells['reportedAmount']]);
     }
 
@@ -206,7 +206,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $rows = $this->rows();
 
         $this->assertSame(['matchedByAmount'], $this->types($rows), 'The listed refund is the refund the import brought, and neither is named as missing.');
-        $this->assertSame(['REFUNDBYAMOUNT01', $imported['payment']->public_id], [$rows[0]->cells['companyReference'], $rows[0]->cells['payment']]);
+        $this->assertSame(['REFUNDBYAMOUNT01', $imported['payment']->public_id], [$rows[0]->cells['providerReference'], $rows[0]->cells['payment']]);
         $this->assertEquals([new Money(1500, 'USD'), new Money(1500, 'USD')], [$rows[0]->cells['ledgerAmount'], $rows[0]->cells['reportedAmount']]);
     }
 
@@ -222,7 +222,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
 
         $found = [];
         foreach ($rows as $row) {
-            $found[] = [$row->cells['type'], $row->cells['companyReference'], $row->cells['payment'], $row->cells['possibleMatches']];
+            $found[] = [$row->cells['type'], $row->cells['providerReference'], $row->cells['payment'], $row->cells['possibleMatches']];
             foreach ($row->cells as $cell) {
                 $this->assertNotContains($cell, ['0001', '0002'], 'No card digit is shown.');
             }
@@ -277,7 +277,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
 
         $found = [];
         foreach ($rows as $row) {
-            $found[] = [$row->cells['type'], $row->cells['companyReference'], $row->cells['day']];
+            $found[] = [$row->cells['type'], $row->cells['providerReference'], $row->cells['day']];
         }
         $this->assertSame([['notOnLedger', 'CHARGEFIRSTDAY', $from], ['notListed', 'PAYSUBFIRSTDAY', $from]], $found, 'The last moment of the day before is not in the period, and the next is.');
     }
@@ -297,7 +297,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $past = $this->definition()->rows(new ReportQuery($listedDay, $end, $days->momentOf($end), ['pluginId' => $this->plugin->id->value]), 100);
         $now = $this->definition()->rows(new ReportQuery($listedDay, $end, $days->now(), ['pluginId' => $this->plugin->id->value]), 100);
 
-        $this->assertSame([['notOnLedger', 'CHARGELISTEDINTIME'], ['notOnLedger', 'CHARGELISTEDLATE']], array_map(static fn (ReportRowValues $row): array => [$row->cells['type'], $row->cells['companyReference']], $past),
+        $this->assertSame([['notOnLedger', 'CHARGELISTEDINTIME'], ['notOnLedger', 'CHARGELISTEDLATE']], array_map(static fn (ReportRowValues $row): array => [$row->cells['type'], $row->cells['providerReference']], $past),
             'A charge listed in the period is compared though it was read after the period ended; a payment recorded after it is not.');
         $this->assertCount(3, $now);
     }
@@ -419,7 +419,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $charge = null;
         foreach ((array) $run->json('result.rows') as $row) {
             $cells = ApiTestCase::withoutTags((array) ((array) $row)['cells']);
-            if (in_array(['column' => 'companyReference', 'value' => 'CHARGEAPI02', 'currency' => null], $cells, true)) {
+            if (in_array(['column' => 'providerReference', 'value' => 'CHARGEAPI02', 'currency' => null], $cells, true)) {
                 $charge = $cells;
             }
         }
@@ -458,7 +458,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      */
     private function found(array $rows): array
     {
-        return array_map(static fn (ReportRowValues $row): array => [$row->cells['type'], $row->cells['day'], $row->cells['companyReference']], $rows);
+        return array_map(static fn (ReportRowValues $row): array => [$row->cells['type'], $row->cells['day'], $row->cells['providerReference']], $rows);
     }
 
     /**

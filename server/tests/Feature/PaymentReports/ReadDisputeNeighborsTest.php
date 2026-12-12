@@ -138,7 +138,7 @@ final class ReadDisputeNeighborsTest extends PayerListNeighborsTestCase
         $this->work();
         $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($plugin, new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $charge->refresh()->company_reference, amount: $amount === null ? null : new Money($amount, self::CURRENCY), disputeStatus: $status));
+        $this->report($plugin, new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $charge->refresh()->company_reference, amount: $amount === null ? null : new Money($amount, self::CURRENCY), disputeStatus: $status));
 
         return $this->stored(Dispute::class)->where('company_reference', $reference)->sole();
     }

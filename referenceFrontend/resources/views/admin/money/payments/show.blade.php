@@ -16,9 +16,9 @@
     is offered and lead to each; a payment that waits for the decision says so, with what it paid for and
     why that was not given. Then the part #paymentFacts holds the page's two sections, which the head links
     to. Payment: the receipt, the whole width, each line it paid on its invoice. Refunds: for a payment the import brought
-    ($asksCompanyReference), the card Refund from here, which says whether its charge's id at the payment
+    ($asksProviderReference), the card Refund from here, which says whether its charge's id at the payment
     company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
-    another charge, opens the form that asks it in a modal (admin.money.payments.companyReference), drawn
+    another charge, opens the form that asks it in a modal (admin.money.payments.providerReference), drawn
     disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
     its own page, and the refunds, each with the dispute it answers, what of it nothing could take and, for a
     person who may read the postings, its posting line (<x-feature::accounting.posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
@@ -128,15 +128,15 @@
             </x-record-section>
 
             <x-record-section id="paymentRefunds" title="Refunds" testid="sectionRefunds">
-                @if ($asksCompanyReference)
-                    <x-card title="Refund from here" id="companyReferenceTitle" testid="companyReference" :level="3">
-                        @if ($payment->companyReference !== null)
-                            <p data-testid="companyReferenceMatched">Charge ID {{ $payment->companyReference }}. It matches this payment.</p>
+                @if ($asksProviderReference)
+                    <x-card title="Refund from here" id="providerReferenceTitle" testid="providerReference" :level="3">
+                        @if ($payment->providerReference !== null)
+                            <p data-testid="providerReferenceMatched">Charge ID {{ $payment->providerReference }}. It matches this payment.</p>
                         @else
-                            <p data-testid="companyReferenceAsked">This payment was charged before this system. To refund it from here, copy the charge's ID from the payment company's dashboard.</p>
+                            <p data-testid="providerReferenceAsked">This payment was charged before this system. To refund it from here, copy the charge's ID from the payment company's dashboard.</p>
                         @endif
-                        @if ($payment->companyReference === null || $payment->refunds === [])
-                            <x-button :variant="$payment->companyReference === null ? 'primary' : 'secondary'" :href="route('admin.payments.companyReferenceForm', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS" testid="companyReferenceCheck" operation="setPaymentCompanyReference">{{ $payment->companyReference === null ? 'Check a charge' : 'Check another charge' }}</x-button>
+                        @if ($payment->providerReference === null || $payment->refunds === [])
+                            <x-button :variant="$payment->providerReference === null ? 'primary' : 'secondary'" :href="route('admin.payments.providerReferenceForm', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS" testid="providerReferenceCheck" operation="setPaymentProviderReference">{{ $payment->providerReference === null ? 'Check a charge' : 'Check another charge' }}</x-button>
                         @endif
                     </x-card>
                 @endif

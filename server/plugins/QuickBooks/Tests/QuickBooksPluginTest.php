@@ -13,7 +13,7 @@ use App\Contracts\Capabilities\AccountingPosted;
 use App\Contracts\Capabilities\AccountingReceipt;
 use App\Contracts\Capabilities\AccountingRecord;
 use App\Contracts\Capabilities\AccountingVoided;
-use App\Contracts\Capabilities\OAuthReturn;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SettingChoice;
@@ -65,13 +65,13 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
      */
     public function test_connect_sends_the_admin_to_intuit_for_the_accounting_scope_alone(): void
     {
-        $address = $this->harness->plugin()->authorizationAddress('state-1234', 'https://frontend.example/admin/plugins/qb/connection');
+        $address = $this->harness->plugin()->authorizationUrl('state-1234', 'https://frontend.example/admin/plugins/qb/connection');
 
         $this->assertIsString($address);
         parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
         $this->assertStringStartsWith(QuickBooksApi::AUTHORIZE.'?', $address);
         $this->assertSame(['client_id' => RecordedQuickBooks::CLIENT_ID, 'response_type' => 'code', 'scope' => 'com.intuit.quickbooks.accounting', 'redirect_uri' => 'https://frontend.example/admin/plugins/qb/connection', 'state' => 'state-1234'], $query);
-        $refused = $this->harness->plugin(['clientId' => null])->authorizationAddress('state-1234', 'https://frontend.example/back');
+        $refused = $this->harness->plugin(['clientId' => null])->authorizationUrl('state-1234', 'https://frontend.example/back');
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::SettingsNeeded, $refused->code);
     }
@@ -83,11 +83,11 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
     {
         $plugin = $this->harness->connected();
 
-        $this->assertTrue($plugin->connected());
+        $this->assertTrue($plugin->isConnected());
         $this->assertSame(RecordedQuickBooks::REALM, $this->harness->store->get(QuickBooksConnection::REALM));
         $this->assertSame('refresh-1', $this->harness->store->getSecret(QuickBooksConnection::REFRESH));
         $this->assertNull($this->harness->store->get(QuickBooksConnection::REFRESH), 'A token is a secret of the store, and never a plain value.');
-        $refused = $this->harness->plugin()->finishConnection(new OAuthReturn('spent-code', 'https://frontend.example/back', ['realmId' => RecordedQuickBooks::REALM]));
+        $refused = $this->harness->plugin()->handleCallback(new OAuthCallback('spent-code', 'https://frontend.example/back', ['realmId' => RecordedQuickBooks::REALM]));
         $this->assertInstanceOf(Refusal::class, $refused);
     }
 
@@ -106,7 +106,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
 
         $this->assertSame([0, 1], [$renewalsBefore, $this->harness->quickBooks->renewals]);
         $this->assertSame($this->harness->quickBooks->refreshToken, $this->harness->store->getSecret(QuickBooksConnection::REFRESH));
-        $this->assertTrue($plugin->renewConnection());
+        $this->assertTrue($plugin->refreshToken());
         $this->assertSame(2, $this->harness->quickBooks->renewals, 'The weekly renewal renews whatever the token\'s time.');
     }
 
@@ -118,14 +118,14 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $plugin = $this->harness->connected();
         $this->harness->quickBooks->refuseRenewal = true;
 
-        $renewed = $plugin->renewConnection();
+        $renewed = $plugin->refreshToken();
         $this->harness->clock->advance(3600);
         $posted = $plugin->post($this->payment('payment:refused', 'PostingRefused000000001'));
 
         $this->assertInstanceOf(Refusal::class, $renewed);
         $this->assertInstanceOf(Refusal::class, $posted);
         $this->assertSame(RefusalCode::Unavailable, $posted->code);
-        $this->assertFalse($plugin->connected(), 'The page offers Connect again.');
+        $this->assertFalse($plugin->isConnected(), 'The page offers Connect again.');
         $this->assertSame(['Connection refused'], array_values(array_filter(array_map(static fn (PluginProblem $problem): string => $problem->title, $plugin->problems()), static fn (string $title): bool => $title === 'Connection refused')));
     }
 
@@ -317,7 +317,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $plugin->post(new AccountingRecord(AccountingRecordType::PersonPaymentVoid, 'personPaymentVoid:one', 'PostingVoidOne000000001', '2026-11-05', 'USD', [], 'Void', voids: new AccountingVoided('SalesReceipt', $receipt->externalId)));
 
         $this->assertStringContainsString('operation=void', $this->harness->quickBooks->lastRequest()->url());
-        $this->assertFalse($plugin->stillThere(new AccountingVoided('SalesReceipt', $receipt->externalId)));
+        $this->assertFalse($plugin->exists(new AccountingVoided('SalesReceipt', $receipt->externalId)));
     }
 
     /**
@@ -379,10 +379,10 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $this->harness->quickBooks->objects['SalesReceipt']['500'] = ['Id' => '500', 'TxnDate' => '2026-11-02', 'DepositToAccountRef' => ['value' => '37'], 'TotalAmt' => '25.00', 'PaymentRefNum' => 'sqPayment500', 'CurrencyRef' => ['value' => 'USD']];
         $this->harness->quickBooks->objects['SalesReceipt']['501'] = ['Id' => '501', 'TxnDate' => '2026-11-02', 'DepositToAccountRef' => ['value' => '36'], 'TotalAmt' => '10.00', 'CurrencyRef' => ['value' => 'USD']];
 
-        $feed = $plugin->feed('Square', '2026-11-01', '2026-11-30');
+        $feed = $plugin->listFeed('Square', '2026-11-01', '2026-11-30');
 
         $this->assertIsArray($feed);
-        $this->assertSame([['500', 2500, 'sqPayment500']], array_map(static fn (AccountingFeedEntry $entry): array => [$entry->externalId, $entry->amount, $entry->companyReference], $feed));
+        $this->assertSame([['500', 2500, 'sqPayment500']], array_map(static fn (AccountingFeedEntry $entry): array => [$entry->externalId, $entry->amount, $entry->providerReference], $feed));
     }
 
     /**
@@ -473,10 +473,10 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $plugin = $this->harness->connected();
         $plugin->disconnect();
 
-        $refused = $plugin->finishConnection(new OAuthReturn('good-code', 'https://frontend.example/back', ['realmId' => '4620816365000000']));
+        $refused = $plugin->handleCallback(new OAuthCallback('good-code', 'https://frontend.example/back', ['realmId' => '4620816365000000']));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertFalse($plugin->connected());
+        $this->assertFalse($plugin->isConnected());
         $this->assertSame(RecordedQuickBooks::REALM, $plugin->scope()->company);
     }
 
@@ -507,7 +507,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $this->assertInstanceOf(Refusal::class, $posted);
         $this->assertSame(RefusalCode::Unavailable, $posted->code);
         $this->assertSame([], $this->harness->quickBooks->bodiesTo('salesreceipt'));
-        $this->assertFalse($plugin->connected(), 'The core skips its runs until it is connected again.');
+        $this->assertFalse($plugin->isConnected(), 'The core skips its runs until it is connected again.');
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame($asked, count($this->harness->quickBooks->requests), 'Nothing more is asked.');
     }

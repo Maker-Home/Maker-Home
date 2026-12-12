@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "Takes payments through one Square seller account: Square's own card fields at a checkout, a card saved on file and charged later with the payer away, refunds in full and in part, and each payment read back by the system's own reference. It reads what Square paid out with its fees, at every location it names, and the payments taken at the seller's register, each with the tax its order collected, what was given back of it and its customer where there is one, and what of it was a donation, read from the catalogue items or categories the setting names, a payment it made itself marked as its own. It hears the notifications Square posts, each proven by Square's signature over the notification address and the body.",
   "capability": "paymentInterface",
-  "contractVersion": "2",
+  "contractVersion": "3",
   "class": "Plugins\\Square\\SquarePlugin",
-  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsSettlements", "reportsDisputes", "updatesExpiredCards", "reportsOutsidePayments"],
+  "abilities": ["chargesPaymentMethods", "refundsInPart", "reportsSettlements", "reportsDisputes", "updatesExpiredCards", "reportsExternalPayments"],
   "settings": [
     {"key": "accessToken", "type": "text", "secret": true, "needed": true, "description": "The seller's access token, from the application's Credentials page in Square's developer console: the production one, or the sandbox one when the sandbox is on. That token has full authority over the whole Square account, since only a token given through Square's OAuth is limited to some permissions. The application is to serve this system alone, and no other tool takes payments under it."},
     {"key": "applicationId", "type": "text", "secret": false, "needed": true, "description": "The application's id, from the same page, which begins sq0idp- (sandbox-sq0idb- in the sandbox). The checkout page loads Square's card fields under it."},

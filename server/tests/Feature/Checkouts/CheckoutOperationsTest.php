@@ -183,7 +183,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $checkout = $this->checkoutOf((string) $given->json('checkout.id'));
         $asked = $this->company->checkouts[$checkout->charge_reference] ?? null;
         $this->assertNotNull($asked);
-        $this->assertSame([$wayBack['returnAddress'], $wayBack['cancelAddress'], $state], [$asked->returnAddress, $asked->cancelAddress, $asked->state], 'The plugin is given the way back.');
+        $this->assertSame([$wayBack['returnAddress'], $wayBack['cancelAddress'], $state], [$asked->returnUrl, $asked->cancelUrl, $asked->state], 'The plugin is given the way back.');
         $this->assertSame($state, $checkout->return_state);
 
         $none = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'fields');

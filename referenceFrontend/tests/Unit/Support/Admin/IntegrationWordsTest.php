@@ -65,7 +65,7 @@ final class IntegrationWordsTest extends TestCase
     {
         $this->assertSame('Messages, send', IntegrationWords::action('messageTransportInterface.send'));
         $this->assertSame('Payments, self test', IntegrationWords::action('paymentInterface.selfTest'));
-        $this->assertSame('Payments, begin checkout', IntegrationWords::action('paymentInterface.beginCheckout'));
+        $this->assertSame('Payments, create checkout', IntegrationWords::action('paymentInterface.createCheckout'));
         $this->assertSame('Calendar, publish listing', IntegrationWords::action('calendarInterface.publishListing'));
         $this->assertSame('Webhook receiver, handle', IntegrationWords::action('webhookReceiver.handle'));
         $this->assertSame('Send', IntegrationWords::action('send'));

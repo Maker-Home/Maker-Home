@@ -33,7 +33,7 @@ final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
             'order a refund' => ['POST', "/admin/payments/{$id}/refundOrders", ['amount' => '10.00', 'reason' => 'Asked']],
             'record a refund made outside' => ['POST', "/admin/payments/{$id}/outsideRefunds", ['amount' => '10.00']],
             'keep a payment as credit' => ['POST', "/admin/payments/{$id}/creditRelease", [...$tag, 'reason' => 'Asked']],
-            'match the charge' => ['POST', "/admin/payments/{$id}/companyReference", [...$tag, 'companyReference' => 'ch_1']],
+            'match the charge' => ['POST', "/admin/payments/{$id}/providerReference", [...$tag, 'providerReference' => 'ch_1']],
             'confirm a refund' => ['POST', "/admin/refundOrders/{$id}/confirmation", $tag],
             'settle a refund by hand' => ['POST', "/admin/refundOrders/{$id}/handSettlement", [...$tag, 'outcome' => 'notGivenBack']],
             'settle a charge by hand' => ['POST', "/admin/charges/{$id}/handSettlement", [...$tag, 'outcome' => 'notTaken']],

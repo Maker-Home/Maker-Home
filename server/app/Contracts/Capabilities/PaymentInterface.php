@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * those only into the payment company's own fields or on its own page (PAY-2), and a saved method is the
  * payment company's token with its hints (PAY-3). A charge and a refund each carry the system's own id, which the
  * payment company keeps as its reference, and an idempotency key made from the row they serve, so a repeat moves
- * money once and a charge whose answer was lost is found by {@see readCharge()} with no id of the
+ * money once and a charge whose answer was lost is found by {@see getCharge()} with no id of the
  * payment company's (PAY-16, R162). A repeat with the same key, after an answer that was lost, answers what the
  * first call did and never charges again, even where the payment company takes no key of its own: such a
  * plugin reads by the reference first and acts only when it finds nothing.
@@ -39,23 +39,23 @@ use App\Support\Refusal;
  *
  * The core is handed a plugin only through its guarded wrapper, and only while the plugin is on. The
  * wrapper keeps a late answer of a call that acted, and answers an outcome that is not known as
- * {@see PaymentOutcomeUnknown}.
+ * {@see PaymentResultUnknown}.
  */
 interface PaymentInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
-     * Begin a checkout: give the frontend what it needs to show the payment company's card fields, or the address to
-     * send the payer to. Nothing is charged. A checkout begun and never completed runs out at the
+     * Create a checkout: give the frontend what it needs to show the payment company's card fields, or the address to
+     * send the payer to. Nothing is charged. A checkout created and never completed runs out at the
      * payment company by itself.
      *
      * @param  PaymentCheckoutRequest  $request  What it is for.
-     * @return PaymentCheckoutStart|Refusal A refusal with code `malformed` for a redirect that was given
-     *                                      no addresses; `unavailable` when the plugin cannot begin it now.
+     * @return PaymentCheckout|Refusal A refusal with code `malformed` for a redirect that was given
+     *                                 no addresses; `unavailable` when the plugin cannot create it now.
      */
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal;
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal;
 
     /**
      * Complete a checkout with what the payer's entry gave: make its charge, save its method, or both. A
@@ -64,60 +64,60 @@ interface PaymentInterface extends PluginInterface
      * was begun with; a charge it makes is taken, never only held.
      *
      * @param  PaymentCheckoutCompletion  $completion  The checkout as begun, and the payer's entry.
-     * @return PaymentCheckoutOutcome|Refusal A refusal with code `malformed` for an entry it cannot read,
-     *                                        for a checkout it never began or began otherwise, and for
-     *                                        an entry of another checkout, which completes nothing;
-     *                                        `unavailable` when nothing was done. A decline is an
-     *                                        outcome, never a refusal.
+     * @return PaymentCheckoutResult|Refusal A refusal with code `malformed` for an entry it cannot read,
+     *                                       for a checkout it never began or began otherwise, and for
+     *                                       an entry of another checkout, which completes nothing;
+     *                                       `unavailable` when nothing was done. A decline is an
+     *                                       outcome, never a refusal.
      */
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal;
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal;
 
     /**
-     * Charge a saved method with the payer away, taking the money. A repeat with the same key answers
-     * what the first did and charges once. A method it no longer holds (removed, never saved there, or
+     * Charge a saved payment method with the payer away, taking the money. A repeat with the same key answers
+     * what the first did and charges once. A method it no longer holds (deleted, never saved there, or
      * gone at the company) is a failed charge with {@see PaymentFailureReason::NeverWorks}, kept under
      * the reference like any other.
      *
      * @param  PaymentChargeRequest  $request  The charge.
      * @return PaymentCharge|Refusal A refusal with code `malformed` from a plugin that does not declare
-     *                               {@see PaymentAbility::ChargesSavedMethod}; `unavailable` when
+     *                               {@see PaymentAbility::ChargesPaymentMethods}; `unavailable` when
      *                               nothing was done. A decline is a failed charge, never a refusal.
      */
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal;
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|Refusal;
 
     /**
      * Give back all or part of a charge it took, to where it came from. A repeat under the same
      * reference answers the refund as it now stands, pending, succeeded or failed, and gives back once.
      * A refund of more than is left of the charge, after what was given back of it before, is a failed
-     * refund with {@see PaymentFailureReason::NeverWorks}, and gives nothing back. A charge made
-     * elsewhere ({@see PaymentRefundRequest::$chargeMadeElsewhere}) is found by the company's own id alone,
-     * and only by a plugin that declares {@see PaymentAbility::RefundsChargesMadeElsewhere}.
+     * refund with {@see PaymentFailureReason::NeverWorks}, and gives nothing back. An external
+     * charge ({@see PaymentRefundRequest::$externalCharge}) is found by the company's own id alone,
+     * and only by a plugin that declares {@see PaymentAbility::RefundsExternalCharges}.
      *
      * @param  PaymentRefundRequest  $request  The refund.
      * @return PaymentRefund|Refusal A refusal with code `malformed` for a part refund from a plugin that
      *                               does not declare {@see PaymentAbility::RefundsInPart};
      *                               `notFound` for a charge it did not take, a hold not captured
-     *                               included, and for a charge said to be made elsewhere that its
+     *                               included, and for a charge said to be external that its
      *                               company did not make so; `unavailable` when nothing was done.
      */
     public function refund(PaymentRefundRequest $request): PaymentRefund|Refusal;
 
     /**
-     * Delete a saved method's token at the payment company. Removing one it no longer has is done already, and
+     * Delete a saved method's token at the payment company. Deleting one it no longer has is done already, and
      * answers the same.
      *
      * @param  string  $token  The saved method's token.
      * @return true|Refusal A refusal with code `unavailable` when nothing was done.
      */
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal;
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal;
 
     /**
      * Read a charge's state now, by the system's own id for it, for reconciliation and to find a charge
      * whose answer was lost (PAY-16).
      *
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      * @return PaymentCharge|Refusal|null Null when the payment company has no charge under that reference; a
      *                                    refusal with code `unavailable` when it cannot be asked now.
      */
-    public function readCharge(string $reference): PaymentCharge|Refusal|null;
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null;
 }

@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\AccountingPosted;
 use App\Contracts\Capabilities\AccountingRecord;
 use App\Contracts\Capabilities\AccountingScope;
 use App\Contracts\Capabilities\AccountingVoided;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginProblem;
@@ -144,11 +144,11 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * @param  AccountingVoided  $posted  The object.
      */
     #[\Override]
-    public function stillThere(AccountingVoided $posted): bool|Refusal
+    public function exists(AccountingVoided $posted): bool|Refusal
     {
         $company = $this->connection->company($this->context, $this->clock);
 
-        return $company instanceof Refusal ? $company : $this->postings->stillThere($posted, $company);
+        return $company instanceof Refusal ? $company : $this->postings->exists($posted, $company);
     }
 
     /**
@@ -162,7 +162,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * @return list<AccountingFeedEntry>|Refusal
      */
     #[\Override]
-    public function feed(string $paymentPlugin, string $from, string $to): array|Refusal
+    public function listFeed(string $paymentPlugin, string $from, string $to): array|Refusal
     {
         $clearing = (new QuickBooksMappings($this->context->settings))->processor($paymentPlugin)['clearingAccount'];
         if ($clearing === null) {
@@ -204,7 +204,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * @return list<AccountingBalance>|Refusal
      */
     #[\Override]
-    public function balances(): array|Refusal
+    public function listBalances(): array|Refusal
     {
         $mappings = new QuickBooksMappings($this->context->settings);
         $company = $this->connection->company($this->context, $this->clock);
@@ -235,32 +235,32 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * The address an admin grants access at.
      *
      * @param  string  $state  The state.
-     * @param  string  $returnAddress  The return address.
+     * @param  string  $redirectUrl  The redirect URL.
      */
     #[\Override]
-    public function authorizationAddress(string $state, string $returnAddress): string|Refusal
+    public function authorizationUrl(string $state, string $redirectUrl): string|Refusal
     {
-        return $this->connection->authorizationAddress($this->context, $state, $returnAddress);
+        return $this->connection->authorizationUrl($this->context, $state, $redirectUrl);
     }
 
     /**
      * Exchange what came back.
      *
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      */
     #[\Override]
-    public function finishConnection(OAuthReturn $returned): true|Refusal
+    public function handleCallback(OAuthCallback $callback): true|Refusal
     {
-        return $this->connection->finish($this->context, $returned, $this->clock);
+        return $this->connection->finish($this->context, $callback, $this->clock);
     }
 
     /**
      * Renew the tokens now, where it is connected.
      */
     #[\Override]
-    public function renewConnection(): true|Refusal
+    public function refreshToken(): true|Refusal
     {
-        if (! $this->connection->connected($this->context)) {
+        if (! $this->connection->isConnected($this->context)) {
             return true;
         }
         $company = $this->connection->company($this->context, $this->clock, true);
@@ -281,9 +281,9 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * Whether it holds tokens.
      */
     #[\Override]
-    public function connected(): bool
+    public function isConnected(): bool
     {
-        return $this->connection->connected($this->context);
+        return $this->connection->isConnected($this->context);
     }
 
     /**
@@ -333,7 +333,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
         $facts = [];
         $name = $this->context->store->get(QuickBooksConnection::COMPANY_NAME);
         $since = $this->context->store->get(QuickBooksConnection::CONNECTED_AT);
-        if ($this->connection->connected($this->context)) {
+        if ($this->connection->isConnected($this->context)) {
             $facts[] = new PluginFact('Connection', 'Connected'.(is_string($name) && $name !== '' ? ' to '.$name : '').($this->context->settings->boolean('sandbox') === true ? ', a sandbox company' : ''), is_int($since) ? new \DateTimeImmutable('@'.$since) : null);
         }
         $on = (new QuickBooksMappings($this->context->settings))->postingSales();
@@ -352,7 +352,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
     {
         $problems = [];
         $refused = $this->context->store->get(QuickBooksConnection::REFUSED);
-        if (! $this->connection->connected($this->context) && ! is_string($refused)) {
+        if (! $this->connection->isConnected($this->context) && ! is_string($refused)) {
             $problems[] = new PluginProblem('Not connected', 'Press Connect and grant this system access to the company. Nothing is posted until it is connected.');
         }
         if (is_string($refused)) {

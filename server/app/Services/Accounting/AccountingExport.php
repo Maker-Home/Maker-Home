@@ -268,7 +268,7 @@ final readonly class AccountingExport
         [$plugin, $exporter] = $handed;
         if ($posting->externalType !== null && $posting->externalId !== null) {
             $object = new AccountingVoided($posting->externalType, $posting->externalId);
-            $there = $this->connections->underLock($plugin, static fn (): bool|Refusal => $exporter->stillThere($object));
+            $there = $this->connections->underLock($plugin, static fn (): bool|Refusal => $exporter->exists($object));
             if ($there instanceof Refusal) {
                 return $there;
             }

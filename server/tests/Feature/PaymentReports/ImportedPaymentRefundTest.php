@@ -70,7 +70,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->assertSame($first->json('id'), $again->json('id'), 'The same press sent again orders one refund.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());
         $order = $this->stored(RefundOrder::class)->where('public_id', (string) $first->json('id'))->sole();
-        $this->assertSame([null, $imported['companyReference'], $this->plugin->recordId], [$order->charge_id, $order->charge_company_reference, $order->plugin_id]);
+        $this->assertSame([null, $imported['providerReference'], $this->plugin->recordId], [$order->charge_id, $order->charge_company_reference, $order->plugin_id]);
 
         $confirm = [...$as, ...$this->key()];
         $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202)->assertJsonPath('state', 'ordered');
@@ -80,7 +80,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'The company gave the money back once.');
-        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['companyReference']]), 'The whole of the charge made elsewhere went back.');
+        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['providerReference']]), 'The whole of the charge made elsewhere went back.');
         $refund = $this->stored(Refund::class)->where('reference', $order->public_id)->sole();
         $this->assertSame([$imported['payment']->id, $admin->id], [$refund->payment_id, $refund->made_by_person_id]);
     }
@@ -99,7 +99,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->work();
 
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $imported['payment']->id))->sum('amount'));
-        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['companyReference']]), 'The company gave back the part, then the rest.');
+        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['providerReference']]), 'The company gave back the part, then the rest.');
         $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
     }
 
@@ -114,7 +114,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
             ->assertJsonPath('error.message', 'This payment was not charged through this system, so it is refunded where it was made.');
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, []);
         $this->callOperationFromRead('POST', $this->orderPath($named), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
-        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsExternalCharges));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$this->source->name() => $cannot->id->value]);
         $this->forgetWorkers();
@@ -172,27 +172,27 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
      *
      * @param  int  $amount  What was paid, in minor units.
      * @param  bool  $withCompanyId  Whether the source gave the company's id for its charge.
-     * @return array{payment: Payment, payer: Person, companyReference: ?string}
+     * @return array{payment: Payment, payer: Person, providerReference: ?string}
      */
     private function imported(int $amount, bool $withCompanyId = true): array
     {
         $payer = $this->people->person(name: 'Imported Payer');
         $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, self::CURRENCY)));
         $sourceId = $this->unknownId()->value;
-        $companyReference = $withCompanyId ? $this->company->chargedElsewhere($amount, self::CURRENCY, $this->app->make(ClockInterface::class)->now()) : null;
-        $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $companyReference): Payment {
-            return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $companyReference): Payment {
+        $providerReference = $withCompanyId ? $this->company->chargedElsewhere($amount, self::CURRENCY, $this->app->make(ClockInterface::class)->now()) : null;
+        $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $providerReference): Payment {
+            return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $providerReference): Payment {
                 $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line], $this->ledgerRows->day(0), originKey: 'import:'.$this->source->id->value.':invoice:'.$sourceId));
                 $this->assertInstanceOf(Invoice::class, $invoice);
                 $payment = $this->ledger()->bringPayment(new NewPayment($payer, new Money($amount, self::CURRENCY), LedgerPaymentMethod::Plugin, MoneyImport::paymentKey($this->source->id->value, $sourceId), $this->ledgerRows->day(0), $this->linesOf($invoice)));
                 $this->assertInstanceOf(Payment::class, $payment);
-                $this->app->make(ImportedPaymentDetails::class)->keep($payment, $companyReference, null, []);
+                $this->app->make(ImportedPaymentDetails::class)->keep($payment, $providerReference, null, []);
 
                 return $payment;
             });
         });
 
-        return ['payment' => $payment, 'payer' => $payer, 'companyReference' => $companyReference];
+        return ['payment' => $payment, 'payer' => $payer, 'providerReference' => $providerReference];
     }
 
     /**

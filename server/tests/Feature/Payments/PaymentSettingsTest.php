@@ -122,7 +122,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $refunds = $this->fakePlugin();
         $refundsOnly = $this->fakePlugin([], PluginState::InUse);
         GivenPaymentPluginUses::remove($this->settings, $refundsOnly);
-        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsExternalCharges));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->fakePlugin([], PluginState::Off);
 
@@ -160,7 +160,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
     {
         $named = $this->fakePlugin();
         $adminOnly = $this->fakePlugin();
-        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsChargesMadeElsewhere));
+        $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsExternalCharges));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->fakePlugin([], PluginState::Off);
         $source = $this->importSource();

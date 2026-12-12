@@ -6,7 +6,7 @@ namespace Tests\Support\Payments;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
@@ -213,7 +213,7 @@ final class ConcurrentPaymentsWork
     private static function carrying(Application $app, FakePaymentCompany $company, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
-        $company->methods[$token] = new PaymentSavedMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+        $company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         if ($taken) {
             $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
             $company->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
@@ -259,21 +259,21 @@ final class ConcurrentPaymentsWork
      *
      * @param  Application  $app  The application.
      * @param  string  $chargeId  The charge's public id.
-     * @param  string  $companyReference  The company's own id for it.
+     * @param  string  $providerReference  The company's own id for it.
      * @param  string  $day  The day it was taken, `Y-m-d`.
      * @return \Closure(): string The work, answering what it prints.
      *
      * @throws \RuntimeException When the charge is not there.
      */
-    private static function settlingByHand(Application $app, string $chargeId, string $companyReference, string $day): \Closure
+    private static function settlingByHand(Application $app, string $chargeId, string $providerReference, string $day): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
         $worker = $app->make(ChargeWorker::class);
         $database = $app->make(ConnectionInterface::class);
 
-        return static function () use ($worker, $database, $charge, $companyReference, $day): string {
-            $answer = $database->transaction(static fn (): Charge|Refusal => $worker->settleByHand($charge, $companyReference, $day));
+        return static function () use ($worker, $database, $charge, $providerReference, $day): string {
+            $answer = $database->transaction(static fn (): Charge|Refusal => $worker->settleByHand($charge, $providerReference, $day));
 
             return $answer instanceof Refusal ? $answer->code->value : $answer->state->value;
         };

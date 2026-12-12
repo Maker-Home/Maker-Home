@@ -17,7 +17,7 @@ final readonly class LegacySubscription
      * @param  string  $id  The subscription's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The plugin whose payment company runs it.
-     * @param  string|null  $companyReference  The payment company's own id for it; null until a notice of it gives one.
+     * @param  string|null  $providerReference  The payment company's own id for it; null until a notice of it gives one.
      * @param  string|null  $payerEmail  The payer's email address at the payment company; null where none is known.
      * @param  PersonReference  $person  The person it pays for.
      * @param  string  $membershipId  The membership it pays for.
@@ -30,7 +30,7 @@ final readonly class LegacySubscription
      * @param  string|null  $nextPaymentExpectedOn  The day its next payment is expected, one interval after the last; null where it has ended or no payment was reported.
      * @param  \DateTimeImmutable|null  $endedAt  When its end was recorded: the payment company's time of its report, or when an admin recorded it; null while it is active.
      * @param  string|null  $savedMethodOn  The first step of the move: the day the membership's payer saved the method the schedule can charge now; null where they have none.
-     * @param  string|null  $canceledAtCompanyOn  The second step: the day it ended at the payment company, as its report or an admin gives it; null while it is active.
+     * @param  string|null  $canceledAtProviderOn  The second step: the day it ended at the payment company, as its report or an admin gives it; null while it is active.
      * @param  string|null  $billedHereFrom  The third step: once it has ended, the day after the membership's paid-through day, from which the membership is billed here; null while it is active, or while the membership has no paid-through day.
      * @param  string|null  $cancelUrl  The https address of the payment company's page where a payer cancels it; null where its plugin is not installed.
      * @param  string|null  $cancelInstructions  The steps there, in plain words; null where its plugin is not installed.
@@ -40,7 +40,7 @@ final readonly class LegacySubscription
         public string $id,
         public string $etag,
         public string $pluginId,
-        public ?string $companyReference,
+        public ?string $providerReference,
         public ?string $payerEmail,
         public PersonReference $person,
         public string $membershipId,
@@ -53,7 +53,7 @@ final readonly class LegacySubscription
         public ?string $nextPaymentExpectedOn,
         public ?\DateTimeImmutable $endedAt,
         public ?string $savedMethodOn,
-        public ?string $canceledAtCompanyOn,
+        public ?string $canceledAtProviderOn,
         public ?string $billedHereFrom,
         public ?string $cancelUrl,
         public ?string $cancelInstructions,
@@ -73,7 +73,7 @@ final readonly class LegacySubscription
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
-            companyReference: (Decode::field($data, 'companyReference')) === null ? null : Decode::asString(Decode::field($data, 'companyReference')),
+            providerReference: (Decode::field($data, 'providerReference')) === null ? null : Decode::asString(Decode::field($data, 'providerReference')),
             payerEmail: (Decode::field($data, 'payerEmail')) === null ? null : Decode::asString(Decode::field($data, 'payerEmail')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
@@ -86,7 +86,7 @@ final readonly class LegacySubscription
             nextPaymentExpectedOn: (Decode::field($data, 'nextPaymentExpectedOn')) === null ? null : Decode::asString(Decode::field($data, 'nextPaymentExpectedOn')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
             savedMethodOn: (Decode::field($data, 'savedMethodOn')) === null ? null : Decode::asString(Decode::field($data, 'savedMethodOn')),
-            canceledAtCompanyOn: (Decode::field($data, 'canceledAtCompanyOn')) === null ? null : Decode::asString(Decode::field($data, 'canceledAtCompanyOn')),
+            canceledAtProviderOn: (Decode::field($data, 'canceledAtProviderOn')) === null ? null : Decode::asString(Decode::field($data, 'canceledAtProviderOn')),
             billedHereFrom: (Decode::field($data, 'billedHereFrom')) === null ? null : Decode::asString(Decode::field($data, 'billedHereFrom')),
             cancelUrl: (Decode::field($data, 'cancelUrl')) === null ? null : Decode::asString(Decode::field($data, 'cancelUrl')),
             cancelInstructions: (Decode::field($data, 'cancelInstructions')) === null ? null : Decode::asString(Decode::field($data, 'cancelInstructions')),
@@ -105,7 +105,7 @@ final readonly class LegacySubscription
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
-        $fields['companyReference'] = $this->companyReference;
+        $fields['providerReference'] = $this->providerReference;
         $fields['payerEmail'] = $this->payerEmail;
         $fields['person'] = $this->person->toArray();
         $fields['membershipId'] = $this->membershipId;
@@ -118,7 +118,7 @@ final readonly class LegacySubscription
         $fields['nextPaymentExpectedOn'] = $this->nextPaymentExpectedOn;
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);
         $fields['savedMethodOn'] = $this->savedMethodOn;
-        $fields['canceledAtCompanyOn'] = $this->canceledAtCompanyOn;
+        $fields['canceledAtProviderOn'] = $this->canceledAtProviderOn;
         $fields['billedHereFrom'] = $this->billedHereFrom;
         $fields['cancelUrl'] = $this->cancelUrl;
         $fields['cancelInstructions'] = $this->cancelInstructions;

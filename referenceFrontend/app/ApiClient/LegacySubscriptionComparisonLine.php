@@ -17,14 +17,14 @@ final readonly class LegacySubscriptionComparisonLine
      * @param  LegacySubscriptionComparisonMeasure|string  $measure  What it counts.
      * @param  Money|null  $amount  The amount it counts, for a line by amount; null otherwise.
      * @param  int|null  $intervalMonths  The interval it counts, in months, for a line by interval; null otherwise.
-     * @param  int  $company  How many live subscriptions at the payment company it counts.
+     * @param  int  $atProvider  How many live subscriptions at the payment company it counts.
      * @param  int  $here  How many active subscriptions on record it counts.
      */
     public function __construct(
         public LegacySubscriptionComparisonMeasure|string $measure,
         public ?Money $amount,
         public ?int $intervalMonths,
-        public int $company,
+        public int $atProvider,
         public int $here,
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class LegacySubscriptionComparisonLine
             measure: Decode::caseOrValue(LegacySubscriptionComparisonMeasure::class, Decode::asString(Decode::field($data, 'measure'))),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             intervalMonths: (Decode::field($data, 'intervalMonths')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonths')),
-            company: Decode::asInt(Decode::field($data, 'company')),
+            atProvider: Decode::asInt(Decode::field($data, 'atProvider')),
             here: Decode::asInt(Decode::field($data, 'here')),
         );
     }
@@ -57,7 +57,7 @@ final readonly class LegacySubscriptionComparisonLine
         $fields['measure'] = ($this->measure instanceof LegacySubscriptionComparisonMeasure ? $this->measure->value : $this->measure);
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
         $fields['intervalMonths'] = $this->intervalMonths;
-        $fields['company'] = $this->company;
+        $fields['atProvider'] = $this->atProvider;
         $fields['here'] = $this->here;
 
         return $fields;

@@ -163,6 +163,6 @@ final class PayPalValues
      */
     public static function id(mixed $id): ?string
     {
-        return is_string($id) && PaymentFields::isCompanyReference($id) ? $id : null;
+        return is_string($id) && PaymentFields::isProviderReference($id) ? $id : null;
     }
 }

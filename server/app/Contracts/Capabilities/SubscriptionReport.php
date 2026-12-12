@@ -24,8 +24,8 @@ final readonly class SubscriptionReport
      * @param  \DateTimeImmutable  $at  When it happened, by the payment company's own time.
      * @param  ?string  $paymentReference  The payment company's own id for the payment it is about; given for a
      *                                     payment received, failed or refunded.
-     * @param  ?string  $companyStatus  The payment company's own word for the payment's status, which with its
-     *                                  id names one report of it.
+     * @param  ?string  $providerStatus  The payment company's own word for the payment's status, which with its
+     *                                   id names one report of it.
      * @param  ?Money  $amount  The amount the report names, as it was taken: never today's price.
      * @param  ?int  $intervalMonths  How many months the subscription charges for, where the report says.
      * @param  ?string  $payerAddress  The payer's email address at the payment company, where the report carries it.
@@ -40,16 +40,16 @@ final readonly class SubscriptionReport
         public string $subscriptionKey,
         public \DateTimeImmutable $at,
         public ?string $paymentReference = null,
-        public ?string $companyStatus = null,
+        public ?string $providerStatus = null,
         public ?Money $amount = null,
         public ?int $intervalMonths = null,
         public ?string $payerAddress = null,
         public ?string $refundReference = null,
     ) {
-        if (! PaymentFields::isCompanyReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isCompanyRecordId($paymentReference))) {
+        if (! PaymentFields::isProviderReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isProviderRecordId($paymentReference))) {
             throw new PluginNonsense('A subscription\'s report names it, and its payment, by the payment company\'s own ids.');
         }
-        if ($refundReference !== null && ($type !== SubscriptionReportType::Refunded || ! PaymentFields::isCompanyRecordId($refundReference))) {
+        if ($refundReference !== null && ($type !== SubscriptionReportType::Refunded || ! PaymentFields::isProviderRecordId($refundReference))) {
             throw new PluginNonsense('Only a report of a refund names the refund, by the payment company\'s own id.');
         }
         $aboutPayment = in_array($type, [SubscriptionReportType::PaymentReceived, SubscriptionReportType::PaymentFailed, SubscriptionReportType::Refunded], true);
@@ -59,7 +59,7 @@ final readonly class SubscriptionReport
         if (($amount !== null && ! PaymentFields::isAmount($amount)) || ($intervalMonths !== null && ($intervalMonths < 1 || $intervalMonths > 120))) {
             throw new PluginNonsense('A subscription\'s amount is not below nothing, and its interval is 1 to 120 months.');
         }
-        if (! PaymentFields::isWords($companyStatus) || ! PaymentFields::isWords($payerAddress)) {
+        if (! PaymentFields::isWords($providerStatus) || ! PaymentFields::isWords($payerAddress)) {
             throw new PluginNonsense('A subscription\'s report gives the status and the payer\'s address as short text.');
         }
     }

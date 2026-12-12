@@ -17,15 +17,15 @@ final readonly class AccountingRecord
 {
     /**
      * @param  AccountingRecordType  $type  What it is.
-     * @param  string  $reference  This system's reference for the record, stable across tries, such as `payment:<id>`.
+     * @param  string  $referenceId  This system's reference for the record, stable across tries, such as `payment:<id>`.
      * @param  string  $postingId  The posting's own id.
      * @param  string  $day  The day it counts on, `Y-m-d`, in the organization's time zone.
      * @param  string  $currency  Its currency.
      * @param  list<AccountingLine>  $lines  Its lines; they add up to what moved.
-     * @param  string  $words  What it is, for a person reading the books.
+     * @param  string  $memo  What it is, for a person reading the books.
      * @param  ?string  $method  How money moved by hand: cash, check or transfer; null for a payment company's.
      * @param  ?string  $paymentPlugin  The payment plugin's name, for money that moved through one; null otherwise.
-     * @param  ?string  $companyReference  The payment company's own id for it; null for none.
+     * @param  ?string  $providerReference  The payment company's own id for it; null for none.
      * @param  ?string  $methodReference  The check's number or the transfer's reference; null for none.
      * @param  ?AccountingParty  $party  Who it is of; null for none, as a sale read in with no customer.
      * @param  ?AccountingVoided  $voids  For a void, what its record's posting made; null otherwise.
@@ -36,15 +36,15 @@ final readonly class AccountingRecord
      */
     public function __construct(
         public AccountingRecordType $type,
-        public string $reference,
+        public string $referenceId,
         public string $postingId,
         public string $day,
         public string $currency,
         public array $lines,
-        public string $words,
+        public string $memo,
         public ?string $method = null,
         public ?string $paymentPlugin = null,
-        public ?string $companyReference = null,
+        public ?string $providerReference = null,
         public ?string $methodReference = null,
         public ?AccountingParty $party = null,
         public ?AccountingVoided $voids = null,
@@ -69,7 +69,7 @@ final readonly class AccountingRecord
      */
     public function withParty(?AccountingParty $party): self
     {
-        return new self($this->type, $this->reference, $this->postingId, $this->day, $this->currency, $this->lines, $this->words, $this->method, $this->paymentPlugin, $this->companyReference, $this->methodReference, $party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $this->requestId);
+        return new self($this->type, $this->referenceId, $this->postingId, $this->day, $this->currency, $this->lines, $this->memo, $this->method, $this->paymentPlugin, $this->providerReference, $this->methodReference, $party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $this->requestId);
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class AccountingRecord
      */
     public function withRequestId(string $requestId): self
     {
-        return new self($this->type, $this->reference, $this->postingId, $this->day, $this->currency, $this->lines, $this->words, $this->method, $this->paymentPlugin, $this->companyReference, $this->methodReference, $this->party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $requestId);
+        return new self($this->type, $this->referenceId, $this->postingId, $this->day, $this->currency, $this->lines, $this->memo, $this->method, $this->paymentPlugin, $this->providerReference, $this->methodReference, $this->party, $this->voids, $this->receipts, $this->payoutItems, $this->payoutNet, $requestId);
     }
 
     /**

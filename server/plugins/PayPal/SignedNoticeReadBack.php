@@ -78,10 +78,10 @@ final readonly class SignedNoticeReadBack
             throw self::unread($refused);
         }
         $read = match ($said->type) {
-            PaymentReportType::Charge => $this->read($notice, $said, $this->api->getCapture($settings, $said->companyReference), 'id', 'reading a capture', $arrivedAt),
-            PaymentReportType::Refund => $this->read($notice, $said, $this->api->getRefund($settings, $said->companyReference), 'id', 'reading a refund', $arrivedAt),
-            PaymentReportType::Dispute => $this->read($notice, $said, $this->api->getDispute($settings, $said->companyReference), 'dispute_id', 'reading a dispute', $arrivedAt),
-            PaymentReportType::MethodRemoved => $this->removed($said, $this->api->getPaymentToken($settings, $said->companyReference), $arrivedAt),
+            PaymentReportType::Charge => $this->read($notice, $said, $this->api->getCapture($settings, $said->providerReference), 'id', 'reading a capture', $arrivedAt),
+            PaymentReportType::Refund => $this->read($notice, $said, $this->api->getRefund($settings, $said->providerReference), 'id', 'reading a refund', $arrivedAt),
+            PaymentReportType::Dispute => $this->read($notice, $said, $this->api->getDispute($settings, $said->providerReference), 'dispute_id', 'reading a dispute', $arrivedAt),
+            PaymentReportType::MethodRemoved => $this->removed($said, $this->api->getPaymentToken($settings, $said->providerReference), $arrivedAt),
             PaymentReportType::MethodUpdated => throw new \LogicException('A signed notification never reports a method updated.'),
         };
         if ($read === false) {
@@ -119,7 +119,7 @@ final readonly class SignedNoticeReadBack
         if ($answer->notFound()) {
             return null;
         }
-        if (PayPalValues::id($answer->body[$idField] ?? null) !== $said->companyReference) {
+        if (PayPalValues::id($answer->body[$idField] ?? null) !== $said->providerReference) {
             throw new PluginNonsense("PayPal's answer to {$what} is of another one than was asked for.");
         }
         try {
@@ -144,7 +144,7 @@ final readonly class SignedNoticeReadBack
     private function removed(PaymentReport $said, PayPalAnswer|Refusal $answer, \DateTimeImmutable $arrivedAt): ?PaymentReport
     {
         if ($answer instanceof PayPalAnswer && $answer->notFound()) {
-            return new PaymentReport(PaymentReportType::MethodRemoved, $said->companyReference, $arrivedAt);
+            return new PaymentReport(PaymentReportType::MethodRemoved, $said->providerReference, $arrivedAt);
         }
         self::answered($answer, 'reading a saved account');
 

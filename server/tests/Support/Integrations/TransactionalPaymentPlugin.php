@@ -6,10 +6,10 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
@@ -49,10 +49,10 @@ final readonly class TransactionalPaymentPlugin implements PaymentInterface
      * @param  PaymentCheckoutRequest  $request  What it is for.
      */
     #[\Override]
-    public function beginCheckout(PaymentCheckoutRequest $request): PaymentCheckoutStart|Refusal
+    public function createCheckout(PaymentCheckoutRequest $request): PaymentCheckout|Refusal
     {
-        /** @var PaymentCheckoutStart|Refusal */
-        return $this->connection->transaction(fn (): PaymentCheckoutStart|Refusal => $this->inner->beginCheckout($request));
+        /** @var PaymentCheckout|Refusal */
+        return $this->connection->transaction(fn (): PaymentCheckout|Refusal => $this->inner->createCheckout($request));
     }
 
     /**
@@ -61,10 +61,10 @@ final readonly class TransactionalPaymentPlugin implements PaymentInterface
      * @param  PaymentCheckoutCompletion  $completion  The checkout and the payer's entry.
      */
     #[\Override]
-    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
+    public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutResult|Refusal
     {
-        /** @var PaymentCheckoutOutcome|Refusal */
-        return $this->connection->transaction(fn (): PaymentCheckoutOutcome|Refusal => $this->inner->completeCheckout($completion));
+        /** @var PaymentCheckoutResult|Refusal */
+        return $this->connection->transaction(fn (): PaymentCheckoutResult|Refusal => $this->inner->completeCheckout($completion));
     }
 
     /**
@@ -73,10 +73,10 @@ final readonly class TransactionalPaymentPlugin implements PaymentInterface
      * @param  PaymentChargeRequest  $request  The charge.
      */
     #[\Override]
-    public function chargeSavedMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
+    public function chargePaymentMethod(PaymentChargeRequest $request): PaymentCharge|Refusal
     {
         /** @var PaymentCharge|Refusal */
-        return $this->connection->transaction(fn (): PaymentCharge|Refusal => $this->inner->chargeSavedMethod($request));
+        return $this->connection->transaction(fn (): PaymentCharge|Refusal => $this->inner->chargePaymentMethod($request));
     }
 
     /**
@@ -97,21 +97,21 @@ final readonly class TransactionalPaymentPlugin implements PaymentInterface
      * @param  string  $token  The token.
      */
     #[\Override]
-    public function removeMethod(#[\SensitiveParameter] string $token): true|Refusal
+    public function deletePaymentMethod(#[\SensitiveParameter] string $token): true|Refusal
     {
         /** @var true|Refusal */
-        return $this->connection->transaction(fn (): true|Refusal => $this->inner->removeMethod($token));
+        return $this->connection->transaction(fn (): true|Refusal => $this->inner->deletePaymentMethod($token));
     }
 
     /**
      * Read a charge, in a transaction.
      *
-     * @param  string  $reference  The system's own id for the charge.
+     * @param  string  $referenceId  The system's own id for the charge.
      */
     #[\Override]
-    public function readCharge(string $reference): PaymentCharge|Refusal|null
+    public function getCharge(string $referenceId): PaymentCharge|Refusal|null
     {
         /** @var PaymentCharge|Refusal|null */
-        return $this->connection->transaction(fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference));
+        return $this->connection->transaction(fn (): PaymentCharge|Refusal|null => $this->inner->getCharge($referenceId));
     }
 }

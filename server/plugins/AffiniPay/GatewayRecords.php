@@ -6,8 +6,8 @@ namespace Plugins\AffiniPay;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentRefund;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
@@ -179,7 +179,7 @@ final class GatewayRecords
      *
      * @throws PluginNonsense When it carries no id, or a hint not of its shape.
      */
-    public static function savedMethod(array $card): PaymentSavedMethod
+    public static function savedMethod(array $card): SavedPaymentMethod
     {
         $id = self::text($card, 'id');
         if ($id === null) {
@@ -193,9 +193,9 @@ final class GatewayRecords
             $year += 2000;
         }
         $brand = self::text($card, 'card_type');
-        $brand = $brand !== null && mb_strlen($brand) <= PaymentSavedMethod::BRAND_MAX_LENGTH ? $brand : null;
+        $brand = $brand !== null && mb_strlen($brand) <= SavedPaymentMethod::BRAND_MAX_LENGTH ? $brand : null;
 
-        return new PaymentSavedMethod(
+        return new SavedPaymentMethod(
             $id,
             PaymentMethodType::Card,
             $brand,

@@ -68,7 +68,7 @@ final class ContradictedReportTest extends PaymentReportsTestCase
         $this->report($plugin, $this->chargeReport($charge, PaymentOutcome::Succeeded));
         $this->assertSame(PaymentOutcome::Succeeded, $this->charge($charge)->reported_outcome);
 
-        $this->settleByHand($charge, ['outcome' => 'taken', 'companyReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)])
+        $this->settleByHand($charge, ['outcome' => 'taken', 'providerReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count(), 'The money taken is on the ledger.');

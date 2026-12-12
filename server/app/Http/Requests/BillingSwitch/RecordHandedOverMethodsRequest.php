@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\BillingSwitch;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Http\Requests\ApiRequest;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Contract\Describes;
@@ -31,7 +31,7 @@ final class RecordHandedOverMethodsRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        $token = ['required', 'string', 'max:'.PaymentSavedMethod::TOKEN_MAX_LENGTH];
+        $token = ['required', 'string', 'max:'.SavedPaymentMethod::TOKEN_MAX_LENGTH];
 
         return [
             'pairs' => ['required', 'array', 'min:1', 'max:'.PaymentMethods::MOST_HANDED_OVER],

@@ -14,14 +14,14 @@ final readonly class AccountingPayoutItem
 {
     /**
      * @param  PaymentSettlementItemType  $type  What it is.
-     * @param  string  $companyReference  The payment company's id for it.
+     * @param  string  $providerReference  The payment company's id for it.
      * @param  int  $amount  What it moved the payout by, in minor units.
      * @param  int  $fee  What the company kept of it, in minor units.
      * @param  ?string  $postedReference  For a payment or refund, the books' id of its own posting; null otherwise.
      */
     public function __construct(
         public PaymentSettlementItemType $type,
-        public string $companyReference,
+        public string $providerReference,
         public int $amount,
         public int $fee,
         public ?string $postedReference = null,

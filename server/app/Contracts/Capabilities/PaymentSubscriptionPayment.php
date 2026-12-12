@@ -31,7 +31,7 @@ final readonly class PaymentSubscriptionPayment
         public \DateTimeImmutable $at,
         #[\SensitiveParameter] public ?string $payerAddress = null,
     ) {
-        if (! PaymentFields::isCompanyReference($subscriptionKey) || ! PaymentFields::isCompanyRecordId($paymentReference)) {
+        if (! PaymentFields::isProviderReference($subscriptionKey) || ! PaymentFields::isProviderRecordId($paymentReference)) {
             throw new PluginNonsense('A subscription\'s payment names the subscription, and the payment, by the payment company\'s own ids.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0) {

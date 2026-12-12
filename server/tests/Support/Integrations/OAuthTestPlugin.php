@@ -6,8 +6,8 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SettingChoice;
@@ -91,33 +91,33 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * The company's address, with the state and the return address.
      *
      * @param  string  $state  The state.
-     * @param  string  $returnAddress  The return address.
+     * @param  string  $redirectUrl  The redirect URL.
      */
     #[\Override]
-    public function authorizationAddress(string $state, string $returnAddress): string|Refusal
+    public function authorizationUrl(string $state, string $redirectUrl): string|Refusal
     {
         $client = $this->context->settings->text('clientId');
         if ($client === null || $client === '') {
             return new Refusal(RefusalCode::SettingsNeeded, 'Set clientId first.', 'The client id is unset.', ['clientId' => 'Needed to connect.']);
         }
 
-        return self::AUTHORIZE.'?'.http_build_query(['client_id' => $client, 'state' => $state, 'redirect_uri' => $returnAddress]);
+        return self::AUTHORIZE.'?'.http_build_query(['client_id' => $client, 'state' => $state, 'redirect_uri' => $redirectUrl]);
     }
 
     /**
      * Keep tokens for the code `good`, with the company id sent back.
      *
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      */
     #[\Override]
-    public function finishConnection(OAuthReturn $returned): true|Refusal
+    public function handleCallback(OAuthCallback $callback): true|Refusal
     {
-        if ($returned->code !== 'good') {
+        if ($callback->code !== 'good') {
             return new Refusal(RefusalCode::Unavailable, 'The company refused the code.', 'invalid_grant');
         }
         $this->context->store->putSecret('refreshToken', 'refresh-1');
-        $this->context->store->put('realmId', $returned->field('realmId') ?? '');
-        $this->context->store->put('returnAddress', $returned->returnAddress);
+        $this->context->store->put('realmId', $callback->field('realmId') ?? '');
+        $this->context->store->put('redirectUrl', $callback->redirectUrl);
 
         return true;
     }
@@ -126,7 +126,7 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * Replace the refresh token with the next one.
      */
     #[\Override]
-    public function renewConnection(): true|Refusal
+    public function refreshToken(): true|Refusal
     {
         $token = $this->context->store->getSecret('refreshToken');
         if ($token === null) {
@@ -152,7 +152,7 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * Whether it holds a refresh token.
      */
     #[\Override]
-    public function connected(): bool
+    public function isConnected(): bool
     {
         return $this->context->store->getSecret('refreshToken') !== null;
     }

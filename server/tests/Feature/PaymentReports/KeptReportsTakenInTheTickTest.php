@@ -25,14 +25,14 @@ final class KeptReportsTakenInTheTickTest extends PaymentReportsTestCase
     public function test_a_kept_dispute_is_recorded_by_the_tick_with_nobody_acting(): void
     {
         ['charge' => $charge, 'plugin' => $plugin] = $this->paid();
-        $companyReference = 'fake-dp-'.$charge->public_id;
-        $this->app->make(KeptPaymentReports::class)->keep($plugin, new PaymentReport(PaymentReportType::Dispute, $companyReference, new \DateTimeImmutable('-1 minute'), chargeCompanyReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+        $providerReference = 'fake-dp-'.$charge->public_id;
+        $this->app->make(KeptPaymentReports::class)->keep($plugin, new PaymentReport(PaymentReportType::Dispute, $providerReference, new \DateTimeImmutable('-1 minute'), chargeProviderReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
 
         $outcome = $this->tickWithNobodyActing(MatchKeptPaymentReports::class);
 
         $this->assertTrue($outcome['ran'], 'The tick ran the job.');
         $this->assertNull($outcome['failure'], 'The job did not fail: '.$outcome['failure']?->getMessage());
         $this->assertFalse($outcome['leftActing'], 'The job leaves nobody acting.');
-        $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', $companyReference)->count(), 'The kept dispute is recorded.');
+        $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', $providerReference)->count(), 'The kept dispute is recorded.');
     }
 }

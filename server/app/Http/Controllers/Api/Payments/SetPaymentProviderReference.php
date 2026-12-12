@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Payments;
 
-use App\Http\Requests\Payments\SetPaymentCompanyReferenceRequest;
+use App\Http\Requests\Payments\SetPaymentProviderReferenceRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\CompanyReferences;
@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * same id again changes nothing, and another takes its place by the same checks, until a refund of the
  * payment is confirmed. It asks a recent reauthentication.
  */
-final readonly class SetPaymentCompanyReference
+final readonly class SetPaymentProviderReference
 {
     /**
      * @param  CompanyReferences  $references  Holds the id to the payment and keeps it.
@@ -35,7 +35,7 @@ final readonly class SetPaymentCompanyReference
     /**
      * Give it.
      *
-     * @param  SetPaymentCompanyReferenceRequest  $request  The id.
+     * @param  SetPaymentProviderReferenceRequest  $request  The id.
      * @param  Payment  $paymentId  The payment the path named.
      * @return LedgerPayment|Refusal A refusal with code `notRefundableHere` for a payment the import did not
      *                               bring, or whose source has no plugin that gives back a charge made
@@ -44,9 +44,9 @@ final readonly class SetPaymentCompanyReference
      *                               payment company cannot be asked now; `refundUnderWay` once a refund of
      *                               the payment is confirmed.
      */
-    public function __invoke(SetPaymentCompanyReferenceRequest $request, Payment $paymentId): LedgerPayment|Refusal
+    public function __invoke(SetPaymentProviderReferenceRequest $request, Payment $paymentId): LedgerPayment|Refusal
     {
-        $set = $this->references->set($paymentId, $request->companyReference());
+        $set = $this->references->set($paymentId, $request->providerReference());
         if ($set instanceof Refusal) {
             return $set;
         }

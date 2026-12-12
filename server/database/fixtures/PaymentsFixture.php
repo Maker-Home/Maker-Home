@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -46,11 +46,11 @@ final readonly class PaymentsFixture
      *
      * @param  Person  $person  Whose it is.
      * @param  InstalledPlugin  $plugin  The plugin that gave it.
-     * @param  PaymentSavedMethod  $saved  Its token and hints, as the payment company gave them.
+     * @param  SavedPaymentMethod  $saved  Its token and hints, as the payment company gave them.
      *
      * @throws \LogicException When it is refused.
      */
-    public function savedMethod(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] PaymentSavedMethod $saved): PaymentMethod
+    public function savedMethod(Person $person, InstalledPlugin $plugin, #[\SensitiveParameter] SavedPaymentMethod $saved): PaymentMethod
     {
         $method = $this->methods->replace($person, $plugin, $saved);
         if ($method instanceof Refusal) {

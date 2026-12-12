@@ -31,8 +31,8 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'id="everyPlugin"', '<code>selfTest</code>',
             'id="capabilities"', 'href="#interface-paymentInterface"', 'Payments', 'Takes payments.',
             'id="interface-paymentInterface"', 'PaymentInterface, version 1', 'Tests\Support\Integrations\FakePaymentPlugin', 'PAY-1',
-            '<code>chargeSavedMethod</code>', '<code>chargesSavedMethod</code>', '<code>malformed, unavailable</code>',
-            '<code>reportsSettlements</code>', 'App\Contracts\Capabilities\PaymentSettlementReporter',
+            '<code>chargePaymentMethod</code>', '<code>chargesPaymentMethods</code>', '<code>malformed, unavailable</code>',
+            '<code>reportsSettlements</code>', 'App\Contracts\Capabilities\SettlementReports',
             'id="besideCapability"', 'the manifest&#039;s webhook',
             'id="interface-webhookReceiver"', 'Version 3',
             'id="objects"', 'id="object-PaymentCharge"', 'Result', 'id="object-PaymentChargeRequest"', 'Request', '<code>amount</code>', '<code>Money</code>', 'Yes',
@@ -109,17 +109,17 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'items' => [
                 $interface('pluginInterface', 'PluginInterface', 'common', null, 'integrations', 'What every plugin is.', [$method('selfTest', '(): SelfTestOutcome|Refusal', 'Run the plugin\'s own test.', [], [], ['addressRefused'])]),
                 $interface('paymentInterface', 'PaymentInterface', 'capability', '1', 'payments', "Takes payments. Gives them back.\n\nA second paragraph.", [
-                    $method('chargeSavedMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a saved method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['malformed', 'unavailable'], 'chargesSavedMethod'),
+                    $method('chargePaymentMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a payment method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['malformed', 'unavailable'], 'chargesPaymentMethods'),
                 ], [
-                    ['key' => 'chargesSavedMethod', 'etag' => '"r00000000000000000000000000000a01"', 'summary' => 'It charges a saved method.', 'interface' => null],
-                    ['key' => 'reportsSettlements', 'etag' => '"r00000000000000000000000000000a02"', 'summary' => 'It reports payouts.', 'interface' => 'App\\Contracts\\Capabilities\\PaymentSettlementReporter'],
+                    ['key' => 'chargesPaymentMethods', 'etag' => '"r00000000000000000000000000000a01"', 'summary' => 'It charges a saved method.', 'interface' => null],
+                    ['key' => 'reportsSettlements', 'etag' => '"r00000000000000000000000000000a02"', 'summary' => 'It reports payouts.', 'interface' => 'App\\Contracts\\Capabilities\\SettlementReports'],
                 ], null, 'Tests\\Support\\Integrations\\FakePaymentPlugin', 'Tests\\Support\\Integrations\\Conformance\\PaymentInterfaceConformance', ['section 8.2', 'PAY-1']),
                 $interface('eventPublisherInterface', 'EventPublisherInterface', 'capability', '1', 'events', 'Lists an event elsewhere.', []),
                 $interface('webhookReceiver', 'WebhookReceiver', 'receiver', '3', 'integrations', 'Receives calls.', [], [], 'the manifest\'s webhook'),
                 $interface('pluginContext', 'PluginContext', 'context', null, 'integrations', 'What the core hands a plugin.', []),
             ],
             'objects' => [
-                $object('PaymentCharge', 'result', [$field('reference', 'string', 'The charge\'s reference.', true)]),
+                $object('PaymentCharge', 'result', [$field('referenceId', 'string', 'The charge\'s reference.', true)]),
                 $object('PaymentChargeRequest', 'request', [$field('amount', 'Money', 'What to charge.', true)]),
             ],
             'manifestFields' => [['name' => 'name', 'summary' => 'The plugin\'s name.', 'required' => true]],

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\ReadIn;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\ReadIn\OutsideSale;
@@ -68,7 +68,7 @@ final class ConcurrentOutsideSale
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $sales = $app->make(OutsideSales::class);
-        $payment = new PaymentOutsidePayment(
+        $payment = new ExternalPayment(
             $companyId,
             null,
             new Money($amount, 'USD'),

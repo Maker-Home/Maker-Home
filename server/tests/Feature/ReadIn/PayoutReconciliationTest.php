@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\SubscriptionReport;
@@ -71,7 +71,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->assertCount(1, $rows);
         $cells = $rows[0]->cells;
         $this->assertNull($rows[0]->personId, 'A payout names nobody.');
-        $this->assertSame(['po-match', 1, $plugin->name()], [$cells['companyReference'], $cells['charges'], $cells['company']]);
+        $this->assertSame(['po-match', 1, $plugin->name()], [$cells['providerReference'], $cells['charges'], $cells['company']]);
         $this->assertEquals([new Money(1800, 'USD'), new Money(1800, 'USD'), new Money(0, 'USD'), new Money(1800 - 82, 'USD')], [$cells['gross'], $cells['onLedger'], $cells['difference'], $cells['net']]);
         $this->assertSame([], $this->types($this->rows(ReconciliationDifferencesReport::class, $plugin)), 'Nothing differs.');
     }
@@ -88,9 +88,9 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertEquals([new Money(2300, 'USD'), new Money(1800, 'USD'), new Money(500, 'USD')], [$row['gross'], $row['onLedger'], $row['difference']]);
         $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
-        $this->assertSame('po-more', $differences[0]->cells['companyReference']);
+        $this->assertSame('po-more', $differences[0]->cells['providerReference']);
         $this->assertEquals([new Money(1800, 'USD'), new Money(2300, 'USD')], [$differences[0]->cells['ledgerAmount'], $differences[0]->cells['reportedAmount']]);
-        $this->assertSame('fake-ch-taken-elsewhere', $differences[1]->cells['companyReference']);
+        $this->assertSame('fake-ch-taken-elsewhere', $differences[1]->cells['providerReference']);
     }
 
     public function test_a_payment_in_no_payout_read_so_far_is_named_with_its_payer(): void
@@ -102,7 +102,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertSame(['notPaidOut'], $this->types($differences));
         $this->assertSame($paid['payer']->public_id, $differences[0]->personId?->value);
-        $this->assertSame([$paid['payment']->public_id, $paid['payer']->display_name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['companyReference']]);
+        $this->assertSame([$paid['payment']->public_id, $paid['payer']->display_name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['providerReference']]);
         $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
     }
 
@@ -120,9 +120,9 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
         $this->assertSame(['reportUnmatched', 'reportContradicts'], $this->types($differences));
-        $this->assertSame('fake-ch-never-seen', $differences[0]->cells['companyReference']);
+        $this->assertSame('fake-ch-never-seen', $differences[0]->cells['providerReference']);
         $this->assertEquals(new Money(700, 'USD'), $differences[0]->cells['reportedAmount']);
-        $this->assertSame([$this->companyId($paid['charge']), $paid['payment']->public_id], [$differences[1]->cells['companyReference'], $differences[1]->cells['payment']]);
+        $this->assertSame([$this->companyId($paid['charge']), $paid['payment']->public_id], [$differences[1]->cells['providerReference'], $differences[1]->cells['payment']]);
         $this->assertSame($paid['payer']->public_id, $differences[1]->personId?->value);
     }
 
@@ -196,7 +196,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $run = $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($run);
         $this->assertSame('done', $run->json('state'));
-        $this->assertContains(['column' => 'companyReference', 'value' => 'po-api', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
+        $this->assertContains(['column' => 'providerReference', 'value' => 'po-api', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
         $differences = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($differences);
         $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], ApiTestCase::withoutTags((array) $differences->json('result.rows.0.cells')));
@@ -215,7 +215,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertEquals([new Money(2500, 'USD'), new Money(2500, 'USD'), new Money(0, 'USD')], [$row['gross'], $row['onLedger'], $row['difference']]);
         $this->assertSame(['notPaidOut'], $this->types($differences), 'The payment the payout carried is on the ledger, and is paid out.');
-        $this->assertSame([$unpaid->public_id, 'PAYSUBUNPAID01'], [$differences[0]->cells['payment'], $differences[0]->cells['companyReference']], 'The payment in no payout is named by the company\'s id for it.');
+        $this->assertSame([$unpaid->public_id, 'PAYSUBUNPAID01'], [$differences[0]->cells['payment'], $differences[0]->cells['providerReference']], 'The payment in no payout is named by the company\'s id for it.');
         $this->assertNotSame($carried->public_id, $differences[0]->cells['payment']);
     }
 
@@ -231,7 +231,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
         $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
-        $this->assertSame('PAYSUBHELD01', $differences[1]->cells['companyReference']);
+        $this->assertSame('PAYSUBHELD01', $differences[1]->cells['providerReference']);
     }
 
     public function test_a_payout_of_a_ledger_payment_and_a_register_sale_matches_with_no_difference_and_a_cash_sale_is_in_no_payout(): void
@@ -260,7 +260,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
         $this->assertSame(['amountDiffers', 'notOnLedger'], $this->types($differences));
-        $this->assertSame($elsewhere, $differences[1]->cells['companyReference']);
+        $this->assertSame($elsewhere, $differences[1]->cells['providerReference']);
         $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
     }
 
@@ -297,7 +297,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     {
         $this->assertNotNull($plugin->recordId);
         $companyId = 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
-        $sale = new PaymentOutsidePayment($companyId, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
+        $sale = new ExternalPayment($companyId, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
         $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $sale));
 
         return $companyId;

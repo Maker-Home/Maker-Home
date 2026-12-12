@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\PaymentAdoptableMethod;
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ListedPaymentMethod;
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentTransaction;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -93,7 +93,7 @@ final class FakePaymentCompany
     /** @var array<string, string> How a refund of each charge ends, by the charge's reference: a word as {@see outcomeOf()} reads it. */
     public array $refundsEnd = [];
 
-    /** @var array<string, PaymentSavedMethod> Every method it holds, by its token. */
+    /** @var array<string, SavedPaymentMethod> Every method it holds, by its token. */
     public array $methods = [];
 
     /** @var array<string, string> How a later charge to each method ends, by the method's token, in place of the word it was saved with: a card short of funds that works later. */
@@ -111,19 +111,19 @@ final class FakePaymentCompany
     /** @var list<string> The subscriptions it was told to end, each once. */
     public array $endedSubscriptions = [];
 
-    /** @var list<PaymentAdoptableMethod> The methods already in its account, to be adopted. */
+    /** @var list<ListedPaymentMethod> The methods already in its account, to be adopted. */
     public array $adoptable = [];
 
-    /** @var array<string, PaymentSavedMethod> The methods another company handed over, by their token here. */
+    /** @var array<string, SavedPaymentMethod> The methods another company handed over, by their token here. */
     public array $handedOver = [];
 
     /** @var list<PaymentSettlement> Its payouts. */
     public array $settlements = [];
 
     /**
-     * @var list<PaymentOutsidePayment> The payments taken at it outside this system, each as it now
-     *                                  stands, with its donation and when it last changed where a test
-     *                                  scripts them.
+     * @var list<ExternalPayment> The payments taken at it outside this system, each as it now
+     *                            stands, with its donation and when it last changed where a test
+     *                            scripts them.
      */
     public array $outside = [];
 
@@ -154,11 +154,11 @@ final class FakePaymentCompany
      *                            database failed under it and it kept going, as a careless plugin might),
      *                            of a read of a charge or of payouts, `unavailable` (it cannot be asked now), of payouts,
      *                            `unavailableAfterFirstPage` (it no longer takes a cursor), of
-     *                            transactions (`readTransactions`), `unavailable`, `settingsNeeded` (an
+     *                            transactions (`listTransactions`), `unavailable`, `settingsNeeded` (an
      *                            admin must act), `repeatsAcrossPages` (each page after the first
      *                            begins with the last of the page before) or `includesEnd` (a period
      *                            lists what was made at its end too),
-     *                            of subscription payments (`readSubscriptionPayments`), `unavailable`,
+     *                            of subscription payments (`listSubscriptionPayments`), `unavailable`,
      *                            `settingsNeeded`, `onePerPage` (a page holds one payment) or `neverEnds`
      *                            (every page gives a cursor to another),
      *                            of asking back, `unnamed` (a call proven with no sender's id for it),
@@ -174,12 +174,12 @@ final class FakePaymentCompany
     /** @var array<string, \Closure(): void> What a test runs as the company is asked, by the plugin's call, before it answers: a look at what the system holds while it waits on the company. */
     public array $whileAsked = [];
 
-    /** @var array<string, PaymentCheckoutOutcome> What each checkout it completed answered, by its reference, so a repeat answers it again. */
+    /** @var array<string, PaymentCheckoutResult> What each checkout it completed answered, by its reference, so a repeat answers it again. */
     public array $completed = [];
 
     /**
      * @var list<string> The calls of its plugin that are to act and then give no answer, each once:
-     *                   `completeCheckout`, `chargeSavedMethod` or `refund`. The money moves, and the
+     *                   `completeCheckout`, `chargePaymentMethod` or `refund`. The money moves, and the
      *                   plugin throws as one does that timed out reading the answer.
      */
     public array $actsWithoutAnswering = [];
@@ -268,7 +268,7 @@ final class FakePaymentCompany
     {
         $pending = $this->refunds[$reference] ?? null;
         if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->refunds[$reference] = new PaymentRefund($reference, $pending->companyReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+            $this->refunds[$reference] = new PaymentRefund($reference, $pending->providerReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
         }
     }
 
@@ -292,12 +292,12 @@ final class FakePaymentCompany
     /**
      * The charge or hold it gave an id, whatever reference it is under; null for an id it never gave.
      *
-     * @param  string  $companyReference  Its own id for the charge.
+     * @param  string  $providerReference  Its own id for the charge.
      */
-    public function chargeByCompanyReference(string $companyReference): ?PaymentCharge
+    public function chargeByCompanyReference(string $providerReference): ?PaymentCharge
     {
         foreach ($this->charges as $charge) {
-            if ($charge->companyReference === $companyReference) {
+            if ($charge->providerReference === $providerReference) {
                 return $charge;
             }
         }
@@ -318,17 +318,17 @@ final class FakePaymentCompany
     public function chargedElsewhere(int $amount, string $currency, \DateTimeImmutable $at, ?string $cardLastFour = null, bool $taken = true): string
     {
         // In letters alone, so no run of it reads as a card's number and has the reference refused.
-        $companyReference = 'fake-elsewhere-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
-        $key = 'elsewhere:'.$companyReference;
+        $providerReference = 'fake-elsewhere-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
+        $key = 'elsewhere:'.$providerReference;
         $this->charges[$key] = $taken
-            ? new PaymentCharge($key, $companyReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at)
-            : new PaymentCharge($key, $companyReference, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, new Money($amount, $currency), $at);
-        $this->madeElsewhere[$companyReference] = $key;
+            ? new PaymentCharge($key, $providerReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at)
+            : new PaymentCharge($key, $providerReference, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, new Money($amount, $currency), $at);
+        $this->madeElsewhere[$providerReference] = $key;
         if ($cardLastFour !== null) {
-            $this->madeElsewhereCards[$companyReference] = $cardLastFour;
+            $this->madeElsewhereCards[$providerReference] = $cardLastFour;
         }
 
-        return $companyReference;
+        return $providerReference;
     }
 
     /**
@@ -341,7 +341,7 @@ final class FakePaymentCompany
     {
         $pending = $this->charges[$reference] ?? null;
         if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->charges[$reference] = new PaymentCharge($reference, $pending->companyReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+            $this->charges[$reference] = new PaymentCharge($reference, $pending->providerReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
         }
     }
 }

@@ -163,19 +163,19 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $rows = $item['differences'];
         $this->assertSame(['notLiveAtCompany', 'notLiveAtCompany', 'noCompanyId', 'amountDiffers', 'intervalDiffers', 'noRecordHere', 'liveAfterEnded'], array_column($rows, 'type'));
         $notLive = [$rows[0], $rows[1]];
-        usort($notLive, static fn (array $one, array $other): int => [$one['person']['name'], $one['companyReference']] <=> [$other['person']['name'], $other['companyReference']]);
-        $this->assertSame([$rows[0]['companyReference'], $rows[1]['companyReference']], array_column($notLive, 'companyReference'), 'Rows of one type are ordered by the person\'s name.');
-        $byKey = array_column($rows, null, 'companyReference');
-        $this->assertSame([0, null, null], [$byKey['I-UNSEEN000001']['paymentsAtCompany'], $byKey['I-UNSEEN000001']['amountAtCompany'], $byKey['I-UNSEEN000001']['lastPaidOnAtCompany']], 'One never seen at the company is not live there.');
-        $this->assertSame([2, $this->dayAgo(170), 1], [$byKey['I-OLD000000001']['paymentsAtCompany'], $byKey['I-OLD000000001']['lastPaidOnAtCompany'], $byKey['I-OLD000000001']['intervalMonthsAtCompany']], 'One last paid too long ago is not live there.');
-        $this->assertSame([$records['noId']->public_id, $holders['noId']['person']->public_id, null], [$rows[2]['legacySubscriptionId'], $rows[2]['person']['id'], $rows[2]['companyReference']]);
-        $this->assertSame([['amount' => 2500, 'currency' => self::CURRENCY], ['amount' => 3000, 'currency' => self::CURRENCY], 1], [$byKey['I-AMOUNT000001']['amountHere'], $byKey['I-AMOUNT000001']['amountAtCompany'], $byKey['I-AMOUNT000001']['intervalMonthsAtCompany']]);
-        $this->assertSame([12, 1], [$byKey['I-INTERVAL0001']['intervalMonthsHere'], $byKey['I-INTERVAL0001']['intervalMonthsAtCompany']]);
+        usort($notLive, static fn (array $one, array $other): int => [$one['person']['name'], $one['providerReference']] <=> [$other['person']['name'], $other['providerReference']]);
+        $this->assertSame([$rows[0]['providerReference'], $rows[1]['providerReference']], array_column($notLive, 'providerReference'), 'Rows of one type are ordered by the person\'s name.');
+        $byKey = array_column($rows, null, 'providerReference');
+        $this->assertSame([0, null, null], [$byKey['I-UNSEEN000001']['paymentsAtProvider'], $byKey['I-UNSEEN000001']['amountAtProvider'], $byKey['I-UNSEEN000001']['lastPaidOnAtProvider']], 'One never seen at the company is not live there.');
+        $this->assertSame([2, $this->dayAgo(170), 1], [$byKey['I-OLD000000001']['paymentsAtProvider'], $byKey['I-OLD000000001']['lastPaidOnAtProvider'], $byKey['I-OLD000000001']['intervalMonthsAtProvider']], 'One last paid too long ago is not live there.');
+        $this->assertSame([$records['noId']->public_id, $holders['noId']['person']->public_id, null], [$rows[2]['legacySubscriptionId'], $rows[2]['person']['id'], $rows[2]['providerReference']]);
+        $this->assertSame([['amount' => 2500, 'currency' => self::CURRENCY], ['amount' => 3000, 'currency' => self::CURRENCY], 1], [$byKey['I-AMOUNT000001']['amountHere'], $byKey['I-AMOUNT000001']['amountAtProvider'], $byKey['I-AMOUNT000001']['intervalMonthsAtProvider']]);
+        $this->assertSame([12, 1], [$byKey['I-INTERVAL0001']['intervalMonthsHere'], $byKey['I-INTERVAL0001']['intervalMonthsAtProvider']]);
         $this->assertSame([null, null, 'unknown-payer@example.org', ['amount' => 2500, 'currency' => self::CURRENCY], null, $this->dayAgo(1), 1], [
             $byKey['I-NOBODY000001']['legacySubscriptionId'], $byKey['I-NOBODY000001']['person'], $byKey['I-NOBODY000001']['payerEmail'],
-            $byKey['I-NOBODY000001']['amountAtCompany'], $byKey['I-NOBODY000001']['intervalMonthsAtCompany'], $byKey['I-NOBODY000001']['lastPaidOnAtCompany'], $byKey['I-NOBODY000001']['paymentsAtCompany'],
+            $byKey['I-NOBODY000001']['amountAtProvider'], $byKey['I-NOBODY000001']['intervalMonthsAtProvider'], $byKey['I-NOBODY000001']['lastPaidOnAtProvider'], $byKey['I-NOBODY000001']['paymentsAtProvider'],
         ]);
-        $this->assertSame([$records['ended']->public_id, $this->dayAgo(1)], [$byKey['I-ENDED0000001']['legacySubscriptionId'], $byKey['I-ENDED0000001']['lastPaidOnAtCompany']]);
+        $this->assertSame([$records['ended']->public_id, $this->dayAgo(1)], [$byKey['I-ENDED0000001']['legacySubscriptionId'], $byKey['I-ENDED0000001']['lastPaidOnAtProvider']]);
         $this->assertSame([
             ['subscriptions', null, null, 4, 5],
             ['noCompanyId', null, null, 0, 1],
@@ -212,7 +212,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
 
-        $this->assertSame([['noRecordHere', 'I-BOUNDARY0001', 1]], array_map(static fn (array $row): array => [$row['type'], $row['companyReference'], $row['intervalMonthsAtCompany']], $item['differences']),
+        $this->assertSame([['noRecordHere', 'I-BOUNDARY0001', 1]], array_map(static fn (array $row): array => [$row['type'], $row['providerReference'], $row['intervalMonthsAtProvider']], $item['differences']),
             'Live on the last day of its interval and the late days, and not one day after.');
         $this->assertSame(['subscriptions', null, null, 1, 0], self::lines($item)[0]);
     }
@@ -233,7 +233,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             ['notLiveAtCompany', 'I-FALLBACK0001', null],
             ['noRecordHere', 'I-QUARTER00001', 3],
             ['noRecordHere', 'I-YEARLY000001', null],
-        ], array_map(static fn (array $row): array => [$row['type'], $row['companyReference'], $row['intervalMonthsAtCompany']], $item['differences']),
+        ], array_map(static fn (array $row): array => [$row['type'], $row['providerReference'], $row['intervalMonthsAtProvider']], $item['differences']),
             'Ninety-two days are three months; one payment has no interval, and is held to the record\'s month, or else to a year.');
     }
 
@@ -253,7 +253,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
     public function test_thirteen_periods_of_thirty_days_are_asked_oldest_first_and_each_page_by_its_cursor(): void
     {
-        $this->company->answersWrong['readSubscriptionPayments'] = 'onePerPage';
+        $this->company->answersWrong['listSubscriptionPayments'] = 'onePerPage';
         foreach ([5, 4, 3] as $daysAgo) {
             $this->paid('I-PAGED0000001', $daysAgo * 30 + 2, 2500, null);
         }
@@ -277,13 +277,13 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
                 $this->assertSame($periods[$index - 1][1]->getTimestamp(), $from->getTimestamp(), 'Each starts where the one before ends.');
             }
         }
-        $this->assertSame(5, $item['differences'][0]['paymentsAtCompany'] ?? null, 'Every page of each period is read.');
+        $this->assertSame(5, $item['differences'][0]['paymentsAtProvider'] ?? null, 'Every page of each period is read.');
         $this->assertSame([null, 14], [$item['readRefused'], count($this->company->subscriptionPaymentsAsked)], 'A page for each period, and two for the last, which holds two payments.');
     }
 
     public function test_a_period_past_a_hundred_pages_refuses_the_plugin_s_item(): void
     {
-        $this->company->answersWrong['readSubscriptionPayments'] = 'neverEnds';
+        $this->company->answersWrong['listSubscriptionPayments'] = 'neverEnds';
         $this->record($this->holder(), 'I-PAGES0000001', 2500, 1);
         [, $admin] = $this->signedIn(self::ADMIN);
 
@@ -297,8 +297,8 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
     public function test_a_reading_past_the_limit_on_one_call_to_a_plugin_refuses_the_plugin_s_item(): void
     {
         $limit = $this->app->make(SettingsReader::class)->integer(IntegrationSettings::CALL_SECONDS);
-        $this->company->answersWrong['readSubscriptionPayments'] = 'neverEnds';
-        $this->company->whileAsked['readSubscriptionPayments'] = static function () use ($limit): void {
+        $this->company->answersWrong['listSubscriptionPayments'] = 'neverEnds';
+        $this->company->whileAsked['listSubscriptionPayments'] = static function () use ($limit): void {
             Carbon::setTestNow(Carbon::now()->addSeconds(intdiv($limit, 3)));
         };
         [, $admin] = $this->signedIn(self::ADMIN);
@@ -335,7 +335,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             ['noShadowRow', null, ['amount' => 2500, 'currency' => self::CURRENCY]],
             ['shadowRowWithoutPayment', ['amount' => 2500, 'currency' => self::CURRENCY], null],
             ['shadowAmountDiffers', ['amount' => 3000, 'currency' => self::CURRENCY], ['amount' => 2500, 'currency' => self::CURRENCY]],
-        ], array_map(static fn (array $row): array => [$row['type'], $row['amountHere'], $row['amountAtCompany']], $shadow));
+        ], array_map(static fn (array $row): array => [$row['type'], $row['amountHere'], $row['amountAtProvider']], $shadow));
     }
 
     public function test_a_plugin_refused_failing_or_slow_is_answered_with_its_refusal_and_another_as_ever(): void
@@ -345,7 +345,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
 
         foreach (['refuse' => 'malformed', 'throw' => 'unavailable', 'slow' => 'unavailable'] as $how => $code) {
-            $this->script->misbehave($this->plugin->name(), 'readSubscriptionPayments', $how);
+            $this->script->misbehave($this->plugin->name(), 'listSubscriptionPayments', $how);
             $response = $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200);
 
             $refused = $this->itemOf($response, $this->plugin);
@@ -443,7 +443,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
      */
     private function callOperationAfterRefusal(array $headers): TestResponse
     {
-        $this->script->misbehave($this->plugin->name(), 'readSubscriptionPayments', 'refuse');
+        $this->script->misbehave($this->plugin->name(), 'listSubscriptionPayments', 'refuse');
 
         return $this->callOperation('GET', self::PATH, headers: $headers)->assertStatus(200);
     }
@@ -561,7 +561,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
     {
         $lines = is_array($item['lines'] ?? null) ? $item['lines'] : [];
 
-        return array_values(array_map(static fn (mixed $line): array => is_array($line) ? [$line['measure'], $line['amount'], $line['intervalMonths'], $line['company'], $line['here']] : [null, null, null, null, null], $lines));
+        return array_values(array_map(static fn (mixed $line): array => is_array($line) ? [$line['measure'], $line['amount'], $line['intervalMonths'], $line['atProvider'], $line['here']] : [null, null, null, null, null], $lines));
     }
 
     /**

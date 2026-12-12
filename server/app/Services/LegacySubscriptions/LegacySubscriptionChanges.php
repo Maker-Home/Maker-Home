@@ -87,17 +87,17 @@ final readonly class LegacySubscriptionChanges
         if ($membership instanceof Refusal) {
             return $membership;
         }
-        if ($new->companyReference !== null) {
-            if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($plugin->recordId, $new->companyReference), self::LOCK_WAIT_SECONDS)) {
+        if ($new->providerReference !== null) {
+            if (! $this->locks->takeForTransaction(LegacySubscriptionReportTaker::lockOf($plugin->recordId, $new->providerReference), self::LOCK_WAIT_SECONDS)) {
                 return self::busy();
             }
-            if (LegacySubscription::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $new->companyReference)->exists()) {
-                return new Refusal(RefusalCode::AlreadyAssigned, 'A subscription with this id at the payment company is on record already. Link that one to the membership instead.', 'A subscription of the plugin has the company reference.', ['companyReference' => 'On record already.']);
+            if (LegacySubscription::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $new->providerReference)->exists()) {
+                return new Refusal(RefusalCode::AlreadyAssigned, 'A subscription with this id at the payment company is on record already. Link that one to the membership instead.', 'A subscription of the plugin has the company reference.', ['providerReference' => 'On record already.']);
             }
         }
         $made = new LegacySubscription([
             'plugin_id' => $plugin->recordId,
-            'company_reference' => $new->companyReference,
+            'company_reference' => $new->providerReference,
             'payer_email' => $new->payerEmail,
             'person_id' => $membership->person_id,
             'membership_id' => $membership->id,

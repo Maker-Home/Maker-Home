@@ -286,16 +286,16 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->planOf(PlanTerm::Monthly, 2500)));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $start, $last, MembershipWriter::Payment));
-        $companyReference = $this->company->chargedElsewhere(2500, self::CURRENCY, CarbonImmutable::now());
+        $providerReference = $this->company->chargedElsewhere(2500, self::CURRENCY, CarbonImmutable::now());
         $sourceId = $this->unknownId()->value;
-        $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $membership, $start, $last, $source, $sourceId, $companyReference): Payment {
+        $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $membership, $start, $last, $source, $sourceId, $providerReference): Payment {
             $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [
                 new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'A term brought from before', new Money(2500, self::CURRENCY), new LineTerm($start, $last))),
             ], $start, originKey: 'import:'.$source->id->value.':invoice:'.$sourceId));
             $this->assertInstanceOf(Invoice::class, $invoice);
             $payment = $this->ledger()->bringPayment(new NewPayment($payer, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Plugin, MoneyImport::paymentKey($source->id->value, $sourceId), $start, $this->linesOf($invoice)));
             $this->assertInstanceOf(Payment::class, $payment);
-            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $companyReference, null, []);
+            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $providerReference, null, []);
 
             return $payment;
         }));
@@ -315,7 +315,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
 
         $order = $this->stored(RefundOrder::class)->whereKey($change->refund_order_id)->sole();
         $this->assertSame([PaymentReportsRefundState::Succeeded, $this->plugin->recordId], [$order->state, $order->plugin_id]);
-        $this->assertSame(2500 - $preview->refundAmount, $this->company->leftOf($this->company->madeElsewhere[$companyReference]), 'The company gave back the refund of the charge made elsewhere.');
+        $this->assertSame(2500 - $preview->refundAmount, $this->company->leftOf($this->company->madeElsewhere[$providerReference]), 'The company gave back the refund of the charge made elsewhere.');
         $figures = $this->figuresOf($line);
         $this->assertGreaterThan(0, $figures->credited, 'The credit line names the imported line.');
         $orders = $this->app->make(RefundOrders::class);

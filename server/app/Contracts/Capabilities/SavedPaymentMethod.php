@@ -15,7 +15,7 @@ use App\Support\Integrations\PaymentFields;
  * last four digits. The core keeps the token encrypted, and no dump, log or JSON of the value shows it:
  * the logger writes an object as its JSON, so both say `(hidden)` in its place.
  */
-final readonly class PaymentSavedMethod implements \JsonSerializable
+final readonly class SavedPaymentMethod implements \JsonSerializable
 {
     /** The most characters a token has. */
     public const int TOKEN_MAX_LENGTH = 500;

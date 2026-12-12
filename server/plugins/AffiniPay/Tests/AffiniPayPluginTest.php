@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\PaymentAuthorizer;
+use App\Contracts\Capabilities\PaymentAuthorization;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\PaymentMethodAdopter;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\SavedMethodListing;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
@@ -70,10 +70,10 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertEquals(AffiniPayPlugin::checkoutHosts(), $manifest->checkoutHosts, 'A checkout allows the hosts the manifest names, and no more.');
         $this->assertSame(['api.affinipay.com'], $manifest->checkoutHosts->connectHosts, 'The fields call the gateway\'s API at one host alone.');
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::VerifiesWithSender), 'Its events are signed by nothing, so each is proven by asking the gateway.');
-        $this->assertFalse($manifest->declares(PaymentAbility::AdoptsSavedMethods), 'Adopting the saved cards waits for the proof (MIG-10, MIG-12).');
-        $this->assertNotInstanceOf(PaymentMethodAdopter::class, $this->plugin());
+        $this->assertFalse($manifest->declares(PaymentAbility::ListsSavedMethods), 'Adopting the saved cards waits for the proof (MIG-10, MIG-12).');
+        $this->assertNotInstanceOf(SavedMethodListing::class, $this->plugin());
         $this->assertFalse($manifest->declares(PaymentAbility::AuthorizesWithoutCapture), 'The gateway takes the whole of a hold and never less, so it does not hold.');
-        $this->assertNotInstanceOf(PaymentAuthorizer::class, $this->plugin());
+        $this->assertNotInstanceOf(PaymentAuthorization::class, $this->plugin());
         $this->assertSame(['Illuminate\Http\Client\Factory', 'Psr\Clock\ClockInterface', 'Psr\Log\LoggerInterface'], $manifest->services, 'It is handed no taker of reports: it answers them.');
         $this->assertTrue($manifest->setting('secretKey')?->secret);
         $this->assertFalse($manifest->setting('publicKey')?->secret);
@@ -87,15 +87,15 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('fields'), 2500, true);
 
-        $start = $plugin->beginCheckout($request);
-        $again = $plugin->beginCheckout($request);
+        $start = $plugin->createCheckout($request);
+        $again = $plugin->createCheckout($request);
 
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $again);
-        $this->assertNotNull($start->companyReference);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $this->assertInstanceOf(PaymentCheckout::class, $again);
+        $this->assertNotNull($start->providerReference);
         $this->assertSame([AffiniPayPlugin::FIELDS_SCRIPT], $start->presentation->scripts);
-        $this->assertSame(['publicKey' => RecordedGateway::PUBLIC_KEY, 'saveMethod' => true, 'checkout' => $start->companyReference], $start->presentation->settings);
-        $this->assertSame($start->companyReference, $again->companyReference, 'The same checkout begun again keeps its id.');
+        $this->assertSame(['publicKey' => RecordedGateway::PUBLIC_KEY, 'saveMethod' => true, 'checkout' => $start->providerReference], $start->presentation->settings);
+        $this->assertSame($start->providerReference, $again->providerReference, 'The same checkout begun again keeps its id.');
         $this->assertStringNotContainsString(RecordedGateway::SECRET_KEY, (string) json_encode($start));
         $this->assertSame([], $this->harness->gateway->requests(), 'Beginning a checkout asks the gateway nothing.');
     }
@@ -109,10 +109,10 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $plugin = $this->plugin();
 
         foreach (range(1, 30000) as $count) {
-            $start = $plugin->beginCheckout($this->checkout('many-checkouts-'.$count, 2500, $count % 2 === 0));
+            $start = $plugin->createCheckout($this->checkout('many-checkouts-'.$count, 2500, $count % 2 === 0));
 
-            $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-            $this->assertMatchesRegularExpression('/^co_[a-p]{32}$/', (string) $start->companyReference);
+            $this->assertInstanceOf(PaymentCheckout::class, $start);
+            $this->assertMatchesRegularExpression('/^co_[a-p]{32}$/', (string) $start->providerReference);
         }
     }
 
@@ -121,7 +121,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      */
     public function test_without_the_public_key_no_checkout_is_begun(): void
     {
-        $start = $this->harness->plugin(['publicKey' => null])->beginCheckout($this->checkout($this->reference('nokey'), 2500));
+        $start = $this->harness->plugin(['publicKey' => null])->createCheckout($this->checkout($this->reference('nokey'), 2500));
 
         $this->assertInstanceOf(Refusal::class, $start);
         $this->assertSame(RefusalCode::Unavailable, $start->code);
@@ -135,13 +135,13 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('otherwise'), 2500);
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $entry = ['token' => $this->harness->gateway->issueToken(), 'checkout' => $start->companyReference];
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $entry = ['token' => $this->harness->gateway->issueToken(), 'checkout' => $start->providerReference];
 
-        $dearer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, new Money(9900, self::CURRENCY), false, 'Dues', $entry, $start->companyReference));
-        $saving = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, 'Dues', $entry, $start->companyReference));
-        $unnamed = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'Dues', ['token' => $entry['token']], $start->companyReference));
+        $dearer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, new Money(9900, self::CURRENCY), false, 'Dues', $entry, $start->providerReference));
+        $saving = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, true, 'Dues', $entry, $start->providerReference));
+        $unnamed = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'Dues', ['token' => $entry['token']], $start->providerReference));
 
         foreach ([$dearer, $saving, $unnamed] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
@@ -181,7 +181,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $first = $this->complete($reference, 2500, false, $token);
         $again = $this->complete($reference, 2500, false, $token);
 
-        $this->assertSame($first->charge?->companyReference, $again->charge?->companyReference);
+        $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference);
         $this->assertSame(PaymentOutcome::Succeeded, $again->charge?->outcome, 'The token was used by the first; the repeat finds that charge and is never read as a decline.');
         $this->assertCount(1, $this->harness->gateway->requestsTo('POST', '/v1/charges'));
         $this->assertCount(2, $this->harness->gateway->requestsTo('GET', '/v1/transactions/source-id'));
@@ -225,10 +225,10 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $first = $this->complete($reference, 2500, false, $this->harness->gateway->issueToken());
         $this->harness->gateway->sourceReadsMissed = 1;
 
-        $again = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $this->harness->gateway->issueToken(), new Money(2500, self::CURRENCY), 'Dues'));
+        $again = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $this->harness->gateway->issueToken(), new Money(2500, self::CURRENCY), 'Dues'));
 
         $this->assertInstanceOf(PaymentCharge::class, $again);
-        $this->assertSame($first->charge?->companyReference, $again->companyReference);
+        $this->assertSame($first->charge?->providerReference, $again->providerReference);
         $this->assertSame(1, $this->harness->gateway->timesTaken($reference));
     }
 
@@ -238,9 +238,9 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     public function test_a_gateway_that_fails_a_read_or_refuses_the_key_is_unavailable_and_nothing_is_recorded_as_failed(): void
     {
         $this->harness->gateway->failing = true;
-        $failing = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($this->reference('fails'), $this->reference('key-fails'), 'card_abc', new Money(100, self::CURRENCY), 'Dues'));
+        $failing = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($this->reference('fails'), $this->reference('key-fails'), 'card_abc', new Money(100, self::CURRENCY), 'Dues'));
         $this->harness->gateway->failing = false;
-        $refused = $this->harness->plugin(['secretKey' => 'sk_test_another_key_of_its_form'])->readCharge($this->reference('key'));
+        $refused = $this->harness->plugin(['secretKey' => 'sk_test_another_key_of_its_form'])->getCharge($this->reference('key'));
 
         $this->assertInstanceOf(Refusal::class, $failing);
         $this->assertSame(RefusalCode::Unavailable, $failing->code);
@@ -260,14 +260,14 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->harness->gateway->failNext('POST /v1/charges', 422, 'invalid_data');
         $refusedReference = $this->reference('refused');
 
-        $refused = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($refusedReference, 'key-'.$refusedReference, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $refused = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($refusedReference, 'key-'.$refusedReference, $token, new Money(100, self::CURRENCY), 'Dues'));
         $this->harness->gateway->writesAnswered = 500;
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
         $this->assertSame(0, $this->harness->gateway->timesTaken($refusedReference));
         try {
-            $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($this->reference('unknown'), $this->reference('key-unknown'), $token, new Money(100, self::CURRENCY), 'Dues'));
+            $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($this->reference('unknown'), $this->reference('key-unknown'), $token, new Money(100, self::CURRENCY), 'Dues'));
             $this->fail('A charge the gateway answers with its own failure has an outcome not known, and is never a refusal.');
         } catch (PluginFailure $failure) {
             $this->assertStringNotContainsString($token, $failure->getMessage());
@@ -288,7 +288,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
             $this->harness->gateway->failNext('POST /v1/charges', $status, $code);
             $reference = $this->reference('proxy');
             try {
-                $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+                $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
             } catch (PluginFailure) {
                 $faults++;
             }
@@ -307,7 +307,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->harness->gateway->sourceReadsMissed = 2;
 
         try {
-            $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $this->harness->gateway->issueToken(), new Money(2500, self::CURRENCY), 'Dues'));
+            $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $this->harness->gateway->issueToken(), new Money(2500, self::CURRENCY), 'Dues'));
             $this->fail('The gateway holds a charge under the id, so the call is never answered as nothing done.');
         } catch (PluginFailure) {
         }
@@ -332,7 +332,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         } catch (PluginFailure) {
         }
 
-        $this->assertSame(1, $this->harness->gateway->timesGivenBack($request->reference));
+        $this->assertSame(1, $this->harness->gateway->timesGivenBack($request->referenceId));
     }
 
     /**
@@ -431,13 +431,13 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     public function test_a_refund_or_a_removal_the_gateway_fails_has_an_outcome_not_known(): void
     {
         $charge = $this->complete($this->reference('refundable'), 1800, false, $this->harness->gateway->issueToken())->charge;
-        $this->assertNotNull($charge?->companyReference);
+        $this->assertNotNull($charge?->providerReference);
         $this->harness->gateway->writesAnswered = 502;
         $faults = 0;
 
         foreach ([
             fn (): mixed => $this->plugin()->refund($this->refundRequest($charge, 1800)),
-            fn (): mixed => $this->plugin()->removeMethod('card_abcdef'),
+            fn (): mixed => $this->plugin()->deletePaymentMethod('card_abcdef'),
         ] as $call) {
             try {
                 $call();
@@ -457,7 +457,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->harness->gateway->unreachable = true;
 
         try {
-            $this->plugin()->readCharge($this->reference('reach'));
+            $this->plugin()->getCharge($this->reference('reach'));
             $this->fail('A gateway out of reach is a time-out.');
         } catch (PluginTimedOut $timedOut) {
             $this->assertStringNotContainsString(RecordedGateway::SECRET_KEY, $timedOut->getMessage());
@@ -469,7 +469,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      */
     public function test_without_the_secret_key_nothing_is_called(): void
     {
-        $answer = $this->harness->plugin(['secretKey' => null])->readCharge($this->reference('nokey'));
+        $answer = $this->harness->plugin(['secretKey' => null])->getCharge($this->reference('nokey'));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame([], $this->harness->gateway->requests());
@@ -524,11 +524,11 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     {
         $token = $this->complete($this->reference('gone'), 0, true, $this->harness->gateway->issueToken())->savedMethod?->token;
         $this->assertNotNull($token);
-        $this->plugin()->removeMethod($token);
+        $this->plugin()->deletePaymentMethod($token);
         $reference = $this->reference('after');
 
-        $charge = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
-        $read = $this->plugin()->readCharge($reference);
+        $charge = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $read = $this->plugin()->getCharge($reference);
 
         foreach ([$charge, $read] as $answer) {
             $this->assertInstanceOf(PaymentCharge::class, $answer);
@@ -548,7 +548,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertNotNull($transaction);
         $this->harness->gateway->change((string) $transaction['id'], ['status' => 'COMPLETED', 'completion_timestamp' => $this->harness->clock->now()->format('Y-m-d\TH:i:s.v\Z')]);
 
-        $read = $this->plugin()->readCharge($reference);
+        $read = $this->plugin()->getCharge($reference);
 
         $this->assertInstanceOf(PaymentCharge::class, $read);
         $this->assertSame(PaymentOutcome::Succeeded, $read->outcome);
@@ -567,7 +567,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
 
         $refused = $this->harness->complete($euro, 2500, false, $this->harness->gateway->issueToken(), 'EUR');
 
-        $this->assertSame(['USD', 'USD'], [$this->harness->gateway->requestsTo('POST', '/v1/charges')[0]->data()['currency'] ?? null, $this->harness->gateway->requestsTo('POST', '/v1/charges/'.$charge->companyReference.'/refund')[0]->data()['currency'] ?? null]);
+        $this->assertSame(['USD', 'USD'], [$this->harness->gateway->requestsTo('POST', '/v1/charges')[0]->data()['currency'] ?? null, $this->harness->gateway->requestsTo('POST', '/v1/charges/'.$charge->providerReference.'/refund')[0]->data()['currency'] ?? null]);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
         $this->assertSame(0, $this->harness->gateway->timesTaken($euro), 'A charge in a currency the account does not take takes nothing.');
@@ -584,12 +584,12 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $reference = $this->reference('wrong-account');
         $wrong = $this->harness->plugin(['accountId' => 'acct_another1']);
 
-        $charge = $wrong->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $charge = $wrong->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
         $test = $wrong->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $charge, 'A wrong card account never tells a member to replace a good card.');
         $this->assertSame(RefusalCode::Unavailable, $charge->code);
-        $this->assertNull($wrong->readCharge($reference));
+        $this->assertNull($wrong->getCharge($reference));
         $this->assertNotNull($this->harness->gateway->card($token));
         $this->assertNotSame([], $this->harness->log->messages('error'));
         $this->assertFalse($test->passed, 'Its own test fails a card account the merchant does not have.');
@@ -608,7 +608,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
             $this->harness->gateway->failNext('POST /v1/charges', 422, $code);
             $reference = $this->reference('setup');
 
-            $charge = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+            $charge = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
 
             $this->assertInstanceOf(Refusal::class, $charge, "{$code} is the merchant's setup, never a failed charge.");
             $this->assertSame(RefusalCode::Unavailable, $charge->code);
@@ -632,7 +632,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $again = $this->complete($saved, 2500, true, $savedToken);
         $againDeclined = $this->complete($declined, 2500, true, $declinedToken);
 
-        $this->assertSame([$first->charge?->companyReference, $first->savedMethod?->token], [$again->charge?->companyReference, $again->savedMethod?->token]);
+        $this->assertSame([$first->charge?->providerReference, $first->savedMethod?->token], [$again->charge?->providerReference, $again->savedMethod?->token]);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null], [$firstDeclined->charge?->outcome, $firstDeclined->charge?->failureReason, $firstDeclined->savedMethod]);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null], [$againDeclined->charge?->outcome, $againDeclined->charge?->failureReason, $againDeclined->savedMethod], 'A repeat after a declined charge removed its card answers the declined charge.');
         $this->assertSame(1, $this->harness->gateway->timesTaken($saved));
@@ -663,7 +663,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     public function test_refunds_of_one_charge_add_up_to_no_more_than_it_took_and_one_of_a_charge_it_lacks_is_not_found(): void
     {
         $charge = $this->complete($this->reference('charged'), 1800, false, $this->harness->gateway->issueToken())->charge;
-        $this->assertNotNull($charge?->companyReference);
+        $this->assertNotNull($charge?->providerReference);
         $plugin = $this->plugin();
         $part = $plugin->refund($this->refundRequest($charge, 1000));
 
@@ -685,9 +685,9 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      */
     public function test_the_gateway_s_script_is_loaded_with_the_integrity_value_its_hosted_fields_page_publishes(): void
     {
-        $start = $this->plugin()->beginCheckout($this->checkout($this->reference('integrity'), 2500));
+        $start = $this->plugin()->createCheckout($this->checkout($this->reference('integrity'), 2500));
 
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
         $this->assertSame([AffiniPayPlugin::FIELDS_SCRIPT => AffiniPayPlugin::FIELDS_SCRIPT_INTEGRITY], $start->presentation->integrity, 'The page runs the gateway\'s script only as the gateway published it.');
         $this->assertMatchesRegularExpression('#^sha384-[A-Za-z0-9+/]{64}\z#', AffiniPayPlugin::FIELDS_SCRIPT_INTEGRITY);
         $this->assertStringContainsString('/1.5.3/', AffiniPayPlugin::FIELDS_SCRIPT, 'The value is the one published for the version the script names.');
@@ -702,11 +702,11 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->complete($reference, 2500, false, $this->harness->gateway->issueToken());
         $this->harness->gateway->failNext('GET /v1/transactions/source-id', 404, null);
 
-        $read = $this->plugin()->readCharge($reference);
+        $read = $this->plugin()->getCharge($reference);
 
         $this->assertInstanceOf(Refusal::class, $read, 'A 404 that is not the gateway\'s own never tells the core a charge was not made.');
         $this->assertSame(RefusalCode::Unavailable, $read->code);
-        $this->assertInstanceOf(PaymentCharge::class, $this->plugin()->readCharge($reference));
+        $this->assertInstanceOf(PaymentCharge::class, $this->plugin()->getCharge($reference));
     }
 
     /**
@@ -720,11 +720,11 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->harness->gateway->failNext('POST /v1/charges', 404, 'resource_not_found');
         $this->harness->gateway->failNext('GET /v1/cards/*', 404, null);
 
-        $charge = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $charge = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
 
         $this->assertInstanceOf(Refusal::class, $charge, 'A card an edge answered for is never failed for good.');
         $this->assertSame(RefusalCode::Unavailable, $charge->code);
-        $this->assertNull($this->plugin()->readCharge($reference), 'Nothing is remembered as a card the gateway does not hold.');
+        $this->assertNull($this->plugin()->getCharge($reference), 'Nothing is remembered as a card the gateway does not hold.');
     }
 
     /**
@@ -748,8 +748,8 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
 
         $this->assertInstanceOf(PaymentRefund::class, $again);
         $this->assertSame(PaymentOutcome::Succeeded, $again->outcome, 'A refund that went back is never recorded as failed.');
-        $this->assertNotNull($again->companyReference);
-        $this->assertSame(1, $this->harness->gateway->timesGivenBack($request->reference));
+        $this->assertNotNull($again->providerReference);
+        $this->assertSame(1, $this->harness->gateway->timesGivenBack($request->referenceId));
     }
 
     /**
@@ -781,12 +781,12 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     public function test_a_read_by_the_system_s_id_that_answers_another_transaction_is_nonsense_and_never_the_charge(): void
     {
         $other = $this->complete($this->reference('another'), 2500, false, $this->harness->gateway->issueToken())->charge;
-        $this->assertNotNull($other?->companyReference);
+        $this->assertNotNull($other?->providerReference);
         $reference = $this->reference('confused');
-        $this->harness->gateway->answerSourceWith($reference, $other->companyReference);
+        $this->harness->gateway->answerSourceWith($reference, $other->providerReference);
 
         try {
-            $this->plugin()->readCharge($reference);
+            $this->plugin()->getCharge($reference);
             $this->fail('A transaction made under another id is never recorded as this charge.');
         } catch (PluginNonsense) {
         }
@@ -807,7 +807,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
 
         $this->expectException(PluginNonsense::class);
 
-        $this->plugin()->refund(new PaymentRefundRequest($request->reference, $request->idempotencyKey, $second->reference, (string) $second->companyReference, $request->amount, $second->amount));
+        $this->plugin()->refund(new PaymentRefundRequest($request->referenceId, $request->idempotencyKey, $second->referenceId, (string) $second->providerReference, $request->amount, $second->amount));
     }
 
     /**
@@ -921,10 +921,10 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      */
     public function test_a_refused_key_and_a_currency_the_account_does_not_take_are_logged_as_errors_for_an_admin(): void
     {
-        $this->harness->plugin(['secretKey' => 'sk_test_another_key_of_its_form'])->readCharge($this->reference('key'));
+        $this->harness->plugin(['secretKey' => 'sk_test_another_key_of_its_form'])->getCharge($this->reference('key'));
         $this->harness->complete($this->reference('euro'), 2500, false, $this->harness->gateway->issueToken(), 'EUR');
         $this->harness->gateway->failing = true;
-        $this->plugin()->readCharge($this->reference('outage'));
+        $this->plugin()->getCharge($this->reference('outage'));
 
         $this->assertCount(2, $this->harness->log->messages('error'), 'What lasts until an admin acts alerts an admin.');
         $this->assertCount(1, $this->harness->log->messages('warning'), 'An outage is a warning, and is retried.');
@@ -937,9 +937,9 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     {
         $voided = $this->complete($this->reference('voided'), 1800, false, $this->harness->gateway->issueToken())->charge;
         $pending = $this->complete($this->reference('pending'), 1800, false, $this->harness->gateway->issueToken(PaymentOutcome::Pending))->charge;
-        $this->assertNotNull($voided?->companyReference);
+        $this->assertNotNull($voided?->providerReference);
         $this->assertNotNull($pending);
-        $this->harness->gateway->change($voided->companyReference, ['status' => 'VOIDED']);
+        $this->harness->gateway->change($voided->providerReference, ['status' => 'VOIDED']);
 
         $ofVoided = $this->plugin()->refund($this->refundRequest($voided, 500));
         $ofPending = $this->plugin()->refund($this->refundRequest($pending, 500));
@@ -1073,13 +1073,13 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * What its script hands back: a one-time token for a test card whose charge ends with the outcome,
      * and the checkout's id from its settings.
      *
-     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentCheckout  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
         return ['token' => $this->harness->gateway->issueToken($outcome, $reason), 'checkout' => $start->presentation->settings['checkout'] ?? null];
     }
@@ -1151,7 +1151,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * @param  int  $amount  What it took, in cents.
      */
     #[\Override]
-    protected function chargeMadeElsewhere(int $amount): string
+    protected function externalCharge(int $amount): string
     {
         $charge = $this->harness->gateway->madeElsewhere('CHARGE', $amount, ['amount_refunded' => 0, 'method' => ['type' => 'card']]);
 
@@ -1191,7 +1191,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        $transaction = $this->harness->gateway->transactionBySource($charge->reference);
+        $transaction = $this->harness->gateway->transactionBySource($charge->referenceId);
         $this->assertNotNull($transaction);
         $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', AffiniPayHarness::withMethodAsSent($transaction));
 
@@ -1206,10 +1206,10 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * @param  bool  $saveMethod  Whether it saves the card.
      * @param  string  $token  The one-time token.
      */
-    private function complete(string $reference, int $amount, bool $saveMethod, string $token): PaymentCheckoutOutcome
+    private function complete(string $reference, int $amount, bool $saveMethod, string $token): PaymentCheckoutResult
     {
         $outcome = $this->harness->complete($reference, $amount, $saveMethod, $token);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
 
         return $outcome;
     }
@@ -1224,14 +1224,14 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     {
         $reference = $this->reference('refund');
 
-        return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->reference, (string) $charge->companyReference, new Money($amount, self::CURRENCY), $charge->amount);
+        return new PaymentRefundRequest($reference, 'key-'.$reference, $charge->referenceId, (string) $charge->providerReference, new Money($amount, self::CURRENCY), $charge->amount);
     }
 
     /**
      * Make the gateway act on the next request of a call and lose its answer on the way back: the charge
      * that a checkout or a saved card makes, or the refund.
      *
-     * @param  string  $call  The call: `completeCheckout`, `chargeSavedMethod` or `refund`.
+     * @param  string  $call  The call: `completeCheckout`, `chargePaymentMethod` or `refund`.
      */
     #[\Override]
     protected function losesNextAnswer(string $call): bool
@@ -1287,7 +1287,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertNotNull($charge);
         $refund = $this->plugin()->refund($this->refundRequest($charge, 500));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $refunded = $this->harness->gateway->transactionBySource($refund->reference);
+        $refunded = $this->harness->gateway->transactionBySource($refund->referenceId);
         $this->assertNotNull($refunded);
         $saved = $this->complete($this->reference('sample-card'), 0, true, $this->harness->gateway->issueToken())->savedMethod;
         $this->assertNotNull($saved);

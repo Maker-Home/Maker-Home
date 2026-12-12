@@ -141,7 +141,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800]);
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
 
         return $this->stored(Dispute::class)->where('company_reference', $reference)->sole();
     }

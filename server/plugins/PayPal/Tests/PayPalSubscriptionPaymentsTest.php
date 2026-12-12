@@ -77,7 +77,7 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $paypal->transactsFor(self::SUBSCRIPTION, $this->within(9), '0.00', self::PAYER);
         $paypal->transacts('T0006', $this->within(10), '40.00');
 
-        $page = $this->harness->plugin()->readSubscriptionPayments($this->period());
+        $page = $this->harness->plugin()->listSubscriptionPayments($this->period());
 
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page);
         $this->assertSame([[self::SUBSCRIPTION, $kept, self::PAYER], ['I-PAYSUB0TEST02', $otherCode, null]], array_map(
@@ -103,7 +103,7 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $read = [];
         $cursor = null;
         do {
-            $page = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor, 500)));
+            $page = $plugin->listSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor, 500)));
             $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page);
             array_push($read, ...array_map(static fn (PaymentSubscriptionPayment $payment): string => $payment->paymentReference, $page->payments));
             $cursor = $page->nextCursor;
@@ -132,16 +132,16 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $plugin = $this->harness->plugin();
         $period = $this->period();
 
-        $first = $plugin->readSubscriptionPayments($period);
+        $first = $plugin->listSubscriptionPayments($period);
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $first);
-        $second = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($first->nextCursor)));
+        $second = $plugin->listSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($first->nextCursor)));
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $second);
         $before = count($paypal->searches());
 
         $this->assertSame([[$payments[0]], '0:2'], [array_map(static fn (PaymentSubscriptionPayment $payment): string => $payment->paymentReference, $first->payments), $first->nextCursor]);
         $this->assertSame([[$payments[1]], null], [array_map(static fn (PaymentSubscriptionPayment $payment): string => $payment->paymentReference, $second->payments), $second->nextCursor]);
         foreach (['1:1', '0:0', '00:1', 'x:1', '0', $payments[0], '0:1:1'] as $foreign) {
-            $refused = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($foreign)));
+            $refused = $plugin->listSubscriptionPayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($foreign)));
             $this->assertInstanceOf(Refusal::class, $refused, "{$foreign} is no cursor this read gave.");
             $this->assertSame(RefusalCode::Malformed, $refused->code);
         }
@@ -160,12 +160,12 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $before = $paypal->tokensAsked();
 
         foreach ([1, 2, 3] as $page) {
-            $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $plugin->readSubscriptionPayments($this->period()));
+            $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $plugin->listSubscriptionPayments($this->period()));
         }
         $shared = $paypal->tokensAsked() - $before;
         // The recorded token lasts 32,400 seconds; a minute before that it is no longer used.
         $this->harness->clock->advance(32_400 - PayPalApi::TOKEN_MARGIN_SECONDS);
-        $plugin->readSubscriptionPayments($this->period());
+        $plugin->listSubscriptionPayments($this->period());
 
         $this->assertSame(1, $shared, 'Three pages, one token.');
         $this->assertSame(2, $paypal->tokensAsked() - $before, 'A token near its end is not used again.');
@@ -181,12 +181,12 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $before = $paypal->tokensAsked();
         $paypal->searchTokenRunsOut();
 
-        $page = $this->harness->plugin()->readSubscriptionPayments($this->period());
+        $page = $this->harness->plugin()->listSubscriptionPayments($this->period());
         $asked = $paypal->tokensAsked() - $before;
         $paypal->searchTokenRunsOut(2);
-        $again = $this->harness->plugin()->readSubscriptionPayments($this->period());
+        $again = $this->harness->plugin()->listSubscriptionPayments($this->period());
         $paypal->refusesSearch();
-        $forbidden = $this->harness->plugin()->readSubscriptionPayments($this->period());
+        $forbidden = $this->harness->plugin()->listSubscriptionPayments($this->period());
 
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page);
         $this->assertCount(1, $page->payments);
@@ -204,21 +204,21 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
     {
         $this->harness->paypal->answersNextSearch(200, '<html><body>Maintenance</body></html>', 'text/html');
         try {
-            $this->harness->plugin()->readSubscriptionPayments($this->period());
+            $this->harness->plugin()->listSubscriptionPayments($this->period());
             $this->fail('An answer not in JSON is not of the shape PayPal documents.');
         } catch (PluginNonsense $nonsense) {
             $this->assertSame('PayPal\'s transaction search did not answer in JSON.', $nonsense->getMessage());
         }
         $this->harness->paypal->answersNextSearch(200, '{"transaction_details": "none"}', 'application/json');
         try {
-            $this->harness->plugin()->readSubscriptionPayments($this->period());
+            $this->harness->plugin()->listSubscriptionPayments($this->period());
             $this->fail('An answer without its list is not of the shape PayPal documents.');
         } catch (PluginNonsense) {
         }
         $this->harness->paypal->refusesSearch(503);
 
-        $refused = $this->harness->plugin()->readSubscriptionPayments($this->period());
-        $unset = $this->harness->plugin(['clientSecret' => null])->readSubscriptionPayments($this->period());
+        $refused = $this->harness->plugin()->listSubscriptionPayments($this->period());
+        $unset = $this->harness->plugin(['clientSecret' => null])->listSubscriptionPayments($this->period());
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
@@ -235,7 +235,7 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
         $paypal->transactsFor(self::SUBSCRIPTION, $this->within(1), '25.00', self::PAYER);
         $before = count($paypal->requests());
 
-        $page = $this->harness->plugin()->readSubscriptionPayments($this->period());
+        $page = $this->harness->plugin()->listSubscriptionPayments($this->period());
 
         $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page);
         $searches = $paypal->searches();
@@ -272,12 +272,12 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
 
         $cursor = null;
         do {
-            $page = $plugin->readSubscriptionPayments(new PaymentPeriodRequest($this->period()->from, $this->period()->until, new PaymentPageRequest($cursor)));
+            $page = $plugin->listSubscriptionPayments(new PaymentPeriodRequest($this->period()->from, $this->period()->until, new PaymentPageRequest($cursor)));
             $this->assertInstanceOf(PaymentSubscriptionPaymentPage::class, $page);
             $cursor = $page->nextCursor;
         } while ($cursor !== null);
         $paypal->refusesSearch();
-        $plugin->readSubscriptionPayments($this->period());
+        $plugin->listSubscriptionPayments($this->period());
 
         $logged = (string) json_encode($this->harness->log->entries());
         foreach ([self::SUBSCRIPTION, $payment, '25.37', '2537', self::PAYER] as $secret) {

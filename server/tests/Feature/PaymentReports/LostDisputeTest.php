@@ -108,12 +108,12 @@ final class LostDisputeTest extends PaymentReportsTestCase
     /**
      * A report of a dispute of a charge.
      *
-     * @param  string  $chargeCompanyReference  The company's own id for the charge.
+     * @param  string  $chargeProviderReference  The company's own id for the charge.
      * @param  PaymentDisputeState  $status  Where it stands.
      * @param  string  $when  When, relative to now.
      */
-    private function disputeReport(string $chargeCompanyReference, PaymentDisputeState $status, string $when): PaymentReport
+    private function disputeReport(string $chargeProviderReference, PaymentDisputeState $status, string $when): PaymentReport
     {
-        return new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeCompanyReference), new \DateTimeImmutable($when), chargeCompanyReference: $chargeCompanyReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
+        return new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $chargeProviderReference), new \DateTimeImmutable($when), chargeProviderReference: $chargeProviderReference, amount: new Money(1800, self::CURRENCY), disputeStatus: $status);
     }
 }

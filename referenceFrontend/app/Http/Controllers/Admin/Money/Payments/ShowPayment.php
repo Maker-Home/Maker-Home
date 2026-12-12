@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
  * the system is recorded ({@see ShowOutsideRefundForm}). A payment whose dispute is open or lost offers
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
- * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
+ * at the payment company is given and matches ({@see SetProviderReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It
  * makes one call: the payment, whose read names its dispute to a caller who may see disputes, and with it,
  * where the page was opened from the list of payments, the payment's neighbors there, and, for a person who
@@ -57,7 +57,7 @@ final readonly class ShowPayment
     public const string RELEASE_FORM = 'release';
 
     /** The form that gives the payment company's id for the charge of a payment the import brought. */
-    public const string COMPANY_REFERENCE_FORM = 'companyReference';
+    public const string PROVIDER_REFERENCE_FORM = 'providerReference';
 
     /** The parts a press made in what waits on the payment redraws (public/assets/parts.js): every part, that one first. */
     public const string ACTS = 'paymentActs paymentHead paymentFacts paymentGlance paymentGlanceSummary';
@@ -127,7 +127,7 @@ final readonly class ShowPayment
             'left' => $left,
             'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
-            'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
+            'asksProviderReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
             'posting' => RecordPostings::answer($askedPosting),
             'refundPostings' => array_map(RecordPostings::answer(...), $askedRefunds),
             'booksName' => $askedPosting === null ? AccountingPlugin::BOOKS : $this->books->name(),
@@ -181,6 +181,6 @@ final readonly class ShowPayment
      */
     public static function refundsHere(LedgerPayment $payment): bool
     {
-        return $payment->method === LedgerPaymentMethod::Plugin && (! $payment->broughtByImport || $payment->companyReference !== null);
+        return $payment->method === LedgerPaymentMethod::Plugin && (! $payment->broughtByImport || $payment->providerReference !== null);
     }
 }

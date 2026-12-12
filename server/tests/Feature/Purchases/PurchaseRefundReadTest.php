@@ -91,7 +91,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         $this->fakePlugin();
         $this->type->notGiven = self::NOT_GIVEN;
 
-        DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, (string) $this->company->charges[$charge->public_id]->companyReference, $this->ledgerRows->day(0))));
+        DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, (string) $this->company->charges[$charge->public_id]->providerReference, $this->ledgerRows->day(0))));
 
         $this->read($started)->assertStatus(200)->assertJsonPath('state', 'unfulfilled')
             ->assertJsonPath('refund.state', 'heldAsCredit')->assertJsonPath('refund.amount.amount', 1800);

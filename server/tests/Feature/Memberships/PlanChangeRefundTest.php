@@ -407,7 +407,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     {
         $charge = $this->stored(Charge::class)->where('public_id', $term['payment']->reference)->sole();
         $reference = (string) $charge->company_reference;
-        $report = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
+        $report = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
         DB::transaction(function () use ($report): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, $report);
         });

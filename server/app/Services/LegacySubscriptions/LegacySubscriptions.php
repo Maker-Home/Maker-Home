@@ -56,11 +56,11 @@ final readonly class LegacySubscriptions
      * where none on record has it.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  string  $companyReference  The payment company's own id for it.
+     * @param  string  $providerReference  The payment company's own id for it.
      */
-    public function byReference(int $pluginKey, string $companyReference): ?LegacySubscription
+    public function byReference(int $pluginKey, string $providerReference): ?LegacySubscription
     {
-        return LegacySubscription::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->lockForUpdate()->first();
+        return LegacySubscription::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->lockForUpdate()->first();
     }
 
     /**
@@ -70,13 +70,13 @@ final readonly class LegacySubscriptions
      * by email. Must be called inside a transaction.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  string  $companyReference  The payment company's own id for the subscription.
+     * @param  string  $providerReference  The payment company's own id for the subscription.
      * @param  ?string  $payerEmail  The payer's email address at the payment company; null where the notice gives none.
      * @return LegacySubscription|HeldPaymentReason The subscription linked, or why the payment is held.
      *
      * @throws \RuntimeException When the person's lock is not given in time: the call is tried again.
      */
-    public function linkByEmail(int $pluginKey, string $companyReference, ?string $payerEmail): LegacySubscription|HeldPaymentReason
+    public function linkByEmail(int $pluginKey, string $providerReference, ?string $payerEmail): LegacySubscription|HeldPaymentReason
     {
         if ($payerEmail === null || trim($payerEmail) === '') {
             return HeldPaymentReason::MatchesNobody;
@@ -98,7 +98,7 @@ final readonly class LegacySubscriptions
         $brought = LegacySubscription::query()->where('plugin_id', $pluginKey)->where('person_id', $person->id)->where('linked_by', LegacySubscriptionLinkedBy::Import->value)
             ->whereNull('company_reference')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
         if ($brought !== null) {
-            $brought->fill(['company_reference' => $companyReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
+            $brought->fill(['company_reference' => $providerReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
             $brought->save();
             $this->log->info('A legacy subscription the import brought was matched by its payer\'s email address', ['legacySubscriptionId' => $brought->public_id]);
 
@@ -110,7 +110,7 @@ final readonly class LegacySubscriptions
         }
         $made = new LegacySubscription([
             'plugin_id' => $pluginKey,
-            'company_reference' => $companyReference,
+            'company_reference' => $providerReference,
             'payer_email' => $payerEmail,
             'person_id' => $person->id,
             'membership_id' => $membership->id,
@@ -158,14 +158,14 @@ final readonly class LegacySubscriptions
      * @param  int  $pluginKey  The plugin's row key.
      * @param  Person  $person  The person it pays for.
      * @param  Membership  $membership  The membership it pays for.
-     * @param  string  $companyReference  The payment company's own id for it.
+     * @param  string  $providerReference  The payment company's own id for it.
      * @param  ?string  $payerEmail  The payer's email address at the company; null where the source holds none.
      */
-    public function recordFromImport(int $pluginKey, Person $person, Membership $membership, string $companyReference, ?string $payerEmail): LegacySubscription
+    public function recordFromImport(int $pluginKey, Person $person, Membership $membership, string $providerReference, ?string $payerEmail): LegacySubscription
     {
         $made = new LegacySubscription([
             'plugin_id' => $pluginKey,
-            'company_reference' => $companyReference,
+            'company_reference' => $providerReference,
             'payer_email' => $payerEmail,
             'person_id' => $person->id,
             'membership_id' => $membership->id,

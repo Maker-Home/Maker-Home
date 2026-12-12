@@ -162,7 +162,7 @@ final readonly class LegacySubscriptionComparison
                 if ($took > $limit) {
                     return new Refusal(RefusalCode::Unavailable, 'The payment company took too long to answer. Try again later.', "The reading ran {$took} seconds, past the limit of {$limit} on one call to a plugin.");
                 }
-                $page = $handed->readSubscriptionPayments(new PaymentPeriodRequest($start, $end, new PaymentPageRequest($cursor, PaymentPageRequest::MAXIMUM_LIMIT)));
+                $page = $handed->listSubscriptionPayments(new PaymentPeriodRequest($start, $end, new PaymentPageRequest($cursor, PaymentPageRequest::MAXIMUM_LIMIT)));
                 if ($page instanceof Refusal) {
                     return $page;
                 }
@@ -200,8 +200,8 @@ final readonly class LegacySubscriptionComparison
         );
         $byKey = [];
         foreach ($records as $record) {
-            if ($record->companyReference !== null && (! isset($byKey[$record->companyReference]) || $record->status === LegacySubscriptionStatus::Active)) {
-                $byKey[$record->companyReference] = $record;
+            if ($record->providerReference !== null && (! isset($byKey[$record->providerReference]) || $record->status === LegacySubscriptionStatus::Active)) {
+                $byKey[$record->providerReference] = $record;
             }
         }
         $live = [];
@@ -214,7 +214,7 @@ final readonly class LegacySubscriptionComparison
 
         $differences = [];
         foreach ($records as $record) {
-            $key = $record->companyReference;
+            $key = $record->providerReference;
             $there = $key === null ? null : ($company[$key] ?? null);
             if ($record->status === LegacySubscriptionStatus::Ended) {
                 if ($key !== null && isset($live[$key]) && $there !== null && $record->endedAt !== null && $there['last']->at > $record->endedAt) {
@@ -249,8 +249,8 @@ final readonly class LegacySubscriptionComparison
         [$shadowDifferences, $shadowCounts] = $this->shadowCheck($models, $records, $payments);
         $differences = [...$differences, ...$shadowDifferences];
         $order = array_flip(array_map(static fn (LegacySubscriptionDifferenceType $type): string => $type->value, LegacySubscriptionDifferenceType::cases()));
-        usort($differences, static fn (array $one, array $other): int => [$order[$one['row']->type->value], $one['name'], $one['row']->companyReference ?? '']
-            <=> [$order[$other['row']->type->value], $other['name'], $other['row']->companyReference ?? '']);
+        usort($differences, static fn (array $one, array $other): int => [$order[$one['row']->type->value], $one['name'], $one['row']->providerReference ?? '']
+            <=> [$order[$other['row']->type->value], $other['name'], $other['row']->providerReference ?? '']);
 
         $given = [];
         $notShown = 0;
@@ -405,7 +405,7 @@ final readonly class LegacySubscriptionComparison
         }
         $lines = [
             new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::Subscriptions, null, null, count($live), count($active)),
-            new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::NoCompanyId, null, null, 0, count(array_filter($active, static fn (LegacySubscriptionAnswer $record): bool => $record->companyReference === null))),
+            new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::NoCompanyId, null, null, 0, count(array_filter($active, static fn (LegacySubscriptionAnswer $record): bool => $record->providerReference === null))),
         ];
         ksort($amounts, SORT_STRING);
         foreach ($amounts as $currency => $ofCurrency) {

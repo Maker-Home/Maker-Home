@@ -9,10 +9,10 @@ use App\Support\Integrations\PaymentFields;
 /**
  * One page of the payments taken at a payment company outside this system (docs/design.md PAY-61).
  */
-final readonly class PaymentOutsidePage
+final readonly class ExternalPaymentPage
 {
     /**
-     * @param  list<PaymentOutsidePayment>  $payments  The payments, in the plugin's order.
+     * @param  list<ExternalPayment>  $payments  The payments, in the plugin's order.
      * @param  ?string  $nextCursor  Where the next page starts; null on the last page.
      *
      * @throws PluginNonsense When an item is not a payment taken outside, or the cursor is not of a payment company's id's shape.
@@ -21,10 +21,10 @@ final readonly class PaymentOutsidePage
         public array $payments,
         public ?string $nextCursor,
     ) {
-        if (! PaymentFields::isListOf($payments, PaymentOutsidePayment::class)) {
+        if (! PaymentFields::isListOf($payments, ExternalPayment::class)) {
             throw new PluginNonsense('A page holds a list of values of its type, and nothing else.');
         }
-        if ($nextCursor !== null && ! PaymentFields::isCompanyReference($nextCursor)) {
+        if ($nextCursor !== null && ! PaymentFields::isProviderReference($nextCursor)) {
             throw new PluginNonsense('A page\'s cursor has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters.');
         }
     }

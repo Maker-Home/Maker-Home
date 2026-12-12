@@ -172,7 +172,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
 
         $held = $this->company->charges[$charge->public_id];
-        $this->company->charges[$charge->public_id] = new PaymentCharge($held->reference, 'fake-ch-'.$held->reference, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
+        $this->company->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
         $this->settle();
         $this->work();
 
@@ -189,7 +189,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [3000]);
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargeSavedMethod'];
+        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'An outcome not known is never a failure.');
@@ -212,13 +212,13 @@ final class ChargerTest extends PaymentsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [800]));
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'throw');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'throw');
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame([], $this->company->taken);
 
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'none');
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();
@@ -233,7 +233,7 @@ final class ChargerTest extends PaymentsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1100]));
-        $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'slow');
+        $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'slow');
 
         $this->work();
 
@@ -274,12 +274,12 @@ final class ChargerTest extends PaymentsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [400]));
-        $this->company->answersWrong['chargeSavedMethod'] = 'emptyRefusal';
+        $this->company->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Ordered, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'A refusal says nothing was done.');
 
-        unset($this->company->answersWrong['chargeSavedMethod']);
+        unset($this->company->answersWrong['chargePaymentMethod']);
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();

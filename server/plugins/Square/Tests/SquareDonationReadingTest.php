@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
-use App\Contracts\Capabilities\PaymentOutsidePage;
-use App\Contracts\Capabilities\PaymentOutsidePayment;
+use App\Contracts\Capabilities\ExternalPayment;
+use App\Contracts\Capabilities\ExternalPaymentPage;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Enums\Catalogue\RefusalCode;
@@ -45,12 +45,12 @@ final class SquareDonationReadingTest extends TestCase
         $this->harness->clock->advance(60);
 
         $first = $this->firstPage($this->harness->plugin());
-        $named = $this->harness->plugin(['donationCatalogIds' => ' '])->readOutsidePayments($this->period());
+        $named = $this->harness->plugin(['donationCatalogIds' => ' '])->listExternalPayments($this->period());
 
         $this->assertSame([$sale], self::ids($first->payments));
         $this->assertNull($first->payments[0]->donation, 'The setting starts empty, so nothing is read as a donation until an admin fills it.');
         $this->assertNull($first->payments[0]->givenBackDonation);
-        $this->assertInstanceOf(PaymentOutsidePage::class, $named);
+        $this->assertInstanceOf(ExternalPaymentPage::class, $named);
         $this->assertNull($named->payments[0]->donation, 'A setting of blanks names nothing.');
         $this->assertSame([], $this->harness->square->requestsTo('POST', 'catalog/batch-retrieve'), 'No catalogue call is made where no donation is set.');
     }
@@ -104,7 +104,7 @@ final class SquareDonationReadingTest extends TestCase
 
         $this->assertSame($parts, self::ids($page->payments));
         $this->assertSame([400, 200], self::donations($page->payments), 'The donation is counted once, shared by the amounts, the rest to the last.');
-        $this->assertSame([100, 50], array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->tax?->amount, $page->payments));
+        $this->assertSame([100, 50], array_map(static fn (ExternalPayment $payment): ?int => $payment->tax?->amount, $page->payments));
     }
 
     /**
@@ -126,10 +126,10 @@ final class SquareDonationReadingTest extends TestCase
         $this->harness->clock->advance(60);
         $later = new \DateTimeImmutable('@'.(SquareHarness::START + 86_400));
 
-        $after = $this->plugin($item)->readOutsidePayments(new PaymentPeriodRequest($later, $later->modify('+1 hour'), new PaymentPageRequest('1:')));
+        $after = $this->plugin($item)->listExternalPayments(new PaymentPeriodRequest($later, $later->modify('+1 hour'), new PaymentPageRequest('1:')));
 
         $this->assertEquals([new \DateTimeImmutable('@'.SquareHarness::START), new \DateTimeImmutable('@'.SquareHarness::START)], [$before->payments[0]->changedAt, $before->payments[1]->changedAt], 'A payment not changed since it was made says so by its updated time.');
-        $this->assertInstanceOf(PaymentOutsidePage::class, $after);
+        $this->assertInstanceOf(ExternalPaymentPage::class, $after);
         $this->assertSame([$donationBack, $otherBack], self::ids($after->payments), 'Each changed in the later period, so it is read again as it now stands.');
         [$first, $second] = $after->payments;
         $this->assertSame([1000, 1000, 1000], [$first->donation?->amount, $first->givenBack?->amount, $first->givenBackDonation?->amount], 'The donation line given back gives back the donation.');
@@ -169,7 +169,7 @@ final class SquareDonationReadingTest extends TestCase
         $this->harness->clock->advance(60);
         $this->harness->square->failingOn = ['POST catalog/batch-retrieve'];
 
-        $page = $this->plugin($item)->readOutsidePayments($this->period());
+        $page = $this->plugin($item)->listExternalPayments($this->period());
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame(RefusalCode::Unavailable, $page->code, 'The core reads the period again, as it does when an order cannot be read.');
@@ -354,11 +354,11 @@ final class SquareDonationReadingTest extends TestCase
      *
      * @param  SquarePlugin  $plugin  The plugin.
      */
-    private function changedPage(SquarePlugin $plugin): PaymentOutsidePage
+    private function changedPage(SquarePlugin $plugin): ExternalPaymentPage
     {
         $later = new \DateTimeImmutable('@'.(SquareHarness::START + 86_400));
-        $page = $plugin->readOutsidePayments(new PaymentPeriodRequest($later, $later->modify('+1 hour'), new PaymentPageRequest('1:')));
-        $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+        $page = $plugin->listExternalPayments(new PaymentPeriodRequest($later, $later->modify('+1 hour'), new PaymentPageRequest('1:')));
+        $this->assertInstanceOf(ExternalPaymentPage::class, $page);
 
         return $page;
     }
@@ -366,12 +366,12 @@ final class SquareDonationReadingTest extends TestCase
     /**
      * Each payment's donation, what was given back of it, and what of the donation was given back, in cents.
      *
-     * @param  list<PaymentOutsidePayment>  $payments  The payments.
+     * @param  list<ExternalPayment>  $payments  The payments.
      * @return list<list<?int>>
      */
     private static function givenBackOf(array $payments): array
     {
-        return array_map(static fn (PaymentOutsidePayment $payment): array => [$payment->donation?->amount, $payment->givenBack?->amount, $payment->givenBackDonation?->amount], $payments);
+        return array_map(static fn (ExternalPayment $payment): array => [$payment->donation?->amount, $payment->givenBack?->amount, $payment->givenBackDonation?->amount], $payments);
     }
 
     /**
@@ -390,10 +390,10 @@ final class SquareDonationReadingTest extends TestCase
      *
      * @param  SquarePlugin  $plugin  The plugin.
      */
-    private function firstPage(SquarePlugin $plugin): PaymentOutsidePage
+    private function firstPage(SquarePlugin $plugin): ExternalPaymentPage
     {
-        $page = $plugin->readOutsidePayments($this->period());
-        $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+        $page = $plugin->listExternalPayments($this->period());
+        $this->assertInstanceOf(ExternalPaymentPage::class, $page);
 
         return $page;
     }
@@ -409,22 +409,22 @@ final class SquareDonationReadingTest extends TestCase
     /**
      * Square's ids of some payments.
      *
-     * @param  list<PaymentOutsidePayment>  $payments  The payments.
+     * @param  list<ExternalPayment>  $payments  The payments.
      * @return list<string>
      */
     private static function ids(array $payments): array
     {
-        return array_map(static fn (PaymentOutsidePayment $payment): string => $payment->companyReference, $payments);
+        return array_map(static fn (ExternalPayment $payment): string => $payment->providerReference, $payments);
     }
 
     /**
      * What of each payment was a donation, in cents.
      *
-     * @param  list<PaymentOutsidePayment>  $payments  The payments.
+     * @param  list<ExternalPayment>  $payments  The payments.
      * @return list<?int>
      */
     private static function donations(array $payments): array
     {
-        return array_map(static fn (PaymentOutsidePayment $payment): ?int => $payment->donation?->amount, $payments);
+        return array_map(static fn (ExternalPayment $payment): ?int => $payment->donation?->amount, $payments);
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -111,7 +111,7 @@ final readonly class BillingSwitchScreensFixture
 
             return true;
         });
-        $this->payments->savedMethod($person, $this->paymentPlugin(), new PaymentSavedMethod('screens-card-'.$person->public_id, PaymentMethodType::Card, 'Visa', '4242'));
+        $this->payments->savedMethod($person, $this->paymentPlugin(), new SavedPaymentMethod('screens-card-'.$person->public_id, PaymentMethodType::Card, 'Visa', '4242'));
         $run = $this->asImport(fn (): ImportRunRecord|Refusal => $this->runs->start($source, false, $person, null, false));
         if ($run instanceof Refusal) {
             throw new \LogicException("The sample refresh was refused: {$run->devMessage}");

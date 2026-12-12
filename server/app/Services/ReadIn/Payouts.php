@@ -44,15 +44,15 @@ final readonly class Payouts
     public function record(int $pluginKey, PaymentSettlement $settlement): ?Payout
     {
         return $this->connections->connection()->transaction(function () use ($pluginKey, $settlement): ?Payout {
-            if (! $this->locks->takeForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->companyReference), self::LOCK_WAIT_SECONDS)) {
+            if (! $this->locks->takeForTransaction('readIn.payout.'.$pluginKey.'.'.hash('sha256', $settlement->providerReference), self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another write of this payout is still at work.');
             }
-            if ($this->find($pluginKey, $settlement->companyReference) !== null) {
+            if ($this->find($pluginKey, $settlement->providerReference) !== null) {
                 return null;
             }
             $payout = new Payout([
                 'plugin_id' => $pluginKey,
-                'company_reference' => $settlement->companyReference,
+                'company_reference' => $settlement->providerReference,
                 'paid_out_at' => CarbonImmutable::instance($settlement->paidOutAt)->utc(),
                 'currency' => $settlement->net->currency,
                 'gross' => $settlement->gross->amount,
@@ -65,7 +65,7 @@ final readonly class Payouts
             $position = 0;
             $written = [];
             foreach ($settlement->items as $item) {
-                $key = $item->type->value.':'.$item->companyReference;
+                $key = $item->type->value.':'.$item->providerReference;
                 if (isset($written[$key])) {
                     continue;
                 }
@@ -73,14 +73,14 @@ final readonly class Payouts
                 (new PayoutItem([
                     'payout_id' => $payout->id,
                     'position' => $position++,
-                    'company_reference' => $item->companyReference,
+                    'company_reference' => $item->providerReference,
                     'type' => $item->type,
                     'amount' => $item->amount->amount,
                     'fee' => $item->fee->amount,
                 ]))->save();
             }
             // A plugin that reads no items names the charges alone, each a payment with no amount.
-            foreach (array_values(array_unique($settlement->chargeCompanyReferences)) as $charge) {
+            foreach (array_values(array_unique($settlement->chargeProviderReferences)) as $charge) {
                 if (isset($written[PaymentSettlementItemType::Payment->value.':'.$charge])) {
                     continue;
                 }
@@ -101,11 +101,11 @@ final readonly class Payouts
      * A payout of a plugin, by the payment company's own id for it; null where none was read.
      *
      * @param  int  $pluginKey  The plugin's row key.
-     * @param  string  $companyReference  The company's id for the payout.
+     * @param  string  $providerReference  The company's id for the payout.
      */
-    public function find(int $pluginKey, string $companyReference): ?Payout
+    public function find(int $pluginKey, string $providerReference): ?Payout
     {
-        return Payout::query()->where('plugin_id', $pluginKey)->where('company_reference', $companyReference)->first();
+        return Payout::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->first();
     }
 
     /**

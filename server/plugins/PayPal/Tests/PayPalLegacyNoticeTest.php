@@ -219,7 +219,7 @@ final class PayPalLegacyNoticeTest extends TestCase
 
         foreach ($reports as $report) {
             $this->assertInstanceOf(SubscriptionReport::class, $report);
-            $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Refunded'], [$report->type, $report->paymentReference, $report->companyStatus]);
+            $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Refunded'], [$report->type, $report->paymentReference, $report->providerStatus]);
         }
         $this->assertSame(['7MS51296C8217391L', '8NT62307D9328402M'], array_map(static fn (mixed $report): ?string => $report instanceof SubscriptionReport ? $report->refundReference : null, $reports), 'Each carries the refund\'s own id, so the second is not taken for the first sent again.');
     }
@@ -264,7 +264,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->assertInstanceOf(SubscriptionReport::class, $report);
         $this->assertSame(
             [SubscriptionReportType::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'USD', 'member@example.org'],
-            [$report->type, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->amount?->currency, $report->payerAddress],
+            [$report->type, $report->subscriptionKey, $report->paymentReference, $report->providerStatus, $report->amount?->amount, $report->amount?->currency, $report->payerAddress],
         );
         $this->assertSame('2027-01-14T16:30:00+00:00', $report->at->setTimezone(new \DateTimeZone('UTC'))->format('c'), 'PayPal writes its time in its own zone.');
     }
@@ -308,7 +308,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         $report = $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
         $this->assertInstanceOf(SubscriptionReport::class, $report);
-        $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->type, $report->paymentReference, $report->companyStatus, $report->amount?->amount]);
+        $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->type, $report->paymentReference, $report->providerStatus, $report->amount?->amount]);
     }
 
     /**
@@ -337,7 +337,7 @@ final class PayPalLegacyNoticeTest extends TestCase
             $report = $this->harness->plugin()->handle($this->stored($body))->reports[0] ?? null;
 
             $this->assertInstanceOf(SubscriptionReport::class, $report, $charset);
-            $reports[$charset] = [$report->type, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->payerAddress];
+            $reports[$charset] = [$report->type, $report->subscriptionKey, $report->paymentReference, $report->providerStatus, $report->amount?->amount, $report->payerAddress];
         }
 
         $this->assertSame([[SubscriptionReportType::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'member@example.org']], array_values(array_unique($reports, SORT_REGULAR)), 'Only plain values are reported, and none depends on the character set.');

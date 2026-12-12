@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\OAuthReturn;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
@@ -30,32 +30,32 @@ final readonly class GuardedOAuthConnector implements OAuthConnector
      * The address where the admin grants access, guarded: an https address.
      *
      * @param  string  $state  The state.
-     * @param  string  $returnAddress  Where the admin is sent back.
+     * @param  string  $redirectUrl  Where the admin is sent back.
      */
     #[\Override]
-    public function authorizationAddress(string $state, string $returnAddress): string|Refusal
+    public function authorizationUrl(string $state, string $redirectUrl): string|Refusal
     {
-        return $this->guard->call($this->plugin, $this->action('authorizationAddress'), fn (): string|Refusal => $this->inner->authorizationAddress($state, $returnAddress), static fn (mixed $answer): bool => is_string($answer) && str_starts_with($answer, 'https://'));
+        return $this->guard->call($this->plugin, $this->action('authorizationUrl'), fn (): string|Refusal => $this->inner->authorizationUrl($state, $redirectUrl), static fn (mixed $answer): bool => is_string($answer) && str_starts_with($answer, 'https://'));
     }
 
     /**
      * Exchange what came back, guarded.
      *
-     * @param  OAuthReturn  $returned  What came back.
+     * @param  OAuthCallback  $callback  What came back.
      */
     #[\Override]
-    public function finishConnection(OAuthReturn $returned): true|Refusal
+    public function handleCallback(OAuthCallback $callback): true|Refusal
     {
-        return $this->guard->call($this->plugin, $this->action('finishConnection'), fn (): true|Refusal => $this->inner->finishConnection($returned), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, $this->action('handleCallback'), fn (): true|Refusal => $this->inner->handleCallback($callback), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
      * Renew the tokens, guarded.
      */
     #[\Override]
-    public function renewConnection(): true|Refusal
+    public function refreshToken(): true|Refusal
     {
-        return $this->guard->call($this->plugin, $this->action('renewConnection'), fn (): true|Refusal => $this->inner->renewConnection(), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, $this->action('refreshToken'), fn (): true|Refusal => $this->inner->refreshToken(), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
@@ -71,9 +71,9 @@ final readonly class GuardedOAuthConnector implements OAuthConnector
      * Whether it holds tokens; false where the plugin faults.
      */
     #[\Override]
-    public function connected(): bool
+    public function isConnected(): bool
     {
-        return $this->guard->call($this->plugin, $this->action('connected'), fn (): bool => $this->inner->connected(), static fn (mixed $answer): bool => is_bool($answer)) === true;
+        return $this->guard->call($this->plugin, $this->action('isConnected'), fn (): bool => $this->inner->isConnected(), static fn (mixed $answer): bool => is_bool($answer)) === true;
     }
 
     /**

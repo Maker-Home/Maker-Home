@@ -9,16 +9,16 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
 /**
- * A charge the payment company holds by its own id, as {@see PaymentChargeMadeElsewhereReader} reads it
+ * A charge the payment company holds by its own id, as {@see ExternalCharges} reads it
  * (docs/design.md PAY-10, D217): what the system holds a payment that an import brought to before it gives
  * any of it back. It says what it took, whether it was taken and since voided, when, the card's last four
  * digits where the company gives them, and whether it carries one of the system's own ids, as a charge the
  * system made does.
  */
-final readonly class PaymentChargeMadeElsewhere
+final readonly class ExternalCharge
 {
     /**
-     * @param  string  $companyReference  The payment company's own id for it.
+     * @param  string  $providerReference  The payment company's own id for it.
      * @param  Money  $amount  What it charged.
      * @param  PaymentOutcome  $outcome  Where it stands: succeeded where the money was taken.
      * @param  bool  $voided  Whether it was taken and since voided, so nothing of it is kept.
@@ -29,7 +29,7 @@ final readonly class PaymentChargeMadeElsewhere
      * @throws PluginNonsense When a value is not of its shape.
      */
     public function __construct(
-        public string $companyReference,
+        public string $providerReference,
         public Money $amount,
         public PaymentOutcome $outcome,
         public bool $voided,
@@ -37,7 +37,7 @@ final readonly class PaymentChargeMadeElsewhere
         public ?string $cardLastFour,
         public bool $madeHere,
     ) {
-        if (! PaymentFields::isCompanyRecordId($companyReference)) {
+        if (! PaymentFields::isProviderRecordId($providerReference)) {
             throw new PluginNonsense('A charge\'s id at the payment company has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters.');
         }
         if ($amount->amount < 0) {

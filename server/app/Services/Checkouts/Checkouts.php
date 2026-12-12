@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Checkouts;
 
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\RandomSource;
@@ -229,7 +229,7 @@ final readonly class Checkouts
                 'description' => $beginning->description,
                 'method_saving' => $beginning->methodSaving,
                 'secret_fingerprint' => self::fingerprint($secret),
-                'company_reference' => $start->companyReference,
+                'company_reference' => $start->providerReference,
                 'return_state' => $beginning->state,
                 'return_address' => $beginning->returnAddress,
                 'cancel_address' => $beginning->cancelAddress,
@@ -381,7 +381,7 @@ final readonly class Checkouts
             }
             $fresh->fill([
                 'charge_reference' => $reference,
-                'company_reference' => $start->companyReference,
+                'company_reference' => $start->providerReference,
                 'encrypted_entry' => null,
                 'completed_at' => null,
                 'sent_at' => null,
@@ -561,7 +561,7 @@ final readonly class Checkouts
      * @param  ?string  $cancelAddress  A redirect's cancel address.
      * @param  ?string  $state  A redirect's state.
      */
-    private function beginAt(GuardedPaymentPlugin $payments, string $reference, Money $amount, bool $saveMethod, string $description, ?string $returnAddress, ?string $cancelAddress, ?string $state): PaymentCheckoutStart|Refusal
+    private function beginAt(GuardedPaymentPlugin $payments, string $reference, Money $amount, bool $saveMethod, string $description, ?string $returnAddress, ?string $cancelAddress, ?string $state): PaymentCheckout|Refusal
     {
         try {
             $request = new PaymentCheckoutRequest($reference, CheckoutEntries::keyOf($reference), $amount, $saveMethod, $description, $returnAddress, $cancelAddress, $state);
@@ -569,7 +569,7 @@ final readonly class Checkouts
             return new Refusal(RefusalCode::Malformed, 'This payment cannot be begun as it was asked.', $wrong->getMessage());
         }
 
-        return $payments->beginCheckout($request);
+        return $payments->createCheckout($request);
     }
 
     /**

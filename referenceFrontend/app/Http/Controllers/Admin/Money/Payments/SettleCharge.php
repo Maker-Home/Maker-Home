@@ -49,7 +49,7 @@ final readonly class SettleCharge
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `outcome`, `companyReference` and `takenOn`.
+     * @param  Request  $request  The form, with `outcome`, `providerReference` and `takenOn`.
      * @param  string  $chargeId  The charge's id, from the path.
      */
     public function __invoke(Request $request, string $chargeId): RedirectResponse
@@ -73,7 +73,7 @@ final readonly class SettleCharge
         }
         $settled = $this->api->settleChargeByHand($chargeId, new SettleChargeByHandRequest(
             $outcome,
-            $taken ? FormInput::text($request, 'companyReference') : Omitted::Field,
+            $taken ? FormInput::text($request, 'providerReference') : Omitted::Field,
             $taken ? $day : Omitted::Field,
         ), MoneyForms::key($request), $etag);
         if ($settled instanceof Refusal) {

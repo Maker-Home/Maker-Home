@@ -164,7 +164,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function charge(InstalledPlugin $plugin, PaymentReport $report): bool
     {
-        $charge = $this->chargeOf($plugin, $report->reference, $report->companyReference);
+        $charge = $this->chargeOf($plugin, $report->referenceId, $report->providerReference);
         if ($charge === null) {
             return false;
         }
@@ -224,7 +224,7 @@ final readonly class PaymentReportTaker implements PaymentReports
 
             return true;
         }
-        $charge = $this->chargeOf($plugin, null, $report->chargeCompanyReference);
+        $charge = $this->chargeOf($plugin, null, $report->chargeProviderReference);
         $payment = $charge === null ? null : Payment::query()->where('reference', $charge->public_id)->first();
         if ($charge === null || $payment === null) {
             return false;
@@ -259,7 +259,7 @@ final readonly class PaymentReportTaker implements PaymentReports
 
             return;
         }
-        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Refunded at the payment company.', $report->amount->amount, by: ActedBy::system(), givenBackOn: $this->days->dayOf($report->at));
+        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->providerReference, 'Refunded at the payment company.', $report->amount->amount, by: ActedBy::system(), givenBackOn: $this->days->dayOf($report->at));
         if ($recorded instanceof Refusal) {
             $this->log->error('A refund made at a payment company could not be recorded, and waits for an admin', [...$context, 'code' => $recorded->code->value]);
 
@@ -276,11 +276,11 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function dispute(InstalledPlugin $plugin, PaymentReport $report): bool
     {
-        $charge = $this->chargeOf($plugin, null, $report->chargeCompanyReference);
+        $charge = $this->chargeOf($plugin, null, $report->chargeProviderReference);
         if ($charge === null || $report->disputeStatus === null) {
             return false;
         }
-        $this->disputes->record($plugin, $charge, $report->companyReference, $report->disputeStatus, $report->at, $report->amount);
+        $this->disputes->record($plugin, $charge, $report->providerReference, $report->disputeStatus, $report->at, $report->amount);
 
         return true;
     }
@@ -293,7 +293,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function method(InstalledPlugin $plugin, PaymentReport $report): bool
     {
-        $method = $this->methods->changedAtCompany($plugin, $report->companyReference, $report->method);
+        $method = $this->methods->changedAtCompany($plugin, $report->providerReference, $report->method);
         if ($method === null) {
             $this->log->info('A report of a saved method matches none kept here, and is let go', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
         }
@@ -306,13 +306,13 @@ final readonly class PaymentReportTaker implements PaymentReports
      *
      * @param  InstalledPlugin  $plugin  Its plugin.
      * @param  ?string  $reference  The system's own id.
-     * @param  ?string  $companyReference  The company's own id.
+     * @param  ?string  $providerReference  The company's own id.
      */
-    private function chargeOf(InstalledPlugin $plugin, ?string $reference, ?string $companyReference): ?Charge
+    private function chargeOf(InstalledPlugin $plugin, ?string $reference, ?string $providerReference): ?Charge
     {
         $charge = $reference === null ? null : Charge::query()->where('plugin_id', $plugin->recordId)->where('public_id', $reference)->first();
-        if ($charge === null && $companyReference !== null) {
-            $charge = Charge::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $companyReference)->first();
+        if ($charge === null && $providerReference !== null) {
+            $charge = Charge::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->first();
         }
 
         return $charge;
@@ -326,8 +326,8 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function orderOf(InstalledPlugin $plugin, PaymentReport $report): ?RefundOrder
     {
-        $order = $report->reference === null ? null : RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('public_id', $report->reference)->first();
+        $order = $report->referenceId === null ? null : RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('public_id', $report->referenceId)->first();
 
-        return $order ?? RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $report->companyReference)->first();
+        return $order ?? RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $report->providerReference)->first();
     }
 }

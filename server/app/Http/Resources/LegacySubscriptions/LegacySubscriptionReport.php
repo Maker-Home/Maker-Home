@@ -20,7 +20,7 @@ final readonly class LegacySubscriptionReport
      * @param  PublicId  $id  The report's id.
      * @param  SubscriptionReportType  $type  What it reports.
      * @param  ?string  $paymentReference  The payment company's own id for the payment it is about; null for a report of no payment.
-     * @param  ?string  $companyStatus  The payment company's own word for the status; null where it gives none.
+     * @param  ?string  $providerStatus  The payment company's own word for the status; null where it gives none.
      * @param  ?string  $refundReference  The payment company's own id for the refund, for a report of one; null otherwise.
      * @param  ?Money  $amount  The amount it gives; null where it gives none.
      * @param  ?int  $intervalMonths  The months it says each payment is for; null where it says none.
@@ -30,7 +30,7 @@ final readonly class LegacySubscriptionReport
         public PublicId $id,
         public SubscriptionReportType $type,
         public ?string $paymentReference,
-        public ?string $companyStatus,
+        public ?string $providerStatus,
         public ?string $refundReference,
         public ?Money $amount,
         public ?int $intervalMonths,

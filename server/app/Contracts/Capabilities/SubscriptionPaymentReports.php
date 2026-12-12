@@ -13,7 +13,7 @@ use App\Support\Refusal;
  * subscription's own id at the company, so the subscriptions on record here can be set beside the ones
  * the company runs. It only reads.
  */
-interface PaymentSubscriptionPaymentReader
+interface SubscriptionPaymentReports
 {
     /**
      * Read one page of the subscription payments taken over a period.
@@ -23,5 +23,5 @@ interface PaymentSubscriptionPaymentReader
      *                                                give; `settingsNeeded` for a read the payment company
      *                                                does not allow; `unavailable` when it cannot be asked now.
      */
-    public function readSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal;
+    public function listSubscriptionPayments(PaymentPeriodRequest $request): PaymentSubscriptionPaymentPage|Refusal;
 }

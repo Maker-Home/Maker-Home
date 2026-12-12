@@ -115,7 +115,7 @@ final class ImportedMoneyRecordsTest extends TestCase
             ImportFields::AMOUNT => 2500,
             ImportFields::RECEIVED_ON => self::day(-3),
             ImportFields::PAYMENT_METHOD => 'plugin',
-            ImportFields::COMPANY_REFERENCE => 'ch_3MtwBwLkdIwHu7ix28a3tqPa',
+            ImportFields::PROVIDER_REFERENCE => 'ch_3MtwBwLkdIwHu7ix28a3tqPa',
             ImportFields::CARD_LAST_DIGITS => '0042',
             ImportFields::paysField(0) => 'a',
             ImportFields::paysField(1) => 'b',
@@ -123,14 +123,14 @@ final class ImportedMoneyRecordsTest extends TestCase
         ]), 'XTS');
 
         $this->assertInstanceOf(ImportedPayment::class, $payment);
-        $this->assertSame([2500, LedgerPaymentMethod::Plugin, 'ch_3MtwBwLkdIwHu7ix28a3tqPa', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->companyReference, $payment->cardLastDigits, $payment->invoiceReferences()]);
+        $this->assertSame([2500, LedgerPaymentMethod::Plugin, 'ch_3MtwBwLkdIwHu7ix28a3tqPa', '0042', ['a', 'b']], [$payment->amount, $payment->method, $payment->providerReference, $payment->cardLastDigits, $payment->invoiceReferences()]);
     }
 
     public function test_a_card_number_in_what_a_source_maps_to_the_payment_companys_id_is_refused_whole(): void
     {
         $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'plugin'];
 
-        $read = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '44', [...$base, ImportFields::COMPANY_REFERENCE => '4111111111111111']), 'XTS');
+        $read = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '44', [...$base, ImportFields::PROVIDER_REFERENCE => '4111111111111111']), 'XTS');
 
         $this->assertInstanceOf(ImportRowProblem::class, $read, 'The id comes from another system\'s record, not from the company\'s own answer.');
         $this->assertEquals(ImportRowProblem::cardDetails(), $read);

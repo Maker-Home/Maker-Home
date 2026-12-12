@@ -48,7 +48,9 @@ final class OldWordAllowlist
     public const array ANYWHERE = [
         'provider' => [
             // A payment provider's names of code (docs/design.md section 4, payment company).
-            '/\b[Pp]rovider(?:IdFields|Reference|Status)\b/',
+            '/[A-Za-z]*[Pp]rovider(?:IdFields|Reference|RecordId|Status|CustomerReference)[A-Za-z]*/',
+            '/[A-Za-z]*[Aa]tProvider[A-Za-z]*/',
+            '/\bPROVIDER_REFERENCE(?:_FORM)?\b/',
             '/[A-Za-z]*ServiceProvider[A-Za-z]*/',
             '/[Ss]ervice[ _]?[Pp]roviders?/',
             '/App\\\\+Providers/',

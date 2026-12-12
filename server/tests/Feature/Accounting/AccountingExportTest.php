@@ -89,10 +89,10 @@ final class AccountingExportTest extends IntegrationsTestCase
 
         $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
         $this->assertSame(AccountingPostingState::Posted, $posting->state);
-        $this->assertCount(1, array_filter($this->books->objects, static fn (AccountingRecord $record): bool => $record->reference === 'payment:'.$payment->public_id), 'A second run posts nothing again.');
+        $this->assertCount(1, array_filter($this->books->objects, static fn (AccountingRecord $record): bool => $record->referenceId === 'payment:'.$payment->public_id), 'A second run posts nothing again.');
         $record = $this->books->objects[(string) $posting->externalId];
         $this->assertSame(['check', 2500, 'Fee'], [$record->method, $record->total(), $record->lines[0]->account]);
-        $this->assertSame('payment:'.$payment->public_id, $record->reference);
+        $this->assertSame('payment:'.$payment->public_id, $record->referenceId);
         $this->assertSame($posting->publicId, $record->postingId, 'The posting\'s id is the key of each try.');
         $this->assertNotNull($record->party);
         $this->assertSame($this->books->payees['customer:'.$record->party->personId], $this->app->make(AccountingPostings::class)->payeesOf($this->plugin->recordId ?? 0, '', $payment->payer_person_id)['customer']['reference'] ?? null, 'The customer made is kept on the person.');
@@ -177,7 +177,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->callOperation('POST', '/api/v1/accountingPostings/'.$posting->publicId.'/repost', null, $as)
             ->assertStatus(200)->assertJsonPath('state', 'posted');
 
-        $this->assertCount(1, array_filter($this->books->objects, static fn (AccountingRecord $record): bool => $record->reference === 'payment:'.$payment->public_id));
+        $this->assertCount(1, array_filter($this->books->objects, static fn (AccountingRecord $record): bool => $record->referenceId === 'payment:'.$payment->public_id));
         $this->assertNotSame($posting->externalId, $this->postingOf(AccountingRecordType::Payment, $payment->public_id)->externalId);
     }
 

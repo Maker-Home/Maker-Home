@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use App\Contracts\Capabilities\PaymentOutcomeUnknown;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
+use App\Contracts\Capabilities\PaymentResultUnknown;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -176,7 +176,7 @@ final readonly class RefundWorker
      * under the acting admin.
      *
      * @param  RefundOrder  $order  The order.
-     * @param  ?string  $companyReference  The company's own id for the refund; null for one not given back.
+     * @param  ?string  $providerReference  The company's own id for the refund; null for one not given back.
      * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`; null for one not given back.
      * @return RefundOrder|Refusal The order as it now stands. A refusal with code `refundNotStuck` for one
      *                             not sent or pending past the age and that no report contradicts, or that
@@ -184,12 +184,12 @@ final readonly class RefundWorker
      *
      * @throws \LogicException Outside a transaction, or for a reference given without its day.
      */
-    public function settleByHand(RefundOrder $order, ?string $companyReference, ?string $givenBackOn): RefundOrder|Refusal
+    public function settleByHand(RefundOrder $order, ?string $providerReference, ?string $givenBackOn): RefundOrder|Refusal
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A refund is settled by hand inside the operation\'s transaction.');
         }
-        if (($companyReference === null) !== ($givenBackOn === null)) {
+        if (($providerReference === null) !== ($givenBackOn === null)) {
             throw new \LogicException('A refund given back is settled with its company\'s reference and its day, and one not given back with neither.');
         }
         $notStuck = new Refusal(RefusalCode::RefundNotStuck, 'This refund is still being settled, and is not settled manually.', 'Only a refund sent or pending for longer than '.PaymentsSettings::STUCK_AFTER_SECONDS.' is settled by hand, and not while the worker holds it (PAY-16).');
@@ -199,10 +199,10 @@ final readonly class RefundWorker
         $this->lockPayer($order);
         $fresh = $this->fresh($order);
         if ($fresh->reported_outcome !== null && in_array($fresh->state, [PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Failed], true)) {
-            if ($companyReference !== null && $givenBackOn !== null && $fresh->state === PaymentReportsRefundState::Failed) {
-                $this->succeeded($fresh, $companyReference, $givenBackOn, self::BY_HAND_DETAIL);
+            if ($providerReference !== null && $givenBackOn !== null && $fresh->state === PaymentReportsRefundState::Failed) {
+                $this->succeeded($fresh, $providerReference, $givenBackOn, self::BY_HAND_DETAIL);
                 $fresh = $this->fresh($fresh);
-            } elseif ($companyReference === null && $fresh->state === PaymentReportsRefundState::Succeeded) {
+            } elseif ($providerReference === null && $fresh->state === PaymentReportsRefundState::Succeeded) {
                 $this->log->warning('A refund recorded as given back was settled by hand as not given back; the ledger keeps its refund', ['refundOrderId' => $fresh->public_id]);
             }
             $fresh->fill(['reported_outcome' => null, 'reported_at' => null]);
@@ -213,8 +213,8 @@ final readonly class RefundWorker
         if (! $this->isStuck($fresh)) {
             return $notStuck;
         }
-        if ($companyReference !== null && $givenBackOn !== null) {
-            $this->succeeded($fresh, $companyReference, $givenBackOn, self::BY_HAND_DETAIL);
+        if ($providerReference !== null && $givenBackOn !== null) {
+            $this->succeeded($fresh, $providerReference, $givenBackOn, self::BY_HAND_DETAIL);
         } else {
             $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
         }
@@ -257,11 +257,11 @@ final readonly class RefundWorker
      * Record what the plugin answered.
      *
      * @param  RefundOrder  $order  The order.
-     * @param  PaymentRefund|PaymentOutcomeUnknown|Refusal  $answer  What it answered.
+     * @param  PaymentRefund|PaymentResultUnknown|Refusal  $answer  What it answered.
      */
-    private function record(RefundOrder $order, PaymentRefund|PaymentOutcomeUnknown|Refusal $answer): void
+    private function record(RefundOrder $order, PaymentRefund|PaymentResultUnknown|Refusal $answer): void
     {
-        if ($answer instanceof PaymentOutcomeUnknown) {
+        if ($answer instanceof PaymentResultUnknown) {
             $this->log->warning('A refund\'s outcome is not known, and it is sent again later under the same key', ['refundOrderId' => $order->public_id, 'action' => $answer->action]);
 
             return;
@@ -278,7 +278,7 @@ final readonly class RefundWorker
                 return;
             }
             match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, (string) $answer->companyReference, $this->days->dayOf($answer->at), null),
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, (string) $answer->providerReference, $this->days->dayOf($answer->at), null),
                 PaymentOutcome::Pending => $this->pending($fresh, $answer),
                 PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, null),
             };
@@ -317,11 +317,11 @@ final readonly class RefundWorker
      * `payment.unapplied` told them ({@see AutomaticRefunds::isAtOnce()}).
      *
      * @param  RefundOrder  $order  The order, locked.
-     * @param  string  $companyReference  The company's own id for it.
+     * @param  string  $providerReference  The company's own id for it.
      * @param  string  $day  The day it went back, `Y-m-d`.
      * @param  ?string  $detail  How it was settled, for an admin; null for an answer of the plugin.
      */
-    private function succeeded(RefundOrder $order, string $companyReference, string $day, ?string $detail): void
+    private function succeeded(RefundOrder $order, string $providerReference, string $day, ?string $detail): void
     {
         $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
         $ordered = $this->orders->linesOf($order);
@@ -349,7 +349,7 @@ final readonly class RefundWorker
             return;
         }
         // A refund failed before and reported gone back after all keeps no reason it failed.
-        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'failure_reason' => null, 'company_reference' => $companyReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
+        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'failure_reason' => null, 'company_reference' => $providerReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $order->save();
         $this->log->info('Refund succeeded', ['refundOrderId' => $order->public_id]);
     }
@@ -362,7 +362,7 @@ final readonly class RefundWorker
      */
     private function pending(RefundOrder $order, PaymentRefund $answer): void
     {
-        $order->fill(['state' => PaymentReportsRefundState::Pending, 'company_reference' => $answer->companyReference ?? $order->company_reference]);
+        $order->fill(['state' => PaymentReportsRefundState::Pending, 'company_reference' => $answer->providerReference ?? $order->company_reference]);
         $order->save();
         $this->log->info('Refund pending at its payment company', ['refundOrderId' => $order->public_id]);
     }
@@ -438,7 +438,7 @@ final readonly class RefundWorker
         if ($order->charge_id === null) {
             $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
-            return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $payment->public_id, (string) $order->charge_company_reference, new Money($order->amount, $order->currency), new Money($payment->amount, $payment->currency), chargeMadeElsewhere: true);
+            return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $payment->public_id, (string) $order->charge_company_reference, new Money($order->amount, $order->currency), new Money($payment->amount, $payment->currency), externalCharge: true);
         }
         $charge = Charge::query()->whereKey($order->charge_id)->firstOrFail();
 

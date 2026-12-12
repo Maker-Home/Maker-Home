@@ -7,11 +7,11 @@ namespace Plugins\Square\Tests;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutHosts;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentRefund;
@@ -88,19 +88,19 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
 
-        $live = $this->harness->plugin()->beginCheckout($this->checkout($this->reference('show'), 2500, true));
-        $sandbox = $this->harness->plugin(['sandbox' => true, 'applicationId' => 'sandbox-sq0idb-RecordedApplication01'])->beginCheckout($this->checkout($this->reference('show'), 0, true));
+        $live = $this->harness->plugin()->createCheckout($this->checkout($this->reference('show'), 2500, true));
+        $sandbox = $this->harness->plugin(['sandbox' => true, 'applicationId' => 'sandbox-sq0idb-RecordedApplication01'])->createCheckout($this->checkout($this->reference('show'), 0, true));
 
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $live);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $sandbox);
+        $this->assertInstanceOf(PaymentCheckout::class, $live);
+        $this->assertInstanceOf(PaymentCheckout::class, $sandbox);
         $this->assertSame([SquarePlugin::FORM_SCRIPT], $live->presentation->scripts);
         $this->assertSame([SquarePlugin::SANDBOX_FORM_SCRIPT], $sandbox->presentation->scripts);
         $this->assertTrue($live->presentation->hosts->within($manifest->checkoutHosts));
         $this->assertTrue($sandbox->presentation->hosts->within($manifest->checkoutHosts));
         $this->assertNotContains('pci-connect.squareupsandbox.com', $live->presentation->hosts->connectHosts, 'A live checkout allows no host of the sandbox.');
-        $this->assertNotNull($live->companyReference);
-        $this->assertStringStartsWith('sqco_', $live->companyReference);
-        $this->assertSame(['applicationId' => RecordedSquare::APPLICATION_ID, 'locationId' => RecordedSquare::LOCATION, 'amount' => '25.00', 'currency' => 'USD', 'intent' => 'CHARGE_AND_STORE', 'saveMethod' => true, 'checkout' => $live->companyReference], $live->presentation->settings);
+        $this->assertNotNull($live->providerReference);
+        $this->assertStringStartsWith('sqco_', $live->providerReference);
+        $this->assertSame(['applicationId' => RecordedSquare::APPLICATION_ID, 'locationId' => RecordedSquare::LOCATION, 'amount' => '25.00', 'currency' => 'USD', 'intent' => 'CHARGE_AND_STORE', 'saveMethod' => true, 'checkout' => $live->providerReference], $live->presentation->settings);
         $this->assertSame('STORE', $sandbox->presentation->settings['intent']);
         $this->assertStringNotContainsString(RecordedSquare::TOKEN, (string) json_encode([$live, $sandbox]));
         $this->assertSame([], $this->harness->square->requests(), 'Beginning a checkout asks Square nothing.');
@@ -115,16 +115,16 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $reference = $this->reference('begun');
 
         $ids = array_map(static function (array $begun) use ($plugin, $reference): ?string {
-            $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($begun[0], 'USD'), $begun[1], 'Dues', 'https://frontend.example.org/back', 'https://frontend.example.org/cancel', 'state-of-the-checkout-0001'));
+            $start = $plugin->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($begun[0], 'USD'), $begun[1], 'Dues', 'https://frontend.example.org/back', 'https://frontend.example.org/cancel', 'state-of-the-checkout-0001'));
 
-            return $start instanceof PaymentCheckoutStart ? $start->companyReference : null;
+            return $start instanceof PaymentCheckout ? $start->providerReference : null;
         }, [[2500, false], [2500, false], [2600, false], [2500, true]]);
-        $another = $this->harness->plugin(['accessToken' => 'EAAAnotherAccountsAccessToken000000000'])->beginCheckout($this->checkout($reference, 2500));
+        $another = $this->harness->plugin(['accessToken' => 'EAAAnotherAccountsAccessToken000000000'])->createCheckout($this->checkout($reference, 2500));
 
         $this->assertSame($ids[0], $ids[1], 'The same checkout begun again has the same id.');
         $this->assertCount(3, array_unique($ids), 'Another amount or another saving is another checkout.');
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $another);
-        $this->assertNotSame($ids[0], $another->companyReference, 'Only the account that began it makes its id.');
+        $this->assertInstanceOf(PaymentCheckout::class, $another);
+        $this->assertNotSame($ids[0], $another->providerReference, 'Only the account that began it makes its id.');
     }
 
     /**
@@ -136,10 +136,10 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $request = $this->checkout($this->reference('otherwise'), 2500);
         $begun = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
 
-        $cheaper = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, new Money(100, 'USD'), false, 'Dues', $begun->entry, $begun->companyReference));
-        $unnamed = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'Dues', ['sourceId' => $begun->entry['sourceId']], $begun->companyReference));
+        $cheaper = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, new Money(100, 'USD'), false, 'Dues', $begun->entry, $begun->providerReference));
+        $unnamed = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'Dues', ['sourceId' => $begun->entry['sourceId']], $begun->providerReference));
 
-        $noId = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'Dues', $begun->entry));
+        $noId = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'Dues', $begun->entry));
 
         foreach ([$cheaper, $unnamed, $noId] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
@@ -159,11 +159,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness->square->registerSale(900, 63);
         $this->harness->loseMemory();
 
-        $found = $this->harness->plugin()->readCharge($request->reference);
+        $found = $this->harness->plugin()->getCharge($request->referenceId);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertInstanceOf(PaymentCharge::class, $found);
-        $this->assertSame([$made->charge?->companyReference, PaymentOutcome::Succeeded], [$found->companyReference, $found->outcome]);
+        $this->assertSame([$made->charge?->providerReference, PaymentOutcome::Succeeded], [$found->providerReference, $found->outcome]);
         $this->assertCount(1, $this->harness->square->requestsTo('GET', 'payments'), 'It looked through the location\'s payments once.');
     }
 
@@ -177,15 +177,15 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $made = $plugin->completeCheckout($this->completion($plugin, $long, PaymentOutcome::Succeeded));
         $this->harness->loseMemory();
 
-        $found = $this->harness->plugin()->readCharge($long->reference);
+        $found = $this->harness->plugin()->getCharge($long->referenceId);
         $sent = $this->harness->square->requestsTo('POST', 'payments')[0]->data()['reference_id'] ?? null;
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertSame(PaymentOutcome::Succeeded, $made->charge?->outcome);
-        $this->assertSame(SquareTerms::squareReference($long->reference), $sent);
+        $this->assertSame(SquareTerms::squareReference($long->referenceId), $sent);
         $this->assertSame(SquareTerms::REFERENCE_MAX_LENGTH, strlen((string) $sent));
         $this->assertInstanceOf(PaymentCharge::class, $found);
-        $this->assertSame([$long->reference, $made->charge->companyReference], [$found->reference, $found->companyReference]);
+        $this->assertSame([$long->referenceId, $made->charge->providerReference], [$found->referenceId, $found->providerReference]);
     }
 
     /**
@@ -213,7 +213,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::Malformed, $again->code);
-        $this->assertSame(0, $this->timesTaken($second->reference));
+        $this->assertSame(0, $this->timesTaken($second->referenceId));
     }
 
     /**
@@ -225,7 +225,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $request = $this->checkout($this->reference('bare'), 1200);
         $begun = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
 
-        $bare = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'Dues', ['checkout' => $begun->entry['checkout'], 'note' => 'nothing'], $begun->companyReference));
+        $bare = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'Dues', ['checkout' => $begun->entry['checkout'], 'note' => 'nothing'], $begun->providerReference));
 
         $this->assertInstanceOf(Refusal::class, $bare);
         $this->assertSame(RefusalCode::Malformed, $bare->code);
@@ -253,7 +253,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         }
         $this->assertSame(array_slice($keys, 0, 3), array_slice($keys, 3), 'The repeat is asked under the same keys.');
         $this->assertCount(3, array_unique($keys), 'Each step has a key of its own.');
-        $this->assertSame([$request->reference, RecordedSquare::LOCATION, true, null], [$posts[0]->data()['reference_id'] ?? null, $posts[0]->data()['location_id'] ?? null, $posts[0]->data()['autocomplete'] ?? null, $posts[0]->data()['customer_id'] ?? null], 'A token is charged with no customer.');
+        $this->assertSame([$request->referenceId, RecordedSquare::LOCATION, true, null], [$posts[0]->data()['reference_id'] ?? null, $posts[0]->data()['location_id'] ?? null, $posts[0]->data()['autocomplete'] ?? null, $posts[0]->data()['customer_id'] ?? null], 'A token is charged with no customer.');
         foreach ($this->harness->square->requests() as $sent) {
             $this->assertSame([SquareSdk::apiVersion()], $sent->header('Square-Version'), 'Every call names the API version of Square\'s SDK.');
         }
@@ -267,14 +267,14 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $request = $this->checkout($this->reference('card'), 0, true);
         $saved = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         [$customer, $card] = explode('|', $saved->savedMethod->token);
 
-        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('renewal'), $this->reference('key-renewal'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
-        $removed = $plugin->removeMethod($saved->savedMethod->token);
+        $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('renewal'), $this->reference('key-renewal'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+        $removed = $plugin->deletePaymentMethod($saved->savedMethod->token);
         $afterReference = $this->reference('after');
-        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest($afterReference, $this->reference('key-after'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+        $after = $plugin->chargePaymentMethod(new PaymentChargeRequest($afterReference, $this->reference('key-after'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
 
         $this->assertSame(['Visa', '1111', 11], [$saved->savedMethod->brand, $saved->savedMethod->lastFour, $saved->savedMethod->expiryMonth]);
         $this->assertInstanceOf(PaymentCharge::class, $charge);
@@ -285,7 +285,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertFalse($this->harness->square->cards[$card]['enabled']);
         $this->assertInstanceOf(PaymentCharge::class, $after);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A card taken off file is charged no more, and fails for good.');
-        $read = $plugin->readCharge($afterReference);
+        $read = $plugin->getCharge($afterReference);
         $this->assertInstanceOf(PaymentCharge::class, $read);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$read->outcome, $read->failureReason], 'The failure is kept under its reference.');
     }
@@ -298,13 +298,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $request = new PaymentChargeRequest($this->reference('foreign'), $this->reference('key-foreign'), 'pm_another_company_s_token', new Money(4500, 'USD'), 'Renewal');
 
-        $charge = $plugin->chargeSavedMethod($request);
-        $again = $plugin->chargeSavedMethod($request);
-        $read = $plugin->readCharge($request->reference);
+        $charge = $plugin->chargePaymentMethod($request);
+        $again = $plugin->chargePaymentMethod($request);
+        $read = $plugin->getCharge($request->referenceId);
 
         foreach ([$charge, $again, $read] as $answer) {
             $this->assertInstanceOf(PaymentCharge::class, $answer);
-            $this->assertSame([$request->reference, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$answer->reference, $answer->outcome, $answer->failureReason, $answer->companyReference]);
+            $this->assertSame([$request->referenceId, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$answer->referenceId, $answer->outcome, $answer->failureReason, $answer->providerReference]);
         }
         $this->assertSame(['GET'], array_values(array_unique(array_map(static fn (Request $sent): string => $sent->method(), $this->harness->square->requests()))), 'Square is asked to charge nothing, and the read asks Square before it answers the failure it remembers.');
     }
@@ -328,21 +328,21 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('settles'), 1800), PaymentOutcome::Succeeded, null, $this->refundsEnd(PaymentOutcome::Pending, null)));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $reference = $this->reference('refund-settles');
-        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(1800, 'USD'), new Money(1800, 'USD'));
+        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->referenceId, $made->charge->providerReference, new Money(1800, 'USD'), new Money(1800, 'USD'));
 
         $first = $plugin->refund($request);
         $this->assertInstanceOf(PaymentRefund::class, $first);
-        $this->assertNotNull($first->companyReference);
+        $this->assertNotNull($first->providerReference);
         $this->harness->clock->advance(600);
-        $this->harness->square->settleRefund($first->companyReference, 'COMPLETED');
+        $this->harness->square->settleRefund($first->providerReference, 'COMPLETED');
         $again = $plugin->refund($request);
 
         $this->assertSame(PaymentOutcome::Pending, $first->outcome);
         $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame([PaymentOutcome::Succeeded, $first->companyReference, $reference], [$again->outcome, $again->companyReference, $again->reference]);
+        $this->assertSame([PaymentOutcome::Succeeded, $first->providerReference, $reference], [$again->outcome, $again->providerReference, $again->referenceId]);
         $this->assertSame(1, $this->timesGivenBack($reference));
     }
 
@@ -353,23 +353,23 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('refunded-unknown'), 1800), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $request = new PaymentChargeRequest($this->reference('unknown'), $this->reference('key-unknown'), 'CUSTKNOWN|ccof:KNOWN', new Money(100, 'USD'), 'Dues');
         $refundReference = $this->reference('refund-unknown');
         $this->harness->square->failingOn = ['POST refunds'];
         $thrown = [];
         try {
-            $plugin->refund(new PaymentRefundRequest($refundReference, 'key-'.$refundReference, $made->charge->reference, $made->charge->companyReference, new Money(100, 'USD'), new Money(1800, 'USD')));
+            $plugin->refund(new PaymentRefundRequest($refundReference, 'key-'.$refundReference, $made->charge->referenceId, $made->charge->providerReference, new Money(100, 'USD'), new Money(1800, 'USD')));
         } catch (PluginFailure $failure) {
             $thrown['refund'] = $failure->getMessage();
         }
         $this->harness->square->failing = true;
 
-        $read = $plugin->readCharge($request->reference);
+        $read = $plugin->getCharge($request->referenceId);
         foreach ([
-            'charge' => static fn (): mixed => $plugin->chargeSavedMethod($request),
-            'remove' => static fn (): mixed => $plugin->removeMethod('CUSTKNOWN|ccof:KNOWN'),
+            'charge' => static fn (): mixed => $plugin->chargePaymentMethod($request),
+            'remove' => static fn (): mixed => $plugin->deletePaymentMethod('CUSTKNOWN|ccof:KNOWN'),
         ] as $call => $act) {
             try {
                 $act();
@@ -392,11 +392,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $request = new PaymentChargeRequest($this->reference('unset'), $this->reference('key-unset'), 'CUST1|ccof:1', new Money(100, 'USD'), 'Dues');
 
-        $unset = $this->harness->plugin(['accessToken' => null])->chargeSavedMethod($request);
-        $mixed = $this->harness->plugin(['sandbox' => true])->chargeSavedMethod($request);
+        $unset = $this->harness->plugin(['accessToken' => null])->chargePaymentMethod($request);
+        $mixed = $this->harness->plugin(['sandbox' => true])->chargePaymentMethod($request);
         $this->assertSame([], $this->harness->square->requests(), 'Nothing is asked with settings that are not complete.');
         $this->harness->square->overLimit = true;
-        $limited = $this->harness->plugin()->chargeSavedMethod($request);
+        $limited = $this->harness->plugin()->chargePaymentMethod($request);
         $test = $this->harness->plugin(['locationId' => null])->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $unset);
@@ -434,8 +434,8 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $outcome = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null, 'CVV_FAILURE'], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->companyReference, $outcome->charge?->detail]);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null, 'CVV_FAILURE'], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->providerReference, $outcome->charge?->detail]);
     }
 
     /**
@@ -450,10 +450,10 @@ final class SquarePluginTest extends PaymentInterfaceConformance
             $first = $plugin->completeCheckout($this->completion($plugin, $request, $outcome, $outcome === PaymentOutcome::Failed ? PaymentFailureReason::TryAgainLater : null));
             $this->harness->loseMemory();
             $again = $this->harness->plugin()->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again, 'The key was used for this charge, so the answer is what it made.');
-            $answers[$case] = [$first->charge?->outcome, $again->charge?->outcome, $again->charge?->companyReference === $first->charge?->companyReference || $first->charge?->companyReference === null];
-            $this->assertSame($outcome === PaymentOutcome::Succeeded ? 1 : 0, $this->timesTaken($request->reference), 'Nothing more is taken under the key.');
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $again, 'The key was used for this charge, so the answer is what it made.');
+            $answers[$case] = [$first->charge?->outcome, $again->charge?->outcome, $again->charge?->providerReference === $first->charge?->providerReference || $first->charge?->providerReference === null];
+            $this->assertSame($outcome === PaymentOutcome::Succeeded ? 1 : 0, $this->timesTaken($request->referenceId), 'Nothing more is taken under the key.');
         }
 
         $this->assertSame(['succeeded' => [PaymentOutcome::Succeeded, PaymentOutcome::Succeeded, true], 'declined' => [PaymentOutcome::Failed, PaymentOutcome::Failed, true]], $answers);
@@ -466,8 +466,8 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('given-back'), 1800), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $charge = $this->checkout($this->reference('bare-payment'), 1800);
         $completion = $this->completion($plugin, $charge, PaymentOutcome::Succeeded);
         $refundReference = $this->reference('bare-refund');
@@ -481,13 +481,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         }
         $this->harness->square->answersBare = ['POST refunds'];
         try {
-            $plugin->refund(new PaymentRefundRequest($refundReference, 'key-'.$refundReference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD')));
+            $plugin->refund(new PaymentRefundRequest($refundReference, 'key-'.$refundReference, $made->charge->referenceId, $made->charge->providerReference, new Money(500, 'USD'), new Money(1800, 'USD')));
         } catch (PluginNonsense) {
             $thrown[] = 'refund';
         }
 
         $this->assertSame(['payment', 'refund'], $thrown, 'Square took the call, so money may have moved: never answered as nothing done.');
-        $this->assertSame([1, 1], [$this->timesTaken($charge->reference), $this->timesGivenBack($refundReference)]);
+        $this->assertSame([1, 1], [$this->timesTaken($charge->referenceId), $this->timesGivenBack($refundReference)]);
     }
 
     /**
@@ -509,9 +509,9 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $again = $this->harness->plugin()->completeCheckout($completion);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again, 'The payer is not told to enter the card again while a payment stands under the reference.');
-        $this->assertSame([PaymentOutcome::Succeeded, $request->reference], [$again->charge?->outcome, $again->charge?->reference]);
-        $this->assertSame(1, $this->timesTaken($request->reference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $again, 'The payer is not told to enter the card again while a payment stands under the reference.');
+        $this->assertSame([PaymentOutcome::Succeeded, $request->referenceId], [$again->charge?->outcome, $again->charge?->referenceId]);
+        $this->assertSame(1, $this->timesTaken($request->referenceId));
     }
 
     /**
@@ -522,10 +522,10 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $sale = $this->harness->square->registerSale(2000, 140);
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('own'), 1800), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $refunds = [];
-        foreach (['the register sale' => [$this->reference('charge-of-nobody'), $sale], 'another charge' => [$this->reference('another-charge'), $made->charge->companyReference]] as $case => [$chargeReference, $paymentId]) {
+        foreach (['the register sale' => [$this->reference('charge-of-nobody'), $sale], 'another charge' => [$this->reference('another-charge'), $made->charge->providerReference]] as $case => [$chargeReference, $paymentId]) {
             $reference = $this->reference('refund');
             $refunds[$case] = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $chargeReference, $paymentId, new Money(500, 'USD'), new Money(1800, 'USD')));
         }
@@ -544,11 +544,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('too-old'), 1800), PaymentOutcome::Succeeded, null, ['sourceId' => 'cnon:refunds_notRefundable-'.bin2hex(random_bytes(6))]));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $reference = $this->reference('refund-too-old');
 
-        $refund = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD')));
+        $refund = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->referenceId, $made->charge->providerReference, new Money(500, 'USD'), new Money(1800, 'USD')));
 
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
@@ -564,14 +564,14 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([], $this->harness->square->requestsTo('POST', 'customers'), 'A charge that failed keeps no card, so no customer is made.');
         $saveOnly = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('declined-keep'), 0, true), PaymentOutcome::Failed, PaymentFailureReason::NeverWorks));
         $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('kept'), 1800, true), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
 
-        $removed = $plugin->removeMethod($saved->savedMethod->token);
+        $removed = $plugin->deletePaymentMethod($saved->savedMethod->token);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $declined);
         $this->assertSame(PaymentOutcome::Failed, $declined->charge?->outcome);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saveOnly);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saveOnly);
         $this->assertNull($saveOnly->savedMethod);
         $this->assertTrue($removed);
         $this->assertSame([], $this->harness->square->customers, 'The customer of a card Square would not save, and of one taken off file, is deleted.');
@@ -592,8 +592,8 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
             $outcome = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
 
-            $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome, "Square failing on {$endpoint} alone leaves the charge as taken.");
-            $answers[$endpoint] = [$outcome->charge?->outcome, $outcome->savedMethod, $harness->square->timesTaken($request->reference), $harness->square->customers];
+            $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, "Square failing on {$endpoint} alone leaves the charge as taken.");
+            $answers[$endpoint] = [$outcome->charge?->outcome, $outcome->savedMethod, $harness->square->timesTaken($request->referenceId), $harness->square->customers];
             $this->assertSame(['Square took the charge and its card could not be kept on file, so no method is saved.'], $harness->log->messages('warning'));
             $this->assertStringNotContainsString(RecordedSquare::TOKEN, (string) json_encode($harness->log->entries()));
         }
@@ -609,21 +609,21 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $first = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('first-card'), 0, true), PaymentOutcome::Succeeded));
         $second = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('second-card'), 0, true), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $second);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $second);
         $this->assertNotNull($first->savedMethod);
         $this->assertNotNull($second->savedMethod);
-        $plugin->removeMethod($first->savedMethod->token);
+        $plugin->deletePaymentMethod($first->savedMethod->token);
         $reference = $this->reference('renewal');
-        $failed = $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, $this->reference('key-first'), $first->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+        $failed = $plugin->chargePaymentMethod(new PaymentChargeRequest($reference, $this->reference('key-first'), $first->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
         $this->harness->square->losesNext = ['POST payments'];
         try {
-            $plugin->chargeSavedMethod(new PaymentChargeRequest($reference, $this->reference('key-second'), $second->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+            $plugin->chargePaymentMethod(new PaymentChargeRequest($reference, $this->reference('key-second'), $second->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
             $this->fail('A payment whose answer was lost is never answered.');
         } catch (PluginTimedOut) {
         }
 
-        $read = $plugin->readCharge($reference);
+        $read = $plugin->getCharge($reference);
 
         $this->assertInstanceOf(PaymentCharge::class, $failed);
         $this->assertSame(PaymentOutcome::Failed, $failed->outcome);
@@ -642,11 +642,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness->clock->advance(200 * 86_400);
         $this->harness->loseMemory();
 
-        $found = $this->harness->plugin()->readCharge($request->reference);
+        $found = $this->harness->plugin()->getCharge($request->referenceId);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertInstanceOf(PaymentCharge::class, $found);
-        $this->assertSame($made->charge?->companyReference, $found->companyReference);
+        $this->assertSame($made->charge?->providerReference, $found->providerReference);
     }
 
     /**
@@ -659,11 +659,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $test = $plugin->selfTest();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('stored-version'), 1200), PaymentOutcome::Succeeded));
-        $read = $plugin->readOutsidePayments(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.SquareHarness::START)));
+        $read = $plugin->listExternalPayments(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.SquareHarness::START)));
 
         $this->assertNull($manifest->setting('squareVersion'), 'The manifest declares no API version, and the core hands a plugin only the settings its manifest declares, so a value stored under it from before is left in place and never handed over.');
         $this->assertTrue($test->passed, $test->detail);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertNotInstanceOf(Refusal::class, $read);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', SquareSdk::apiVersion(), 'The SDK names a version of the form Square gives one.');
         $sent = $this->harness->square->requests();
@@ -679,16 +679,16 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     public function test_its_manifest_states_the_full_authority_of_its_token_and_the_style_and_font_hosts_its_form_loads(): void
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
-        $start = $this->harness->plugin()->beginCheckout($this->checkout($this->reference('styled'), 2500));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $start = $this->harness->plugin()->createCheckout($this->checkout($this->reference('styled'), 2500));
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
 
         $this->assertStringStartsWith('Full authority over the seller\'s whole Square account.', (string) $manifest->leastAuthority);
         $this->assertSame(['web.squarecdn.com', 'sandbox.web.squarecdn.com'], $manifest->checkoutHosts->styleHosts);
         $this->assertSame(['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net', 'cash-f.squarecdn.com'], $manifest->checkoutHosts->fontHosts);
         $this->assertSame(['web.squarecdn.com'], $start->presentation->hosts->styleHosts);
         $this->assertTrue($start->presentation->hosts->within($manifest->checkoutHosts));
-        $sandbox = $this->harness->plugin(['sandbox' => true, 'applicationId' => 'sandbox-sq0idb-RecordedApplication01'])->beginCheckout($this->checkout($this->reference('styled-sandbox'), 2500));
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $sandbox);
+        $sandbox = $this->harness->plugin(['sandbox' => true, 'applicationId' => 'sandbox-sq0idb-RecordedApplication01'])->createCheckout($this->checkout($this->reference('styled-sandbox'), 2500));
+        $this->assertInstanceOf(PaymentCheckout::class, $sandbox);
         $fonts = ['square-fonts-production-f.squarecdn.com', 'd1g145x70srn7h.cloudfront.net', 'cash-f.squarecdn.com'];
         foreach (['web.squarecdn.com' => [$start, 'pci-connect.squareup.com'], 'sandbox.web.squarecdn.com' => [$sandbox, 'pci-connect.squareupsandbox.com']] as $form => [$begun, $pci]) {
             $hosts = $begun->presentation->hosts;
@@ -709,10 +709,10 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('part-refunded'), 1800), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $reference = $this->reference('part-refund');
-        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD'));
+        $request = new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->referenceId, $made->charge->providerReference, new Money(500, 'USD'), new Money(1800, 'USD'));
         $this->harness->square->losesNext = ['POST refunds'];
         try {
             $plugin->refund($request);
@@ -725,7 +725,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $again = $this->harness->plugin()->refund($request);
 
         $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame([PaymentOutcome::Succeeded, $reference, 500], [$again->outcome, $again->reference, $again->amount->amount]);
+        $this->assertSame([PaymentOutcome::Succeeded, $reference, 500], [$again->outcome, $again->referenceId, $again->amount->amount]);
         $this->assertSame(1, $this->timesGivenBack($reference), 'Square gave back once, though it no longer kept the key.');
         $this->assertCount(1 + SquareSdk::RETRIES, $this->harness->square->requestsTo('POST', 'refunds'), 'The lost refund was tried and retried under one key, as the SDK retries; on the repeat the refund the payment lists is the answer, and Square is not asked again.');
     }
@@ -737,12 +737,12 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('shown-empty'), 1800), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertNotNull($made->charge?->companyReference);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertNotNull($made->charge?->providerReference);
         $reference = $this->reference('refund-shown-empty');
-        $this->harness->square->answersBare = ['GET payments/'.$made->charge->companyReference];
+        $this->harness->square->answersBare = ['GET payments/'.$made->charge->providerReference];
 
-        $refund = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->reference, $made->charge->companyReference, new Money(500, 'USD'), new Money(1800, 'USD')));
+        $refund = $plugin->refund(new PaymentRefundRequest($reference, 'key-'.$reference, $made->charge->referenceId, $made->charge->providerReference, new Money(500, 'USD'), new Money(1800, 'USD')));
 
         $this->assertInstanceOf(Refusal::class, $refund, 'An empty read says nothing of whether the payment is there, so it is never answered as not found.');
         $this->assertSame(RefusalCode::Unavailable, $refund->code);
@@ -767,7 +767,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness->square->busy(30);
         $this->harness->loseMemory();
 
-        $found = $this->harness->plugin()->readCharge($request->reference);
+        $found = $this->harness->plugin()->getCharge($request->referenceId);
         $lists = $this->harness->square->requestsTo('GET', 'payments');
 
         $this->assertInstanceOf(PaymentCharge::class, $found);
@@ -787,16 +787,16 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $request = new PaymentChargeRequest($this->reference('never-reached'), $this->reference('key-never-reached'), 'CUSTNONE|ccof:NONE', new Money(4500, 'USD'), 'Renewal');
         $this->harness->square->failingOn = ['POST payments'];
         try {
-            $plugin->chargeSavedMethod($request);
+            $plugin->chargePaymentMethod($request);
             $this->fail('An answer that cannot say whether Square acted is never answered.');
         } catch (PluginFailure) {
         }
         $this->harness->square->failingOn = [];
         $this->harness->square->busy(150);
 
-        $none = $this->harness->plugin()->readCharge($request->reference);
+        $none = $this->harness->plugin()->getCharge($request->referenceId);
         $readForNone = count($this->harness->square->requestsTo('GET', 'payments'));
-        $unsent = $this->harness->plugin()->readCharge($this->reference('never-sent-here'));
+        $unsent = $this->harness->plugin()->getCharge($this->reference('never-sent-here'));
 
         $this->assertNull($none, 'More payments than one look reads were made in the year, and none in the stretch it was sent in carries it.');
         $this->assertSame(2, $readForNone, 'The stretch it was sent in is two pages, read whole.');
@@ -815,11 +815,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->harness->clock->advance(400 * 86_400);
         $this->harness->loseMemory();
 
-        $found = $this->harness->plugin()->readCharge($request->reference);
+        $found = $this->harness->plugin()->getCharge($request->referenceId);
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
         $this->assertInstanceOf(PaymentCharge::class, $found, 'A charge of any age is looked for in the stretch it was sent in, never read as none.');
-        $this->assertSame($made->charge?->companyReference, $found->companyReference);
+        $this->assertSame($made->charge?->providerReference, $found->providerReference);
     }
 
     /**
@@ -842,7 +842,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $again = $this->harness->plugin()->completeCheckout($completion);
         $enabled = array_values(array_filter($this->harness->square->cards, static fn (array $card): bool => $card['enabled'] === true));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again, 'The payer is not told to enter the card again while it is on file under the checkout.');
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $again, 'The payer is not told to enter the card again while it is on file under the checkout.');
         $this->assertNotNull($again->savedMethod);
         $this->assertCount(1, $enabled, 'One card is on file, and it is the one answered.');
         $this->assertSame(SquareTerms::token((string) $enabled[0]['customer_id'], (string) $enabled[0]['id']), $again->savedMethod->token);
@@ -856,13 +856,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('set-up'), 0, true), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         $request = new PaymentChargeRequest($this->reference('renewal-set-up'), $this->reference('key-set-up'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal');
 
-        $elsewhere = $this->harness->plugin(['locationId' => 'LNOSUCHLOCATION1'])->chargeSavedMethod($request);
-        $plugin->removeMethod($saved->savedMethod->token);
-        $gone = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('renewal-gone'), $this->reference('key-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+        $elsewhere = $this->harness->plugin(['locationId' => 'LNOSUCHLOCATION1'])->chargePaymentMethod($request);
+        $plugin->deletePaymentMethod($saved->savedMethod->token);
+        $gone = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('renewal-gone'), $this->reference('key-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
 
         $this->assertInstanceOf(Refusal::class, $elsewhere, 'A location Square does not have is the account\'s set-up, not the member\'s card.');
         $this->assertSame(RefusalCode::Unavailable, $elsewhere->code);
@@ -879,7 +879,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $declined = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('save-declined'), 0, true), PaymentOutcome::Failed, PaymentFailureReason::NeverWorks));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined, 'Square refuses the card as invalid card data, which is the payer\'s card and not the account.');
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $declined, 'Square refuses the card as invalid card data, which is the payer\'s card and not the account.');
         $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$declined->charge, $declined->savedMethod, $declined->failureReason]);
         $this->assertSame([], $this->harness->square->customers, 'The customer made for the card is deleted.');
     }
@@ -891,12 +891,12 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('customer-gone'), 0, true), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
         [$customer, $card] = explode('|', $saved->savedMethod->token);
         $this->harness->square->customers = [];
 
-        $charge = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('renewal-customer-gone'), $this->reference('key-customer-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
+        $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('renewal-customer-gone'), $this->reference('key-customer-gone'), $saved->savedMethod->token, new Money(4500, 'USD'), 'Renewal'));
 
         $this->assertTrue($this->harness->square->cards[$card]['enabled'], 'Square leaves the card enabled when its customer is deleted.');
         $this->assertInstanceOf(PaymentCharge::class, $charge);
@@ -913,15 +913,15 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $request = new PaymentChargeRequest($this->reference('moments-ago'), $this->reference('key-moments-ago'), 'CUSTNONE|ccof:NONE', new Money(4500, 'USD'), 'Renewal');
         $this->harness->square->failingOn = ['POST payments'];
         try {
-            $plugin->chargeSavedMethod($request);
+            $plugin->chargePaymentMethod($request);
             $this->fail('An answer that cannot say whether Square acted is never answered.');
         } catch (PluginFailure) {
         }
         $this->harness->square->failingOn = [];
 
-        $soon = $plugin->readCharge($request->reference);
+        $soon = $plugin->getCharge($request->referenceId);
         $this->harness->clock->advance(SquarePlugin::LIST_SETTLES_SECONDS);
-        $settled = $plugin->readCharge($request->reference);
+        $settled = $plugin->getCharge($request->referenceId);
 
         $this->assertInstanceOf(Refusal::class, $soon, 'Square\'s list shows a payment some seconds late, so its absence moments after the charge was sent says nothing.');
         $this->assertSame(RefusalCode::Unavailable, $soon->code);
@@ -936,13 +936,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $request = $this->checkout($this->reference('conflicting'), 3000);
         $made = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $payment = (string) $made->charge?->companyReference;
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $payment = (string) $made->charge?->providerReference;
         [$first, $second, $key] = [$this->reference('refund-a'), $this->reference('refund-b'), $this->reference('key-conflicting')];
-        $plugin->refund(new PaymentRefundRequest($first, $key, $request->reference, $payment, new Money(1000, 'USD'), new Money(3000, 'USD')));
+        $plugin->refund(new PaymentRefundRequest($first, $key, $request->referenceId, $payment, new Money(1000, 'USD'), new Money(3000, 'USD')));
 
         try {
-            $plugin->refund(new PaymentRefundRequest($second, $key, $request->reference, $payment, new Money(500, 'USD'), new Money(3000, 'USD')));
+            $plugin->refund(new PaymentRefundRequest($second, $key, $request->referenceId, $payment, new Money(500, 'USD'), new Money(3000, 'USD')));
             $this->fail('A refund Square holds under the key is never answered as nothing done.');
         } catch (PluginFailure) {
         }
@@ -963,13 +963,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $again = $plugin->completeCheckout($completion);
         $enabled = array_values(array_filter($this->harness->square->cards, static fn (array $card): bool => $card['enabled'] === true));
 
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $again);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
         $this->assertNotNull($first->savedMethod);
         $this->assertSame($first->savedMethod->token, $again->savedMethod?->token, 'Square says the payment was used to save a card already: that card is the answer.');
         $this->assertCount(1, $enabled);
         $this->assertSame([(string) $enabled[0]['customer_id']], array_keys($this->harness->square->customers), 'The customer the repeat made is deleted.');
-        $this->assertSame(1, $this->timesTaken($completion->reference));
+        $this->assertSame(1, $this->timesTaken($completion->referenceId));
     }
 
     /**
@@ -1028,12 +1028,12 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     protected function abilities(): array
     {
         return [
-            PaymentAbility::ChargesSavedMethod,
+            PaymentAbility::ChargesPaymentMethods,
             PaymentAbility::RefundsInPart,
             PaymentAbility::ReportsSettlements,
             PaymentAbility::ReportsDisputes,
             PaymentAbility::UpdatesExpiredCards,
-            PaymentAbility::ReportsOutsidePayments,
+            PaymentAbility::ReportsExternalPayments,
         ];
     }
 
@@ -1050,13 +1050,13 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * What the plugin's script hands back: the single-use token Square's fields give, one of the
      * recorded account's that ends as asked, and the checkout's id as its settings carry it.
      *
-     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentCheckout  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
         $word = $reason->value ?? ($outcome === PaymentOutcome::Pending ? 'pending' : 'ok');
 
@@ -1115,7 +1115,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        $payment = $this->harness->square->payments[(string) $charge->companyReference];
+        $payment = $this->harness->square->payments[(string) $charge->providerReference];
 
         return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', SquareHarness::withCardAsSent($payment), 'event-'.hash('crc32b', $callId), $at->modify('-5 seconds')), $at);
     }
@@ -1186,7 +1186,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * Make the recorded Square take the next payment, or give back the next refund, and lose its answer
      * on the way back, as a connection cut off after Square acted.
      *
-     * @param  string  $call  The call: completeCheckout, chargeSavedMethod or refund.
+     * @param  string  $call  The call: completeCheckout, chargePaymentMethod or refund.
      */
     #[\Override]
     protected function losesNextAnswer(string $call): bool
@@ -1212,10 +1212,10 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
         $made = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('sampled'), 1800), PaymentOutcome::Succeeded));
         $saved = $plugin->completeCheckout($this->completion($plugin, $this->checkout($this->reference('sampled-card'), 0, true), PaymentOutcome::Succeeded));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $made);
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNotNull($saved->savedMethod);
-        $paid = (string) $made->charge?->companyReference;
+        $paid = (string) $made->charge?->providerReference;
         $refund = ['id' => $paid.'_RSAMPLE', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'payment_id' => $paid, 'updated_at' => SquareTerms::timeText($at)];
         $dispute = ['id' => 'DISPUTESAMPLE', 'amount_money' => ['amount' => 1800, 'currency' => 'USD'], 'reason' => 'AMOUNT_DIFFERS', 'state' => 'EVIDENCE_REQUIRED', 'disputed_payment' => ['payment_id' => $paid], 'card_brand' => 'VISA', 'updated_at' => SquareTerms::timeText($at)];
         $cardId = explode(SquareTerms::TOKEN_SEPARATOR, $saved->savedMethod->token)[1];

@@ -12,7 +12,7 @@ use App\Support\Refusal;
  * refunds the payment company made over a period, one by one, so the ledger can be set beside them payment
  * by payment where the company reports no payout. It only reads.
  */
-interface PaymentTransactionReporter
+interface TransactionReports
 {
     /**
      * Read one page of the charges and refunds made over a period.
@@ -22,5 +22,5 @@ interface PaymentTransactionReporter
      *                                        `unavailable` when it cannot be asked now; `settingsNeeded`
      *                                        where an admin must act first.
      */
-    public function readTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal;
+    public function listTransactions(PaymentPeriodRequest $request): PaymentTransactionPage|Refusal;
 }

@@ -38,7 +38,7 @@ final class PaymentManifestTest extends TestCase
         $this->assertSame(['*.frames.pay.example'], $manifest->checkoutHosts->frameHosts);
         $this->assertSame(['api.pay.example'], $manifest->checkoutHosts->connectHosts);
         $this->assertSame([], $manifest->checkoutHosts->imageHosts);
-        $this->assertSame([PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart], $manifest->abilities);
+        $this->assertSame([PaymentAbility::ChargesPaymentMethods, PaymentAbility::RefundsInPart], $manifest->abilities);
     }
 
     public function test_a_plugin_that_sends_the_payer_away_names_no_script_and_no_page_host_and_names_where_it_sends_them(): void
@@ -123,7 +123,7 @@ final class PaymentManifestTest extends TestCase
             'capability' => 'paymentInterface',
             'contractVersion' => PaymentInterface::VERSION,
             'class' => FakePaymentPlugin::class,
-            'abilities' => ['chargesSavedMethod', 'refundsInPart'],
+            'abilities' => ['chargesPaymentMethods', 'refundsInPart'],
             'services' => [ClockInterface::class],
             'presents' => 'fields',
             'checkoutScript' => 'checkout.js',

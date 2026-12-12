@@ -141,7 +141,7 @@ final readonly class PayoutReading
         $written = 0;
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_PAGES; $pages++) {
-            $page = $handed->readSettlements(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
+            $page = $handed->listSettlements(new PaymentPeriodRequest($from, $until, new PaymentPageRequest($cursor, self::PAGE_LIMIT)));
             if ($page instanceof Refusal) {
                 return $page;
             }

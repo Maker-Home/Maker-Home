@@ -61,7 +61,7 @@ final class FakeBooks
     public function idOf(string $reference): ?string
     {
         foreach ($this->objects as $id => $record) {
-            if ($record->reference === $reference) {
+            if ($record->referenceId === $reference) {
                 return (string) $id;
             }
         }

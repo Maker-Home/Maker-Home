@@ -54,7 +54,7 @@ final readonly class AccountingBalances
         $pluginKey = (int) $plugin->recordId;
         $books = [];
         if ($plugin->can(AccountingExporterAbility::ReportsBalances)) {
-            $read = $this->connections->underLock($plugin, static fn (): array|Refusal => $exporter->balances());
+            $read = $this->connections->underLock($plugin, static fn (): array|Refusal => $exporter->listBalances());
             foreach (is_array($read) ? $read : [] as $balance) {
                 $books[$balance->paymentPlugin] = $balance;
             }

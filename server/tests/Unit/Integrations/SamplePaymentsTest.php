@@ -7,15 +7,15 @@ namespace Tests\Unit\Integrations;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
+use App\Contracts\Capabilities\PaymentCheckout;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
-use App\Contracts\Capabilities\PaymentCheckoutOutcome;
-use App\Contracts\Capabilities\PaymentCheckoutStart;
+use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
@@ -73,7 +73,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
 
         $this->assertSame([Capability::PaymentInterface, SamplePayments::class, 'SamplePaymentsTwo'], [$manifest->capability, $manifest->class, $manifest->name]);
         $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
-        $this->assertContains(PaymentAbility::ChargesSavedMethod, $manifest->abilities);
+        $this->assertContains(PaymentAbility::ChargesPaymentMethods, $manifest->abilities);
         $this->assertSame($this->abilities(), $manifest->abilities);
     }
 
@@ -88,19 +88,19 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('waits'), 900);
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A wait', ['checkout' => $start->companyReference, 'testOutcome' => 'pending'], $start->companyReference));
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'A wait', ['checkout' => $start->providerReference, 'testOutcome' => 'pending'], $start->providerReference));
 
         $this->clock->advance(59);
-        $waiting = $plugin->readCharge($request->reference);
+        $waiting = $plugin->getCharge($request->referenceId);
         $this->clock->advance(1);
-        $settled = $plugin->readCharge($request->reference);
+        $settled = $plugin->getCharge($request->referenceId);
 
         $this->assertInstanceOf(PaymentCharge::class, $waiting);
         $this->assertInstanceOf(PaymentCharge::class, $settled);
         $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$waiting->outcome, $settled->outcome]);
-        $this->assertNotNull($settled->companyReference);
+        $this->assertNotNull($settled->providerReference);
     }
 
     public function test_an_entry_that_holds_a_card_number_is_refused_and_charges_nothing(): void
@@ -108,14 +108,14 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('card'), 900);
 
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
 
-        $answer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->companyReference));
+        $answer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Malformed, $answer->code);
-        $this->assertSame(0, $this->timesTaken($request->reference));
+        $this->assertSame(0, $this->timesTaken($request->referenceId));
     }
 
     public function test_a_saved_method_lasts_through_a_cleared_memory_and_the_days_and_is_charged_twice_and_refunded_once(): void
@@ -129,17 +129,17 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $this->context = new PluginContext('SamplePayments', new PluginSettings([]), $store, new MemoryPluginCache($this->clock));
         $this->clock->advance(3 * 86400);
         $plugin = $this->plugin();
-        $first = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('first'), $this->reference('first-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
-        $second = $plugin->chargeSavedMethod(new PaymentChargeRequest($this->reference('second'), $this->reference('second-key'), $saved->token, new Money(1200, self::CURRENCY), 'Another'));
+        $first = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('first'), $this->reference('first-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
+        $second = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('second'), $this->reference('second-key'), $saved->token, new Money(1200, self::CURRENCY), 'Another'));
 
         $this->assertInstanceOf(PaymentCharge::class, $first);
         $this->assertInstanceOf(PaymentCharge::class, $second);
         $this->assertSame([PaymentOutcome::Succeeded, PaymentOutcome::Succeeded], [$first->outcome, $second->outcome]);
-        $this->assertSame([1, 1], [$this->timesTaken($first->reference), $this->timesTaken($second->reference)]);
-        $refund = $plugin->refund(new PaymentRefundRequest($this->reference('back'), $this->reference('back-key'), $first->reference, (string) $first->companyReference, new Money(2500, self::CURRENCY), new Money(2500, self::CURRENCY)));
+        $this->assertSame([1, 1], [$this->timesTaken($first->referenceId), $this->timesTaken($second->referenceId)]);
+        $refund = $plugin->refund(new PaymentRefundRequest($this->reference('back'), $this->reference('back-key'), $first->referenceId, (string) $first->providerReference, new Money(2500, self::CURRENCY), new Money(2500, self::CURRENCY)));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
         $this->assertSame(PaymentOutcome::Succeeded, $refund->outcome);
-        $again = $plugin->refund(new PaymentRefundRequest($this->reference('back-again'), $this->reference('back-again-key'), $first->reference, (string) $first->companyReference, new Money(100, self::CURRENCY), new Money(2500, self::CURRENCY)));
+        $again = $plugin->refund(new PaymentRefundRequest($this->reference('back-again'), $this->reference('back-again-key'), $first->referenceId, (string) $first->providerReference, new Money(100, self::CURRENCY), new Money(2500, self::CURRENCY)));
         $this->assertInstanceOf(PaymentRefund::class, $again);
         $this->assertSame(PaymentOutcome::Failed, $again->outcome, 'Nothing is left of the charge to give back.');
     }
@@ -149,11 +149,11 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $saved = $this->savedCard('elsewhere');
 
         $this->context = new PluginContext('SamplePayments', new PluginSettings([]), new MemoryPluginStore, new MemoryPluginCache($this->clock));
-        $elsewhere = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($this->reference('elsewhere'), $this->reference('elsewhere-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
+        $elsewhere = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($this->reference('elsewhere'), $this->reference('elsewhere-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
 
         $this->assertInstanceOf(PaymentCharge::class, $elsewhere);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$elsewhere->outcome, $elsewhere->failureReason], 'A machine whose own key did not seal the token takes nothing on it.');
-        $this->assertSame(0, $this->timesTaken($elsewhere->reference));
+        $this->assertSame(0, $this->timesTaken($elsewhere->referenceId));
     }
 
     /**
@@ -161,15 +161,15 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
      *
      * @param  string  $name  What the checkout's reference is made from.
      */
-    private function savedCard(string $name): PaymentSavedMethod
+    private function savedCard(string $name): SavedPaymentMethod
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference($name), 0, true);
-        $start = $plugin->beginCheckout($request);
-        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
-        $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->reference, $request->idempotencyKey, $request->amount, true, 'A card', ['checkout' => $start->companyReference, 'testOutcome' => 'succeeded'], $start->companyReference));
-        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $outcome);
-        $this->assertInstanceOf(PaymentSavedMethod::class, $outcome->savedMethod);
+        $start = $plugin->createCheckout($request);
+        $this->assertInstanceOf(PaymentCheckout::class, $start);
+        $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, true, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded'], $start->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
+        $this->assertInstanceOf(SavedPaymentMethod::class, $outcome->savedMethod);
 
         return $outcome->savedMethod;
     }
@@ -191,7 +191,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return [PaymentAbility::ChargesSavedMethod, PaymentAbility::RefundsInPart];
+        return [PaymentAbility::ChargesPaymentMethods, PaymentAbility::RefundsInPart];
     }
 
     /**
@@ -206,15 +206,15 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     /**
      * What its test field gives for an outcome.
      *
-     * @param  PaymentCheckoutStart  $start  How the checkout began.
+     * @param  PaymentCheckout  $start  How the checkout began.
      * @param  PaymentOutcome  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckoutStart $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
     {
-        return ['checkout' => $start->companyReference, 'testOutcome' => $reason->value ?? $outcome->value];
+        return ['checkout' => $start->providerReference, 'testOutcome' => $reason->value ?? $outcome->value];
     }
 
     /**
